@@ -69,6 +69,46 @@ class StorageService {
     }
   }
 
+  static const String _sessionLastActiveKey = 'hp_session_last_active_v1';
+  static const String _pendingOtpKey = 'hp_pending_otp_v1';
+
+  DateTime? loadSessionLastActive() {
+    final raw = _prefs.getString(_sessionLastActiveKey);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return DateTime.parse(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveSessionLastActive(DateTime? time) async {
+    if (time == null) {
+      await _prefs.remove(_sessionLastActiveKey);
+    } else {
+      await _prefs.setString(_sessionLastActiveKey, time.toIso8601String());
+    }
+  }
+
+  /// Store pending OTP record for registration verification: {email, code, expiresAt}
+  Map<String, dynamic>? loadPendingOtp() {
+    final raw = _prefs.getString(_pendingOtpKey);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return jsonDecode(raw) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> savePendingOtp(Map<String, dynamic>? data) async {
+    if (data == null) {
+      await _prefs.remove(_pendingOtpKey);
+    } else {
+      await _prefs.setString(_pendingOtpKey, jsonEncode(data));
+    }
+  }
+
   bool loadHasCompletedAuthGate() {
     return _prefs.getBool(_hasCompletedAuthGateKey) ?? false;
   }

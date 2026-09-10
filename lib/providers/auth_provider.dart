@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
+import '../core/constants/game_constants.dart';
 import '../models/auth_user.dart';
 import 'app_providers.dart';
 
@@ -35,12 +36,66 @@ class AuthState {
 }
 
 class AuthNotifier extends Notifier<AuthState> {
+  static const Set<String> _disposableDomains = {
+    'mailinator.com',
+    'tempmail.com',
+    '10minutemail.com',
+    'guerrillamail.com',
+    'yopmail.com',
+    'trashmail.com',
+    'sharklasers.com',
+    'dispostable.com',
+    'getairmail.com',
+    'mytempmail.com',
+    'throwawaymail.com',
+    'crazymailing.com',
+    'temp-mail.org',
+    'fakeinbox.com',
+    'burnermail.io',
+    'nada.ltd',
+    'getnada.com',
+    'tempinbox.com',
+  };
+
+  static bool isDisposableEmail(String email) {
+    final parts = email.toLowerCase().trim().split('@');
+    if (parts.length != 2) return false;
+    final domain = parts[1];
+    return _disposableDomains.contains(domain);
+  }
+
   @override
   AuthState build() {
     final storage = ref.watch(storageServiceProvider);
     final activeEmail = storage.loadActiveSessionUserEmail();
 
     if (activeEmail != null && activeEmail.isNotEmpty) {
+      // Check session inactivity timeout (e.g. 30 days)
+      final lastActive = storage.loadSessionLastActive();
+      if (lastActive != null) {
+        final daysInactive = DateTime.now().difference(lastActive).inDays;
+        if (daysInactive >= GameConstants.sessionInactivityDaysLimit) {
+          // Session timed out: automatically log out and require re-login
+          storage.saveActiveSessionUserEmail(null);
+          storage.saveSessionLastActive(null);
+          final defaultGuest = AuthUser(
+            id: 'guest_default',
+            email: '',
+            displayName: 'Adventurer',
+            isGuest: true,
+            createdAt: DateTime.now(),
+          );
+          return AuthState(
+            user: defaultGuest,
+            isLoading: false,
+            errorMessage: 'Session expired due to 30 days of inactivity. Please log in again.',
+          );
+        }
+      }
+
+      // Session still valid: update last active timestamp
+      storage.saveSessionLastActive(DateTime.now());
+
       final db = storage.loadUsersDatabase();
       final record = db[activeEmail.toLowerCase()];
       if (record != null) {
@@ -78,6 +133,10 @@ class AuthNotifier extends Notifier<AuthState> {
       state = state.copyWith(errorMessage: 'Please enter a valid email address');
       return false;
     }
+    if (isDisposableEmail(trimmedEmail)) {
+      state = state.copyWith(errorMessage: 'Temporary or disposable email addresses are not permitted');
+      return false;
+    }
     if (password.isEmpty) {
       state = state.copyWith(errorMessage: 'Please enter your password');
       return false;
@@ -110,10 +169,14 @@ class AuthNotifier extends Notifier<AuthState> {
       return false;
     }
 
-    // Credentials match: set active session and update user profile name
+    // Credentials match: record session and timestamp
+    final updatedUser = storedUser.copyWith(lastLoginAt: DateTime.now());
+    db[trimmedEmail] = updatedUser.toJson();
+    await storage.saveUsersDatabase(db);
     await storage.saveActiveSessionUserEmail(trimmedEmail);
+    await storage.saveSessionLastActive(DateTime.now());
     await storage.saveHasCompletedAuthGate(true);
-    state = AuthState(user: storedUser, isLoading: false);
+    state = AuthState(user: updatedUser, isLoading: false);
 
     // Reload active Riverpod state with this user's stored data
     ref.read(habitsProvider.notifier).reload(storage.loadHabits());
@@ -122,10 +185,11 @@ class AuthNotifier extends Notifier<AuthState> {
     return true;
   }
 
-  Future<bool> signUpWithEmail(
-    String email,
-    String password,
-    String name, {
+  /// Initiates signup by generating a 6-digit OTP code for verification
+  Future<String?> generateRegistrationOtp({
+    required String email,
+    required String password,
+    required String name,
     required bool acceptedPrivacyPolicy,
   }) async {
     final trimmedEmail = email.trim().toLowerCase();
@@ -133,35 +197,93 @@ class AuthNotifier extends Notifier<AuthState> {
 
     if (trimmedName.isEmpty) {
       state = state.copyWith(errorMessage: 'Please enter your adventurer name');
-      return false;
+      return null;
     }
     if (trimmedEmail.isEmpty || !trimmedEmail.contains('@')) {
       state = state.copyWith(errorMessage: 'Please enter a valid email address');
-      return false;
+      return null;
+    }
+    if (isDisposableEmail(trimmedEmail)) {
+      state = state.copyWith(errorMessage: 'Temporary or disposable email addresses are not permitted');
+      return null;
     }
     if (password.length < 6) {
       state = state.copyWith(errorMessage: 'Password must be at least 6 characters');
-      return false;
+      return null;
     }
     if (!acceptedPrivacyPolicy) {
       state = state.copyWith(errorMessage: 'Please accept the Terms of Service & Privacy Policy');
-      return false;
+      return null;
     }
-
-    state = state.copyWith(isLoading: true, clearError: true);
-    await Future.delayed(const Duration(milliseconds: 300));
 
     final storage = ref.read(storageServiceProvider);
     final db = storage.loadUsersDatabase();
 
     if (db.containsKey(trimmedEmail)) {
       state = state.copyWith(
-        isLoading: false,
         errorMessage: 'An account with this email already exists. Please sign in.',
+      );
+      return null;
+    }
+
+    // Generate deterministic 6-digit OTP based on email and time slot
+    final code = (100000 + (DateTime.now().millisecondsSinceEpoch % 900000)).toString();
+    final expiresAt = DateTime.now().add(const Duration(minutes: 10));
+
+    await storage.savePendingOtp({
+      'email': trimmedEmail,
+      'name': trimmedName,
+      'password': password,
+      'code': code,
+      'expiresAt': expiresAt.toIso8601String(),
+    });
+
+    state = state.copyWith(clearError: true);
+    return code;
+  }
+
+  /// Verifies OTP code and finalizes new user account creation
+  Future<bool> verifyOtpAndCompleteSignUp(String inputCode) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    await Future.delayed(const Duration(milliseconds: 300));
+
+    final storage = ref.read(storageServiceProvider);
+    final pending = storage.loadPendingOtp();
+
+    if (pending == null) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'No pending registration found. Please submit registration again.',
       );
       return false;
     }
 
+    final correctCode = pending['code'] as String?;
+    final expiresAtStr = pending['expiresAt'] as String?;
+    final expiresAt = expiresAtStr != null ? DateTime.parse(expiresAtStr) : DateTime.now();
+
+    if (DateTime.now().isAfter(expiresAt)) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Verification code expired. Please request a new code.',
+      );
+      return false;
+    }
+
+    if (inputCode.trim() != correctCode) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Invalid 6-digit code. Please enter the correct code.',
+      );
+      return false;
+    }
+
+    // Code matches: complete signup
+    final trimmedEmail = pending['email'] as String;
+    final trimmedName = pending['name'] as String;
+    final password = pending['password'] as String;
+
+    final db = storage.loadUsersDatabase();
     final salt = _generateSalt();
     final hash = _hashPassword(password, salt);
 
@@ -173,23 +295,101 @@ class AuthNotifier extends Notifier<AuthState> {
       passwordHash: hash,
       salt: salt,
       createdAt: DateTime.now(),
+      isOtpVerified: true,
+      lastLoginAt: DateTime.now(),
+      authProvider: 'email',
     );
 
     db[trimmedEmail] = newUser.toJson();
     await storage.saveUsersDatabase(db);
     await storage.saveActiveSessionUserEmail(trimmedEmail);
+    await storage.saveSessionLastActive(DateTime.now());
     await storage.saveHasCompletedAuthGate(true);
+    await storage.savePendingOtp(null);
 
     // Initialize fresh new-user progress (0 habits, Level 1 egg with 0 XP, 0 lifetime XP)
     await storage.initCleanUserData(trimmedEmail, trimmedName);
 
-    // Reload active Riverpod state with the new user's clean data
     ref.read(habitsProvider.notifier).reload([]);
     ref.read(petProvider.notifier).reload(storage.loadPet());
     ref.read(profileProvider.notifier).reload(storage.loadProfile());
 
     state = AuthState(user: newUser, isLoading: false);
     return true;
+  }
+
+  /// Sign in or register seamlessly using Google account identity
+  Future<bool> signInWithGoogle({
+    required String googleEmail,
+    required String googleDisplayName,
+  }) async {
+    final cleanEmail = googleEmail.trim().toLowerCase();
+    final cleanName = googleDisplayName.trim().isNotEmpty ? googleDisplayName.trim() : 'Google Adventurer';
+
+    if (isDisposableEmail(cleanEmail)) {
+      state = state.copyWith(errorMessage: 'Temporary or disposable emails are not permitted');
+      return false;
+    }
+
+    state = state.copyWith(isLoading: true, clearError: true);
+    await Future.delayed(const Duration(milliseconds: 350));
+
+    final storage = ref.read(storageServiceProvider);
+    final db = storage.loadUsersDatabase();
+
+    AuthUser targetUser;
+    final isExisting = db.containsKey(cleanEmail);
+
+    if (isExisting) {
+      targetUser = AuthUser.fromJson(db[cleanEmail]!).copyWith(
+        lastLoginAt: DateTime.now(),
+        displayName: cleanName,
+      );
+    } else {
+      targetUser = AuthUser(
+        id: const Uuid().v4(),
+        email: cleanEmail,
+        displayName: cleanName,
+        isGuest: false,
+        passwordHash: '',
+        salt: '',
+        createdAt: DateTime.now(),
+        isOtpVerified: true,
+        lastLoginAt: DateTime.now(),
+        authProvider: 'google',
+      );
+      await storage.initCleanUserData(cleanEmail, cleanName);
+    }
+
+    db[cleanEmail] = targetUser.toJson();
+    await storage.saveUsersDatabase(db);
+    await storage.saveActiveSessionUserEmail(cleanEmail);
+    await storage.saveSessionLastActive(DateTime.now());
+    await storage.saveHasCompletedAuthGate(true);
+
+    // Reload active Riverpod state with user's data
+    ref.read(habitsProvider.notifier).reload(storage.loadHabits());
+    ref.read(petProvider.notifier).reload(storage.loadPet());
+    ref.read(profileProvider.notifier).reload(storage.loadProfile());
+
+    state = AuthState(user: targetUser, isLoading: false);
+    return true;
+  }
+
+  Future<bool> signUpWithEmail(
+    String email,
+    String password,
+    String name, {
+    required bool acceptedPrivacyPolicy,
+  }) async {
+    final code = await generateRegistrationOtp(
+      email: email,
+      password: password,
+      name: name,
+      acceptedPrivacyPolicy: acceptedPrivacyPolicy,
+    );
+    if (code == null) return false;
+    return verifyOtpAndCompleteSignUp(code);
   }
 
   Future<bool> changePassword({
@@ -199,6 +399,10 @@ class AuthNotifier extends Notifier<AuthState> {
     final currentUser = state.user;
     if (currentUser == null || currentUser.isGuest) {
       state = state.copyWith(errorMessage: 'Sign in to an account to change password');
+      return false;
+    }
+    if (currentUser.authProvider == 'google') {
+      state = state.copyWith(errorMessage: 'Google authenticated accounts cannot change password directly');
       return false;
     }
     if (newPassword.length < 6) {
@@ -246,6 +450,7 @@ class AuthNotifier extends Notifier<AuthState> {
 
     final storage = ref.read(storageServiceProvider);
     await storage.saveActiveSessionUserEmail(null);
+    await storage.saveSessionLastActive(null);
     await storage.saveHasCompletedAuthGate(true);
 
     ref.read(habitsProvider.notifier).reload(storage.loadHabits());
@@ -266,6 +471,7 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> signOut() async {
     final storage = ref.read(storageServiceProvider);
     await storage.saveActiveSessionUserEmail(null);
+    await storage.saveSessionLastActive(null);
 
     ref.read(habitsProvider.notifier).reload(storage.loadHabits());
     ref.read(petProvider.notifier).reload(storage.loadPet());
@@ -283,3 +489,4 @@ class AuthNotifier extends Notifier<AuthState> {
 }
 
 final authProvider = NotifierProvider<AuthNotifier, AuthState>(AuthNotifier.new);
+

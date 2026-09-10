@@ -6,6 +6,9 @@ class AuthUser {
   final String passwordHash;
   final String salt;
   final DateTime createdAt;
+  final bool isOtpVerified;
+  final DateTime lastLoginAt;
+  final String authProvider; // 'email' or 'google'
 
   const AuthUser({
     required this.id,
@@ -15,7 +18,10 @@ class AuthUser {
     this.passwordHash = '',
     this.salt = '',
     required this.createdAt,
-  });
+    this.isOtpVerified = false,
+    DateTime? lastLoginAt,
+    this.authProvider = 'email',
+  }) : lastLoginAt = lastLoginAt ?? createdAt;
 
   Map<String, dynamic> toJson() {
     return {
@@ -26,10 +32,16 @@ class AuthUser {
       'passwordHash': passwordHash,
       'salt': salt,
       'createdAt': createdAt.toIso8601String(),
+      'isOtpVerified': isOtpVerified,
+      'lastLoginAt': lastLoginAt.toIso8601String(),
+      'authProvider': authProvider,
     };
   }
 
   factory AuthUser.fromJson(Map<String, dynamic> json) {
+    final parsedCreatedAt = json['createdAt'] != null
+        ? DateTime.parse(json['createdAt'] as String)
+        : DateTime.now();
     return AuthUser(
       id: json['id'] as String,
       email: json['email'] as String? ?? '',
@@ -37,9 +49,12 @@ class AuthUser {
       isGuest: json['isGuest'] as bool? ?? false,
       passwordHash: json['passwordHash'] as String? ?? '',
       salt: json['salt'] as String? ?? '',
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
-          : DateTime.now(),
+      createdAt: parsedCreatedAt,
+      isOtpVerified: json['isOtpVerified'] as bool? ?? true,
+      lastLoginAt: json['lastLoginAt'] != null
+          ? DateTime.parse(json['lastLoginAt'] as String)
+          : parsedCreatedAt,
+      authProvider: json['authProvider'] as String? ?? 'email',
     );
   }
 
@@ -51,6 +66,9 @@ class AuthUser {
     String? passwordHash,
     String? salt,
     DateTime? createdAt,
+    bool? isOtpVerified,
+    DateTime? lastLoginAt,
+    String? authProvider,
   }) {
     return AuthUser(
       id: id ?? this.id,
@@ -60,6 +78,10 @@ class AuthUser {
       passwordHash: passwordHash ?? this.passwordHash,
       salt: salt ?? this.salt,
       createdAt: createdAt ?? this.createdAt,
+      isOtpVerified: isOtpVerified ?? this.isOtpVerified,
+      lastLoginAt: lastLoginAt ?? this.lastLoginAt,
+      authProvider: authProvider ?? this.authProvider,
     );
   }
 }
+

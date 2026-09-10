@@ -22,6 +22,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   late final TextEditingController _titleController;
   late HabitFrequency _chosenFrequency;
   CategoryItem? _chosenCategory;
+  bool _manuallySelectedCategory = false;
   int _chosenXp = GameConstants.xpMedium;
   String? _titleError;
 
@@ -36,6 +37,82 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   void dispose() {
     _titleController.dispose();
     super.dispose();
+  }
+
+  void _autoDetectCategory(String title) {
+    if (_manuallySelectedCategory) return;
+    final lower = title.toLowerCase().trim();
+    if (lower.isEmpty) return;
+
+    final categories = ref.read(categoriesProvider);
+
+    // Keywords mapping to available category IDs
+    String? matchedId;
+    if (lower.contains('run') ||
+        lower.contains('walk') ||
+        lower.contains('gym') ||
+        lower.contains('workout') ||
+        lower.contains('cardio') ||
+        lower.contains('pushup') ||
+        lower.contains('squat') ||
+        lower.contains('cycling') ||
+        lower.contains('swim') ||
+        lower.contains('exercise') ||
+        lower.contains('stretch') ||
+        lower.contains('yoga')) {
+      matchedId = 'fitness';
+    } else if (lower.contains('water') ||
+        lower.contains('sleep') ||
+        lower.contains('vitamin') ||
+        lower.contains('fruit') ||
+        lower.contains('vegetable') ||
+        lower.contains('medicine') ||
+        lower.contains('diet') ||
+        lower.contains('sugar') ||
+        lower.contains('teeth') ||
+        lower.contains('brush')) {
+      matchedId = 'health';
+    } else if (lower.contains('study') ||
+        lower.contains('code') ||
+        lower.contains('coding') ||
+        lower.contains('read') ||
+        lower.contains('book') ||
+        lower.contains('work') ||
+        lower.contains('focus') ||
+        lower.contains('write') ||
+        lower.contains('deep work') ||
+        lower.contains('math') ||
+        lower.contains('learn')) {
+      matchedId = 'focus';
+    } else if (lower.contains('meditat') ||
+        lower.contains('breath') ||
+        lower.contains('journal') ||
+        lower.contains('gratitude') ||
+        lower.contains('calm') ||
+        lower.contains('peace') ||
+        lower.contains('reflect') ||
+        lower.contains('mind')) {
+      matchedId = 'mind';
+    } else if (lower.contains('wake') ||
+        lower.contains('bed') ||
+        lower.contains('clean') ||
+        lower.contains('organize') ||
+        lower.contains('screen time') ||
+        lower.contains('quit') ||
+        lower.contains('no junk') ||
+        lower.contains('routine') ||
+        lower.contains('discipline')) {
+      matchedId = 'discipline';
+    }
+
+    if (matchedId != null) {
+      final found = categories.where((c) => c.id.toLowerCase() == matchedId).firstOrNull;
+      if (found != null && found != _chosenCategory) {
+        setState(() {
+          _chosenCategory = found;
+        });
+      }
+    }
   }
 
   void _showAddCustomCategoryDialog() {
@@ -405,6 +482,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                   if (_titleError != null && val.trim().isNotEmpty) {
                     setState(() => _titleError = null);
                   }
+                  _autoDetectCategory(val);
                 },
                 style: TextStyle(color: textPrimary),
                 decoration: InputDecoration(
@@ -543,7 +621,12 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                         color: isSelected ? cat.color : borderColor,
                       ),
                       onSelected: (val) {
-                        if (val) setState(() => _chosenCategory = cat);
+                        if (val) {
+                          setState(() {
+                            _chosenCategory = cat;
+                            _manuallySelectedCategory = true;
+                          });
+                        }
                       },
                     );
                   }),

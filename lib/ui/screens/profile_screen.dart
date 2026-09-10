@@ -12,6 +12,7 @@ import 'terms_of_service_page.dart';
 import 'tutorial_page.dart';
 import 'account_details_screen.dart';
 import 'pet_sanctuary_screen.dart';
+import 'contact_page.dart';
 import '../../services/feedback_service.dart';
 import '../widgets/pawkets_brand_logo.dart';
 
@@ -637,6 +638,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: 4),
+              _buildSettingsTile(
+                icon: Icons.support_agent_rounded,
+                title: 'Contact & Support',
+                subtitle: 'Send feedback, report bugs, or get help',
+                textPrimary: textPrimary,
+                textSecondary: textSecondary,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ContactPage()),
+                  );
+                },
+              ),
+              Divider(color: dividerColor, height: 1, thickness: 0.8),
               _buildSettingsTile(
                 icon: Icons.school_outlined,
                 title: 'Replay Welcome Tutorial',

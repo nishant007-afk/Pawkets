@@ -214,6 +214,17 @@ class GameConstants {
   static const double priceUsdMonthly = 2.99;
   static const double priceUsdLifetime = 24.99;
 
+  /// Anti-cheat daily cap: maximum habit completions that can award XP per calendar day.
+  /// Habits can still be checked off beyond this, but excess completions award 0 XP,
+  /// preventing spam creation and instant completion manipulation on the leaderboard.
+  static const int maxDailyCompletionsCap = 15;
+
+  /// Inactivity timeout: auto logout session if user hasn't logged in for 30 days.
+  static const int sessionInactivityDaysLimit = 30;
+
+  /// Official support and contact inquiries email.
+  static const String supportEmail = 'support@pawkets.app';
+
   /// XP required to complete a given level and advance to the next.
   /// Significantly steeper than the initial curve - late levels require
   /// thousands of XP, making the journey feel genuinely earned.

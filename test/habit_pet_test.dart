@@ -626,9 +626,111 @@ void main() {
       await tester.tap(find.text('Create Account').first);
       await tester.pump();
 
-      expect(find.text('CREATE ACCOUNT'), findsOneWidget);
+      expect(find.text('VERIFY EMAIL & PROCEED'), findsOneWidget);
       expect(find.text('ADVENTURER NAME'), findsOneWidget);
       expect(find.text('Authenticating...'), findsNothing);
+    });
+
+    test('Anti-cheat caps daily XP at maxDailyCompletionsCap preventing leaderboard spam', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService(prefs);
+      final container = ProviderContainer(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+      );
+
+      // Upgrade to Pro to remove the free 10-habit limit for this anti-cheat verification
+      container.read(profileProvider.notifier).upgradeToPro();
+
+      final categories = container.read(categoriesProvider);
+
+      // Add 16 habits
+      for (int i = 0; i < 16; i++) {
+        container.read(habitsProvider.notifier).addHabit(
+          title: 'Habit Quest $i',
+          category: categories.first,
+          xpReward: 30,
+        );
+      }
+
+      // Complete the first 15 habits (allowed cap)
+      final habits = container.read(habitsProvider);
+      for (int i = 0; i < 15; i++) {
+        container.read(habitsProvider.notifier).toggleHabit(habits[i].id);
+      }
+
+      // 15 habits * 30 XP = 450 total XP.
+      // Level 1 takes 200 XP -> advances to Level 2.
+      // Remaining XP = 450 - 200 = 250 XP at Level 2.
+      expect(container.read(profileProvider).totalLifetimeXp, 15 * 30);
+      expect(container.read(petProvider).level, 2);
+      expect(container.read(petProvider).currentXp, 250);
+
+      // Complete the 16th habit: completion is recorded, but XP is capped at 0
+      container.read(habitsProvider.notifier).toggleHabit(habits[15].id);
+      expect(container.read(profileProvider).totalLifetimeXp, 15 * 30);
+      expect(container.read(petProvider).level, 2);
+      expect(container.read(petProvider).currentXp, 250);
+    });
+
+    test('Disposable email addresses are rejected during sign up', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService(prefs);
+      final container = ProviderContainer(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+      );
+
+      final notifier = container.read(authProvider.notifier);
+
+      final result = await notifier.signUpWithEmail(
+        'test@mailinator.com',
+        'supersecret123',
+        'Scammer',
+        acceptedPrivacyPolicy: true,
+      );
+
+      expect(result, isFalse);
+      expect(container.read(authProvider).errorMessage, contains('disposable'));
+    });
+
+    test('Session inactivity detects 30+ days and logs user out', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService(prefs);
+
+      // Setup user in database and 31-day old session
+      await storage.saveActiveSessionUserEmail('olduser@example.com');
+      await storage.saveSessionLastActive(DateTime.now().subtract(const Duration(days: 31)));
+
+      final container = ProviderContainer(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+      );
+
+      final authState = container.read(authProvider);
+      expect(authState.user!.isGuest, isTrue);
+      expect(authState.errorMessage, contains('Session expired'));
+    });
+
+    test('Google Sign In creates verified account and logs in', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService(prefs);
+      final container = ProviderContainer(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+      );
+
+      final success = await container.read(authProvider.notifier).signInWithGoogle(
+        googleEmail: 'hero@gmail.com',
+        googleDisplayName: 'Google Hero',
+      );
+
+      expect(success, isTrue);
+      final user = container.read(authProvider).user;
+      expect(user!.email, 'hero@gmail.com');
+      expect(user.displayName, 'Google Hero');
+      expect(user.authProvider, 'google');
+      expect(user.isOtpVerified, isTrue);
     });
 
     test('Habit completion directly feeds pet XP and streak shields refill on Pro upgrade', () async {

@@ -261,19 +261,28 @@ class HabitsNotifier extends Notifier<List<Habit>> {
   ) {
     final wasCompleted = habit.completedDates.contains(today);
     if (!wasCompleted) {
+      // Anti-cheat verification: Count total habits completed today
+      final alreadyCompletedToday = state.where((h) => h.completedDates.contains(today)).length;
+      // Cap at GameConstants.maxDailyCompletionsCap (15 quests) to prevent artificial leaderboard inflation
+      final effectiveXp = (alreadyCompletedToday < GameConstants.maxDailyCompletionsCap)
+          ? habit.xpReward
+          : 0;
+
       final updatedDates = [...habit.completedDates, today];
       final newStreak = habit.currentStreak + 1;
       final newBest = newStreak > habit.bestStreak ? newStreak : habit.bestStreak;
 
-      // Add XP directly to pet progress towards next level
-      final levelUp = ref.read(petProvider.notifier).addPetXp(
-            habit.xpReward,
-            commitImmediately: commitLevelUpImmediately,
-          );
-      onLevelUp(levelUp);
+      if (effectiveXp > 0) {
+        // Add XP directly to pet progress towards next level
+        final levelUp = ref.read(petProvider.notifier).addPetXp(
+              effectiveXp,
+              commitImmediately: commitLevelUpImmediately,
+            );
+        onLevelUp(levelUp);
 
-      // Add to lifetime XP for rank tier
-      ref.read(profileProvider.notifier).addLifetimeXp(habit.xpReward);
+        // Add to lifetime XP for rank tier
+        ref.read(profileProvider.notifier).addLifetimeXp(effectiveXp);
+      }
 
       return habit.copyWith(
         completedDates: updatedDates,
