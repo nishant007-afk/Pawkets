@@ -1,0 +1,634 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:habit_pet/core/constants/game_constants.dart';
+import 'package:habit_pet/models/habit.dart';
+import 'package:habit_pet/models/pet.dart';
+import 'package:habit_pet/services/storage_service.dart';
+import 'package:habit_pet/providers/app_providers.dart';
+import 'package:habit_pet/providers/auth_provider.dart';
+import 'package:habit_pet/ui/screens/auth_page.dart';
+import 'package:habit_pet/ui/screens/create_habit_page.dart';
+import 'package:habit_pet/ui/screens/splash_screen.dart';
+import 'package:habit_pet/ui/widgets/habit_card.dart';
+import 'package:habit_pet/main.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('Habit Model Tests', () {
+    test('isCompletedToday returns true when today is in completedDates', () {
+      final now = DateTime.now();
+      final todayStr = Habit.formatDate(now);
+
+      final habit = Habit(
+        id: 'test_1',
+        title: 'Drink Water',
+        category: HabitCategory.health.toCategoryItem(),
+        frequency: HabitFrequency.daily,
+        xpReward: 15,
+        completedDates: [todayStr],
+        createdAt: now,
+      );
+
+      expect(habit.isCompletedToday, isTrue);
+      expect(habit.frequency, HabitFrequency.daily);
+    });
+
+    test('RankTier resolves correctly from XP thresholds', () {
+      expect(RankTier.fromXp(100), RankTier.bronze);
+      expect(RankTier.fromXp(300), RankTier.silver);
+      expect(RankTier.fromXp(850), RankTier.gold);
+      expect(RankTier.fromXp(1600), RankTier.platinum);
+      expect(RankTier.fromXp(3500), RankTier.diamond);
+      expect(RankTier.fromXp(7000), RankTier.mythic);
+    });
+
+    test('Free tier limit allows 10 habits', () {
+      expect(GameConstants.maxFreeHabits, 10);
+    });
+
+    test('Custom categories can be created and saved', () {
+      final custom = CategoryItem(
+        id: 'custom_123',
+        name: 'Coding',
+        color: const Color(0xFF06B6D4),
+        isCustom: true,
+      );
+
+      final json = custom.toJson();
+      final reconstituted = CategoryItem.fromJson(json);
+
+      expect(reconstituted.id, 'custom_123');
+      expect(reconstituted.name, 'Coding');
+      expect(reconstituted.isCustom, isTrue);
+    });
+
+    test('Pet leveling and food calculation functions properly', () {
+      const pet = Pet(
+        id: 'pet_test',
+        name: 'Rinzo',
+        species: PetSpecies.redPanda,
+        level: 1,
+        currentXp: 0,
+        availableFoodXp: 100,
+      );
+
+      expect(pet.stageTitle, 'Egg');
+      expect(pet.requiredXpForNextLevel, GameConstants.xpForLevel(1));
+    });
+
+    test('PetStage resolves correctly across levels and evolution', () {
+      // Level 1-2: Egg
+      expect(PetStage.fromLevel(1), PetStage.egg);
+      expect(PetStage.fromLevel(2), PetStage.egg);
+      // Level 3-6: Hatchling (Egg hatches at level 3!)
+      expect(PetStage.fromLevel(3), PetStage.hatchling);
+      expect(PetStage.fromLevel(6), PetStage.hatchling);
+      // Level 7-14: Baby (Becomes baby after level 6 completes!)
+      expect(PetStage.fromLevel(7), PetStage.baby);
+      expect(PetStage.fromLevel(14), PetStage.baby);
+      // Level 15-24: Adult (After level 14 completes!)
+      expect(PetStage.fromLevel(15), PetStage.adult);
+      expect(PetStage.fromLevel(24), PetStage.adult);
+      // Level 25+: Ascended
+      expect(PetStage.fromLevel(25), PetStage.ascended);
+      expect(PetStage.fromLevel(50), PetStage.ascended);
+    });
+
+    test('XP requirement scales with higher levels making leveling harder', () {
+      final lvl1 = GameConstants.xpForLevel(1);
+      final lvl2 = GameConstants.xpForLevel(2);
+      final lvl3 = GameConstants.xpForLevel(3);
+      final lvl10 = GameConstants.xpForLevel(10);
+      final lvl20 = GameConstants.xpForLevel(20);
+
+      expect(lvl1, 200);
+      expect(lvl2, 285);
+      expect(lvl3, 420);
+      expect(lvl10 > lvl3 * 4, isTrue);
+      expect(lvl20 > lvl10 * 3, isTrue);
+    });
+
+    test('Feeding pet triggers LevelUpEvent and stage evolution', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService(prefs);
+
+      final container = ProviderContainer(
+        overrides: [
+          storageServiceProvider.overrideWithValue(storage),
+        ],
+      );
+
+      final initialPet = container.read(petProvider);
+      expect(initialPet.petStage, PetStage.egg);
+
+      // Level 1 requires 200 XP, Level 2 requires 285 XP.
+      // At level 3 (after 485 XP total), the egg hatches into Hatchling!
+      container.read(petProvider.notifier).addFoodXp(600);
+      final event = container.read(petProvider.notifier).feedPet(500);
+
+      expect(event, isNotNull);
+      expect(event!.oldLevel, 1);
+      expect(event.newLevel, 3);
+      expect(event.oldStage, PetStage.egg);
+      expect(event.newStage, PetStage.hatchling);
+      expect(event.isStageEvolution, isTrue);
+
+      final evolvedPet = container.read(petProvider);
+      expect(evolvedPet.stageTitle, 'Hatchling');
+      expect(evolvedPet.level, 3);
+    });
+
+    test('ThemeMode defaults to light mode and toggles to dark', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService(prefs);
+
+      final container = ProviderContainer(
+        overrides: [
+          storageServiceProvider.overrideWithValue(storage),
+        ],
+      );
+
+      expect(container.read(themeModeProvider), ThemeMode.light);
+      container.read(themeModeProvider.notifier).toggleTheme();
+      expect(container.read(themeModeProvider), ThemeMode.dark);
+      container.read(themeModeProvider.notifier).toggleTheme();
+      expect(container.read(themeModeProvider), ThemeMode.light);
+    });
+  });
+
+  group('Authentication & Database Credential Matching Tests', () {
+    test('Sign up enforces Terms and Privacy Policy acceptance', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService(prefs);
+      final container = ProviderContainer(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+      );
+
+      final notifier = container.read(authProvider.notifier);
+
+      // Attempt signup without accepting terms
+      final resultRejected = await notifier.signUpWithEmail(
+        'hero@example.com',
+        'supersecret123',
+        'Aria',
+        acceptedPrivacyPolicy: false,
+      );
+
+      expect(resultRejected, isFalse);
+      expect(container.read(authProvider).errorMessage, contains('Please accept'));
+      expect(storage.loadUsersDatabase().isEmpty, isTrue);
+
+      // Attempt signup with acceptance
+      final resultSuccess = await notifier.signUpWithEmail(
+        'hero@example.com',
+        'supersecret123',
+        'Aria',
+        acceptedPrivacyPolicy: true,
+      );
+
+      expect(resultSuccess, isTrue);
+      expect(container.read(authProvider).user, isNotNull);
+      expect(container.read(authProvider).user!.email, 'hero@example.com');
+      expect(container.read(authProvider).user!.displayName, 'Aria');
+      expect(container.read(authProvider).user!.isGuest, isFalse);
+
+      // Stored in database with salted hash
+      final db = storage.loadUsersDatabase();
+      expect(db.containsKey('hero@example.com'), isTrue);
+      final storedRecord = db['hero@example.com']!;
+      expect(storedRecord['passwordHash'], isNotEmpty);
+      expect(storedRecord['salt'], isNotEmpty);
+      // Raw password is never stored in plaintext
+      expect(storedRecord['passwordHash'], isNot('supersecret123'));
+    });
+
+    test('Sign up rejects duplicate email', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService(prefs);
+      final container = ProviderContainer(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+      );
+
+      final notifier = container.read(authProvider.notifier);
+      await notifier.signUpWithEmail('hero@example.com', 'pwd123456', 'Aria', acceptedPrivacyPolicy: true);
+
+      // Duplicate registration attempt
+      final duplicate = await notifier.signUpWithEmail('hero@example.com', 'otherpwd123', 'Aria Two', acceptedPrivacyPolicy: true);
+      expect(duplicate, isFalse);
+      expect(container.read(authProvider).errorMessage, contains('already exists'));
+    });
+
+    test('Sign in verifies credentials and rejects incorrect passwords', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService(prefs);
+      final container = ProviderContainer(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+      );
+
+      final notifier = container.read(authProvider.notifier);
+      await notifier.signUpWithEmail('hero@example.com', 'correctPass123', 'Aria', acceptedPrivacyPolicy: true);
+      await notifier.signOut();
+      expect(container.read(authProvider).user!.isGuest, isTrue);
+
+      // Attempt sign in with wrong password
+      final wrongPwdResult = await notifier.signInWithEmail('hero@example.com', 'wrongPassword');
+      expect(wrongPwdResult, isFalse);
+      expect(container.read(authProvider).errorMessage, contains('Password does not match'));
+      expect(container.read(authProvider).user!.isGuest, isTrue);
+
+      // Attempt sign in with non-existent account
+      final wrongEmailResult = await notifier.signInWithEmail('nobody@example.com', 'correctPass123');
+      expect(wrongEmailResult, isFalse);
+      expect(container.read(authProvider).errorMessage, contains('Account not found'));
+
+      // Sign in with correct password
+      final successResult = await notifier.signInWithEmail('hero@example.com', 'correctPass123');
+      expect(successResult, isTrue);
+      expect(container.read(authProvider).user!.email, 'hero@example.com');
+      expect(container.read(authProvider).user!.displayName, 'Aria');
+      expect(container.read(authProvider).user!.isGuest, isFalse);
+    });
+
+    test('Change password requires correct current password and updates database', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService(prefs);
+      final container = ProviderContainer(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+      );
+
+      final notifier = container.read(authProvider.notifier);
+      await notifier.signUpWithEmail('hero@example.com', 'oldPassword123', 'Aria', acceptedPrivacyPolicy: true);
+
+      // Attempt change with incorrect current password
+      final failAttempt = await notifier.changePassword(
+        currentPassword: 'badPassword',
+        newPassword: 'newBrandNewPassword123',
+      );
+      expect(failAttempt, isFalse);
+      expect(container.read(authProvider).errorMessage, contains('Current password is incorrect'));
+
+      // Attempt change with too short new password
+      final shortAttempt = await notifier.changePassword(
+        currentPassword: 'oldPassword123',
+        newPassword: '123',
+      );
+      expect(shortAttempt, isFalse);
+      expect(container.read(authProvider).errorMessage, contains('at least 6 characters'));
+
+      // Successful change
+      final successAttempt = await notifier.changePassword(
+        currentPassword: 'oldPassword123',
+        newPassword: 'newBrandNewPassword123',
+      );
+      expect(successAttempt, isTrue);
+
+      // Verify sign in with old password fails now
+      await notifier.signOut();
+      final oldPwdLogin = await notifier.signInWithEmail('hero@example.com', 'oldPassword123');
+      expect(oldPwdLogin, isFalse);
+
+      // Sign in with new password succeeds
+      final newPwdLogin = await notifier.signInWithEmail('hero@example.com', 'newBrandNewPassword123');
+      expect(newPwdLogin, isTrue);
+      expect(container.read(authProvider).user!.email, 'hero@example.com');
+    });
+
+    test('User progress (habits, XP, pet levels, streak) is preserved without overwrite', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService(prefs);
+
+      // Save custom habits, pet, profile
+      final customHabit = Habit(
+        id: 'h_1',
+        title: 'Morning Yoga',
+        category: HabitCategory.mind.toCategoryItem(),
+        frequency: HabitFrequency.daily,
+        xpReward: 20,
+        createdAt: DateTime.now(),
+      );
+      await storage.saveHabits([customHabit]);
+      await storage.savePet(const Pet(
+        id: 'pet_user',
+        name: 'Thunder Lynx',
+        species: PetSpecies.cyberLynx,
+        level: 8,
+        currentXp: 150,
+        availableFoodXp: 80,
+      ));
+
+      // Re-read with fresh ProviderContainer as if app reopened or updated
+      final freshContainer = ProviderContainer(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+      );
+
+      final loadedHabits = freshContainer.read(habitsProvider);
+      final loadedPet = freshContainer.read(petProvider);
+
+      expect(loadedHabits.length, 1);
+      expect(loadedHabits.first.title, 'Morning Yoga');
+      expect(loadedPet.name, 'Thunder Lynx');
+      expect(loadedPet.species, PetSpecies.cyberLynx);
+      expect(loadedPet.level, 8);
+      expect(loadedPet.stageTitle, 'Baby');
+    });
+  });
+
+  group('Widget Tests', () {
+    testWidgets('App renders splash screen on fresh launch and transitions to AuthPage', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'hp_completed_auth_gate_v1': false,
+        'hp_seen_tutorial_v1': false,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final storageService = StorageService(prefs);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storageServiceProvider.overrideWithValue(storageService),
+          ],
+          child: const PawketsApp(),
+        ),
+      );
+
+      await tester.pump();
+      expect(find.byType(SplashScreen), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 1300));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('Welcome Back'), findsOneWidget);
+      expect(find.text('Continue as Guest'), findsOneWidget);
+    });
+
+    testWidgets('App renders tutorial once auth gate is completed', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'hp_completed_auth_gate_v1': true,
+        'hp_seen_tutorial_v1': false,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final storageService = StorageService(prefs);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storageServiceProvider.overrideWithValue(storageService),
+          ],
+          child: const PawketsApp(),
+        ),
+      );
+
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1300));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('WELCOME GUIDE'), findsOneWidget);
+      expect(find.text('Your Companion Arena'), findsOneWidget);
+      expect(find.text('PAGE 1: HOME & COMPANION ARENA'), findsOneWidget);
+      expect(find.text('CONTINUE'), findsOneWidget);
+    });
+
+    testWidgets('App renders main navigation directly once auth and tutorial are completed', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'hp_completed_auth_gate_v1': true,
+        'hp_seen_tutorial_v1': true,
+        'hp_selected_starter_pet_guest_v5': true,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final storageService = StorageService(prefs);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storageServiceProvider.overrideWithValue(storageService),
+          ],
+          child: const PawketsApp(),
+        ),
+      );
+
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1300));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('Home'), findsWidgets);
+      expect(find.text("Today's Quests"), findsOneWidget);
+      expect(find.text('Quests'), findsOneWidget);
+      expect(find.text('Ranks'), findsOneWidget);
+      // Walkthrough overlay has been removed from home screen
+      expect(find.text('STEP 1 OF 3'), findsNothing);
+      expect(find.text('Companion Pet Arena & Stages'), findsNothing);
+    });
+
+    testWidgets('App renders clean dashboard when walkthrough already seen', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'hp_completed_auth_gate_v1': true,
+        'hp_seen_tutorial_v1': true,
+        'hp_seen_home_walkthrough_v1': true,
+        'hp_selected_starter_pet_guest_v5': true,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final storageService = StorageService(prefs);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storageServiceProvider.overrideWithValue(storageService),
+          ],
+          child: const PawketsApp(),
+        ),
+      );
+
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1300));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('Home'), findsWidgets);
+      expect(find.text('STEP 1 OF 3'), findsNothing);
+      expect(find.text("Today's Quests"), findsOneWidget);
+    });
+
+    testWidgets('CreateHabitPage shows required error when quest title is empty on submit', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storageService = StorageService(prefs);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storageServiceProvider.overrideWithValue(storageService),
+          ],
+          child: const MaterialApp(
+            home: CreateHabitPage(),
+          ),
+        ),
+      );
+
+      await tester.pump();
+
+      // Attempt to tap CREATE HABIT QUEST with empty title
+      final submitFinder = find.text('CREATE HABIT QUEST');
+      expect(submitFinder, findsOneWidget);
+      await tester.tap(submitFinder);
+      await tester.pump();
+
+      // Expect required error to be displayed
+      expect(find.text('Quest title is required'), findsOneWidget);
+    });
+
+    testWidgets('CreateHabitPage displays difficulty XP amounts (+15 XP, +30 XP, +50 XP)', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storageService = StorageService(prefs);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storageServiceProvider.overrideWithValue(storageService),
+          ],
+          child: const MaterialApp(
+            home: CreateHabitPage(),
+          ),
+        ),
+      );
+
+      await tester.pump();
+
+      expect(find.text('+15 XP'), findsOneWidget);
+      expect(find.text('+30 XP'), findsOneWidget);
+      expect(find.text('+50 XP'), findsOneWidget);
+    });
+
+    testWidgets('HabitCard renders difficulty badge and XP reward', (tester) async {
+      final habit = Habit(
+        id: 'card_test',
+        title: 'Morning Run',
+        category: HabitCategory.fitness.toCategoryItem(),
+        frequency: HabitFrequency.daily,
+        xpReward: GameConstants.xpHard,
+        currentStreak: 4,
+        createdAt: DateTime.now(),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: HabitCard(
+              habit: habit,
+              onToggle: () {},
+            ),
+          ),
+        ),
+      );
+
+      await tester.pump();
+
+      expect(find.text('Morning Run'), findsOneWidget);
+      expect(find.text('Hard'), findsOneWidget);
+      expect(find.text('+50 XP'), findsOneWidget);
+      expect(find.text('4'), findsOneWidget);
+    });
+
+    test('Marking a habit as done adds XP directly to pet currentXp', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService(prefs);
+      final container = ProviderContainer(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+      );
+
+      final initialPet = container.read(petProvider);
+      expect(initialPet.currentXp, 0);
+
+      // Create habit on clean slate
+      final allCategories = container.read(categoriesProvider);
+      container.read(habitsProvider.notifier).addHabit(
+        title: 'Morning Meditation',
+        category: allCategories.first,
+        frequency: HabitFrequency.daily,
+        xpReward: GameConstants.xpMedium,
+      );
+
+      final habit = container.read(habitsProvider).first;
+      final xpReward = habit.xpReward;
+
+      // Mark habit as done
+      container.read(habitsProvider.notifier).toggleHabit(habit.id);
+
+      final updatedPet = container.read(petProvider);
+      // XP is added directly to pet
+      expect(updatedPet.currentXp, xpReward);
+      expect(updatedPet.totalXpFed, xpReward);
+    });
+
+    testWidgets('CreateHabitPage shows feedback SnackBar on successful quest creation', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storageService = StorageService(prefs);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storageServiceProvider.overrideWithValue(storageService),
+          ],
+          child: const MaterialApp(
+            home: CreateHabitPage(),
+          ),
+        ),
+      );
+
+      await tester.pump();
+
+      // Enter title
+      await tester.enterText(find.byType(TextField).first, 'Evening Meditation');
+      await tester.pump();
+
+      // Submit
+      await tester.tap(find.text('CREATE HABIT QUEST'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.textContaining('Quest created!'), findsOneWidget);
+    });
+
+    testWidgets('AuthPage renders Log In and Create Account buttons without spinning loader blocking', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storageService = StorageService(prefs);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storageServiceProvider.overrideWithValue(storageService),
+          ],
+          child: const MaterialApp(
+            home: AuthPage(),
+          ),
+        ),
+      );
+
+      await tester.pump();
+
+      // Should show Log In button immediately without loader
+      expect(find.text('LOG IN'), findsOneWidget);
+      expect(find.text('Authenticating...'), findsNothing);
+
+      // Switch to Create Account mode
+      await tester.tap(find.text('Create Account').first);
+      await tester.pump();
+
+      expect(find.text('CREATE ACCOUNT'), findsOneWidget);
+      expect(find.text('ADVENTURER NAME'), findsOneWidget);
+      expect(find.text('Authenticating...'), findsNothing);
+    });
+  });
+}
