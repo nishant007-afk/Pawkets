@@ -24,12 +24,30 @@ class HabitsScreen extends ConsumerStatefulWidget {
 class _HabitsScreenState extends ConsumerState<HabitsScreen> {
   HabitFrequency _selectedFrequency = HabitFrequency.daily;
   CategoryItem? _selectedCategory;
+  bool _showArchived = false;
 
   void _navigateToCreateHabit() {
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => CreateHabitPage(initialFrequency: _selectedFrequency),
+      ),
+    );
+  }
+
+  void _handleHabitArchive(Habit habit) {
+    ref.read(habitsProvider.notifier).toggleArchiveHabit(habit.id);
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        content: Text(
+          habit.isArchived
+              ? 'Quest "${habit.title}" restored to active.'
+              : 'Quest "${habit.title}" archived.',
+        ),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -101,9 +119,13 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
 
     final frequencyHabits = habits.where((h) => h.frequency == _selectedFrequency).toList();
 
-    final filtered = _selectedCategory == null
+    final categoryFiltered = _selectedCategory == null
         ? frequencyHabits
         : frequencyHabits.where((h) => h.category.id == _selectedCategory!.id).toList();
+
+    final activeHabits = categoryFiltered.where((h) => !h.isArchived).toList()
+      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    final archivedHabits = categoryFiltered.where((h) => h.isArchived).toList();
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textPrimary = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
@@ -140,13 +162,11 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                       Text(
                         profile.isPro
                             ? 'Pro Active : Unlimited Quests & Custom Categories'
-                            : '${habits.length} / ${GameConstants.maxFreeHabits} Habits Used',
+                            : '${habits.where((h) => !h.isArchived).length} / ${GameConstants.maxFreeHabits} Free Slots Used',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: profile.isPro
-                              ? (isDark ? GameTheme.accentGold : const Color(0xFFB45309))
-                              : textSecondary,
+                          color: profile.isPro ? GameTheme.accentGold : textSecondary,
                         ),
                       ),
                     ],
@@ -180,13 +200,13 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                     )
                   else
                     InkWell(
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(20),
                       onTap: widget.onNavigateToPro,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
-                          color: GameTheme.accentGold.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(6),
+                          color: isDark ? const Color(0xFF3B2A05) : const Color(0xFFFEF3C7),
+                          borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: isDark ? GameTheme.accentGold : const Color(0xFFD97706),
                           ),
@@ -263,17 +283,20 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                     FilterChip(
                       label: const Text('All'),
                       selected: _selectedCategory == null,
-                      selectedColor: GameTheme.primary,
+                      onSelected: (_) => setState(() => _selectedCategory = null),
                       labelStyle: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                        fontWeight: _selectedCategory == null ? FontWeight.w800 : FontWeight.w500,
                         color: _selectedCategory == null ? Colors.white : textSecondary,
                       ),
                       backgroundColor: surfaceColor,
+                      selectedColor: GameTheme.primary,
+                      checkmarkColor: Colors.white,
                       side: BorderSide(
                         color: _selectedCategory == null ? GameTheme.primary : borderColor,
                       ),
-                      onSelected: (_) => setState(() => _selectedCategory = null),
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                     ),
                     const SizedBox(width: 8),
                     ...allCategories.map((cat) {
@@ -281,21 +304,38 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                       return Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: FilterChip(
-                          label: Text(cat.name),
+                          label: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: cat.color,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(cat.name),
+                            ],
+                          ),
                           selected: isSelected,
-                          selectedColor: cat.color,
-                          labelStyle: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: isSelected ? Colors.white : textSecondary,
-                          ),
-                          backgroundColor: surfaceColor,
-                          side: BorderSide(
-                            color: isSelected ? cat.color : borderColor,
-                          ),
                           onSelected: (_) => setState(() {
                             _selectedCategory = isSelected ? null : cat;
                           }),
+                          labelStyle: TextStyle(
+                            fontSize: 12,
+                            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+                            color: isSelected ? Colors.white : textSecondary,
+                          ),
+                          backgroundColor: surfaceColor,
+                          selectedColor: cat.color,
+                          checkmarkColor: Colors.white,
+                          side: BorderSide(
+                            color: isSelected ? cat.color : borderColor,
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                         ),
                       );
                     }),
@@ -340,8 +380,8 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               ),
               const SizedBox(height: 10),
 
-              // Habits List: Smooth, lazy rendering with ListView.builder
-              if (filtered.isEmpty)
+              // Habits List: Drag-and-drop ReorderableListView
+              if (activeHabits.isEmpty && archivedHabits.isEmpty)
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
@@ -371,20 +411,80 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                     ],
                   ),
                 )
-              else
-                ListView.builder(
+              else ...[
+                ReorderableListView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  itemCount: filtered.length,
+                  itemCount: activeHabits.length,
+                  buildDefaultDragHandles: true,
+                  onReorderItem: (oldIdx, newIdx) {
+                    final habitToMove = activeHabits[oldIdx];
+                    final targetHabit = activeHabits[newIdx];
+                    final masterOldIdx = habits.indexOf(habitToMove);
+                    final masterNewIdx = habits.indexOf(targetHabit);
+                    if (masterOldIdx != -1 && masterNewIdx != -1) {
+                      ref.read(habitsProvider.notifier).reorderHabits(masterOldIdx, masterNewIdx);
+                    }
+                  },
                   itemBuilder: (context, index) {
-                    final habit = filtered[index];
-                    return HabitCard(
-                      habit: habit,
-                      onToggle: () => _handleHabitToggle(habit),
-                      onDelete: () => _handleHabitDelete(habit),
+                    final habit = activeHabits[index];
+                    return KeyedSubtree(
+                      key: ValueKey(habit.id),
+                      child: HabitCard(
+                        habit: habit,
+                        onToggle: () => _handleHabitToggle(habit),
+                        onArchive: () => _handleHabitArchive(habit),
+                        onDelete: () => _handleHabitDelete(habit),
+                      ),
                     );
                   },
                 ),
+
+                // Archived Quests Collapsible Section
+                if (archivedHabits.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => setState(() => _showArchived = !_showArchived),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                      child: Row(
+                        children: [
+                          Icon(
+                            _showArchived ? Icons.keyboard_arrow_down_rounded : Icons.keyboard_arrow_right_rounded,
+                            size: 18,
+                            color: GameTheme.textMuted,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Archived Quests (${archivedHabits.length})',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: GameTheme.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (_showArchived)
+                    ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: archivedHabits.length,
+                      itemBuilder: (context, index) {
+                        final habit = archivedHabits[index];
+                        return HabitCard(
+                          habit: habit,
+                          onToggle: () => _handleHabitToggle(habit),
+                          onArchive: () => _handleHabitArchive(habit),
+                          onDelete: () => _handleHabitDelete(habit),
+                        );
+                      },
+                    ),
+                ],
+              ],
               const SizedBox(height: 8),
             ],
           ),

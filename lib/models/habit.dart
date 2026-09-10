@@ -103,6 +103,8 @@ class Habit {
   final int bestStreak;
   final List<String> completedDates;
   final DateTime createdAt;
+  final bool isArchived;
+  final int sortOrder;
 
   const Habit({
     required this.id,
@@ -114,6 +116,8 @@ class Habit {
     this.bestStreak = 0,
     this.completedDates = const [],
     required this.createdAt,
+    this.isArchived = false,
+    this.sortOrder = 0,
   });
 
   bool isCompletedOnDate(DateTime date) {
@@ -142,6 +146,8 @@ class Habit {
     int? bestStreak,
     List<String>? completedDates,
     DateTime? createdAt,
+    bool? isArchived,
+    int? sortOrder,
   }) {
     return Habit(
       id: id ?? this.id,
@@ -153,6 +159,8 @@ class Habit {
       bestStreak: bestStreak ?? this.bestStreak,
       completedDates: completedDates ?? this.completedDates,
       createdAt: createdAt ?? this.createdAt,
+      isArchived: isArchived ?? this.isArchived,
+      sortOrder: sortOrder ?? this.sortOrder,
     );
   }
 
@@ -167,6 +175,8 @@ class Habit {
       'bestStreak': bestStreak,
       'completedDates': completedDates,
       'createdAt': createdAt.toIso8601String(),
+      'isArchived': isArchived,
+      'sortOrder': sortOrder,
     };
   }
 
@@ -200,6 +210,8 @@ class Habit {
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'] as String)
           : DateTime.now(),
+      isArchived: json['isArchived'] as bool? ?? false,
+      sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
     );
   }
 }

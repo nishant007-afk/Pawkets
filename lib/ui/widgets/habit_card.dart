@@ -13,6 +13,7 @@ class HabitCard extends StatefulWidget {
   final Habit habit;
   final VoidCallback onToggle;
   final VoidCallback? onDelete;
+  final VoidCallback? onArchive;
   final bool isFadingOut;
 
   const HabitCard({
@@ -20,6 +21,7 @@ class HabitCard extends StatefulWidget {
     required this.habit,
     required this.onToggle,
     this.onDelete,
+    this.onArchive,
     this.isFadingOut = false,
   });
 
@@ -229,10 +231,26 @@ class _HabitCardState extends State<HabitCard> {
                         ),
                       ),
 
+                      if (widget.onArchive != null) ...[
+                        const SizedBox(width: 4),
+                        IconButton(
+                          icon: Icon(
+                            habit.isArchived ? Icons.unarchive_outlined : Icons.archive_outlined,
+                            size: 16,
+                          ),
+                          tooltip: habit.isArchived ? 'Unarchive quest' : 'Archive quest',
+                          color: GameTheme.textMuted,
+                          onPressed: widget.onArchive,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                        ),
+                      ],
+
                       if (widget.onDelete != null) ...[
                         const SizedBox(width: 4),
                         IconButton(
                           icon: const Icon(Icons.close_rounded, size: 16),
+                          tooltip: 'Delete quest',
                           color: GameTheme.textMuted,
                           onPressed: widget.onDelete,
                           padding: EdgeInsets.zero,

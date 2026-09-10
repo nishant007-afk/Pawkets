@@ -294,6 +294,14 @@ class StorageService {
     await _prefs.setBool('hp_daily_reminders_v1', enabled);
   }
 
+  String loadDailyReminderTime() {
+    return _prefs.getString('hp_daily_reminder_time_v1') ?? '20:00';
+  }
+
+  Future<void> saveDailyReminderTime(String timeStr) async {
+    await _prefs.setString('hp_daily_reminder_time_v1', timeStr);
+  }
+
   bool loadSoundFx() {
     return _prefs.getBool('hp_sound_fx_v1') ?? true;
   }

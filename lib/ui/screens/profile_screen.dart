@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../models/habit.dart';
+import '../../models/pet.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_provider.dart';
 import '../../core/constants/game_constants.dart';
@@ -25,6 +27,7 @@ class ProfileScreen extends ConsumerStatefulWidget {
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _dailyReminders = true;
+  String _reminderTime = '20:00';
   bool _soundFx = true;
   bool _hapticFeedback = true;
 
@@ -33,8 +36,135 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     super.initState();
     final storage = ref.read(storageServiceProvider);
     _dailyReminders = storage.loadDailyReminders();
+    _reminderTime = storage.loadDailyReminderTime();
     _soundFx = storage.loadSoundFx();
     _hapticFeedback = storage.loadHapticFeedback();
+  }
+
+  Future<void> _pickReminderTime() async {
+    final parts = _reminderTime.split(':');
+    final initialHour = int.tryParse(parts.first) ?? 20;
+    final initialMinute = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
+
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: initialHour, minute: initialMinute),
+    );
+
+    if (picked != null) {
+      final formatted = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+      setState(() => _reminderTime = formatted);
+      ref.read(storageServiceProvider).saveDailyReminderTime(formatted);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text('Daily reminder scheduled for $formatted.'),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    }
+  }
+
+  void _handleImportData() {
+    final controller = TextEditingController();
+    String? importError;
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return StatefulBuilder(
+          builder: (dialogCtx, setDialogState) {
+            return AlertDialog(
+              backgroundColor: isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: Row(
+                children: const [
+                  Icon(Icons.file_upload_outlined, color: GameTheme.primary, size: 22),
+                  SizedBox(width: 8),
+                  Text('Import JSON Backup', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                ],
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (importError != null) ...[
+                      Text(importError!, style: const TextStyle(color: GameTheme.accentRuby, fontSize: 12)),
+                      const SizedBox(height: 8),
+                    ],
+                    Text(
+                      'Paste your Pawkets JSON export payload below to restore your progress:',
+                      style: TextStyle(fontSize: 12.5, color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: controller,
+                      maxLines: 6,
+                      style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
+                      decoration: InputDecoration(
+                        hintText: '{\n  "pawkets_version": "1.2.0",\n  "quests": [...]\n}',
+                        hintStyle: const TextStyle(color: GameTheme.textMuted),
+                        filled: true,
+                        fillColor: isDark ? GameTheme.darkSurface : GameTheme.lightSurface,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Cancel', style: TextStyle(color: GameTheme.textMuted)),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    try {
+                      final raw = controller.text.trim();
+                      if (raw.isEmpty) {
+                        setDialogState(() => importError = 'Please paste valid JSON');
+                        return;
+                      }
+                      final data = jsonDecode(raw) as Map<String, dynamic>;
+                      final storage = ref.read(storageServiceProvider);
+
+                      if (data.containsKey('quests') && data['quests'] is List) {
+                        final rawQuests = data['quests'] as List<dynamic>;
+                        final restoredHabits = rawQuests.map((q) => Habit.fromJson(q as Map<String, dynamic>)).toList();
+                        storage.saveHabits(restoredHabits);
+                        ref.read(habitsProvider.notifier).reload(restoredHabits);
+                      }
+
+                      if (data.containsKey('companion') && data['companion'] is Map<String, dynamic>) {
+                        final restoredPet = Pet.fromJson(data['companion'] as Map<String, dynamic>);
+                        storage.savePet(restoredPet);
+                        ref.read(petProvider.notifier).reload(restoredPet);
+                      }
+
+                      Navigator.pop(ctx);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          behavior: SnackBarBehavior.floating,
+                          content: Text('Backup data restored successfully.'),
+                          duration: Duration(seconds: 2),
+                        ),
+                      );
+                    } catch (e) {
+                      setDialogState(() => importError = 'Invalid JSON structure. Please check backup data.');
+                    }
+                  },
+                  child: const Text('Import'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
   void _handleCloudBackup() async {
@@ -508,6 +638,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 textSecondary: textSecondary,
                 onTap: _handleExportData,
               ),
+              const SizedBox(height: 6),
+              _buildSettingsTile(
+                icon: Icons.file_upload_outlined,
+                title: 'Import Habit & Companion Data',
+                subtitle: 'Restore quest history and companion state from JSON',
+                textPrimary: textPrimary,
+                textSecondary: textSecondary,
+                onTap: _handleImportData,
+              ),
               const SizedBox(height: 20),
 
               const Text(
@@ -539,7 +678,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 textSecondary: textSecondary,
                 onChanged: (val) {
                   if (val) {
-                    // Contextual pre-permission dialog (App Store / Play Store compliance rule)
                     showDialog(
                       context: context,
                       builder: (ctx) => AlertDialog(
@@ -560,7 +698,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           ],
                         ),
                         content: Text(
-                          'Pawkets will send friendly daily nudges to ensure your companion stays fed and your quest streak remains protected.',
+                          'Pawkets will send friendly daily nudges at $_reminderTime to ensure your companion stays fed and your quest streak remains protected.',
                           style: TextStyle(fontSize: 13, height: 1.4, color: textSecondary),
                         ),
                         actions: [
@@ -598,6 +736,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   }
                 },
               ),
+              if (_dailyReminders) ...[
+                Divider(color: dividerColor, height: 1, thickness: 0.8),
+                _buildSettingsTile(
+                  icon: Icons.access_time_rounded,
+                  title: 'Reminder Time',
+                  subtitle: 'Scheduled daily at $_reminderTime',
+                  textPrimary: textPrimary,
+                  textSecondary: textSecondary,
+                  onTap: _pickReminderTime,
+                ),
+              ],
               Divider(color: dividerColor, height: 1, thickness: 0.8),
               _buildSwitchTile(
                 icon: Icons.volume_up_outlined,

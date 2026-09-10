@@ -1,0 +1,104 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../models/pet.dart';
+import '../models/habit.dart';
+
+class WidgetSyncData {
+  final String petName;
+  final String petSpecies;
+  final int petLevel;
+  final int petStage;
+  final double happiness;
+  final int remainingHabitsToday;
+  final int completedHabitsToday;
+  final int streak;
+  final DateTime lastUpdated;
+
+  const WidgetSyncData({
+    required this.petName,
+    required this.petSpecies,
+    required this.petLevel,
+    required this.petStage,
+    required this.happiness,
+    required this.remainingHabitsToday,
+    required this.completedHabitsToday,
+    required this.streak,
+    required this.lastUpdated,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'petName': petName,
+        'petSpecies': petSpecies,
+        'petLevel': petLevel,
+        'petStage': petStage,
+        'happiness': happiness,
+        'remainingHabitsToday': remainingHabitsToday,
+        'completedHabitsToday': completedHabitsToday,
+        'streak': streak,
+        'lastUpdated': lastUpdated.toIso8601String(),
+      };
+
+  factory WidgetSyncData.fromJson(Map<String, dynamic> json) => WidgetSyncData(
+        petName: json['petName'] as String? ?? 'Rinzo',
+        petSpecies: json['petSpecies'] as String? ?? 'Red Panda',
+        petLevel: (json['petLevel'] as num?)?.toInt() ?? 1,
+        petStage: (json['petStage'] as num?)?.toInt() ?? 1,
+        happiness: (json['happiness'] as num?)?.toDouble() ?? 1.0,
+        remainingHabitsToday: (json['remainingHabitsToday'] as num?)?.toInt() ?? 0,
+        completedHabitsToday: (json['completedHabitsToday'] as num?)?.toInt() ?? 0,
+        streak: (json['streak'] as num?)?.toInt() ?? 0,
+        lastUpdated: json['lastUpdated'] != null
+            ? DateTime.parse(json['lastUpdated'] as String)
+            : DateTime.now(),
+      );
+}
+
+class WidgetService {
+  WidgetService._();
+
+  static const String _widgetDataKey = 'hp_widget_payload_v1';
+
+  /// Updates and exports home screen widget telemetry snapshot
+  static Future<void> syncWidgetData({
+    required Pet pet,
+    required List<Habit> habits,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final activeTodayHabits = habits.where((h) => !h.isArchived && h.frequency == HabitFrequency.daily).toList();
+      final completedToday = activeTodayHabits.where((h) => h.isCompletedToday).length;
+      final remainingToday = activeTodayHabits.length - completedToday;
+
+      final highestStreak = habits.fold<int>(0, (prev, h) => h.currentStreak > prev ? h.currentStreak : prev);
+
+      final payload = WidgetSyncData(
+        petName: pet.name,
+        petSpecies: pet.species.name,
+        petLevel: pet.level,
+        petStage: pet.stage,
+        happiness: pet.happiness,
+        remainingHabitsToday: remainingToday,
+        completedHabitsToday: completedToday,
+        streak: highestStreak,
+        lastUpdated: DateTime.now(),
+      );
+
+      await prefs.setString(_widgetDataKey, jsonEncode(payload.toJson()));
+    } catch (e) {
+      debugPrint('Widget telemetry sync notice: ');
+    }
+  }
+
+  /// Loads current cached widget payload
+  static Future<WidgetSyncData?> getLatestWidgetData() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_widgetDataKey);
+      if (raw == null || raw.isEmpty) return null;
+      return WidgetSyncData.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+}

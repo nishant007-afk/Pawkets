@@ -874,5 +874,45 @@ void main() {
       final loginAttempt = await authNotifier.signInWithEmail('delete_me@example.com', 'DeletePassword!123');
       expect(loginAttempt, isFalse);
     });
+
+    test('Habit reordering and archiving functions correctly', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService(prefs);
+      final container = ProviderContainer(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+      );
+
+      final habitsNotifier = container.read(habitsProvider.notifier);
+      final categories = container.read(categoriesProvider);
+
+      habitsNotifier.addHabit(title: 'Quest A', category: categories.first, xpReward: 20);
+      habitsNotifier.addHabit(title: 'Quest B', category: categories.first, xpReward: 30);
+      habitsNotifier.addHabit(title: 'Quest C', category: categories.first, xpReward: 50);
+
+      var list = container.read(habitsProvider);
+      expect(list.length, 3);
+      expect(list[0].title, 'Quest A');
+      expect(list[1].title, 'Quest B');
+      expect(list[2].title, 'Quest C');
+
+      // Reorder Quest C to top
+      habitsNotifier.reorderHabits(2, 0);
+      list = container.read(habitsProvider);
+      expect(list[0].title, 'Quest C');
+      expect(list[1].title, 'Quest A');
+      expect(list[2].title, 'Quest B');
+
+      // Archive Quest A
+      final questAId = list[1].id;
+      habitsNotifier.toggleArchiveHabit(questAId);
+      list = container.read(habitsProvider);
+      expect(list.firstWhere((h) => h.id == questAId).isArchived, isTrue);
+
+      // Unarchive Quest A
+      habitsNotifier.toggleArchiveHabit(questAId);
+      list = container.read(habitsProvider);
+      expect(list.firstWhere((h) => h.id == questAId).isArchived, isFalse);
+    });
   });
 }

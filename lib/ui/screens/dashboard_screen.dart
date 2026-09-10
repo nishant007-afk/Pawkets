@@ -156,7 +156,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   bool _showAffectionHearts = false;
 
   void _onPetTapped() {
-    FeedbackService.lightTap();
+    FeedbackService.petInteraction();
     setState(() {
       _isPetPressed = true;
       _showAffectionHearts = true;

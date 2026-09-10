@@ -10,6 +10,7 @@ import '../services/remote_config_service.dart';
 import '../services/storage_service.dart';
 import '../services/sync_service.dart';
 import '../services/telemetry_service.dart';
+import '../services/widget_service.dart';
 
 final storageServiceProvider = Provider<StorageService>((ref) {
   throw UnimplementedError('StorageService must be overridden in ProviderScope');
@@ -338,7 +339,36 @@ class HabitsNotifier extends Notifier<List<Habit>> {
       final profile = ref.read(profileProvider);
       final pet = ref.read(petProvider);
       syncService.backupUserData(profile: profile, pet: pet, habits: state).ignore();
+      WidgetService.syncWidgetData(pet: pet, habits: state).ignore();
     } catch (_) {}
+  }
+
+  void reorderHabits(int oldIndex, int newIndex) {
+    if (oldIndex < 0 || oldIndex >= state.length || newIndex < 0 || newIndex > state.length) return;
+    final list = List<Habit>.from(state);
+    if (newIndex > oldIndex) {
+      newIndex -= 1;
+    }
+    final item = list.removeAt(oldIndex);
+    list.insert(newIndex, item);
+
+    // Update sortOrder indexes
+    final reindexed = [
+      for (int i = 0; i < list.length; i++) list[i].copyWith(sortOrder: i)
+    ];
+
+    state = reindexed;
+    ref.read(storageServiceProvider).saveHabits(state);
+    _triggerCloudBackup();
+  }
+
+  void toggleArchiveHabit(String id) {
+    state = [
+      for (final h in state)
+        if (h.id == id) h.copyWith(isArchived: !h.isArchived) else h
+    ];
+    ref.read(storageServiceProvider).saveHabits(state);
+    _triggerCloudBackup();
   }
 
   void deleteHabit(String id) {
