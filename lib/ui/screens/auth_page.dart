@@ -73,6 +73,12 @@ class _AuthPageState extends ConsumerState<AuthPage> {
         _emailError = 'Disposable or temporary email addresses are not allowed';
       }
       _passwordError = password.isEmpty ? 'Password is required' : null;
+      if (_isSignUp && password.isNotEmpty) {
+        final complexityErr = AuthNotifier.validatePasswordComplexity(password);
+        if (complexityErr != null) {
+          _passwordError = complexityErr;
+        }
+      }
       if (_isSignUp) {
         if (confirm.isEmpty) {
           _confirmPasswordError = 'Please confirm your password';
@@ -668,7 +674,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                   },
                   style: TextStyle(color: textPrimary),
                   decoration: InputDecoration(
-                    hintText: 'At least 6 characters',
+                    hintText: _isSignUp ? 'Min 8 chars: 1 uppercase, 1 lowercase, 1 symbol' : 'Enter your password',
                     hintStyle: const TextStyle(color: GameTheme.textMuted),
                     errorText: _passwordError,
                     filled: true,

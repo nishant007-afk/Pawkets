@@ -175,7 +175,7 @@ void main() {
       // Attempt signup without accepting terms
       final resultRejected = await notifier.signUpWithEmail(
         'hero@example.com',
-        'supersecret123',
+        'SuperSecret@123',
         'Aria',
         acceptedPrivacyPolicy: false,
       );
@@ -184,10 +184,29 @@ void main() {
       expect(container.read(authProvider).errorMessage, contains('Please accept'));
       expect(storage.loadUsersDatabase().isEmpty, isTrue);
 
-      // Attempt signup with acceptance
+      // Attempt signup with weak password (missing symbol or uppercase or < 8 chars)
+      final weakPasswordResult = await notifier.signUpWithEmail(
+        'hero@example.com',
+        'simple',
+        'Aria',
+        acceptedPrivacyPolicy: true,
+      );
+      expect(weakPasswordResult, isFalse);
+      expect(container.read(authProvider).errorMessage, contains('at least 8 characters'));
+
+      final missingSymbolResult = await notifier.signUpWithEmail(
+        'hero@example.com',
+        'SuperSecret123',
+        'Aria',
+        acceptedPrivacyPolicy: true,
+      );
+      expect(missingSymbolResult, isFalse);
+      expect(container.read(authProvider).errorMessage, contains('symbol or special character'));
+
+      // Attempt signup with valid compliant password
       final resultSuccess = await notifier.signUpWithEmail(
         'hero@example.com',
-        'supersecret123',
+        'SuperSecret@123',
         'Aria',
         acceptedPrivacyPolicy: true,
       );
@@ -205,7 +224,7 @@ void main() {
       expect(storedRecord['passwordHash'], isNotEmpty);
       expect(storedRecord['salt'], isNotEmpty);
       // Raw password is never stored in plaintext
-      expect(storedRecord['passwordHash'], isNot('supersecret123'));
+      expect(storedRecord['passwordHash'], isNot('SuperSecret@123'));
     });
 
     test('Sign up rejects duplicate email', () async {
@@ -217,10 +236,10 @@ void main() {
       );
 
       final notifier = container.read(authProvider.notifier);
-      await notifier.signUpWithEmail('hero@example.com', 'pwd123456', 'Aria', acceptedPrivacyPolicy: true);
+      await notifier.signUpWithEmail('hero@example.com', 'SecurePass@123', 'Aria', acceptedPrivacyPolicy: true);
 
       // Duplicate registration attempt
-      final duplicate = await notifier.signUpWithEmail('hero@example.com', 'otherpwd123', 'Aria Two', acceptedPrivacyPolicy: true);
+      final duplicate = await notifier.signUpWithEmail('hero@example.com', 'OtherSecurePass#456', 'Aria Two', acceptedPrivacyPolicy: true);
       expect(duplicate, isFalse);
       expect(container.read(authProvider).errorMessage, contains('already exists'));
     });
@@ -234,23 +253,23 @@ void main() {
       );
 
       final notifier = container.read(authProvider.notifier);
-      await notifier.signUpWithEmail('hero@example.com', 'correctPass123', 'Aria', acceptedPrivacyPolicy: true);
+      await notifier.signUpWithEmail('hero@example.com', 'CorrectPass@123', 'Aria', acceptedPrivacyPolicy: true);
       await notifier.signOut();
       expect(container.read(authProvider).user!.isGuest, isTrue);
 
       // Attempt sign in with wrong password
-      final wrongPwdResult = await notifier.signInWithEmail('hero@example.com', 'wrongPassword');
+      final wrongPwdResult = await notifier.signInWithEmail('hero@example.com', 'WrongPassword@123');
       expect(wrongPwdResult, isFalse);
       expect(container.read(authProvider).errorMessage, contains('Password does not match'));
       expect(container.read(authProvider).user!.isGuest, isTrue);
 
       // Attempt sign in with non-existent account
-      final wrongEmailResult = await notifier.signInWithEmail('nobody@example.com', 'correctPass123');
+      final wrongEmailResult = await notifier.signInWithEmail('nobody@example.com', 'CorrectPass@123');
       expect(wrongEmailResult, isFalse);
       expect(container.read(authProvider).errorMessage, contains('Account not found'));
 
       // Sign in with correct password
-      final successResult = await notifier.signInWithEmail('hero@example.com', 'correctPass123');
+      final successResult = await notifier.signInWithEmail('hero@example.com', 'CorrectPass@123');
       expect(successResult, isTrue);
       expect(container.read(authProvider).user!.email, 'hero@example.com');
       expect(container.read(authProvider).user!.displayName, 'Aria');
@@ -266,38 +285,38 @@ void main() {
       );
 
       final notifier = container.read(authProvider.notifier);
-      await notifier.signUpWithEmail('hero@example.com', 'oldPassword123', 'Aria', acceptedPrivacyPolicy: true);
+      await notifier.signUpWithEmail('hero@example.com', 'OldPassword@123', 'Aria', acceptedPrivacyPolicy: true);
 
       // Attempt change with incorrect current password
       final failAttempt = await notifier.changePassword(
-        currentPassword: 'badPassword',
-        newPassword: 'newBrandNewPassword123',
+        currentPassword: 'BadPassword@123',
+        newPassword: 'NewBrandNewPassword@123',
       );
       expect(failAttempt, isFalse);
       expect(container.read(authProvider).errorMessage, contains('Current password is incorrect'));
 
-      // Attempt change with too short new password
+      // Attempt change with non-compliant new password
       final shortAttempt = await notifier.changePassword(
-        currentPassword: 'oldPassword123',
+        currentPassword: 'OldPassword@123',
         newPassword: '123',
       );
       expect(shortAttempt, isFalse);
-      expect(container.read(authProvider).errorMessage, contains('at least 6 characters'));
+      expect(container.read(authProvider).errorMessage, contains('at least 8 characters'));
 
       // Successful change
       final successAttempt = await notifier.changePassword(
-        currentPassword: 'oldPassword123',
-        newPassword: 'newBrandNewPassword123',
+        currentPassword: 'OldPassword@123',
+        newPassword: 'NewBrandNewPassword@123',
       );
       expect(successAttempt, isTrue);
 
       // Verify sign in with old password fails now
       await notifier.signOut();
-      final oldPwdLogin = await notifier.signInWithEmail('hero@example.com', 'oldPassword123');
+      final oldPwdLogin = await notifier.signInWithEmail('hero@example.com', 'OldPassword@123');
       expect(oldPwdLogin, isFalse);
 
       // Sign in with new password succeeds
-      final newPwdLogin = await notifier.signInWithEmail('hero@example.com', 'newBrandNewPassword123');
+      final newPwdLogin = await notifier.signInWithEmail('hero@example.com', 'NewBrandNewPassword@123');
       expect(newPwdLogin, isTrue);
       expect(container.read(authProvider).user!.email, 'hero@example.com');
     });
@@ -785,7 +804,7 @@ void main() {
       // 1. Sign up user
       final signupOtp = await authNotifier.generateRegistrationOtp(
         email: 'user@example.com',
-        password: 'initialPassword123',
+        password: 'InitialPassword@123',
         name: 'Tester',
         acceptedPrivacyPolicy: true,
       );
@@ -795,8 +814,8 @@ void main() {
 
       // 2. Request password change OTP
       final changeOtp = await authNotifier.generatePasswordChangeOtp(
-        currentPassword: 'initialPassword123',
-        newPassword: 'brandNewPassword456',
+        currentPassword: 'InitialPassword@123',
+        newPassword: 'BrandNewPassword#456',
       );
       expect(changeOtp, isNotNull);
       expect(changeOtp!.length, 6);
@@ -811,7 +830,7 @@ void main() {
 
       // Sign out and sign in with new password
       await authNotifier.signOut();
-      final loginSuccess = await authNotifier.signInWithEmail('user@example.com', 'brandNewPassword456');
+      final loginSuccess = await authNotifier.signInWithEmail('user@example.com', 'BrandNewPassword#456');
       expect(loginSuccess, isTrue);
     });
 
@@ -828,7 +847,7 @@ void main() {
       // 1. Sign up user
       final signupOtp = await authNotifier.generateRegistrationOtp(
         email: 'delete_me@example.com',
-        password: 'password123',
+        password: 'DeletePassword!123',
         name: 'Soon Deleted',
         acceptedPrivacyPolicy: true,
       );
@@ -852,7 +871,7 @@ void main() {
       expect(container.read(authProvider).user!.isGuest, isTrue);
 
       // Cannot log in anymore
-      final loginAttempt = await authNotifier.signInWithEmail('delete_me@example.com', 'password123');
+      final loginAttempt = await authNotifier.signInWithEmail('delete_me@example.com', 'DeletePassword!123');
       expect(loginAttempt, isFalse);
     });
   });

@@ -299,8 +299,9 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                               setDialogState(() => localError = 'Please fill in all password fields');
                               return;
                             }
-                            if (np.length < 6) {
-                              setDialogState(() => localError = 'New password must be at least 6 characters');
+                            final complexityError = AuthNotifier.validatePasswordComplexity(np);
+                            if (complexityError != null) {
+                              setDialogState(() => localError = complexityError);
                               return;
                             }
                             if (np != cp) {

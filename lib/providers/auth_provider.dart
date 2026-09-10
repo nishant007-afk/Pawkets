@@ -118,6 +118,22 @@ class AuthNotifier extends Notifier<AuthState> {
     return AuthState(user: defaultGuest, isLoading: false);
   }
 
+  static String? validatePasswordComplexity(String password) {
+    if (password.length < 8) {
+      return 'Password must be at least 8 characters long';
+    }
+    if (!RegExp(r'[A-Z]').hasMatch(password)) {
+      return 'Password must contain at least one uppercase letter (A-Z)';
+    }
+    if (!RegExp(r'[a-z]').hasMatch(password)) {
+      return 'Password must contain at least one lowercase letter (a-z)';
+    }
+    if (!RegExp(r'[!@#$%^&*(),.?":{}|<>_~+=\-\[\]\\;/]').hasMatch(password)) {
+      return 'Password must contain at least one symbol or special character';
+    }
+    return null;
+  }
+
   static String _hashPassword(String password, String salt) {
     final bytes = utf8.encode('$salt:$password:habitpet_salt_v1');
     final digest = sha256.convert(bytes);
@@ -144,49 +160,55 @@ class AuthNotifier extends Notifier<AuthState> {
     }
 
     state = state.copyWith(isLoading: true, clearError: true);
-    await Future.delayed(const Duration(milliseconds: 300));
+    await Future.delayed(const Duration(milliseconds: 400));
 
     final storage = ref.read(storageServiceProvider);
     final db = storage.loadUsersDatabase();
 
-    final userRecord = db[trimmedEmail];
-    if (userRecord == null) {
+    if (!db.containsKey(trimmedEmail)) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Account not found. Please sign up or check your email.',
+        errorMessage: 'Account not found. Please sign up or continue as Guest.',
       );
       return false;
     }
 
-    final storedUser = AuthUser.fromJson(userRecord);
-    final inputHash = _hashPassword(password, storedUser.salt);
+    final userRecord = db[trimmedEmail]!;
+    final targetUser = AuthUser.fromJson(userRecord);
 
-    // Verify credentials match exactly
-    if (inputHash != storedUser.passwordHash) {
+    if (targetUser.authProvider == 'google') {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Invalid credentials. Password does not match.',
+        errorMessage: 'This account was created with Google. Please use Google Sign In.',
       );
       return false;
     }
 
-    // Credentials match: record session and timestamp
-    final updatedUser = storedUser.copyWith(lastLoginAt: DateTime.now());
+    final computedHash = _hashPassword(password, targetUser.salt);
+    if (computedHash != targetUser.passwordHash) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Password does not match our records',
+      );
+      return false;
+    }
+
+    final updatedUser = targetUser.copyWith(lastLoginAt: DateTime.now());
     db[trimmedEmail] = updatedUser.toJson();
     await storage.saveUsersDatabase(db);
     await storage.saveActiveSessionUserEmail(trimmedEmail);
     await storage.saveSessionLastActive(DateTime.now());
     await storage.saveHasCompletedAuthGate(true);
-    state = AuthState(user: updatedUser, isLoading: false);
 
-    // Reload active Riverpod state with this user's stored data
     ref.read(habitsProvider.notifier).reload(storage.loadHabits());
     ref.read(petProvider.notifier).reload(storage.loadPet());
     ref.read(profileProvider.notifier).reload(storage.loadProfile());
+
+    state = AuthState(user: updatedUser, isLoading: false);
     return true;
   }
 
-  /// Initiates signup by generating a 6-digit OTP code for verification
+  /// Request 6-digit OTP code to create a brand new account
   Future<String?> generateRegistrationOtp({
     required String email,
     required String password,
@@ -194,22 +216,19 @@ class AuthNotifier extends Notifier<AuthState> {
     required bool acceptedPrivacyPolicy,
   }) async {
     final trimmedEmail = email.trim().toLowerCase();
-    final trimmedName = name.trim();
+    final trimmedName = name.trim().isNotEmpty ? name.trim() : 'Adventurer';
 
-    if (trimmedName.isEmpty) {
-      state = state.copyWith(errorMessage: 'Please enter your adventurer name');
-      return null;
-    }
     if (trimmedEmail.isEmpty || !trimmedEmail.contains('@')) {
-      state = state.copyWith(errorMessage: 'Please enter a valid email address');
+      state = state.copyWith(errorMessage: 'Please provide a valid email address');
       return null;
     }
     if (isDisposableEmail(trimmedEmail)) {
       state = state.copyWith(errorMessage: 'Temporary or disposable email addresses are not permitted');
       return null;
     }
-    if (password.length < 6) {
-      state = state.copyWith(errorMessage: 'Password must be at least 6 characters');
+    final complexityError = validatePasswordComplexity(password);
+    if (complexityError != null) {
+      state = state.copyWith(errorMessage: complexityError);
       return null;
     }
     if (!acceptedPrivacyPolicy) {
@@ -414,8 +433,9 @@ class AuthNotifier extends Notifier<AuthState> {
       state = state.copyWith(errorMessage: 'Google accounts cannot change password directly');
       return null;
     }
-    if (newPassword.length < 6) {
-      state = state.copyWith(errorMessage: 'New password must be at least 6 characters');
+    final complexityError = validatePasswordComplexity(newPassword);
+    if (complexityError != null) {
+      state = state.copyWith(errorMessage: complexityError);
       return null;
     }
 
