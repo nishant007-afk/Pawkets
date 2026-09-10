@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../../core/theme/game_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/app_providers.dart';
@@ -129,6 +131,34 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   }
 
   Future<void> _handleGoogleSignIn() async {
+    // Attempt native/web Google OAuth via official google_sign_in 7.x API
+    if (kIsWeb || defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS) {
+      try {
+        final googleSignIn = GoogleSignIn.instance;
+        await googleSignIn.initialize(
+          clientId: kIsWeb ? '560859214879-2nfs8s8bbk24v668v10b4npijbuf5ol2.apps.googleusercontent.com' : null,
+          serverClientId: '560859214879-2nfs8s8bbk24v668v10b4npijbuf5ol2.apps.googleusercontent.com',
+        );
+
+        if (googleSignIn.supportsAuthenticate()) {
+          final account = await googleSignIn.authenticate();
+          final success = await ref.read(authProvider.notifier).signInWithGoogle(
+            googleEmail: account.email,
+            googleDisplayName: account.displayName ?? 'Google Adventurer',
+          );
+          if (success && mounted) {
+            _navigateToApp();
+          }
+          return;
+        }
+      } catch (e) {
+        debugPrint('Google Sign In SDK flow skipped/failed: $e');
+      }
+    }
+
+    if (!mounted) return;
+
+    // Direct identity dialog fallback (desktop platforms, test environments, or user fallback)
     final emailController = TextEditingController(text: 'adventurer@gmail.com');
     final nameController = TextEditingController(text: 'Google Hero');
 

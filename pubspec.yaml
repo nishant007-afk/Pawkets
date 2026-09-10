@@ -39,6 +39,7 @@ dependencies:
   uuid: ^4.6.0
   intl: ^0.20.3
   crypto: ^3.0.7
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   flutter_test:
