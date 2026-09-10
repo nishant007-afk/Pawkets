@@ -302,6 +302,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           });
 
           final petName = ref.read(petProvider).name;
+          final isPro = ref.read(profileProvider).isPro;
+          final awardedXp = isPro ? habit.xpReward * 2 : habit.xpReward;
+          final proBonusTag = isPro ? ' (2x Pro Bonus!)' : '';
+
           ScaffoldMessenger.of(context).hideCurrentSnackBar();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -312,7 +316,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   const Icon(Icons.check_circle_rounded, color: GameTheme.accentEmerald, size: 18),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text('Quest completed! +${habit.xpReward} XP added to $petName.'),
+                    child: Text('Quest completed! +$awardedXp XP$proBonusTag added to $petName.'),
                   ),
                 ],
               ),
@@ -611,7 +615,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         alignment: Alignment.center,
                         clipBehavior: Clip.none,
                         children: [
-                          // Ambient Aura Glow
+                          // Ambient Aura Glow (Base)
                           Container(
                             width: 140,
                             height: 140,
@@ -625,6 +629,62 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                               ),
                             ),
                           ),
+
+                          // Exclusive Pro Celestial Shimmer Aura
+                          if (profile.isPro) ...[
+                            Container(
+                              width: 168,
+                              height: 168,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: GameTheme.accentGold.withValues(alpha: 0.35),
+                                  width: 1.5,
+                                ),
+                                gradient: RadialGradient(
+                                  colors: [
+                                    GameTheme.accentGold.withValues(alpha: 0.16),
+                                    GameTheme.accentCyan.withValues(alpha: 0.08),
+                                    Colors.transparent,
+                                  ],
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              top: 2,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: GameTheme.darkBackground.withValues(alpha: 0.8),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: GameTheme.accentGold.withValues(alpha: 0.5),
+                                    width: 0.8,
+                                  ),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.stars_rounded,
+                                      size: 11,
+                                      color: GameTheme.accentGold,
+                                    ),
+                                    SizedBox(width: 3),
+                                    Text(
+                                      'PRO CELESTIAL AURA',
+                                      style: TextStyle(
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: 0.6,
+                                        color: GameTheme.accentGold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
 
                           // Soft Pedestal Shadow
                           Positioned(

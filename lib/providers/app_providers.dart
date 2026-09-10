@@ -200,7 +200,10 @@ class ProfileNotifier extends Notifier<UserProfile> {
   }
 
   void upgradeToPro() {
-    state = state.copyWith(isPro: true);
+    state = state.copyWith(
+      isPro: true,
+      streakShields: state.streakShields < 3 ? 3 : state.streakShields,
+    );
     ref.read(storageServiceProvider).saveProfile(state);
   }
 
@@ -262,15 +265,19 @@ class HabitsNotifier extends Notifier<List<Habit>> {
       final newStreak = habit.currentStreak + 1;
       final newBest = newStreak > habit.bestStreak ? newStreak : habit.bestStreak;
 
+      // Check if user has Pro membership (grant 2x XP booster)
+      final isPro = ref.read(profileProvider).isPro;
+      final effectiveXp = isPro ? habit.xpReward * 2 : habit.xpReward;
+
       // Add XP directly to pet progress towards next level
       final levelUp = ref.read(petProvider.notifier).addPetXp(
-            habit.xpReward,
+            effectiveXp,
             commitImmediately: commitLevelUpImmediately,
           );
       onLevelUp(levelUp);
 
       // Add to lifetime XP for rank tier
-      ref.read(profileProvider.notifier).addLifetimeXp(habit.xpReward);
+      ref.read(profileProvider.notifier).addLifetimeXp(effectiveXp);
 
       return habit.copyWith(
         completedDates: updatedDates,

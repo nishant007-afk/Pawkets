@@ -630,5 +630,44 @@ void main() {
       expect(find.text('ADVENTURER NAME'), findsOneWidget);
       expect(find.text('Authenticating...'), findsNothing);
     });
+
+    test('Pro users receive 2x XP bonus on habit completion and streak shields refill on upgrade', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService(prefs);
+      final container = ProviderContainer(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+      );
+
+      // Verify non-pro behavior initially
+      final profileBefore = container.read(profileProvider);
+      expect(profileBefore.isPro, isFalse);
+
+      // Upgrade to Pro
+      container.read(profileProvider.notifier).upgradeToPro();
+      final profileAfter = container.read(profileProvider);
+      expect(profileAfter.isPro, isTrue);
+      expect(profileAfter.streakShields >= 3, isTrue);
+
+      // Add a habit
+      final categories = container.read(categoriesProvider);
+      container.read(habitsProvider.notifier).addHabit(
+        title: 'Learn Flutter',
+        category: categories.first,
+        xpReward: 30,
+      );
+
+      final habit = container.read(habitsProvider).first;
+      // Complete the habit
+      container.read(habitsProvider.notifier).toggleHabit(habit.id);
+
+      // Check pet XP: Pro user gets 30 * 2 = 60 XP
+      final pet = container.read(petProvider);
+      expect(pet.currentXp, 60);
+
+      // Check lifetime XP: Pro user gets 60 lifetime XP
+      final updatedProfile = container.read(profileProvider);
+      expect(updatedProfile.totalLifetimeXp, 60);
+    });
   });
 }

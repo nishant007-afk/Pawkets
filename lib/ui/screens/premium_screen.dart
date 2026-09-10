@@ -129,7 +129,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Unrestricted habit tracking, all 7 mythic companion species, and streak protection.',
+                      '2x Quest XP, celestial aura, all 9 legendary companion species, and streak shields.',
                       style: TextStyle(
                         fontSize: 12,
                         color: textSecondary,
@@ -228,9 +228,18 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
               const SizedBox(height: 12),
 
               _buildBenefitRow(
-                icon: Icons.all_inclusive_rounded,
-                title: 'Unlimited Habit Quests',
-                description: 'Track as many habits as you need without the 10-habit free limit.',
+                icon: Icons.bolt_rounded,
+                title: '2x Quest XP Multiplier',
+                description: 'Earn double XP on every completed habit quest to level up and evolve your companions twice as fast.',
+                surfaceColor: surfaceColor,
+                borderColor: borderColor,
+                textPrimary: textPrimary,
+                textSecondary: textSecondary,
+              ),
+              _buildBenefitRow(
+                icon: Icons.auto_awesome_rounded,
+                title: 'Mythic Celestial Aura',
+                description: 'Equip your home sanctuary with an exclusive shimmering celestial aura around your active companion.',
                 surfaceColor: surfaceColor,
                 borderColor: borderColor,
                 textPrimary: textPrimary,
@@ -246,9 +255,18 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                 textSecondary: textSecondary,
               ),
               _buildBenefitRow(
+                icon: Icons.all_inclusive_rounded,
+                title: 'Unlimited Habit Quests',
+                description: 'Track as many habits as you need without the 10-habit free limit.',
+                surfaceColor: surfaceColor,
+                borderColor: borderColor,
+                textPrimary: textPrimary,
+                textSecondary: textSecondary,
+              ),
+              _buildBenefitRow(
                 icon: Icons.shield_rounded,
-                title: 'Streak Freeze Shields',
-                description: 'Missed a day due to travel or sickness? Shields preserve your hard-earned streak.',
+                title: '3 Streak Freeze Shields',
+                description: 'Missed a day due to travel or sickness? Instant 3 shields preserve your hard-earned streak.',
                 surfaceColor: surfaceColor,
                 borderColor: borderColor,
                 textPrimary: textPrimary,
@@ -256,8 +274,8 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
               ),
               _buildBenefitRow(
                 icon: Icons.military_tech_rounded,
-                title: 'Gold Verified Badge',
-                description: 'Display an exclusive gold badge on the global leaderboard.',
+                title: 'Gold Verified Leaderboard Crest',
+                description: 'Display an exclusive golden shield and verified crest on the global expedition leaderboard.',
                 surfaceColor: surfaceColor,
                 borderColor: borderColor,
                 textPrimary: textPrimary,

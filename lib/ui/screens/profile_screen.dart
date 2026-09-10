@@ -276,8 +276,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     const SizedBox(height: 8),
                     Text(
                       profile.isPro
-                          ? 'You enjoy unlimited habits, all 11 companion species, and streak shields.'
-                          : 'Unlock unlimited habit quests, 7 mythic pet companions, and streak shields for Rs. ${GameConstants.priceNprMonthly}/mo or Rs. ${GameConstants.priceNprLifetime} lifetime.',
+                          ? 'You enjoy 2x quest XP, celestial companion aura, unlimited habits, all companion species, and streak shields.'
+                          : 'Unlock 2x quest XP, mythic celestial aura, unlimited habit quests, and all companion species for Rs. ${GameConstants.priceNprMonthly}/mo or Rs. ${GameConstants.priceNprLifetime} lifetime.',
                       style: TextStyle(
                         fontSize: 12,
                         color: isDark ? GameTheme.darkTextSecondary : const Color(0xFF78350F),

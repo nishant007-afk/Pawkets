@@ -139,7 +139,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                       const SizedBox(height: 2),
                       Text(
                         profile.isPro
-                            ? 'Pro Plan : Unlimited Habits'
+                            ? 'Pro Active : 2x XP Boost & Unlimited Quests'
                             : '${habits.length} / ${GameConstants.maxFreeHabits} Habits Used',
                         style: TextStyle(
                           fontSize: 12,
@@ -151,7 +151,34 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                       ),
                     ],
                   ),
-                  if (!profile.isPro)
+                  if (profile.isPro)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: GameTheme.accentGold.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: isDark ? GameTheme.accentGold : const Color(0xFFD97706),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.bolt_rounded, size: 14, color: GameTheme.accentGold),
+                          const SizedBox(width: 3),
+                          Text(
+                            '2X XP',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w900,
+                              color: isDark ? GameTheme.accentGold : const Color(0xFFD97706),
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
                     InkWell(
                       borderRadius: BorderRadius.circular(6),
                       onTap: widget.onNavigateToPro,
