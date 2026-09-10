@@ -1,11 +1,11 @@
 {
-    "name": "habit_pet",
-    "short_name": "habit_pet",
+    "name": "Pawkets",
+    "short_name": "Pawkets",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Pawkets: Pocket pet companions for daily habit mastery.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
