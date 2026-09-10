@@ -115,10 +115,12 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     final currentPasswordController = TextEditingController();
     final newPasswordController = TextEditingController();
     final confirmPasswordController = TextEditingController();
+    final otpController = TextEditingController();
     String? localError;
     bool isSubmitting = false;
     bool obscureCurrent = true;
     bool obscureNew = true;
+    bool awaitingOtp = false;
 
     showDialog(
       context: context,
@@ -130,7 +132,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
               backgroundColor: isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               title: Text(
-                'Change Password',
+                awaitingOtp ? 'Verify Password Change' : 'Change Password',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
@@ -165,76 +167,117 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                         ),
                       ),
                     ],
-                    Text(
-                      'Current Password',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    TextField(
-                      controller: currentPasswordController,
-                      obscureText: obscureCurrent,
-                      style: TextStyle(color: isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary),
-                      decoration: InputDecoration(
-                        filled: true,
-                        fillColor: isDark ? GameTheme.darkSurface : GameTheme.lightSurface,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                        suffixIcon: IconButton(
-                          icon: Icon(obscureCurrent ? Icons.visibility_off : Icons.visibility, size: 18),
-                          onPressed: () => setDialogState(() => obscureCurrent = !obscureCurrent),
+                    if (!awaitingOtp) ...[
+                      Text(
+                        'Current Password',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'New Password',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    TextField(
-                      controller: newPasswordController,
-                      obscureText: obscureNew,
-                      style: TextStyle(color: isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary),
-                      decoration: InputDecoration(
-                        filled: true,
-                        fillColor: isDark ? GameTheme.darkSurface : GameTheme.lightSurface,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                        suffixIcon: IconButton(
-                          icon: Icon(obscureNew ? Icons.visibility_off : Icons.visibility, size: 18),
-                          onPressed: () => setDialogState(() => obscureNew = !obscureNew),
+                      const SizedBox(height: 4),
+                      TextField(
+                        controller: currentPasswordController,
+                        obscureText: obscureCurrent,
+                        style: TextStyle(color: isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary),
+                        decoration: InputDecoration(
+                          filled: true,
+                          fillColor: isDark ? GameTheme.darkSurface : GameTheme.lightSurface,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                          suffixIcon: IconButton(
+                            icon: Icon(obscureCurrent ? Icons.visibility_off : Icons.visibility, size: 18),
+                            onPressed: () => setDialogState(() => obscureCurrent = !obscureCurrent),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Confirm New Password',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
+                      const SizedBox(height: 12),
+                      Text(
+                        'New Password',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    TextField(
-                      controller: confirmPasswordController,
-                      obscureText: obscureNew,
-                      style: TextStyle(color: isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary),
-                      decoration: InputDecoration(
-                        filled: true,
-                        fillColor: isDark ? GameTheme.darkSurface : GameTheme.lightSurface,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      const SizedBox(height: 4),
+                      TextField(
+                        controller: newPasswordController,
+                        obscureText: obscureNew,
+                        style: TextStyle(color: isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary),
+                        decoration: InputDecoration(
+                          filled: true,
+                          fillColor: isDark ? GameTheme.darkSurface : GameTheme.lightSurface,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                          suffixIcon: IconButton(
+                            icon: Icon(obscureNew ? Icons.visibility_off : Icons.visibility, size: 18),
+                            onPressed: () => setDialogState(() => obscureNew = !obscureNew),
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Confirm New Password',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      TextField(
+                        controller: confirmPasswordController,
+                        obscureText: obscureNew,
+                        style: TextStyle(color: isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary),
+                        decoration: InputDecoration(
+                          filled: true,
+                          fillColor: isDark ? GameTheme.darkSurface : GameTheme.lightSurface,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                      ),
+                    ] else ...[
+                      Text(
+                        'A 6-digit verification code has been dispatched to your email address. Enter the code below to finalize your new password.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        'Verification Code',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      TextField(
+                        controller: otpController,
+                        keyboardType: TextInputType.number,
+                        maxLength: 6,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          letterSpacing: 6,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 18,
+                          color: isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary,
+                        ),
+                        decoration: InputDecoration(
+                          counterText: '',
+                          filled: true,
+                          fillColor: isDark ? GameTheme.darkSurface : GameTheme.lightSurface,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                          hintText: '000000',
+                          hintStyle: const TextStyle(letterSpacing: 6, color: GameTheme.textMuted),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -247,48 +290,79 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                   onPressed: isSubmitting
                       ? null
                       : () async {
-                          final cur = currentPasswordController.text;
-                          final np = newPasswordController.text;
-                          final cp = confirmPasswordController.text;
+                          if (!awaitingOtp) {
+                            final cur = currentPasswordController.text;
+                            final np = newPasswordController.text;
+                            final cp = confirmPasswordController.text;
 
-                          if (cur.isEmpty || np.isEmpty) {
-                            setDialogState(() => localError = 'Please fill in all password fields');
-                            return;
-                          }
-                          if (np.length < 6) {
-                            setDialogState(() => localError = 'New password must be at least 6 characters');
-                            return;
-                          }
-                          if (np != cp) {
-                            setDialogState(() => localError = 'New passwords do not match');
-                            return;
-                          }
+                            if (cur.isEmpty || np.isEmpty) {
+                              setDialogState(() => localError = 'Please fill in all password fields');
+                              return;
+                            }
+                            if (np.length < 6) {
+                              setDialogState(() => localError = 'New password must be at least 6 characters');
+                              return;
+                            }
+                            if (np != cp) {
+                              setDialogState(() => localError = 'New passwords do not match');
+                              return;
+                            }
 
-                          setDialogState(() {
-                            isSubmitting = true;
-                            localError = null;
-                          });
+                            setDialogState(() {
+                              isSubmitting = true;
+                              localError = null;
+                            });
 
-                          final ok = await ref.read(authProvider.notifier).changePassword(
-                                currentPassword: cur,
-                                newPassword: np,
-                              );
+                            final code = await ref.read(authProvider.notifier).generatePasswordChangeOtp(
+                                  currentPassword: cur,
+                                  newPassword: np,
+                                );
 
-                          if (!ctx.mounted) return;
+                            if (!ctx.mounted) return;
 
-                          if (ok) {
-                            Navigator.pop(ctx);
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Password updated successfully.')),
-                              );
+                            if (code != null) {
+                              setDialogState(() {
+                                isSubmitting = false;
+                                awaitingOtp = true;
+                                localError = null;
+                              });
+                            } else {
+                              final err = ref.read(authProvider).errorMessage ?? 'Password verification failed';
+                              setDialogState(() {
+                                isSubmitting = false;
+                                localError = err;
+                              });
                             }
                           } else {
-                            final err = ref.read(authProvider).errorMessage ?? 'Password change failed';
+                            final code = otpController.text.trim();
+                            if (code.length != 6) {
+                              setDialogState(() => localError = 'Please enter the 6-digit verification code');
+                              return;
+                            }
+
                             setDialogState(() {
-                              isSubmitting = false;
-                              localError = err;
+                              isSubmitting = true;
+                              localError = null;
                             });
+
+                            final ok = await ref.read(authProvider.notifier).verifyOtpAndChangePassword(code);
+
+                            if (!ctx.mounted) return;
+
+                            if (ok) {
+                              Navigator.pop(ctx);
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Password updated successfully.')),
+                                );
+                              }
+                            } else {
+                              final err = ref.read(authProvider).errorMessage ?? 'Verification code invalid';
+                              setDialogState(() {
+                                isSubmitting = false;
+                                localError = err;
+                              });
+                            }
                           }
                         },
                   child: isSubmitting
@@ -297,7 +371,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                           height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                         )
-                      : const Text('Update Password'),
+                      : Text(awaitingOtp ? 'Confirm & Update' : 'Send Verification Code'),
                 ),
               ],
             );
@@ -347,52 +421,197 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
   }
 
   void _showDeleteAccountDialog() {
+    final otpController = TextEditingController();
+    String? localError;
+    bool isSubmitting = false;
+    bool awaitingOtp = false;
+
     showDialog(
       context: context,
       builder: (ctx) {
         final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        return AlertDialog(
-          backgroundColor: isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text(
-            'Delete Account & Data',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: GameTheme.accentRuby,
-            ),
-          ),
-          content: Text(
-            'Are you sure you want to permanently delete your account? All habits, companion pets, streak records, and cloud rankings will be erased. This action cannot be reversed.',
-            style: TextStyle(
-              color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
-              fontSize: 13,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel', style: TextStyle(color: GameTheme.textMuted)),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: GameTheme.accentRuby,
-                foregroundColor: Colors.white,
+        return StatefulBuilder(
+          builder: (dialogCtx, setDialogState) {
+            return AlertDialog(
+              backgroundColor: isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: Text(
+                awaitingOtp ? 'Verify Account Deletion' : 'Delete Account & Data',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: GameTheme.accentRuby,
+                ),
               ),
-              onPressed: () async {
-                Navigator.pop(ctx);
-                await ref.read(authProvider.notifier).signOut();
-                final storage = ref.read(storageServiceProvider);
-                await storage.resetAllData();
-                if (!mounted) return;
-                Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(builder: (_) => const AuthPage(isInitialAuth: true)),
-                  (route) => false,
-                );
-              },
-              child: const Text('Delete Account'),
-            ),
-          ],
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (localError != null) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        margin: const EdgeInsets.only(bottom: 12),
+                        decoration: BoxDecoration(
+                          color: GameTheme.accentRuby.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: GameTheme.accentRuby.withValues(alpha: 0.3)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.error_outline_rounded, size: 16, color: GameTheme.accentRuby),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                localError!,
+                                style: const TextStyle(fontSize: 12, color: GameTheme.accentRuby),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (!awaitingOtp) ...[
+                      Text(
+                        'Are you sure you want to permanently delete your account? All habits, companion pets, streak records, and cloud rankings will be erased. This action cannot be reversed.',
+                        style: TextStyle(
+                          color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'A 6-digit confirmation code will be sent to your registered email address before account deletion proceeds.',
+                        style: TextStyle(
+                          color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ] else ...[
+                      Text(
+                        'A 6-digit deletion code has been sent to your email. Enter the code below to permanently erase your account.',
+                        style: TextStyle(
+                          color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        'Deletion Code',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      TextField(
+                        controller: otpController,
+                        keyboardType: TextInputType.number,
+                        maxLength: 6,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          letterSpacing: 6,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 18,
+                          color: isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary,
+                        ),
+                        decoration: InputDecoration(
+                          counterText: '',
+                          filled: true,
+                          fillColor: isDark ? GameTheme.darkSurface : GameTheme.lightSurface,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                          hintText: '000000',
+                          hintStyle: const TextStyle(letterSpacing: 6, color: GameTheme.textMuted),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
+                  child: const Text('Cancel', style: TextStyle(color: GameTheme.textMuted)),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: GameTheme.accentRuby,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: isSubmitting
+                      ? null
+                      : () async {
+                          if (!awaitingOtp) {
+                            setDialogState(() {
+                              isSubmitting = true;
+                              localError = null;
+                            });
+
+                            final code = await ref.read(authProvider.notifier).generateDeleteAccountOtp();
+
+                            if (!ctx.mounted) return;
+
+                            if (code != null) {
+                              setDialogState(() {
+                                isSubmitting = false;
+                                awaitingOtp = true;
+                                localError = null;
+                              });
+                            } else {
+                              final err = ref.read(authProvider).errorMessage ?? 'Failed to send deletion code';
+                              setDialogState(() {
+                                isSubmitting = false;
+                                localError = err;
+                              });
+                            }
+                          } else {
+                            final code = otpController.text.trim();
+                            if (code.length != 6) {
+                              setDialogState(() => localError = 'Please enter the 6-digit verification code');
+                              return;
+                            }
+
+                            setDialogState(() {
+                              isSubmitting = true;
+                              localError = null;
+                            });
+
+                            final ok = await ref.read(authProvider.notifier).verifyOtpAndDeleteAccount(code);
+
+                            if (!ctx.mounted) return;
+
+                            if (ok) {
+                              Navigator.pop(ctx);
+                              if (!mounted) return;
+                              Navigator.of(context).pushAndRemoveUntil(
+                                MaterialPageRoute(builder: (_) => const AuthPage(isInitialAuth: true)),
+                                (route) => false,
+                              );
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Account permanently deleted.')),
+                              );
+                            } else {
+                              final err = ref.read(authProvider).errorMessage ?? 'Invalid deletion code';
+                              setDialogState(() {
+                                isSubmitting = false;
+                                localError = err;
+                              });
+                            }
+                          }
+                        },
+                  child: isSubmitting
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
+                      : Text(awaitingOtp ? 'Confirm Deletion' : 'Send Deletion Code'),
+                ),
+              ],
+            );
+          },
         );
       },
     );

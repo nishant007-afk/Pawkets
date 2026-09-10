@@ -771,5 +771,89 @@ void main() {
       final updatedProfile = container.read(profileProvider);
       expect(updatedProfile.totalLifetimeXp, 30);
     });
+
+    test('Password change generates OTP and successfully updates password upon verification', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService(prefs);
+      final container = ProviderContainer(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+      );
+
+      final authNotifier = container.read(authProvider.notifier);
+
+      // 1. Sign up user
+      final signupOtp = await authNotifier.generateRegistrationOtp(
+        email: 'user@example.com',
+        password: 'initialPassword123',
+        name: 'Tester',
+        acceptedPrivacyPolicy: true,
+      );
+      expect(signupOtp, isNotNull);
+      final signupSuccess = await authNotifier.verifyOtpAndCompleteSignUp(signupOtp!);
+      expect(signupSuccess, isTrue);
+
+      // 2. Request password change OTP
+      final changeOtp = await authNotifier.generatePasswordChangeOtp(
+        currentPassword: 'initialPassword123',
+        newPassword: 'brandNewPassword456',
+      );
+      expect(changeOtp, isNotNull);
+      expect(changeOtp!.length, 6);
+
+      // Verify wrong code fails
+      final wrongCodeSuccess = await authNotifier.verifyOtpAndChangePassword('000000');
+      expect(wrongCodeSuccess, isFalse);
+
+      // Verify correct code succeeds
+      final correctCodeSuccess = await authNotifier.verifyOtpAndChangePassword(changeOtp);
+      expect(correctCodeSuccess, isTrue);
+
+      // Sign out and sign in with new password
+      await authNotifier.signOut();
+      final loginSuccess = await authNotifier.signInWithEmail('user@example.com', 'brandNewPassword456');
+      expect(loginSuccess, isTrue);
+    });
+
+    test('Account deletion generates OTP and erases user data upon verification', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService(prefs);
+      final container = ProviderContainer(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+      );
+
+      final authNotifier = container.read(authProvider.notifier);
+
+      // 1. Sign up user
+      final signupOtp = await authNotifier.generateRegistrationOtp(
+        email: 'delete_me@example.com',
+        password: 'password123',
+        name: 'Soon Deleted',
+        acceptedPrivacyPolicy: true,
+      );
+      final signupSuccess = await authNotifier.verifyOtpAndCompleteSignUp(signupOtp!);
+      expect(signupSuccess, isTrue);
+      expect(container.read(authProvider).user!.email, 'delete_me@example.com');
+
+      // 2. Request delete account OTP
+      final deleteOtp = await authNotifier.generateDeleteAccountOtp();
+      expect(deleteOtp, isNotNull);
+      expect(deleteOtp!.length, 6);
+
+      // Wrong code fails
+      final wrongCodeSuccess = await authNotifier.verifyOtpAndDeleteAccount('999999');
+      expect(wrongCodeSuccess, isFalse);
+      expect(container.read(authProvider).user!.email, 'delete_me@example.com');
+
+      // Correct code deletes account
+      final deleteSuccess = await authNotifier.verifyOtpAndDeleteAccount(deleteOtp);
+      expect(deleteSuccess, isTrue);
+      expect(container.read(authProvider).user!.isGuest, isTrue);
+
+      // Cannot log in anymore
+      final loginAttempt = await authNotifier.signInWithEmail('delete_me@example.com', 'password123');
+      expect(loginAttempt, isFalse);
+    });
   });
 }

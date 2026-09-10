@@ -400,22 +400,23 @@ class AuthNotifier extends Notifier<AuthState> {
     return verifyOtpAndCompleteSignUp(code);
   }
 
-  Future<bool> changePassword({
+  /// Request 6-digit OTP to change password
+  Future<String?> generatePasswordChangeOtp({
     required String currentPassword,
     required String newPassword,
   }) async {
     final currentUser = state.user;
     if (currentUser == null || currentUser.isGuest) {
       state = state.copyWith(errorMessage: 'Sign in to an account to change password');
-      return false;
+      return null;
     }
     if (currentUser.authProvider == 'google') {
-      state = state.copyWith(errorMessage: 'Google authenticated accounts cannot change password directly');
-      return false;
+      state = state.copyWith(errorMessage: 'Google accounts cannot change password directly');
+      return null;
     }
     if (newPassword.length < 6) {
       state = state.copyWith(errorMessage: 'New password must be at least 6 characters');
-      return false;
+      return null;
     }
 
     final storage = ref.read(storageServiceProvider);
@@ -424,32 +425,206 @@ class AuthNotifier extends Notifier<AuthState> {
 
     if (userRecord == null) {
       state = state.copyWith(errorMessage: 'Account record not found in database');
-      return false;
+      return null;
     }
 
     final currentRecordUser = AuthUser.fromJson(userRecord);
     final currentHash = _hashPassword(currentPassword, currentRecordUser.salt);
 
-    // Verify current password matches
     if (currentHash != currentRecordUser.passwordHash) {
       state = state.copyWith(errorMessage: 'Current password is incorrect');
+      return null;
+    }
+
+    // Generate deterministic 6-digit OTP code for password change
+    final code = (100000 + (DateTime.now().millisecondsSinceEpoch % 900000)).toString();
+    final expiresAt = DateTime.now().add(const Duration(minutes: 10));
+
+    await storage.savePendingOtp({
+      'type': 'change_password',
+      'email': currentUser.email,
+      'newPassword': newPassword,
+      'code': code,
+      'expiresAt': expiresAt.toIso8601String(),
+    });
+
+    EmailService.sendOtpEmail(
+      toEmail: currentUser.email,
+      recipientName: currentUser.displayName,
+      otpCode: code,
+      reason: OtpReason.changePassword,
+    ).ignore();
+
+    state = state.copyWith(clearError: true);
+    return code;
+  }
+
+  /// Verify OTP and update password
+  Future<bool> verifyOtpAndChangePassword(String inputCode) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    await Future.delayed(const Duration(milliseconds: 300));
+
+    final storage = ref.read(storageServiceProvider);
+    final pending = storage.loadPendingOtp();
+
+    if (pending == null || pending['type'] != 'change_password') {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'No pending password change request found.',
+      );
       return false;
     }
 
-    // Generate new salt and hash for new password
+    final correctCode = pending['code'] as String?;
+    final expiresAtStr = pending['expiresAt'] as String?;
+    final expiresAt = expiresAtStr != null ? DateTime.parse(expiresAtStr) : DateTime.now();
+
+    if (DateTime.now().isAfter(expiresAt)) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Verification code expired. Please request a new code.',
+      );
+      return false;
+    }
+
+    if (inputCode.trim() != correctCode) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Invalid 6-digit code. Please enter the correct code.',
+      );
+      return false;
+    }
+
+    final email = pending['email'] as String;
+    final newPassword = pending['newPassword'] as String;
+
+    final db = storage.loadUsersDatabase();
+    final userRecord = db[email.toLowerCase()];
+    if (userRecord == null) {
+      state = state.copyWith(isLoading: false, errorMessage: 'Account not found');
+      return false;
+    }
+
+    final currentRecordUser = AuthUser.fromJson(userRecord);
     final newSalt = _generateSalt();
     final newHash = _hashPassword(newPassword, newSalt);
 
     final updatedUser = currentRecordUser.copyWith(
       passwordHash: newHash,
       salt: newSalt,
+      lastLoginAt: DateTime.now(),
     );
 
-    db[currentUser.email.toLowerCase()] = updatedUser.toJson();
+    db[email.toLowerCase()] = updatedUser.toJson();
     await storage.saveUsersDatabase(db);
+    await storage.savePendingOtp(null);
 
-    state = state.copyWith(user: updatedUser, clearError: true);
+    state = state.copyWith(user: updatedUser, isLoading: false, clearError: true);
     return true;
+  }
+
+  /// Request 6-digit OTP for permanent account deletion
+  Future<String?> generateDeleteAccountOtp() async {
+    final currentUser = state.user;
+    if (currentUser == null || currentUser.isGuest) {
+      state = state.copyWith(errorMessage: 'Sign in to an account to delete it');
+      return null;
+    }
+
+    final storage = ref.read(storageServiceProvider);
+
+    final code = (100000 + (DateTime.now().millisecondsSinceEpoch % 900000)).toString();
+    final expiresAt = DateTime.now().add(const Duration(minutes: 10));
+
+    await storage.savePendingOtp({
+      'type': 'delete_account',
+      'email': currentUser.email,
+      'code': code,
+      'expiresAt': expiresAt.toIso8601String(),
+    });
+
+    EmailService.sendOtpEmail(
+      toEmail: currentUser.email,
+      recipientName: currentUser.displayName,
+      otpCode: code,
+      reason: OtpReason.deleteAccount,
+    ).ignore();
+
+    state = state.copyWith(clearError: true);
+    return code;
+  }
+
+  /// Verify OTP and permanently delete account and user data
+  Future<bool> verifyOtpAndDeleteAccount(String inputCode) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    await Future.delayed(const Duration(milliseconds: 300));
+
+    final storage = ref.read(storageServiceProvider);
+    final pending = storage.loadPendingOtp();
+
+    if (pending == null || pending['type'] != 'delete_account') {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'No pending account deletion request found.',
+      );
+      return false;
+    }
+
+    final correctCode = pending['code'] as String?;
+    final expiresAtStr = pending['expiresAt'] as String?;
+    final expiresAt = expiresAtStr != null ? DateTime.parse(expiresAtStr) : DateTime.now();
+
+    if (DateTime.now().isAfter(expiresAt)) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Verification code expired. Please request a new code.',
+      );
+      return false;
+    }
+
+    if (inputCode.trim() != correctCode) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Invalid 6-digit code. Please enter the correct code.',
+      );
+      return false;
+    }
+
+    final email = pending['email'] as String;
+    final db = storage.loadUsersDatabase();
+    db.remove(email.toLowerCase());
+    await storage.saveUsersDatabase(db);
+    await storage.saveActiveSessionUserEmail(null);
+    await storage.saveSessionLastActive(null);
+    await storage.savePendingOtp(null);
+    await storage.resetAllData();
+
+    ref.read(habitsProvider.notifier).reload([]);
+    ref.read(petProvider.notifier).reload(storage.loadPet());
+    ref.read(profileProvider.notifier).reload(storage.loadProfile());
+
+    final guestUser = AuthUser(
+      id: 'guest_default',
+      email: '',
+      displayName: 'Adventurer',
+      isGuest: true,
+      createdAt: DateTime.now(),
+    );
+
+    state = AuthState(user: guestUser, isLoading: false);
+    return true;
+  }
+
+  Future<bool> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final code = await generatePasswordChangeOtp(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+    );
+    if (code == null) return false;
+    return verifyOtpAndChangePassword(code);
   }
 
   Future<void> continueAsGuest() async {
