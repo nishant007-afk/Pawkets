@@ -37,7 +37,6 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   String? _passwordError;
   String? _confirmPasswordError;
   String? _otpError;
-  String? _otpSentCode;
 
   @override
   void initState() {
@@ -102,7 +101,6 @@ class _AuthPageState extends ConsumerState<AuthPage> {
       if (code != null && mounted) {
         setState(() {
           _awaitingOtp = true;
-          _otpSentCode = code;
           _otpError = null;
           _otpController.clear();
         });
@@ -373,7 +371,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'A 6-digit OTP code has been generated for ${_emailController.text.trim()}. (Simulated Code: $_otpSentCode)',
+                        'A 6-digit verification code has been dispatched to ${_emailController.text.trim()}. Please check your inbox or spam folder.',
                         style: TextStyle(fontSize: 12.5, color: textSecondary, height: 1.35),
                       ),
                       const SizedBox(height: 14),

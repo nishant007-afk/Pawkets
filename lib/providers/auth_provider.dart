@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../core/constants/game_constants.dart';
 import '../models/auth_user.dart';
+import '../services/email_service.dart';
 import 'app_providers.dart';
 
 class AuthState {
@@ -237,6 +238,13 @@ class AuthNotifier extends Notifier<AuthState> {
       'code': code,
       'expiresAt': expiresAt.toIso8601String(),
     });
+
+    // Dispatch real email via Brevo v3 transactional service asynchronously
+    EmailService.sendOtpEmail(
+      toEmail: trimmedEmail,
+      recipientName: trimmedName,
+      otpCode: code,
+    ).ignore();
 
     state = state.copyWith(clearError: true);
     return code;
