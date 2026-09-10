@@ -298,6 +298,50 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     );
   }
 
+  void _showCustomCategoryProDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return AlertDialog(
+          backgroundColor: isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Text(
+            'Pro Feature',
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 18,
+              color: GameTheme.accentGold,
+            ),
+          ),
+          content: Text(
+            'Custom categories with personalized colors are exclusive to Pawkets Pro members. Upgrade to organize unlimited habit quests your own way.',
+            style: TextStyle(
+              color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
+              fontSize: 13,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel', style: TextStyle(color: GameTheme.textMuted)),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const PremiumScreen()),
+                );
+              },
+              child: const Text('Unlock Pro'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -448,7 +492,14 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                   ),
                   InkWell(
                     borderRadius: BorderRadius.circular(6),
-                    onTap: _showAddCustomCategoryDialog,
+                    onTap: () {
+                      final profile = ref.read(profileProvider);
+                      if (!profile.isPro) {
+                        _showCustomCategoryProDialog();
+                      } else {
+                        _showAddCustomCategoryDialog();
+                      }
+                    },
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       child: Row(

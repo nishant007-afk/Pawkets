@@ -631,7 +631,7 @@ void main() {
       expect(find.text('Authenticating...'), findsNothing);
     });
 
-    test('Pro users receive 2x XP bonus on habit completion and streak shields refill on upgrade', () async {
+    test('Habit completion directly feeds pet XP and streak shields refill on Pro upgrade', () async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final storage = StorageService(prefs);
@@ -658,16 +658,16 @@ void main() {
       );
 
       final habit = container.read(habitsProvider).first;
-      // Complete the habit
+      // Complete the habit: automatically adds directly to pet XP without treat bank
       container.read(habitsProvider.notifier).toggleHabit(habit.id);
 
-      // Check pet XP: Pro user gets 30 * 2 = 60 XP
+      // Check pet XP: habit directly awards 30 XP
       final pet = container.read(petProvider);
-      expect(pet.currentXp, 60);
+      expect(pet.currentXp, 30);
 
-      // Check lifetime XP: Pro user gets 60 lifetime XP
+      // Check lifetime XP: awards 30 lifetime XP
       final updatedProfile = container.read(profileProvider);
-      expect(updatedProfile.totalLifetimeXp, 60);
+      expect(updatedProfile.totalLifetimeXp, 30);
     });
   });
 }

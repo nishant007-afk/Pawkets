@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/app_providers.dart';
@@ -33,6 +34,138 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     _dailyReminders = storage.loadDailyReminders();
     _soundFx = storage.loadSoundFx();
     _hapticFeedback = storage.loadHapticFeedback();
+  }
+
+  void _handleCloudBackup() async {
+    final profile = ref.read(profileProvider);
+    if (!profile.isPro) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const PremiumScreen()),
+      );
+      return;
+    }
+
+    final pet = ref.read(petProvider);
+    final habits = ref.read(habitsProvider);
+    final syncService = ref.read(syncServiceProvider);
+
+    FeedbackService.lightTap();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        behavior: SnackBarBehavior.floating,
+        content: Text('Backing up quest and companion data to secure cloud vault...'),
+        duration: Duration(seconds: 2),
+      ),
+    );
+
+    final success = await syncService.backupUserData(
+      profile: profile,
+      pet: pet,
+      habits: habits,
+    );
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            success
+                ? 'Cloud backup successful! Your companion and habits are secured.'
+                : 'Cloud sync complete (cached locally for next online sync).',
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  void _handleExportData() {
+    final profile = ref.read(profileProvider);
+    if (!profile.isPro) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const PremiumScreen()),
+      );
+      return;
+    }
+
+    final pet = ref.read(petProvider);
+    final habits = ref.read(habitsProvider);
+    final exportMap = {
+      'pawkets_version': '1.2.0',
+      'exported_at': DateTime.now().toUtc().toIso8601String(),
+      'profile': profile.toJson(),
+      'companion': pet.toJson(),
+      'quests': habits.map((h) => h.toJson()).toList(),
+    };
+
+    FeedbackService.lightTap();
+    final jsonStr = const JsonEncoder.withIndent('  ').convert(exportMap);
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return AlertDialog(
+          backgroundColor: isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Row(
+            children: const [
+              Icon(Icons.file_download_outlined, color: GameTheme.accentGold, size: 22),
+              SizedBox(width: 8),
+              Text(
+                'Data Export Ready',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Your complete companion stats, level history, and ${habits.length} habits are exported in JSON format.',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.4,
+                  color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                height: 140,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: isDark ? GameTheme.darkSurface : GameTheme.lightBackground,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder,
+                  ),
+                ),
+                child: SingleChildScrollView(
+                  child: SelectableText(
+                    jsonStr,
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 10,
+                      color: GameTheme.textMuted,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Done'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   void _showResetDataDialog() {
@@ -276,8 +409,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     const SizedBox(height: 8),
                     Text(
                       profile.isPro
-                          ? 'You enjoy 2x quest XP, celestial companion aura, unlimited habits, all companion species, and streak shields.'
-                          : 'Unlock 2x quest XP, mythic celestial aura, unlimited habit quests, and all companion species for Rs. ${GameConstants.priceNprMonthly}/mo or Rs. ${GameConstants.priceNprLifetime} lifetime.',
+                          ? 'You enjoy unlimited habits, custom categories, cloud vault backup, data export, celestial aura, all 11 companion species, and streak shields.'
+                          : 'Unlock unlimited habits, custom categories, cloud vault backup, JSON data export, mythic celestial aura, and 9 legendary species for Rs. ${GameConstants.priceNprMonthly}/mo or Rs. ${GameConstants.priceNprLifetime} lifetime.',
                       style: TextStyle(
                         fontSize: 12,
                         color: isDark ? GameTheme.darkTextSecondary : const Color(0xFF78350F),
@@ -351,6 +484,28 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     MaterialPageRoute(builder: (_) => const PetSanctuaryScreen()),
                   );
                 },
+              ),
+              const SizedBox(height: 6),
+              _buildSettingsTile(
+                icon: Icons.cloud_done_outlined,
+                title: 'Cloud Vault Backup',
+                subtitle: profile.isPro
+                    ? 'Encrypted cloud sync active'
+                    : 'PRO: Encrypted cloud sync & restore',
+                textPrimary: textPrimary,
+                textSecondary: textSecondary,
+                onTap: _handleCloudBackup,
+              ),
+              const SizedBox(height: 6),
+              _buildSettingsTile(
+                icon: Icons.file_download_outlined,
+                title: 'Export Habit & Companion Data',
+                subtitle: profile.isPro
+                    ? 'Export JSON backup package'
+                    : 'PRO: Export progress & habits to JSON',
+                textPrimary: textPrimary,
+                textSecondary: textSecondary,
+                onTap: _handleExportData,
               ),
               const SizedBox(height: 20),
 

@@ -139,7 +139,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                       const SizedBox(height: 2),
                       Text(
                         profile.isPro
-                            ? 'Pro Active : 2x XP Boost & Unlimited Quests'
+                            ? 'Pro Active : Unlimited Quests & Custom Categories'
                             : '${habits.length} / ${GameConstants.maxFreeHabits} Habits Used',
                         style: TextStyle(
                           fontSize: 12,
@@ -164,10 +164,10 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.bolt_rounded, size: 14, color: GameTheme.accentGold),
+                          const Icon(Icons.workspace_premium_rounded, size: 14, color: GameTheme.accentGold),
                           const SizedBox(width: 3),
                           Text(
-                            '2X XP',
+                            'PRO',
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w900,

@@ -70,8 +70,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     for (final m in milestones) {
       if (maxStreak >= m && !claimed.contains(m)) {
         storage.saveClaimedMilestone(m);
-        final bonusTreats = m * 20;
-        ref.read(petProvider.notifier).addBonusFoodXp(bonusTreats);
+        final bonusXp = m * 20;
+        ref.read(petProvider.notifier).addPetXp(bonusXp);
         FeedbackService.levelUp();
 
         showDialog(
@@ -120,10 +120,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.cookie_rounded, size: 16, color: GameTheme.accentGold),
+                        const Icon(Icons.bolt_rounded, size: 16, color: GameTheme.accentGold),
                         const SizedBox(width: 6),
                         Text(
-                          '+$bonusTreats Bonus Treat XP Deposited',
+                          '+$bonusXp Milestone XP Added to Companion',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
@@ -256,33 +256,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     super.dispose();
   }
 
-  void _triggerFeed(int amount) {
-    if (amount <= 0) return;
-    FeedbackService.feedPet();
-    setState(() => _isFeeding = true);
-    // feedPet with commitImmediately: false so state in home does not jump ahead before celebration
-    final levelUpEvent = ref.read(petProvider.notifier).feedPet(amount, commitImmediately: false);
-
-    Future.delayed(const Duration(milliseconds: 600), () async {
-      if (mounted) {
-        setState(() => _isFeeding = false);
-        if (levelUpEvent != null) {
-          FeedbackService.levelUp();
-          // Show celebration dialog with resulting evolved pet FIRST
-          await PetEvolutionDialog.show(
-            context,
-            pet: levelUpEvent.resultingPet,
-            event: levelUpEvent,
-          );
-          // Only after user views/closes celebration dialog, update the home pet state!
-          if (mounted) {
-            ref.read(petProvider.notifier).commitPendingPet(levelUpEvent.resultingPet);
-          }
-        }
-      }
-    });
-  }
-
   void _handleHabitToggle(Habit habit) {
     if (!habit.isCompletedToday) {
       FeedbackService.questComplete();
@@ -299,13 +272,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               );
           setState(() {
             _fadingHabitIds.remove(habit.id);
+            _isFeeding = true;
+          });
+          Future.delayed(const Duration(milliseconds: 650), () {
+            if (mounted) setState(() => _isFeeding = false);
           });
 
           final petName = ref.read(petProvider).name;
-          final isPro = ref.read(profileProvider).isPro;
-          final awardedXp = isPro ? habit.xpReward * 2 : habit.xpReward;
-          final proBonusTag = isPro ? ' (2x Pro Bonus!)' : '';
-
           ScaffoldMessenger.of(context).hideCurrentSnackBar();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -316,7 +289,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   const Icon(Icons.check_circle_rounded, color: GameTheme.accentEmerald, size: 18),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text('Quest completed! +$awardedXp XP$proBonusTag added to $petName.'),
+                    child: Text('Quest completed! +${habit.xpReward} XP added directly to $petName.'),
                   ),
                 ],
               ),
@@ -820,89 +793,47 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     ),
                     const SizedBox(height: 14),
 
-                    // Quick Feeding Row
+                    // Companion Motivation & Happiness summary
                     Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                        Row(
+                          children: [
+                            const Icon(Icons.bolt_rounded, size: 16, color: GameTheme.primary),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Auto-Fed via Quests',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: GameTheme.accentEmerald.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
+                              Icon(Icons.check_circle_outline_rounded, size: 12, color: GameTheme.accentEmerald),
+                              SizedBox(width: 4),
                               Text(
-                                'TREAT BANK',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.8,
-                                  color: GameTheme.textMuted,
-                                ),
-                              ),
-                              const SizedBox(height: 1),
-                              Row(
-                                children: [
-                                  const Icon(Icons.cookie_rounded, size: 16, color: GameTheme.accentGold),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    '${pet.availableFoodXp} XP',
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w900,
-                                      color: textPrimary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 1),
-                              Text(
-                                'Feed treats to level up your companion',
+                                'ACTIVE & HEALTHY',
                                 style: TextStyle(
-                                  fontSize: 10.5,
-                                  color: textSecondary,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w900,
+                                  color: GameTheme.accentEmerald,
+                                  letterSpacing: 0.5,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        if (pet.availableFoodXp > 0)
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              _feedButton(
-                                label: '+15 XP',
-                                amount: 15,
-                                enabled: pet.availableFoodXp >= 15 && !_isFeeding,
-                              ),
-                              _feedButton(
-                                label: '+50 XP',
-                                amount: 50,
-                                enabled: pet.availableFoodXp >= 50 && !_isFeeding,
-                              ),
-                              _feedButton(
-                                label: 'ALL',
-                                amount: pet.availableFoodXp,
-                                enabled: !_isFeeding,
-                                isAccent: true,
-                              ),
-                            ],
-                          )
-                        else
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? Colors.white.withValues(alpha: 0.04)
-                                  : Colors.black.withValues(alpha: 0.03),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: borderColor),
-                            ),
-                            child: const Text(
-                              'Complete quests to earn',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: GameTheme.textMuted,
-                              ),
-                            ),
-                          ),
                       ],
                     ),
                   ],
@@ -1036,69 +967,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               ),
               const SizedBox(height: 8),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _feedButton({
-    required String label,
-    required int amount,
-    required bool enabled,
-    bool isAccent = false,
-  }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final btnBg = isAccent
-        ? GameTheme.accentGold
-        : (enabled
-            ? (isDark ? GameTheme.darkSurfaceElevated : Colors.white)
-            : (isDark ? GameTheme.darkSurface : GameTheme.lightBackground));
-    final btnFg = isAccent
-        ? Colors.black
-        : (enabled
-            ? (isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary)
-            : GameTheme.textMuted);
-    final borderCol = isAccent
-        ? GameTheme.accentGold
-        : (enabled
-            ? (isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder)
-            : (isDark ? GameTheme.darkSurfaceBorderSubtle : GameTheme.lightSurfaceBorderSubtle));
-
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
-      decoration: BoxDecoration(
-        color: btnBg,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: borderCol, width: 1.0),
-        boxShadow: enabled
-            ? [
-                BoxShadow(
-                  color: isAccent
-                      ? GameTheme.accentGold.withValues(alpha: 0.25)
-                      : Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
-                ),
-              ]
-            : null,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: enabled ? () => _triggerFeed(amount) : null,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                color: btnFg,
-                letterSpacing: 0.2,
-              ),
-            ),
           ),
         ),
       ),

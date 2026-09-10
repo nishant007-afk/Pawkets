@@ -265,19 +265,15 @@ class HabitsNotifier extends Notifier<List<Habit>> {
       final newStreak = habit.currentStreak + 1;
       final newBest = newStreak > habit.bestStreak ? newStreak : habit.bestStreak;
 
-      // Check if user has Pro membership (grant 2x XP booster)
-      final isPro = ref.read(profileProvider).isPro;
-      final effectiveXp = isPro ? habit.xpReward * 2 : habit.xpReward;
-
       // Add XP directly to pet progress towards next level
       final levelUp = ref.read(petProvider.notifier).addPetXp(
-            effectiveXp,
+            habit.xpReward,
             commitImmediately: commitLevelUpImmediately,
           );
       onLevelUp(levelUp);
 
       // Add to lifetime XP for rank tier
-      ref.read(profileProvider.notifier).addLifetimeXp(effectiveXp);
+      ref.read(profileProvider.notifier).addLifetimeXp(habit.xpReward);
 
       return habit.copyWith(
         completedDates: updatedDates,
