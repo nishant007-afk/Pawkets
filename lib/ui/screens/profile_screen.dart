@@ -5,7 +5,6 @@ import '../../models/habit.dart';
 import '../../models/pet.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_provider.dart';
-import '../../core/constants/game_constants.dart';
 import '../../core/theme/game_theme.dart';
 import '../widgets/rank_badge.dart';
 import 'premium_screen.dart';
@@ -358,7 +357,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final isDarkMode = themeMode == ThemeMode.dark;
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surfaceColor = isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard;
     final dividerColor = isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder;
     final textPrimary = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
     final textSecondary = isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary;
@@ -473,108 +471,51 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
               const SizedBox(height: 12),
 
-              // Pro Membership Banner (Kept only where strictly required)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: surfaceColor,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: (profile.isPro ? GameTheme.accentEmerald : GameTheme.accentGold).withValues(alpha: 0.5),
-                    width: 1.2,
+              // Pro Membership row (flat, no card)
+              Row(
+                children: [
+                  Icon(
+                    Icons.workspace_premium_rounded,
+                    size: 18,
+                    color: profile.isPro
+                        ? GameTheme.accentEmerald
+                        : (isDark ? GameTheme.accentGold : const Color(0xFFB45309)),
                   ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.workspace_premium_rounded,
-                              size: 20,
-                              color: profile.isPro
-                                  ? GameTheme.accentEmerald
-                                  : (isDark ? GameTheme.accentGold : const Color(0xFFB45309)),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              profile.isPro ? 'PAWKETS PRO ACTIVE' : 'UPGRADE TO PRO',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.8,
-                                color: profile.isPro
-                                    ? GameTheme.accentEmerald
-                                    : (isDark ? GameTheme.accentGold : const Color(0xFF92400E)),
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (!profile.isPro)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-                            decoration: BoxDecoration(
-                              color: GameTheme.accentGold.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                color: GameTheme.accentGold.withValues(alpha: 0.5),
-                                width: 1.0,
-                              ),
-                            ),
-                            child: const Text(
-                              'OPTIONAL',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.5,
-                                color: GameTheme.accentGold,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      profile.isPro
-                          ? 'You enjoy unlimited habits, custom categories, cloud vault backup, data export, celestial aura, all 11 companion species, and streak shields.'
-                          : 'Unlock unlimited habits, custom categories, cloud vault backup, JSON data export, mythic celestial aura, and 9 legendary species for Rs. ${GameConstants.priceNprMonthly}/mo or Rs. ${GameConstants.priceNprLifetime} lifetime.',
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      profile.isPro ? 'Pawkets Pro — Active' : 'Pawkets Pro',
                       style: TextStyle(
-                        fontSize: 12,
-                        color: isDark ? GameTheme.darkTextSecondary : const Color(0xFF78350F),
-                        height: 1.4,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: profile.isPro
+                            ? GameTheme.accentEmerald
+                            : (isDark ? GameTheme.accentGold : const Color(0xFF92400E)),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: profile.isPro
-                              ? surfaceColor
-                              : (isDark ? GameTheme.accentGold : const Color(0xFFD97706)),
-                          foregroundColor: profile.isPro
-                              ? GameTheme.accentEmerald
-                              : Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                        ),
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => const PremiumScreen()),
-                          );
-                        },
-                        child: Text(
-                          profile.isPro ? 'Manage Membership' : 'View Pro Plans',
-                          style: const TextStyle(fontWeight: FontWeight.w800),
-                        ),
+                  ),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const PremiumScreen()),
+                      );
+                    },
+                    child: Text(
+                      profile.isPro ? 'Manage' : 'View Plans',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: GameTheme.primary,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
               const SizedBox(height: 24),
 
@@ -606,7 +547,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               _buildSettingsTile(
                 icon: Icons.pets_outlined,
                 title: 'Companion Sanctuary',
-                subtitle: 'Preview & adopt from 11 companion species',
+                subtitle: 'Browse & adopt companion species',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 onTap: () {
@@ -620,9 +561,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               _buildSettingsTile(
                 icon: Icons.cloud_done_outlined,
                 title: 'Cloud Vault Backup',
-                subtitle: profile.isPro
-                    ? 'Encrypted cloud sync active'
-                    : 'PRO: Encrypted cloud sync & restore',
+                subtitle: profile.isPro ? 'Sync active' : 'PRO feature',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 onTap: _handleCloudBackup,
@@ -630,10 +569,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               const SizedBox(height: 6),
               _buildSettingsTile(
                 icon: Icons.file_download_outlined,
-                title: 'Export Habit & Companion Data',
-                subtitle: profile.isPro
-                    ? 'Export JSON backup package'
-                    : 'PRO: Export progress & habits to JSON',
+                title: 'Export Data',
+                subtitle: profile.isPro ? 'Export JSON backup' : 'PRO feature',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 onTap: _handleExportData,
@@ -641,8 +578,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               const SizedBox(height: 6),
               _buildSettingsTile(
                 icon: Icons.file_upload_outlined,
-                title: 'Import Habit & Companion Data',
-                subtitle: 'Restore quest history and companion state from JSON',
+                title: 'Import Data',
+                subtitle: 'Restore from JSON backup',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 onTap: _handleImportData,

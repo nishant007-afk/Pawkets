@@ -333,8 +333,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textPrimary = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
     final textSecondary = isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary;
-    final surfaceColor = isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard;
-    final borderColor = isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder;
 
     return Scaffold(
       body: SafeArea(
@@ -449,24 +447,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               // Companion Arena Stage
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: surfaceColor,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: pet.species.isPremium
-                        ? GameTheme.accentGold.withValues(alpha: 0.3)
-                        : borderColor,
-                    width: pet.species.isPremium ? 1.2 : 1.0,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: pet.species.baseColor.withValues(alpha: isDark ? 0.12 : 0.06),
-                      blurRadius: 20,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
                 child: Column(
                   children: [
                     Row(
@@ -791,51 +772,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       fillColor: GameTheme.accentGold,
                       icon: Icons.favorite_rounded,
                     ),
-                    const SizedBox(height: 14),
-
-                    // Companion Motivation & Happiness summary
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.bolt_rounded, size: 16, color: GameTheme.primary),
-                            const SizedBox(width: 4),
-                            Text(
-                              'Auto-Fed via Quests',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                                color: textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: GameTheme.accentEmerald.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.check_circle_outline_rounded, size: 12, color: GameTheme.accentEmerald),
-                              SizedBox(width: 4),
-                              Text(
-                                'ACTIVE & HEALTHY',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  color: GameTheme.accentEmerald,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
                   ],
                 ),
               ),
@@ -887,51 +823,26 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
                   // Habits List
                   sortedHabits.isEmpty
-                      ? Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: surfaceColor,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: borderColor),
-                          ),
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 24),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Container(
-                                width: 44,
-                                height: 44,
-                                decoration: BoxDecoration(
-                                  color: GameTheme.primary.withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: const Icon(
-                                  Icons.checklist_rounded,
-                                  size: 24,
-                                  color: GameTheme.primary,
+                              Icon(
+                                Icons.checklist_rounded,
+                                size: 32,
+                                color: textSecondary.withValues(alpha: 0.5),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                'No habits yet',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: textSecondary,
                                 ),
                               ),
                               const SizedBox(height: 12),
-                              Text(
-                                'No Habit Quests Yet',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
-                                  color: textPrimary,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              const Text(
-                                'Start building your daily routine to feed your companion and protect your streak.',
-                                style: TextStyle(
-                                  color: GameTheme.textMuted,
-                                  fontSize: 12,
-                                  height: 1.4,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 14),
                               ElevatedButton.icon(
                                 onPressed: widget.onNavigateToHabits,
                                 style: ElevatedButton.styleFrom(

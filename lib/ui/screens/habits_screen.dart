@@ -382,31 +382,19 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
 
               // Habits List: Drag-and-drop ReorderableListView
               if (activeHabits.isEmpty && archivedHabits.isEmpty)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: surfaceColor,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: borderColor),
-                  ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 32),
                   child: Column(
                     children: [
-                      const Icon(Icons.checklist_rounded, size: 36, color: GameTheme.textMuted),
+                      Icon(Icons.checklist_rounded, size: 36, color: textSecondary.withValues(alpha: 0.4)),
                       const SizedBox(height: 8),
                       Text(
-                        'No ${_selectedFrequency.displayName.toLowerCase()} quests found.',
+                        'No ${_selectedFrequency.displayName.toLowerCase()} habits yet.',
                         style: TextStyle(
                           color: textSecondary,
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Tap Add Quest or the + button below to create one.',
-                        style: TextStyle(color: GameTheme.textMuted, fontSize: 12),
                       ),
                     ],
                   ),

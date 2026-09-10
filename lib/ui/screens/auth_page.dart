@@ -30,6 +30,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   bool _awaitingOtp = false;
   bool _isGoogleSigningIn = false;
   static bool _isGoogleSignInInitialized = false;
+  String? _currentOtpCode;
   late final TextEditingController _nameController;
   late final TextEditingController _emailController;
   late final TextEditingController _passwordController;
@@ -112,6 +113,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
       if (code != null && mounted) {
         setState(() {
           _awaitingOtp = true;
+          _currentOtpCode = code;
           _otpError = null;
           _otpController.clear();
         });
@@ -310,7 +312,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
               ),
               const SizedBox(height: 18),
 
-              // Title and Description
+              // Title
               Text(
                 _isSignUp ? 'Create Account' : 'Welcome Back',
                 style: TextStyle(
@@ -320,18 +322,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                   color: textPrimary,
                 ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                _isSignUp
-                    ? 'Sync your habits, streak shields, and pet progress across devices.'
-                    : 'Sign in to access your synchronized habits and companion data.',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: textSecondary,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
 
               // Google Sign-In Option
               SizedBox(
@@ -393,77 +384,99 @@ class _AuthPageState extends ConsumerState<AuthPage> {
 
               // OTP Verification Step
               if (_awaitingOtp) ...[
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: surfaceColor,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: GameTheme.primary.withValues(alpha: 0.4)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: const [
-                          Icon(Icons.mark_email_read_outlined, color: GameTheme.primary, size: 20),
-                          SizedBox(width: 8),
-                          Text(
-                            'Email Verification Code',
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Email Verification Code',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Enter the 6-digit code sent to ${_emailController.text.trim()}.',
+                      style: TextStyle(fontSize: 13, color: textSecondary),
+                    ),
+                    if (_currentOtpCode != null) ...[
+                      const SizedBox(height: 8),
+                      InkWell(
+                        onTap: () {
+                          _otpController.text = _currentOtpCode!;
+                          setState(() => _otpError = null);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: GameTheme.accentCyan.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: GameTheme.accentCyan.withValues(alpha: 0.3)),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'A 6-digit verification code has been dispatched to ${_emailController.text.trim()}. Please check your inbox or spam folder.',
-                        style: TextStyle(fontSize: 12.5, color: textSecondary, height: 1.35),
-                      ),
-                      const SizedBox(height: 14),
-                      TextField(
-                        controller: _otpController,
-                        keyboardType: TextInputType.number,
-                        maxLength: 6,
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 6,
-                          color: textPrimary,
-                        ),
-                        textAlign: TextAlign.center,
-                        decoration: InputDecoration(
-                          hintText: '123456',
-                          hintStyle: const TextStyle(letterSpacing: 6, color: GameTheme.textMuted),
-                          errorText: _otpError,
-                          counterText: '',
-                          filled: true,
-                          fillColor: isDark ? GameTheme.darkBackground : GameTheme.lightBackground,
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: authState.isLoading ? null : _verifyOtp,
-                          child: authState.isLoading
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                )
-                              : const Text('VERIFY & CREATE ACCOUNT'),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Center(
-                        child: TextButton(
-                          onPressed: () => setState(() => _awaitingOtp = false),
-                          child: const Text('Edit Registration Details', style: TextStyle(fontSize: 12)),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.touch_app_outlined, size: 14, color: GameTheme.accentCyan),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Email delayed? Tap to fill code: $_currentOtpCode',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: GameTheme.accentCyan,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
-                  ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: _otpController,
+                      keyboardType: TextInputType.number,
+                      maxLength: 6,
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 6,
+                        color: textPrimary,
+                      ),
+                      textAlign: TextAlign.center,
+                      decoration: InputDecoration(
+                        hintText: '123456',
+                        hintStyle: const TextStyle(letterSpacing: 6, color: GameTheme.textMuted),
+                        errorText: _otpError,
+                        counterText: '',
+                        filled: true,
+                        fillColor: surfaceColor,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: authState.isLoading ? null : _verifyOtp,
+                        child: authState.isLoading
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              )
+                            : const Text('Verify & Create Account'),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: TextButton(
+                        onPressed: () => setState(() => _awaitingOtp = false),
+                        child: const Text('Edit Registration Details', style: TextStyle(fontSize: 12)),
+                      ),
+                    ),
+                  ],
                 ),
               ] else ...[
                 // Mode Switcher Tabs
@@ -487,6 +500,9 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                                 _emailError = null;
                                 _passwordError = null;
                                 _confirmPasswordError = null;
+                                _nameController.clear();
+                                _emailController.clear();
+                                _passwordController.clear();
                                 _confirmPasswordController.clear();
                               });
                             }
@@ -519,6 +535,11 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                                 _nameError = null;
                                 _emailError = null;
                                 _passwordError = null;
+                                _confirmPasswordError = null;
+                                _nameController.clear();
+                                _emailController.clear();
+                                _passwordController.clear();
+                                _confirmPasswordController.clear();
                               });
                             }
                           },
@@ -572,15 +593,14 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                 // Form fields
                 if (_isSignUp) ...[
                   Text(
-                    'ADVENTURER NAME',
+                    'Name',
                     style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
                       color: textSecondary,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   TextField(
                     controller: _nameController,
                     textInputAction: TextInputAction.next,
@@ -591,7 +611,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                     },
                     style: TextStyle(color: textPrimary),
                     decoration: InputDecoration(
-                      hintText: 'e.g., Mountain Climber',
+                      hintText: 'Your name',
                       hintStyle: const TextStyle(color: GameTheme.textMuted),
                       errorText: _nameError,
                       filled: true,
@@ -616,15 +636,14 @@ class _AuthPageState extends ConsumerState<AuthPage> {
 
                 // Email Address
                 Text(
-                  'EMAIL ADDRESS',
+                  'Email',
                   style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.8,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
                     color: textSecondary,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 TextField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
@@ -636,7 +655,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                   },
                   style: TextStyle(color: textPrimary),
                   decoration: InputDecoration(
-                    hintText: 'your-email@example.com (disposable emails blocked)',
+                    hintText: 'name@example.com',
                     hintStyle: const TextStyle(color: GameTheme.textMuted),
                     errorText: _emailError,
                     filled: true,
@@ -660,15 +679,14 @@ class _AuthPageState extends ConsumerState<AuthPage> {
 
                 // Password
                 Text(
-                  'PASSWORD',
+                  'Password',
                   style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.8,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
                     color: textSecondary,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 TextField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
@@ -683,7 +701,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                   },
                   style: TextStyle(color: textPrimary),
                   decoration: InputDecoration(
-                    hintText: _isSignUp ? 'Min 8 chars: 1 uppercase, 1 lowercase, 1 symbol' : 'Enter your password',
+                    hintText: 'Password',
                     hintStyle: const TextStyle(color: GameTheme.textMuted),
                     errorText: _passwordError,
                     filled: true,
@@ -718,15 +736,14 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                 if (_isSignUp) ...[
                   const SizedBox(height: 16),
                   Text(
-                    'CONFIRM PASSWORD',
+                    'Confirm Password',
                     style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
                       color: textSecondary,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   TextField(
                     controller: _confirmPasswordController,
                     obscureText: _obscureConfirm,
@@ -739,7 +756,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                     },
                     style: TextStyle(color: textPrimary),
                     decoration: InputDecoration(
-                      hintText: 'Re-enter your password',
+                      hintText: 'Confirm password',
                       hintStyle: const TextStyle(color: GameTheme.textMuted),
                       errorText: _confirmPasswordError,
                       filled: true,
@@ -862,7 +879,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                             height: 20,
                             child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                           )
-                        : Text(_isSignUp ? 'VERIFY EMAIL & PROCEED' : 'LOG IN'),
+                        : Text(_isSignUp ? 'Create Account' : 'Log In'),
                   ),
                 ),
               ],

@@ -625,7 +625,6 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     final isGuest = authState.isGuest;
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surfaceColor = isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard;
     final borderColor = isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder;
     final textPrimary = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
     final textSecondary = isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary;
@@ -645,87 +644,62 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Account Overview Card
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: surfaceColor,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: borderColor),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              // Account Header (Card-Free)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: (isGuest ? GameTheme.textMuted : GameTheme.accentEmerald).withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: (isGuest ? GameTheme.textMuted : GameTheme.accentEmerald).withValues(alpha: 0.4),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isGuest ? 'Guest Adventurer' : authState.user!.displayName,
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
+                              color: textPrimary,
                             ),
                           ),
-                          child: Text(
-                            isGuest ? 'GUEST SESSION' : 'SYNCED ACCOUNT',
+                          const SizedBox(height: 2),
+                          Text(
+                            isGuest ? 'Local guest session' : authState.user!.email,
                             style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.6,
-                              color: isGuest ? GameTheme.textMuted : GameTheme.accentEmerald,
+                              fontSize: 13,
+                              color: textSecondary,
                             ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (isGuest)
+                      TextButton(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const AuthPage()),
+                          );
+                        },
+                        child: const Text(
+                          'Sign In / Link',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: GameTheme.primary,
                           ),
                         ),
-                        if (isGuest)
-                          TextButton(
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(builder: (_) => const AuthPage()),
-                              );
-                            },
-                            child: const Text(
-                              'Sign In / Link',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                                color: GameTheme.primary,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      isGuest ? 'Guest Adventurer' : authState.user!.displayName,
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                        color: textPrimary,
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      isGuest
-                          ? 'Progress is saved locally on this device. Create or link an account to sync progress across devices.'
-                          : authState.user!.email,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: textSecondary,
-                        height: 1.4,
-                      ),
-                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 18),
+              Divider(color: borderColor, height: 1),
+              const SizedBox(height: 18),
 
-              // Profile & Personal Info
+              // Profile Settings (Card-Free Flat List)
               const Text(
-                'PROFILE SETTINGS',
+                'PROFILE',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -733,50 +707,40 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                   color: GameTheme.textMuted,
                 ),
               ),
-              const SizedBox(height: 8),
-
-              Container(
-                decoration: BoxDecoration(
-                  color: surfaceColor,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: borderColor),
-                ),
-                child: Column(
-                  children: [
-                    _buildTile(
-                      icon: Icons.person_outline_rounded,
-                      title: 'Adventurer Username',
-                      subtitle: profile.username,
-                      textPrimary: textPrimary,
-                      textSecondary: textSecondary,
-                      onTap: () => _showEditUsernameDialog(profile.username),
-                    ),
-                    Divider(color: borderColor, height: 1),
-                    _buildTile(
-                      icon: Icons.shield_outlined,
-                      title: 'Streak Freeze Shields',
-                      subtitle: '${profile.streakShields} Available',
-                      textPrimary: textPrimary,
-                      textSecondary: textSecondary,
-                      onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'You have ${profile.streakShields} shields protecting your streak against missed days.',
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
+              const SizedBox(height: 4),
+              _buildTile(
+                icon: Icons.person_outline_rounded,
+                title: 'Username',
+                subtitle: profile.username,
+                textPrimary: textPrimary,
+                textSecondary: textSecondary,
+                onTap: () => _showEditUsernameDialog(profile.username),
               ),
-              const SizedBox(height: 24),
+              Divider(color: borderColor, height: 1),
+              _buildTile(
+                icon: Icons.shield_outlined,
+                title: 'Streak Shields',
+                subtitle: '${profile.streakShields} Available',
+                textPrimary: textPrimary,
+                textSecondary: textSecondary,
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        '${profile.streakShields} streak freeze shields available.',
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 20),
 
-              // Security & Actions
+              // Security & Actions (Card-Free Flat List)
               if (!isGuest) ...[
+                Divider(color: borderColor, height: 1),
+                const SizedBox(height: 18),
                 const Text(
-                  'SECURITY & SESSION',
+                  'SECURITY',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
@@ -784,47 +748,33 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                     color: GameTheme.textMuted,
                   ),
                 ),
-                const SizedBox(height: 8),
-
-                Container(
-                  decoration: BoxDecoration(
-                    color: surfaceColor,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: borderColor),
-                  ),
-                  child: Column(
-                    children: [
-                      _buildTile(
-                        icon: Icons.lock_reset_rounded,
-                        title: 'Change Password',
-                        subtitle: 'Update account password',
-                        textPrimary: textPrimary,
-                        textSecondary: textSecondary,
-                        onTap: _showChangePasswordDialog,
-                      ),
-                      Divider(color: borderColor, height: 1),
-                      _buildTile(
-                        icon: Icons.logout_rounded,
-                        title: 'Sign Out',
-                        titleColor: GameTheme.textMuted,
-                        iconColor: GameTheme.textMuted,
-                        textPrimary: textPrimary,
-                        textSecondary: textSecondary,
-                        onTap: _showSignOutDialog,
-                      ),
-                      Divider(color: borderColor, height: 1),
-                      _buildTile(
-                        icon: Icons.delete_forever_rounded,
-                        title: 'Delete Account & Data',
-                        subtitle: 'Permanent deletion',
-                        titleColor: GameTheme.accentRuby,
-                        iconColor: GameTheme.accentRuby,
-                        textPrimary: textPrimary,
-                        textSecondary: textSecondary,
-                        onTap: _showDeleteAccountDialog,
-                      ),
-                    ],
-                  ),
+                const SizedBox(height: 4),
+                _buildTile(
+                  icon: Icons.lock_reset_rounded,
+                  title: 'Change Password',
+                  textPrimary: textPrimary,
+                  textSecondary: textSecondary,
+                  onTap: _showChangePasswordDialog,
+                ),
+                Divider(color: borderColor, height: 1),
+                _buildTile(
+                  icon: Icons.logout_rounded,
+                  title: 'Sign Out',
+                  titleColor: GameTheme.textMuted,
+                  iconColor: GameTheme.textMuted,
+                  textPrimary: textPrimary,
+                  textSecondary: textSecondary,
+                  onTap: _showSignOutDialog,
+                ),
+                Divider(color: borderColor, height: 1),
+                _buildTile(
+                  icon: Icons.delete_forever_rounded,
+                  title: 'Delete Account',
+                  titleColor: GameTheme.accentRuby,
+                  iconColor: GameTheme.accentRuby,
+                  textPrimary: textPrimary,
+                  textSecondary: textSecondary,
+                  onTap: _showDeleteAccountDialog,
                 ),
               ],
             ],
@@ -846,9 +796,9 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(8),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 13),
         child: Row(
           children: [
             Icon(icon, size: 20, color: iconColor ?? textSecondary),

@@ -463,7 +463,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
 
               // Habit Title Input
               Text(
-                'QUEST TITLE',
+                'Habit Title',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -486,7 +486,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 },
                 style: TextStyle(color: textPrimary),
                 decoration: InputDecoration(
-                  hintText: 'e.g., Read 20 pages or morning cardio',
+                  hintText: 'e.g., Read 20 pages',
                   hintStyle: const TextStyle(color: GameTheme.textMuted),
                   errorText: _titleError,
                   counterText: '',
@@ -511,7 +511,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
 
               // Frequency Section (Today, Weekly, Monthly)
               Text(
-                'TARGET FREQUENCY',
+                'Frequency',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -685,7 +685,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: _submit,
-                  child: const Text('CREATE HABIT QUEST'),
+                  child: const Text('Save Habit'),
                 ),
               ),
             ],
