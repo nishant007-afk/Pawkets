@@ -9,7 +9,7 @@ class BrevoConfig {
   static const String apiUrl = 'https://api.brevo.com/v3/smtp/email';
 
   /// Sender email address verified on your Brevo account.
-  static const String senderEmail = 'nishantdahal18@gmail.com';
+  static const String senderEmail = 'goalspace.noreply@gmail.com';
 
   /// Display name for the sender.
   static const String senderName = 'Pawkets';
