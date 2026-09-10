@@ -12,6 +12,7 @@ import 'package:habit_pet/ui/screens/auth_page.dart';
 import 'package:habit_pet/ui/screens/create_habit_page.dart';
 import 'package:habit_pet/ui/screens/splash_screen.dart';
 import 'package:habit_pet/ui/widgets/habit_card.dart';
+import 'package:habit_pet/ui/widgets/google_logo.dart';
 import 'package:habit_pet/main.dart';
 
 void main() {
@@ -913,6 +914,21 @@ void main() {
       habitsNotifier.toggleArchiveHabit(questAId);
       list = container.read(habitsProvider);
       expect(list.firstWhere((h) => h.id == questAId).isArchived, isFalse);
+    });
+
+    testWidgets('GoogleLogo widget renders official 4-color brand mark cleanly', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: GoogleLogo(size: 24),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(GoogleLogo), findsOneWidget);
+      expect(find.byType(CustomPaint), findsWidgets);
     });
   });
 }

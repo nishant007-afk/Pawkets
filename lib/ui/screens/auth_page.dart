@@ -10,6 +10,7 @@ import 'tutorial_page.dart';
 import 'privacy_policy_page.dart';
 import 'terms_of_service_page.dart';
 import '../widgets/pawkets_brand_logo.dart';
+import '../widgets/google_logo.dart';
 
 class AuthPage extends ConsumerStatefulWidget {
   final bool isInitialAuth;
@@ -27,6 +28,8 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   bool _isSignUp = false;
   bool _acceptedPolicy = false;
   bool _awaitingOtp = false;
+  bool _isGoogleSigningIn = false;
+  static bool _isGoogleSignInInitialized = false;
   late final TextEditingController _nameController;
   late final TextEditingController _emailController;
   late final TextEditingController _passwordController;
@@ -136,104 +139,101 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     }
   }
 
-  Future<void> _handleGoogleSignIn() async {
-    // Attempt native/web Google OAuth via official google_sign_in 7.x API
-    if (kIsWeb || defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS) {
+  Future<void> _initGoogleSignIn() async {
+    if (!_isGoogleSignInInitialized) {
       try {
-        final googleSignIn = GoogleSignIn.instance;
-        await googleSignIn.initialize(
+        await GoogleSignIn.instance.initialize(
           clientId: kIsWeb ? '560859214879-2nfs8s8bbk24v668v10b4npijbuf5ol2.apps.googleusercontent.com' : null,
           serverClientId: '560859214879-2nfs8s8bbk24v668v10b4npijbuf5ol2.apps.googleusercontent.com',
         );
-
-        if (googleSignIn.supportsAuthenticate()) {
-          final account = await googleSignIn.authenticate();
-          final success = await ref.read(authProvider.notifier).signInWithGoogle(
-            googleEmail: account.email,
-            googleDisplayName: account.displayName ?? 'Google Adventurer',
-          );
-          if (success && mounted) {
-            _navigateToApp();
-          }
-          return;
-        }
+        _isGoogleSignInInitialized = true;
       } catch (e) {
-        debugPrint('Google Sign In SDK flow skipped/failed: $e');
+        debugPrint('Google Sign In initialization error: $e');
       }
     }
+  }
 
-    if (!mounted) return;
+  Future<void> _handleGoogleSignIn() async {
+    if (_isGoogleSigningIn) return;
 
-    // Direct identity dialog fallback (desktop platforms, test environments, or user fallback)
-    final emailController = TextEditingController(text: 'adventurer@gmail.com');
-    final nameController = TextEditingController(text: 'Google Hero');
+    final isSupported = kIsWeb ||
+        defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS;
 
-    await showDialog(
-      context: context,
-      builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        return AlertDialog(
-          backgroundColor: isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Row(
-            children: const [
-              Icon(Icons.g_mobiledata_rounded, color: GameTheme.accentEmerald, size: 28),
-              SizedBox(width: 8),
-              Text('Google Sign In', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Sign in instantly with your verified Google account identity:',
-                style: TextStyle(fontSize: 13, color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: emailController,
-                keyboardType: TextInputType.emailAddress,
-                decoration: InputDecoration(
-                  labelText: 'Google Email',
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: nameController,
-                decoration: InputDecoration(
-                  labelText: 'Display Name',
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel', style: TextStyle(color: GameTheme.textMuted)),
+    if (!isSupported) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Google Sign In is only supported on Android, iOS, and Web.'),
+          backgroundColor: GameTheme.accentGold,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isGoogleSigningIn = true);
+
+    try {
+      await _initGoogleSignIn();
+
+      if (!GoogleSignIn.instance.supportsAuthenticate()) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Interactive Google Sign In is not supported on this platform configuration.'),
+              backgroundColor: GameTheme.accentGold,
             ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: GameTheme.primary),
-              onPressed: () async {
-                Navigator.pop(ctx);
-                final success = await ref.read(authProvider.notifier).signInWithGoogle(
-                  googleEmail: emailController.text,
-                  googleDisplayName: nameController.text,
-                );
-                if (success && mounted) {
-                  _navigateToApp();
-                }
-              },
-              child: const Text('Continue'),
-            ),
-          ],
-        );
-      },
-    );
+          );
+        }
+        return;
+      }
+
+      final account = await GoogleSignIn.instance.authenticate();
+      final success = await ref.read(authProvider.notifier).signInWithGoogle(
+        googleEmail: account.email,
+        googleDisplayName: account.displayName ?? 'Google Adventurer',
+      );
+
+      if (success && mounted) {
+        _navigateToApp();
+      }
+    } on GoogleSignInException catch (e) {
+      debugPrint('GoogleSignInException code: ${e.code}, description: ${e.description}');
+      if (!mounted) return;
+
+      // When the user intentionally dismisses the prompt, do not show an error banner
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        return;
+      }
+
+      String message = 'Google sign in was not completed. Please try again.';
+      if (e.code == GoogleSignInExceptionCode.clientConfigurationError) {
+        message = 'Google OAuth setup mismatch. Ensure your SHA-1 and package name match in Google Cloud Console.';
+      } else if (e.description != null && e.description!.isNotEmpty) {
+        message = 'Google sign in error: ${e.description}';
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: GameTheme.accentRuby,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } catch (e) {
+      debugPrint('Unhandled Google Sign In exception: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Google sign in encountered an issue: $e'),
+          backgroundColor: GameTheme.accentRuby,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isGoogleSigningIn = false);
+      }
+    }
   }
 
   void _navigateToApp() {
@@ -337,27 +337,36 @@ class _AuthPageState extends ConsumerState<AuthPage> {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
-                  onPressed: authState.isLoading ? null : _handleGoogleSignIn,
+                  onPressed: (authState.isLoading || _isGoogleSigningIn) ? null : _handleGoogleSignIn,
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     side: BorderSide(color: borderColor),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.g_mobiledata_rounded, size: 26, color: GameTheme.accentEmerald),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Continue with Google',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: textPrimary,
+                  child: _isGoogleSigningIn
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: GameTheme.primary,
+                          ),
+                        )
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const GoogleLogo(size: 20),
+                            const SizedBox(width: 10),
+                            Text(
+                              'Continue with Google',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: textPrimary,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
-                  ),
                 ),
               ),
               const SizedBox(height: 16),
