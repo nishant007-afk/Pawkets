@@ -306,8 +306,14 @@ class HabitsNotifier extends Notifier<List<Habit>> {
 
   bool addHabit({
     required String title,
+    String description = '',
     required CategoryItem category,
     HabitFrequency frequency = HabitFrequency.daily,
+    RoutinePlacement routinePlacement = RoutinePlacement.anytime,
+    int iconCodePoint = 0xe3e7,
+    int dailyTarget = 1,
+    bool reminderEnabled = false,
+    String reminderTime = '20:00',
     required int xpReward,
   }) {
     final profile = ref.read(profileProvider);
@@ -318,8 +324,14 @@ class HabitsNotifier extends Notifier<List<Habit>> {
     final newHabit = Habit(
       id: const Uuid().v4(),
       title: title.trim(),
+      description: description.trim(),
       category: category,
       frequency: frequency,
+      routinePlacement: routinePlacement,
+      iconCodePoint: iconCodePoint,
+      dailyTarget: dailyTarget,
+      reminderEnabled: reminderEnabled,
+      reminderTime: reminderTime,
       xpReward: xpReward,
       currentStreak: 0,
       bestStreak: 0,
@@ -374,8 +386,14 @@ class HabitsNotifier extends Notifier<List<Habit>> {
   void updateHabit({
     required String id,
     required String title,
+    String description = '',
     required CategoryItem category,
     required HabitFrequency frequency,
+    RoutinePlacement routinePlacement = RoutinePlacement.anytime,
+    int iconCodePoint = 0xe3e7,
+    int dailyTarget = 1,
+    bool reminderEnabled = false,
+    String reminderTime = '20:00',
     required int xpReward,
   }) {
     state = [
@@ -383,8 +401,14 @@ class HabitsNotifier extends Notifier<List<Habit>> {
         if (h.id == id)
           h.copyWith(
             title: title.trim(),
+            description: description.trim(),
             category: category,
             frequency: frequency,
+            routinePlacement: routinePlacement,
+            iconCodePoint: iconCodePoint,
+            dailyTarget: dailyTarget,
+            reminderEnabled: reminderEnabled,
+            reminderTime: reminderTime,
             xpReward: xpReward,
           )
         else

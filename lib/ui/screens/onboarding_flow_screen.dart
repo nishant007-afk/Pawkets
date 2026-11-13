@@ -19,372 +19,227 @@ class OnboardingFlowScreen extends ConsumerStatefulWidget {
 class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
   final PageController _pageController = PageController();
   int _step = 0;
-  PetSpecies _selectedSpecies = PetSpecies.redPanda;
-  late final TextEditingController _nameController;
-  final Set<String> _selectedStarterHabitIds = {};
+  PetSpecies _selected = PetSpecies.ironBear;
+  final TextEditingController _name = TextEditingController(text: 'Bruno');
+  bool _reminder = true;
+  TimeOfDay _time = const TimeOfDay(hour: 20, minute: 0);
+  final Set<int> _starter = {0, 1, 2};
 
-  static const List<_StarterHabitTemplate> _starterHabits = [
-    _StarterHabitTemplate(id: 'drink_water', title: 'Drink 8 glasses of water', categoryId: 'health', xp: 10),
-    _StarterHabitTemplate(id: 'walk', title: '10-minute walk', categoryId: 'fitness', xp: 15),
-    _StarterHabitTemplate(id: 'read', title: 'Read for 15 minutes', categoryId: 'focus', xp: 20),
-    _StarterHabitTemplate(id: 'meditate', title: 'Meditate for 5 minutes', categoryId: 'mind', xp: 15),
-    _StarterHabitTemplate(id: 'sleep', title: 'Sleep before 11 PM', categoryId: 'discipline', xp: 20),
-    _StarterHabitTemplate(id: 'journal', title: 'Write a short journal entry', categoryId: 'mind', xp: 10),
+  final List<_Comp> _companions = const [
+    _Comp(PetSpecies.redPanda, 'Gentle & observant\ncalm rhythm'),
+    _Comp(PetSpecies.forestFox, 'Quick & curious\nmorning energy'),
+    _Comp(PetSpecies.snowLeopard, 'Quiet & steady\ndeep focus'),
+    _Comp(PetSpecies.ironBear, 'Resilient & grounded\nunwavering'),
   ];
 
   @override
-  void initState() {
-    super.initState();
-    final pet = ref.read(petProvider);
-    _selectedSpecies = pet.species;
-    _nameController = TextEditingController(text: pet.name.trim().isEmpty ? _selectedSpecies.name : pet.name);
+  void dispose() { _pageController.dispose(); _name.dispose(); super.dispose(); }
+
+  void _go(int step) {
+    setState(() => _step = step);
+    _pageController.animateToPage(step, duration: const Duration(milliseconds: 280), curve: Curves.easeOutCubic);
   }
 
-  @override
-  void dispose() {
-    _pageController.dispose();
-    _nameController.dispose();
-    super.dispose();
-  }
-
-  void _next() {
-    FocusScope.of(context).unfocus();
-    if (_step == 0) {
-      // keep name in sync with chosen species if still default-ish
-      final currentName = _nameController.text.trim();
-      if (currentName.isEmpty || currentName == ref.read(petProvider).name) {
-        _nameController.text = _selectedSpecies.name;
-      }
-    }
-    if (_step < 2) {
-      setState(() => _step += 1);
-      _pageController.animateToPage(_step, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic);
-    } else {
-      _finish();
-    }
-  }
-
-  void _back() {
-    FocusScope.of(context).unfocus();
-    if (_step > 0) {
-      setState(() => _step -= 1);
-      _pageController.animateToPage(_step, duration: const Duration(milliseconds: 240), curve: Curves.easeOutCubic);
-    }
-  }
+  String _timeStr() => '${_time.hour.toString().padLeft(2,'0')}:${_time.minute.toString().padLeft(2,'0')}';
 
   Future<void> _finish() async {
     final storage = ref.read(storageServiceProvider);
-    final name = _nameController.text.trim().isEmpty ? _selectedSpecies.name : _nameController.text.trim();
-
-    ref.read(petProvider.notifier).setSpecies(_selectedSpecies);
-    ref.read(petProvider.notifier).rename(name);
+    final petName = _name.text.trim().isEmpty ? _selected.name : _name.text.trim();
+    ref.read(petProvider.notifier).setSpecies(_selected);
+    ref.read(petProvider.notifier).rename(petName);
     await storage.saveHasSelectedStarterPet(true);
-    await storage.saveHasSeenTutorial(true); // onboarding supersedes tutorial for first-time flow
+    await storage.saveHasSeenTutorial(true);
+    await storage.saveDailyReminders(_reminder);
+    await storage.saveDailyReminderTime(_timeStr());
 
-    final habits = ref.read(habitsProvider);
     final categories = ref.read(categoriesProvider);
-    if (habits.isEmpty && _selectedStarterHabitIds.isNotEmpty) {
-      for (final template in _starterHabits.where((t) => _selectedStarterHabitIds.contains(t.id))) {
-        final cat = categories.firstWhere(
-          (c) => c.id == template.categoryId,
-          orElse: () => categories.first,
-        );
+    CategoryItem cat(String name) => categories.firstWhere((c)=>c.name.toLowerCase()==name.toLowerCase(), orElse: ()=>categories.first);
+    final habits = ref.read(habitsProvider);
+    if (habits.isEmpty) {
+      final templates = [
+        _Starter('Hydration', 'Health', RoutinePlacement.morning, 30, Icons.water_drop_outlined),
+        _Starter('Reading', 'Focus', RoutinePlacement.evening, 30, Icons.menu_book_outlined),
+        _Starter('Quick Walk', 'Fitness', RoutinePlacement.afternoon, 30, Icons.directions_run_outlined),
+      ];
+      for (int i=0;i<templates.length;i++) {
+        if (!_starter.contains(i)) continue;
+        final t = templates[i];
         ref.read(habitsProvider.notifier).addHabit(
-              title: template.title,
-              category: cat,
-              frequency: HabitFrequency.daily,
-              xpReward: template.xp,
-            );
+          title: t.title,
+          category: cat(t.category),
+          frequency: HabitFrequency.daily,
+          routinePlacement: t.placement,
+          xpReward: t.xp,
+          iconCodePoint: t.icon.codePoint,
+          reminderEnabled: _reminder,
+          reminderTime: _timeStr(),
+        );
       }
     }
-
     if (!mounted) return;
-    Navigator.of(context).pushAndRemoveUntil(
-      AppPageRoute(page: const MainNavigationScreen()),
-      (route) => false,
-    );
+    Navigator.of(context).pushAndRemoveUntil(AppPageRoute(page: const MainNavigationScreen()), (r)=>false);
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
-    final textSecondary = isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary;
+    final bg = isDark ? GameTheme.darkBackground : GameTheme.lightBackground;
     final surface = isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard;
     final border = isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder;
-
-    final titles = const ['Companion Selection', 'Name Your Companion', 'Starter Habits'];
-    final canContinue = _step != 1 || _nameController.text.trim().isNotEmpty;
+    final textPrimary = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
+    final textSecondary = isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary;
+    final accent = isDark ? GameTheme.primary : GameTheme.lightPrimary;
 
     return Scaffold(
+      backgroundColor: bg,
       body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      if (_step > 0)
-                        IconButton(
-                          onPressed: _back,
-                          icon: const Icon(Icons.arrow_back_rounded),
-                        )
-                      else
-                        const SizedBox(width: 48, height: 48),
-                      Expanded(
-                        child: Text(
-                          'Step ${_step + 1} / 3',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: textSecondary, letterSpacing: 0.6),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: _finish,
-                        child: const Text('Skip'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  LinearProgressIndicator(
-                    value: (_step + 1) / 3,
-                    minHeight: 6,
-                    borderRadius: BorderRadius.circular(8),
-                    backgroundColor: border,
-                    color: GameTheme.primary,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    titles[_step],
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: textPrimary, letterSpacing: -0.5),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _step == 0
-                        ? 'Choose a companion to begin your journey.'
-                        : _step == 1
-                            ? 'Give your companion a name you\'ll love.'
-                            : 'Pick a few starter habits to get momentum (optional).',
-                    style: TextStyle(fontSize: 13.5, color: textSecondary, height: 1.35),
-                  ),
-                ],
-              ),
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            child: Row(children: [
+              SizedBox(width: 40, child: _step > 0 ? IconButton(icon: const Icon(Icons.arrow_back), onPressed: ()=>_go(_step-1)) : const SizedBox()),
+              Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: border)), child: Text('${_step+1} / 3', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: textPrimary))),
+              const SizedBox(width: 10),
+              Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: (_step+1)/3, minHeight: 6, backgroundColor: border, color: accent))),
+            ]),
+          ),
+          Expanded(
+            child: PageView(
+              controller: _pageController,
+              physics: const NeverScrollableScrollPhysics(),
+              children: [
+                _step1(isDark, surface, border, textPrimary, textSecondary, accent),
+                _step2(isDark, surface, border, textPrimary, textSecondary, accent),
+                _step3(isDark, surface, border, textPrimary, textSecondary, accent),
+              ],
             ),
-            Expanded(
-              child: PageView(
-                controller: _pageController,
-                physics: const NeverScrollableScrollPhysics(),
-                children: [
-                  _buildCompanionStep(isDark, textPrimary, textSecondary, surface, border),
-                  _buildNameStep(isDark, textPrimary, textSecondary, surface, border),
-                  _buildStarterHabitsStep(isDark, textPrimary, textSecondary, surface, border),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: canContinue ? _next : null,
-                  child: Text(_step == 2 ? 'Get Started' : 'Continue'),
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ]),
       ),
     );
   }
 
-  Widget _buildCompanionStep(bool isDark, Color textPrimary, Color textSecondary, Color surface, Color border) {
-    final isPro = ref.watch(profileProvider).isPro;
-    final choices = PetSpecies.values.where((s) => !s.isPremium || isPro).toList();
-    if (!choices.contains(_selectedSpecies)) {
-      _selectedSpecies = choices.first;
-    }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-      children: [
-        Container(
-          height: 220,
-          decoration: BoxDecoration(
-            color: surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: border),
-          ),
-          child: Center(
-            child: PetCanvas(
-              pet: Pet(
-                id: 'preview',
-                name: _selectedSpecies.name,
-                species: _selectedSpecies,
-                level: PetStage.adult.minLevel,
-                currentXp: 0,
-              ),
-              size: 180,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: choices.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: 0.92,
-          ),
-          itemBuilder: (context, i) {
-            final sp = choices[i];
-            final selected = sp == _selectedSpecies;
-            return InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => setState(() => _selectedSpecies = sp),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: selected ? sp.baseColor.withValues(alpha: isDark ? 0.22 : 0.12) : surface,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: selected ? sp.baseColor : border, width: selected ? 1.8 : 1),
+  Widget _step1(bool isDark, Color surface, Color border, Color textPrimary, Color textSecondary, Color accent) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Choose your companion', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: textPrimary, letterSpacing: -0.5)),
+        const SizedBox(height: 6),
+        Text('Every habit you complete helps them grow.', style: TextStyle(fontSize: 14, color: textSecondary)),
+        const SizedBox(height: 14),
+        Expanded(
+          child: GridView.builder(
+            itemCount: _companions.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 0.88),
+            itemBuilder: (_, i){
+              final c = _companions[i];
+              final selected = c.species == _selected;
+              return InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => setState(() { _selected = c.species; if (_name.text.trim().isEmpty || ['Bruno','Bolt','Mochi','Koda','Nori','Oso'].contains(_name.text.trim())) { _name.text = c.species == PetSpecies.ironBear ? 'Bruno' : c.species.name; } }),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: selected ? (isDark ? const Color(0xFF192921) : const Color(0xFFE7F1EA)) : surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: selected ? accent : border, width: selected ? 2 : 1)),
+                  child: Stack(children: [
+                    Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Center(child: Container(width: 72, height: 72, decoration: BoxDecoration(color: isDark ? const Color(0xFF26302B) : const Color(0xFFEFECE4), shape: BoxShape.circle), child: Center(child: PetFaceAvatar(species: c.species, size: 56)))),
+                      const Spacer(),
+                      Text(c.species.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: textPrimary)),
+                      const SizedBox(height: 4),
+                      Text(c.subtitle, style: TextStyle(fontSize: 12, color: textSecondary, height: 1.3)),
+                    ]),
+                    if (selected) Positioned(top: 0, right: 0, child: Container(width: 22, height: 22, decoration: BoxDecoration(color: accent, shape: BoxShape.circle), child: Icon(Icons.check, size: 14, color: isDark ? const Color(0xFF0E1511) : Colors.white))),
+                  ]),
                 ),
-                padding: const EdgeInsets.all(8),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    PetFaceAvatar(species: sp, size: 40),
-                    const SizedBox(height: 6),
-                    Text(
-                      sp.name,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: textPrimary),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
         const SizedBox(height: 8),
-        Text(
-          'You can unlock more companions later in the Sanctuary.',
-          style: TextStyle(fontSize: 12, color: textSecondary),
-        ),
-      ],
+        ElevatedButton(onPressed: ()=>_go(1), child: const Text('Continue')),
+        const SizedBox(height: 6),
+        Center(child: TextButton(onPressed: () => Navigator.of(context).pushReplacement(AppPageRoute(page: const MainNavigationScreen())), child: Text('I already have an account', style: TextStyle(color: textSecondary, fontWeight: FontWeight.w600)))),
+      ]),
     );
   }
 
-  Widget _buildNameStep(bool isDark, Color textPrimary, Color textSecondary, Color surface, Color border) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-      children: [
-        Center(
-          child: PetCanvas(
-            pet: Pet(
-              id: 'preview',
-              name: _nameController.text.trim().isEmpty ? _selectedSpecies.name : _nameController.text.trim(),
-              species: _selectedSpecies,
-              level: 1,
-              currentXp: 0,
-            ),
-            size: 160,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text('COMPANION NAME', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: textSecondary)),
-        const SizedBox(height: 8),
+  Widget _step2(bool isDark, Color surface, Color border, Color textPrimary, Color textSecondary, Color accent) {
+    final suggestions = ['Bolt','Mochi','Koda','Nori','Oso','Bruno'];
+    final name = _name.text.trim();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Name your companion', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: textPrimary, letterSpacing: -0.5)),
+        const SizedBox(height: 6),
+        Text('Give your ${_selected.name} a name you will enjoy seeing every day.', style: TextStyle(fontSize: 14, color: textSecondary)),
+        const SizedBox(height: 14),
+        Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)), child: Row(children: [
+          PetFaceAvatar(species: _selected, size: 72),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name.isEmpty ? 'Companion' : name, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: textPrimary)),
+            const SizedBox(height: 2),
+            Text('${_selected.name} · Level 1', style: TextStyle(fontSize: 13, color: textSecondary)),
+          ])),
+        ])),
+        const SizedBox(height: 14),
         TextField(
-          controller: _nameController,
-          maxLength: 18,
-          textInputAction: TextInputAction.done,
+          controller: _name,
           onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            hintText: 'e.g. ${_selectedSpecies.name}',
-            filled: true,
-            fillColor: surface,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: border)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: border)),
-          ),
+          decoration: InputDecoration(labelText: 'Companion name', suffixIcon: _name.text.isEmpty ? null : IconButton(icon: const Icon(Icons.close), onPressed: () { _name.clear(); setState((){}); })),
         ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          children: [
-            ActionChip(
-              label: Text(_selectedSpecies.name),
-              onPressed: () => setState(() => _nameController.text = _selectedSpecies.name),
-            ),
-            ActionChip(
-              label: const Text('Mochi'),
-              onPressed: () => setState(() => _nameController.text = 'Mochi'),
-            ),
-            ActionChip(
-              label: const Text('Nova'),
-              onPressed: () => setState(() => _nameController.text = 'Nova'),
-            ),
-          ],
-        ),
-      ],
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: suggestions.map((s){
+          final sel = _name.text.trim() == s;
+          return ChoiceChip(label: Text(s), selected: sel, onSelected: (_){ _name.text = s; _name.selection = TextSelection.collapsed(offset: s.length); setState((){}); }, selectedColor: accent.withValues(alpha: 0.18), side: BorderSide(color: sel ? accent : border), labelStyle: TextStyle(color: sel ? accent : textPrimary, fontWeight: FontWeight.w600));
+        }).toList()),
+        const Spacer(),
+        ElevatedButton(onPressed: _name.text.trim().isEmpty ? null : ()=>_go(2), child: const Text('Continue')),
+      ]),
     );
   }
 
-  Widget _buildStarterHabitsStep(bool isDark, Color textPrimary, Color textSecondary, Color surface, Color border) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: border)),
-          child: Row(
-            children: [
-              const Icon(Icons.auto_awesome_rounded, color: GameTheme.accentGold, size: 18),
-              const SizedBox(width: 8),
-              Expanded(child: Text('Choose a few starter habits. You can add or edit them anytime.', style: TextStyle(fontSize: 12.5, color: textSecondary))),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        ..._starterHabits.map((t) {
-          final selected = _selectedStarterHabitIds.contains(t.id);
-          return Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            decoration: BoxDecoration(
-              color: selected ? GameTheme.primary.withValues(alpha: 0.10) : surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: selected ? GameTheme.primary : border),
-            ),
-            child: CheckboxListTile(
-              value: selected,
-              onChanged: (v) => setState(() {
-                if (v == true) {
-                  _selectedStarterHabitIds.add(t.id);
-                } else {
-                  _selectedStarterHabitIds.remove(t.id);
-                }
-              }),
-              activeColor: GameTheme.primary,
-              title: Text(t.title, style: TextStyle(fontWeight: FontWeight.w700, color: textPrimary)),
-              subtitle: Text('+${t.xp} XP · Daily', style: TextStyle(color: textSecondary)),
-              controlAffinity: ListTileControlAffinity.leading,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-          );
-        }),
-      ],
+  Widget _step3(bool isDark, Color surface, Color border, Color textPrimary, Color textSecondary, Color accent) {
+    final starters = const [
+      _StarterUi('Hydration', 'Health · Morning · +30 XP', Icons.water_drop_outlined),
+      _StarterUi('Reading', 'Focus · Evening · +30 XP', Icons.menu_book_outlined),
+      _StarterUi('Quick Walk', 'Fitness · Afternoon · +30 XP', Icons.directions_run_outlined),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Choose starter habits', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: textPrimary, letterSpacing: -0.5)),
+        const SizedBox(height: 6),
+        Text('Pick a few to begin. You can edit or add more anytime.', style: TextStyle(fontSize: 14, color: textSecondary)),
+        const SizedBox(height: 14),
+        Expanded(child: ListView(children: [
+          ...List.generate(starters.length, (i){
+            final s = starters[i]; final sel = _starter.contains(i);
+            return Container(margin: const EdgeInsets.only(bottom: 10), decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: sel ? accent : border, width: sel ? 1.4 : 1)), child: ListTile(
+              onTap: ()=>setState(()=> sel ? _starter.remove(i) : _starter.add(i)),
+              leading: Container(width: 44, height: 44, decoration: BoxDecoration(color: accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)), child: Icon(s.icon, color: accent)),
+              title: Text(s.title, style: TextStyle(fontWeight: FontWeight.w600, color: textPrimary)),
+              subtitle: Text(s.subtitle, style: TextStyle(color: textSecondary, fontSize: 12)),
+              trailing: Checkbox(value: sel, onChanged: (v)=>setState(()=> v==true ? _starter.add(i) : _starter.remove(i)), activeColor: accent, checkColor: isDark ? const Color(0xFF0E1511) : Colors.white),
+            ));
+          }),
+          Container(decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)), child: ListTile(
+            leading: Container(width: 44, height: 44, decoration: BoxDecoration(color: accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)), child: Icon(Icons.notifications_none, color: accent)),
+            title: Text('Daily reminder', style: TextStyle(fontWeight: FontWeight.w600, color: textPrimary)),
+            subtitle: Text(_timeStr(), style: TextStyle(color: textSecondary)),
+            trailing: Switch(value: _reminder, onChanged: (v)=>setState(()=>_reminder=v)),
+            onTap: () async {
+              final picked = await showTimePicker(context: context, initialTime: _time, builder: (ctx, child) => MediaQuery(data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true), child: child!));
+              if (picked != null) setState(()=>_time=picked);
+            },
+          )),
+        ])),
+        ElevatedButton(onPressed: _finish, child: const Text('Begin')),
+      ]),
     );
   }
 }
 
-class _StarterHabitTemplate {
-  final String id;
-  final String title;
-  final String categoryId;
-  final int xp;
-  const _StarterHabitTemplate({required this.id, required this.title, required this.categoryId, required this.xp});
-}
+class _Comp { final PetSpecies species; final String subtitle; const _Comp(this.species, this.subtitle); }
+class _StarterUi { final String title; final String subtitle; final IconData icon; const _StarterUi(this.title, this.subtitle, this.icon); }
+class _Starter { final String title; final String category; final RoutinePlacement placement; final int xp; final IconData icon; const _Starter(this.title, this.category, this.placement, this.xp, this.icon); }
