@@ -7,7 +7,7 @@ plugins {
 android {
     namespace = "com.habitpet.habit_pet"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    // ndkVersion intentionally unset to avoid CI NDK auto-install issues
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
