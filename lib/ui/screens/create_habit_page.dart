@@ -5,13 +5,16 @@ import '../../core/constants/game_constants.dart';
 import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
 import 'premium_screen.dart';
+import '../widgets/app_page_route.dart';
 
 class CreateHabitPage extends ConsumerStatefulWidget {
   final HabitFrequency initialFrequency;
+  final Habit? habitToEdit;
 
   const CreateHabitPage({
     super.key,
     this.initialFrequency = HabitFrequency.daily,
+    this.habitToEdit,
   });
 
   @override
@@ -29,8 +32,11 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   @override
   void initState() {
     super.initState();
-    _titleController = TextEditingController();
-    _chosenFrequency = widget.initialFrequency;
+    _titleController = TextEditingController(text: widget.habitToEdit?.title ?? '');
+    _chosenFrequency = widget.habitToEdit?.frequency ?? widget.initialFrequency;
+    _chosenCategory = widget.habitToEdit?.category;
+    _chosenXp = widget.habitToEdit?.xpReward ?? GameConstants.xpMedium;
+    _manuallySelectedCategory = widget.habitToEdit != null;
   }
 
   @override
@@ -287,8 +293,8 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   }
 
   void _submit() {
-    final text = _titleController.text.trim();
-    if (text.isEmpty) {
+    final textValue = _titleController.text.trim();
+    if (textValue.isEmpty) {
       setState(() {
         _titleError = 'Quest title is required';
       });
@@ -298,16 +304,27 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     final allCategories = ref.read(categoriesProvider);
     final categoryToUse = _chosenCategory ?? allCategories.first;
 
-    final success = ref.read(habitsProvider.notifier).addHabit(
-          title: text,
-          category: categoryToUse,
-          frequency: _chosenFrequency,
-          xpReward: _chosenXp,
-        );
+    final editing = widget.habitToEdit;
+    if (editing != null) {
+      ref.read(habitsProvider.notifier).updateHabit(
+            id: editing.id,
+            title: textValue,
+            category: categoryToUse,
+            frequency: _chosenFrequency,
+            xpReward: _chosenXp,
+          );
+    } else {
+      final success = ref.read(habitsProvider.notifier).addHabit(
+            title: textValue,
+            category: categoryToUse,
+            frequency: _chosenFrequency,
+            xpReward: _chosenXp,
+          );
 
-    if (!success) {
-      _showProLimitDialog();
-      return;
+      if (!success) {
+        _showProLimitDialog();
+        return;
+      }
     }
 
     final messenger = ScaffoldMessenger.of(context);
@@ -322,7 +339,9 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
             const Icon(Icons.check_circle_rounded, color: GameTheme.accentEmerald, size: 18),
             const SizedBox(width: 8),
             Expanded(
-              child: Text('Quest created! "$text" is ready to track.'),
+              child: Text(editing != null
+                  ? 'Habit updated successfully.'
+                  : 'Quest created! "$textValue" is ready to track.'),
             ),
           ],
         ),
@@ -364,7 +383,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 Navigator.pop(ctx);
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const PremiumScreen()),
+                  AppPageRoute(page: const PremiumScreen()),
                 );
               },
               child: const Text('View Pro'),
@@ -408,7 +427,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 Navigator.pop(ctx);
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const PremiumScreen()),
+                  AppPageRoute(page: const PremiumScreen()),
                 );
               },
               child: const Text('Unlock Pro'),
@@ -434,7 +453,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + MediaQuery.of(context).viewInsets.bottom),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -449,7 +468,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'New Habit Quest',
+                    widget.habitToEdit != null ? 'Edit Habit' : 'New Habit Quest',
                     style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w900,
@@ -479,9 +498,11 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _submit(),
                 onChanged: (val) {
-                  if (_titleError != null && val.trim().isNotEmpty) {
-                    setState(() => _titleError = null);
-                  }
+                  setState(() {
+                    if (_titleError != null && val.trim().isNotEmpty) {
+                      _titleError = null;
+                    }
+                  });
                   _autoDetectCategory(val);
                 },
                 style: TextStyle(color: textPrimary),
@@ -684,8 +705,8 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: _submit,
-                  child: const Text('Save Habit'),
+                  onPressed: _titleController.text.trim().isEmpty ? null : _submit,
+                  child: Text(widget.habitToEdit != null ? 'Save Changes' : 'Save Habit'),
                 ),
               ),
             ],

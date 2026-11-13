@@ -4,6 +4,7 @@ import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_provider.dart';
 import 'auth_page.dart';
+import '../widgets/app_page_route.dart';
 
 class AccountDetailsScreen extends ConsumerStatefulWidget {
   const AccountDetailsScreen({super.key});
@@ -353,6 +354,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                             if (ok) {
                               Navigator.pop(ctx);
                               if (mounted) {
+                                ScaffoldMessenger.of(context).hideCurrentSnackBar();
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(content: Text('Password updated successfully.')),
                                 );
@@ -409,6 +411,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                 await ref.read(authProvider.notifier).signOut();
                 if (!mounted) return;
                 Navigator.pop(context);
+                ScaffoldMessenger.of(context).hideCurrentSnackBar();
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Signed out successfully.')),
                 );
@@ -587,9 +590,10 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                               Navigator.pop(ctx);
                               if (!mounted) return;
                               Navigator.of(context).pushAndRemoveUntil(
-                                MaterialPageRoute(builder: (_) => const AuthPage(isInitialAuth: true)),
+                                AppPageRoute(page: const AuthPage(isInitialAuth: true)),
                                 (route) => false,
                               );
+                              ScaffoldMessenger.of(context).hideCurrentSnackBar();
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(content: Text('Account permanently deleted.')),
                               );
@@ -678,7 +682,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                         onPressed: () {
                           Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (_) => const AuthPage()),
+                            AppPageRoute(page: const AuthPage()),
                           );
                         },
                         child: const Text(
@@ -724,6 +728,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 onTap: () {
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(

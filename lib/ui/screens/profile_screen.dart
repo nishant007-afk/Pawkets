@@ -16,6 +16,7 @@ import 'pet_sanctuary_screen.dart';
 import 'contact_page.dart';
 import '../../services/feedback_service.dart';
 import '../widgets/pawkets_brand_logo.dart';
+import '../widgets/app_page_route.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -55,6 +56,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       setState(() => _reminderTime = formatted);
       ref.read(storageServiceProvider).saveDailyReminderTime(formatted);
       if (mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             behavior: SnackBarBehavior.floating,
@@ -145,6 +147,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       }
 
                       Navigator.pop(ctx);
+                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           behavior: SnackBarBehavior.floating,
@@ -171,7 +174,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (!profile.isPro) {
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const PremiumScreen()),
+        AppPageRoute(page: const PremiumScreen()),
       );
       return;
     }
@@ -181,6 +184,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final syncService = ref.read(syncServiceProvider);
 
     FeedbackService.lightTap();
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         behavior: SnackBarBehavior.floating,
@@ -216,7 +220,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (!profile.isPro) {
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const PremiumScreen()),
+        AppPageRoute(page: const PremiumScreen()),
       );
       return;
     }
@@ -335,6 +339,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   Navigator.pop(ctx);
                 }
                 if (mounted) {
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('App data reset to initial defaults.')),
                   );
@@ -503,7 +508,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     onPressed: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const PremiumScreen()),
+                        AppPageRoute(page: const PremiumScreen()),
                       );
                     },
                     child: Text(
@@ -539,7 +544,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const AccountDetailsScreen()),
+                    AppPageRoute(page: const AccountDetailsScreen()),
                   );
                 },
               ),
@@ -553,7 +558,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const PetSanctuaryScreen()),
+                    AppPageRoute(page: const PetSanctuaryScreen()),
                   );
                 },
               ),
@@ -653,6 +658,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               setState(() => _dailyReminders = true);
                               ref.read(storageServiceProvider).saveDailyReminders(true);
                               FeedbackService.lightTap();
+                              ScaffoldMessenger.of(context).hideCurrentSnackBar();
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
                                   behavior: SnackBarBehavior.floating,
@@ -733,7 +739,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const ContactPage()),
+                    AppPageRoute(page: const ContactPage()),
                   );
                 },
               ),
@@ -747,7 +753,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const TutorialPage(isReplay: true)),
+                    AppPageRoute(page: const TutorialPage(isReplay: true)),
                   );
                 },
               ),
@@ -760,7 +766,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const PrivacyPolicyPage()),
+                    AppPageRoute(page: const PrivacyPolicyPage()),
                   );
                 },
               ),
@@ -773,7 +779,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const TermsOfServicePage()),
+                    AppPageRoute(page: const TermsOfServicePage()),
                   );
                 },
               ),

@@ -371,6 +371,30 @@ class HabitsNotifier extends Notifier<List<Habit>> {
     _triggerCloudBackup();
   }
 
+  void updateHabit({
+    required String id,
+    required String title,
+    required CategoryItem category,
+    required HabitFrequency frequency,
+    required int xpReward,
+  }) {
+    state = [
+      for (final h in state)
+        if (h.id == id)
+          h.copyWith(
+            title: title.trim(),
+            category: category,
+            frequency: frequency,
+            xpReward: xpReward,
+          )
+        else
+          h
+    ];
+    ref.read(storageServiceProvider).saveHabits(state);
+    _triggerCloudBackup();
+  }
+
+
   void deleteHabit(String id) {
     state = state.where((h) => h.id != id).toList();
     ref.read(storageServiceProvider).saveHabits(state);

@@ -7,6 +7,7 @@ import 'leaderboard_screen.dart';
 import 'profile_screen.dart';
 import 'premium_screen.dart';
 import 'create_habit_page.dart';
+import '../widgets/app_page_route.dart';
 
 class MainNavigationScreen extends ConsumerStatefulWidget {
   const MainNavigationScreen({super.key});
@@ -23,9 +24,13 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
       // Center + icon: Open full Create Habit page
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const CreateHabitPage()),
+        AppPageRoute(page: const CreateHabitPage()),
       );
       return;
+    }
+
+    if (index != _currentIndex) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
     }
 
     setState(() {
@@ -47,7 +52,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
         onNavigateToPro: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => const PremiumScreen()),
+            AppPageRoute(page: const PremiumScreen()),
           );
         },
       ),

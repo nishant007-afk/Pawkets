@@ -75,6 +75,8 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
       body: SafeArea(
         child: RefreshIndicator(
           color: GameTheme.primary,
+          edgeOffset: 12,
+          displacement: 56,
           onRefresh: () => ref.refresh(liveLeaderboardProvider.future),
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
