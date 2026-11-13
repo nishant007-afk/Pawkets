@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../models/habit.dart';
+import '../../models/pet.dart';
 import '../../providers/app_providers.dart';
 import '../../core/theme/game_theme.dart';
 import '../widgets/pet_canvas.dart';
@@ -13,6 +14,7 @@ import '../widgets/habit_card.dart';
 import '../widgets/pet_evolution_dialog.dart';
 import 'pet_sanctuary_screen.dart';
 import '../../services/feedback_service.dart';
+import '../widgets/app_page_route.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   final VoidCallback onNavigateToHabits;
@@ -44,15 +46,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   void _checkStarterPet() {
-    final storage = ref.read(storageServiceProvider);
-    if (!storage.loadHasSelectedStarterPet()) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const PetSanctuaryScreen(isStarterSelection: true),
-        ),
-      );
-    }
+    // Onboarding flow owns first-time companion setup.
   }
 
   void _checkStreakMilestones() {
@@ -519,8 +513,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                 onTap: () {
                                   Navigator.push(
                                     context,
-                                    MaterialPageRoute(
-                                      builder: (_) => const PetSanctuaryScreen(),
+                                    AppPageRoute(page: const PetSanctuaryScreen(),
                                     ),
                                   );
                                 },
@@ -771,6 +764,85 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       progress: pet.happiness,
                       fillColor: GameTheme.accentGold,
                       icon: Icons.favorite_rounded,
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: GameTheme.accentGold.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(Icons.cookie_rounded, color: GameTheme.accentGold, size: 18),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  pet.availableFoodXp > 0 ? 'Treats stored: ${pet.availableFoodXp} XP' : 'No treats stored yet',
+                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: textPrimary),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  pet.petStage == PetStage.egg
+                                      ? 'Complete quests to hatch your egg companion.'
+                                      : 'Feed ${pet.name} to convert treats into growth.',
+                                  style: TextStyle(fontSize: 11.5, color: textSecondary),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton(
+                            onPressed: pet.availableFoodXp <= 0
+                                ? null
+                                : () async {
+                                    final amount = pet.availableFoodXp >= 20 ? 20 : pet.availableFoodXp;
+                                    FeedbackService.feedPet();
+                                    setState(() => _isFeeding = true);
+                                    final event = ref.read(petProvider.notifier).feedPet(amount, commitImmediately: false);
+                                    await Future.delayed(const Duration(milliseconds: 500));
+                                    if (!mounted) return;
+                                    setState(() => _isFeeding = false);
+                                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        behavior: SnackBarBehavior.floating,
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                        content: Text('Fed ${pet.name} +$amount XP treat.'),
+                                        duration: const Duration(seconds: 2),
+                                      ),
+                                    );
+                                    if (event != null && mounted) {
+                                      FeedbackService.levelUp();
+                                      await PetEvolutionDialog.show(context, pet: event.resultingPet, event: event);
+                                      if (mounted) {
+                                        ref.read(petProvider.notifier).commitPendingPet(event.resultingPet);
+                                      }
+                                    }
+                                  },
+                            style: ElevatedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              minimumSize: const Size(0, 0),
+                            ),
+                            child: Text(pet.availableFoodXp <= 0 ? 'No treats' : 'Feed'),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),

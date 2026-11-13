@@ -6,6 +6,8 @@ import '../../providers/app_providers.dart';
 import 'auth_page.dart';
 import 'main_navigation_screen.dart';
 import 'tutorial_page.dart';
+import 'onboarding_flow_screen.dart';
+import '../widgets/app_page_route.dart';
 import '../widgets/pawkets_brand_logo.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -30,11 +32,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
       final storage = ref.read(storageServiceProvider);
       final hasCompletedAuthGate = storage.loadHasCompletedAuthGate();
+      final hasSelectedStarterPet = storage.loadHasSelectedStarterPet();
       final hasSeenTutorial = storage.loadHasSeenTutorial();
 
       Widget destination;
       if (!hasCompletedAuthGate) {
         destination = const AuthPage(isInitialAuth: true);
+      } else if (!hasSelectedStarterPet) {
+        destination = const OnboardingFlowScreen();
       } else if (!hasSeenTutorial) {
         destination = const TutorialPage(isReplay: false);
       } else {
@@ -42,13 +47,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       }
 
       Navigator.of(context).pushReplacement(
-        PageRouteBuilder(
-          transitionDuration: const Duration(milliseconds: 250),
-          pageBuilder: (context, animation, secondaryAnimation) => destination,
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-            return FadeTransition(opacity: animation, child: child);
-          },
-        ),
+        AppPageRoute(page: destination),
       );
     });
   }

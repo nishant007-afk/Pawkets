@@ -7,6 +7,7 @@ import '../../providers/app_providers.dart';
 import '../widgets/pet_canvas.dart';
 import 'premium_screen.dart';
 import '../../services/feedback_service.dart';
+import '../widgets/app_page_route.dart';
 
 class PetSanctuaryScreen extends ConsumerStatefulWidget {
   final bool isStarterSelection;
@@ -52,7 +53,7 @@ class _PetSanctuaryScreenState extends ConsumerState<PetSanctuaryScreen> {
       // Open premium upgrade screen
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const PremiumScreen()),
+        AppPageRoute(page: const PremiumScreen()),
       );
       return;
     }

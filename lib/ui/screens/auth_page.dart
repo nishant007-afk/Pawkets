@@ -7,6 +7,8 @@ import '../../providers/auth_provider.dart';
 import '../../providers/app_providers.dart';
 import 'main_navigation_screen.dart';
 import 'tutorial_page.dart';
+import 'onboarding_flow_screen.dart';
+import '../widgets/app_page_route.dart';
 import 'privacy_policy_page.dart';
 import 'terms_of_service_page.dart';
 import '../widgets/pawkets_brand_logo.dart';
@@ -163,6 +165,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
         defaultTargetPlatform == TargetPlatform.iOS;
 
     if (!isSupported) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Google Sign In is only supported on Android, iOS, and Web.'),
@@ -179,6 +182,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
 
       if (!GoogleSignIn.instance.supportsAuthenticate()) {
         if (mounted) {
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Interactive Google Sign In is not supported on this platform configuration.'),
@@ -214,6 +218,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
         message = 'Google sign in error: ${e.description}';
       }
 
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(message),
@@ -224,6 +229,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     } catch (e) {
       debugPrint('Unhandled Google Sign In exception: $e');
       if (!mounted) return;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Google sign in encountered an issue: $e'),
@@ -240,13 +246,19 @@ class _AuthPageState extends ConsumerState<AuthPage> {
 
   void _navigateToApp() {
     if (widget.isInitialAuth) {
-      final hasSeenTutorial = ref.read(storageServiceProvider).loadHasSeenTutorial();
+      final storage = ref.read(storageServiceProvider);
+      final hasSelectedStarterPet = storage.loadHasSelectedStarterPet();
+      final hasSeenTutorial = storage.loadHasSeenTutorial();
+      Widget destination;
+      if (!hasSelectedStarterPet) {
+        destination = const OnboardingFlowScreen();
+      } else if (!hasSeenTutorial) {
+        destination = const TutorialPage(isReplay: false);
+      } else {
+        destination = const MainNavigationScreen();
+      }
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => hasSeenTutorial
-              ? const MainNavigationScreen()
-              : const TutorialPage(isReplay: false),
-        ),
+        AppPageRoute(page: destination),
       );
     } else {
       Navigator.pop(context);
@@ -823,7 +835,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                               onTap: () {
                                 Navigator.push(
                                   context,
-                                  MaterialPageRoute(builder: (_) => const TermsOfServicePage()),
+                                  AppPageRoute(page: const TermsOfServicePage()),
                                 );
                               },
                               child: const Text(
@@ -847,7 +859,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                               onTap: () {
                                 Navigator.push(
                                   context,
-                                  MaterialPageRoute(builder: (_) => const PrivacyPolicyPage()),
+                                  AppPageRoute(page: const PrivacyPolicyPage()),
                                 );
                               },
                               child: const Text(

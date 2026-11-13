@@ -6,6 +6,7 @@ import '../../core/theme/game_theme.dart';
 import '../../services/feedback_service.dart';
 import 'privacy_policy_page.dart';
 import 'terms_of_service_page.dart';
+import '../widgets/app_page_route.dart';
 
 class PremiumScreen extends ConsumerStatefulWidget {
   const PremiumScreen({super.key});
@@ -375,7 +376,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                     onPressed: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const TermsOfServicePage()),
+                        AppPageRoute(page: const TermsOfServicePage()),
                       );
                     },
                     child: Text(
@@ -393,7 +394,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                     onPressed: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const PrivacyPolicyPage()),
+                        AppPageRoute(page: const PrivacyPolicyPage()),
                       );
                     },
                     child: Text(

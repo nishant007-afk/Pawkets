@@ -14,7 +14,10 @@ class HabitCard extends StatefulWidget {
   final VoidCallback onToggle;
   final VoidCallback? onDelete;
   final VoidCallback? onArchive;
+  final VoidCallback? onEdit;
   final bool isFadingOut;
+  final DateTime? viewDate;
+  final bool canToggle;
 
   const HabitCard({
     super.key,
@@ -22,7 +25,10 @@ class HabitCard extends StatefulWidget {
     required this.onToggle,
     this.onDelete,
     this.onArchive,
+    this.onEdit,
     this.isFadingOut = false,
+    this.viewDate,
+    this.canToggle = true,
   });
 
   @override
@@ -35,7 +41,8 @@ class _HabitCardState extends State<HabitCard> {
   @override
   Widget build(BuildContext context) {
     final habit = widget.habit;
-    final isDone = habit.isCompletedToday;
+    final viewDate = widget.viewDate ?? DateTime.now();
+    final isDone = habit.isCompletedOnDate(viewDate);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isEffectiveDone = isDone || widget.isFadingOut;
 
@@ -62,7 +69,9 @@ class _HabitCardState extends State<HabitCard> {
         child: AnimatedOpacity(
           duration: const Duration(milliseconds: 320),
           curve: Curves.easeInOut,
-          opacity: widget.isFadingOut ? 0.35 : (isDone ? 0.65 : 1.0),
+          opacity: widget.isFadingOut
+              ? 0.35
+              : (!widget.canToggle ? (isDone ? 0.75 : 0.9) : (isDone ? 0.65 : 1.0)),
           child: Container(
             margin: const EdgeInsets.only(bottom: 8),
             decoration: BoxDecoration(
@@ -83,10 +92,10 @@ class _HabitCardState extends State<HabitCard> {
               color: Colors.transparent,
               child: InkWell(
                 borderRadius: BorderRadius.circular(12),
-                onTapDown: (_) => setState(() => _isPressed = true),
-                onTapUp: (_) => setState(() => _isPressed = false),
-                onTapCancel: () => setState(() => _isPressed = false),
-                onTap: widget.onToggle,
+                onTapDown: widget.canToggle ? (_) => setState(() => _isPressed = true) : null,
+                onTapUp: widget.canToggle ? (_) => setState(() => _isPressed = false) : null,
+                onTapCancel: widget.canToggle ? () => setState(() => _isPressed = false) : null,
+                onTap: widget.canToggle ? widget.onToggle : null,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   child: Row(
@@ -230,6 +239,18 @@ class _HabitCardState extends State<HabitCard> {
                           ),
                         ),
                       ),
+
+                      if (widget.onEdit != null) ...[
+                        const SizedBox(width: 4),
+                        IconButton(
+                          icon: const Icon(Icons.edit_outlined, size: 16),
+                          tooltip: 'Edit habit',
+                          color: GameTheme.textMuted,
+                          onPressed: widget.onEdit,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                        ),
+                      ],
 
                       if (widget.onArchive != null) ...[
                         const SizedBox(width: 4),

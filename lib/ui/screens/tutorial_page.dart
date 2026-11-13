@@ -4,6 +4,7 @@ import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
 import '../widgets/screen_preview_mockup.dart';
 import 'main_navigation_screen.dart';
+import '../widgets/app_page_route.dart';
 
 class TutorialPage extends StatefulWidget {
   final bool isReplay;
@@ -79,7 +80,7 @@ class _TutorialPageState extends State<TutorialPage> {
     } else {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+        AppPageRoute(page: const MainNavigationScreen()),
       );
     }
   }
