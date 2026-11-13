@@ -1,767 +1,191 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../models/habit.dart';
-import '../../core/constants/game_constants.dart';
 import '../../core/theme/game_theme.dart';
+import '../../models/habit.dart';
 import '../../providers/app_providers.dart';
-import 'premium_screen.dart';
-import '../widgets/app_page_route.dart';
 
 class CreateHabitPage extends ConsumerStatefulWidget {
   final HabitFrequency initialFrequency;
   final Habit? habitToEdit;
-
-  const CreateHabitPage({
-    super.key,
-    this.initialFrequency = HabitFrequency.daily,
-    this.habitToEdit,
-  });
+  const CreateHabitPage({super.key, this.initialFrequency = HabitFrequency.daily, this.habitToEdit});
 
   @override
   ConsumerState<CreateHabitPage> createState() => _CreateHabitPageState();
 }
 
 class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
-  late final TextEditingController _titleController;
-  late HabitFrequency _chosenFrequency;
-  CategoryItem? _chosenCategory;
-  bool _manuallySelectedCategory = false;
-  int _chosenXp = GameConstants.xpMedium;
-  String? _titleError;
+  late final TextEditingController _name;
+  late final TextEditingController _desc;
+  late HabitFrequency _frequency;
+  RoutinePlacement _placement = RoutinePlacement.anytime;
+  late String _categoryId;
+  late int _iconCode;
+  int _target = 1;
+  int _xp = 30;
+  bool _reminder = false;
+  TimeOfDay _time = const TimeOfDay(hour: 20, minute: 0);
+  bool _changed = false;
+
+  final _suggestions = const ['Drink 2L water daily','Morning meditation 10m','Read 10 pages','Evening walk 20m','Journal 5 minutes','Stretch for 10m'];
+  final _categories = const [
+    ('health','Health',Icons.favorite_border),
+    ('focus','Focus',Icons.center_focus_strong_outlined),
+    ('fitness','Fitness',Icons.fitness_center),
+    ('mindfulness','Mindfulness',Icons.self_improvement),
+    ('learning','Learning',Icons.school_outlined),
+    ('custom','Custom',Icons.tune),
+  ];
+  final _icons = const [
+    Icons.water_drop_outlined, Icons.menu_book_outlined, Icons.directions_run_outlined, Icons.self_improvement, Icons.bedtime_outlined, Icons.local_florist_outlined,
+    Icons.fitness_center, Icons.edit_note_outlined, Icons.wb_sunny_outlined, Icons.check_circle_outline, Icons.coffee_outlined, Icons.music_note_outlined,
+  ];
 
   @override
   void initState() {
     super.initState();
-    _titleController = TextEditingController(text: widget.habitToEdit?.title ?? '');
-    _chosenFrequency = widget.habitToEdit?.frequency ?? widget.initialFrequency;
-    _chosenCategory = widget.habitToEdit?.category;
-    _chosenXp = widget.habitToEdit?.xpReward ?? GameConstants.xpMedium;
-    _manuallySelectedCategory = widget.habitToEdit != null;
+    final h = widget.habitToEdit;
+    _name = TextEditingController(text: h?.title ?? '');
+    _desc = TextEditingController(text: h?.description ?? '');
+    _frequency = h?.frequency ?? widget.initialFrequency;
+    _placement = h?.routinePlacement ?? RoutinePlacement.anytime;
+    _categoryId = h?.category.id ?? 'health';
+    _iconCode = h?.iconCodePoint ?? Icons.water_drop_outlined.codePoint;
+    _target = h?.dailyTarget ?? 1;
+    _xp = h?.xpReward ?? 30;
+    _reminder = h?.reminderEnabled ?? false;
+    final rt = h?.reminderTime ?? '20:00';
+    final parts = rt.split(':');
+    _time = TimeOfDay(hour: int.tryParse(parts[0]) ?? 20, minute: int.tryParse(parts.elementAt(1)) ?? 0);
+    _name.addListener(_mark); _desc.addListener(_mark);
   }
-
+  void _mark(){ if (!_changed && widget.habitToEdit!=null) setState(()=>_changed=true); else setState((){}); }
   @override
-  void dispose() {
-    _titleController.dispose();
-    super.dispose();
+  void dispose(){ _name.dispose(); _desc.dispose(); super.dispose(); }
+
+  String _timeStr() => '${_time.hour.toString().padLeft(2,'0')}:${_time.minute.toString().padLeft(2,'0')}';
+  bool get _canSave => _name.text.trim().isNotEmpty && (widget.habitToEdit == null || _changed);
+
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(context: context, initialTime: _time, builder: (ctx, child)=>MediaQuery(data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true), child: child!));
+    if (picked != null) setState(() { _time = picked; _changed = true; });
   }
 
-  void _autoDetectCategory(String title) {
-    if (_manuallySelectedCategory) return;
-    final lower = title.toLowerCase().trim();
-    if (lower.isEmpty) return;
-
+  void _save() {
+    if (!_canSave) return;
     final categories = ref.read(categoriesProvider);
-
-    // Keywords mapping to available category IDs
-    String? matchedId;
-    if (lower.contains('run') ||
-        lower.contains('walk') ||
-        lower.contains('gym') ||
-        lower.contains('workout') ||
-        lower.contains('cardio') ||
-        lower.contains('pushup') ||
-        lower.contains('squat') ||
-        lower.contains('cycling') ||
-        lower.contains('swim') ||
-        lower.contains('exercise') ||
-        lower.contains('stretch') ||
-        lower.contains('yoga')) {
-      matchedId = 'fitness';
-    } else if (lower.contains('water') ||
-        lower.contains('sleep') ||
-        lower.contains('vitamin') ||
-        lower.contains('fruit') ||
-        lower.contains('vegetable') ||
-        lower.contains('medicine') ||
-        lower.contains('diet') ||
-        lower.contains('sugar') ||
-        lower.contains('teeth') ||
-        lower.contains('brush')) {
-      matchedId = 'health';
-    } else if (lower.contains('study') ||
-        lower.contains('code') ||
-        lower.contains('coding') ||
-        lower.contains('read') ||
-        lower.contains('book') ||
-        lower.contains('work') ||
-        lower.contains('focus') ||
-        lower.contains('write') ||
-        lower.contains('deep work') ||
-        lower.contains('math') ||
-        lower.contains('learn')) {
-      matchedId = 'focus';
-    } else if (lower.contains('meditat') ||
-        lower.contains('breath') ||
-        lower.contains('journal') ||
-        lower.contains('gratitude') ||
-        lower.contains('calm') ||
-        lower.contains('peace') ||
-        lower.contains('reflect') ||
-        lower.contains('mind')) {
-      matchedId = 'mind';
-    } else if (lower.contains('wake') ||
-        lower.contains('bed') ||
-        lower.contains('clean') ||
-        lower.contains('organize') ||
-        lower.contains('screen time') ||
-        lower.contains('quit') ||
-        lower.contains('no junk') ||
-        lower.contains('routine') ||
-        lower.contains('discipline')) {
-      matchedId = 'discipline';
-    }
-
-    if (matchedId != null) {
-      final found = categories.where((c) => c.id.toLowerCase() == matchedId).firstOrNull;
-      if (found != null && found != _chosenCategory) {
-        setState(() {
-          _chosenCategory = found;
-        });
-      }
-    }
-  }
-
-  void _showAddCustomCategoryDialog() {
-    final nameController = TextEditingController();
-    Color selectedColor = const Color(0xFF06B6D4);
-    String? categoryError;
-    final availableColors = [
-      const Color(0xFF06B6D4), // Cyan
-      const Color(0xFFEC4899), // Pink
-      const Color(0xFF84CC16), // Lime
-      const Color(0xFFF97316), // Orange
-      const Color(0xFF14B8A6), // Teal
-      const Color(0xFFA855F7), // Purple
-      const Color(0xFF3B82F6), // Blue
-      const Color(0xFFEAB308), // Yellow
-    ];
-
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (dialogCtx, setDialogState) {
-            final isDark = Theme.of(dialogCtx).brightness == Brightness.dark;
-            final surface = isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard;
-            final textCol = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
-            final border = isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder;
-
-            return AlertDialog(
-              backgroundColor: surface,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              title: Text(
-                'New Custom Category',
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18,
-                  color: textCol,
-                ),
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'CATEGORY NAME',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
-                      color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: nameController,
-                    autofocus: true,
-                    textInputAction: TextInputAction.done,
-                    style: TextStyle(color: textCol),
-                    onChanged: (val) {
-                      if (categoryError != null && val.trim().isNotEmpty) {
-                        setDialogState(() => categoryError = null);
-                      }
-                    },
-                    decoration: InputDecoration(
-                      hintText: 'e.g., Coding or Reading',
-                      hintStyle: const TextStyle(color: GameTheme.textMuted),
-                      errorText: categoryError,
-                      filled: true,
-                      fillColor: isDark ? GameTheme.darkSurface : GameTheme.lightBackground,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: border),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: categoryError != null ? GameTheme.accentRuby : border),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: categoryError != null ? GameTheme.accentRuby : GameTheme.primary, width: 1.5),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'COLOR ACCENT',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
-                      color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: availableColors.map((color) {
-                      final isCurrent = selectedColor == color;
-                      return GestureDetector(
-                        onTap: () {
-                          setDialogState(() => selectedColor = color);
-                        },
-                        child: Container(
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            color: color,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: isCurrent ? Colors.white : Colors.transparent,
-                              width: 2.5,
-                            ),
-                          ),
-                          child: isCurrent
-                              ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
-                              : null,
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Cancel', style: TextStyle(color: GameTheme.textMuted)),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    final name = nameController.text.trim();
-                    if (name.isEmpty) {
-                      setDialogState(() => categoryError = 'Category name is required');
-                      return;
-                    }
-                    ref.read(categoriesProvider.notifier).addCustomCategory(name, selectedColor);
-                    final updatedList = ref.read(categoriesProvider);
-                    final created = updatedList.firstWhere(
-                      (c) => c.name.toLowerCase() == name.toLowerCase(),
-                      orElse: () => updatedList.last,
-                    );
-                    setState(() => _chosenCategory = created);
-                    Navigator.pop(ctx);
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          behavior: SnackBarBehavior.floating,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          content: Row(
-                            children: [
-                              const Icon(Icons.check_circle_rounded, color: GameTheme.accentEmerald, size: 18),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text('Custom category "$name" created.'),
-                              ),
-                            ],
-                          ),
-                          duration: const Duration(seconds: 2),
-                        ),
-                      );
-                    }
-                  },
-                  child: const Text('Add Category'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
-  void _submit() {
-    final textValue = _titleController.text.trim();
-    if (textValue.isEmpty) {
-      setState(() {
-        _titleError = 'Quest title is required';
-      });
-      return;
-    }
-
-    final allCategories = ref.read(categoriesProvider);
-    final categoryToUse = _chosenCategory ?? allCategories.first;
-
-    final editing = widget.habitToEdit;
-    if (editing != null) {
+    final catMeta = _categories.firstWhere((c)=>c.$1==_categoryId, orElse: ()=>_categories.first);
+    final cat = categories.firstWhere((c)=>c.id==catMeta.$1 || c.name.toLowerCase()==catMeta.$2.toLowerCase(), orElse: ()=>categories.first);
+    final edit = widget.habitToEdit;
+    if (edit != null) {
       ref.read(habitsProvider.notifier).updateHabit(
-            id: editing.id,
-            title: textValue,
-            category: categoryToUse,
-            frequency: _chosenFrequency,
-            xpReward: _chosenXp,
-          );
+        id: edit.id, title: _name.text.trim(), description: _desc.text.trim(), category: cat, frequency: _frequency,
+        routinePlacement: _placement, iconCodePoint: _iconCode, dailyTarget: _target, reminderEnabled: _reminder, reminderTime: _timeStr(), xpReward: _xp,
+      );
     } else {
-      final success = ref.read(habitsProvider.notifier).addHabit(
-            title: textValue,
-            category: categoryToUse,
-            frequency: _chosenFrequency,
-            xpReward: _chosenXp,
-          );
-
-      if (!success) {
-        _showProLimitDialog();
-        return;
-      }
+      ref.read(habitsProvider.notifier).addHabit(
+        title: _name.text.trim(), description: _desc.text.trim(), category: cat, frequency: _frequency,
+        routinePlacement: _placement, iconCodePoint: _iconCode, dailyTarget: _target, reminderEnabled: _reminder, reminderTime: _timeStr(), xpReward: _xp,
+      );
     }
-
-    final messenger = ScaffoldMessenger.of(context);
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(edit!=null ? 'Habit saved' : 'Habit created')));
     Navigator.pop(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        content: Row(
-          children: [
-            const Icon(Icons.check_circle_rounded, color: GameTheme.accentEmerald, size: 18),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(editing != null
-                  ? 'Habit updated successfully.'
-                  : 'Quest created! "$textValue" is ready to track.'),
-            ),
-          ],
-        ),
-        duration: const Duration(seconds: 2),
-      ),
-    );
   }
 
-  void _showProLimitDialog() {
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        return AlertDialog(
-          backgroundColor: isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text(
-            'Free Limit Reached',
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 18,
-              color: GameTheme.accentGold,
-            ),
-          ),
-          content: Text(
-            'Free accounts can track up to ${GameConstants.maxFreeHabits} active habits. Upgrade to Pro for unlimited habits, exclusive pet species, and streak shields.',
-            style: TextStyle(
-              color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
-              fontSize: 13,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Later', style: TextStyle(color: GameTheme.textMuted)),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                Navigator.push(
-                  context,
-                  AppPageRoute(page: const PremiumScreen()),
-                );
-              },
-              child: const Text('View Pro'),
-            ),
-          ],
-        );
-      },
-    );
+  void _delete() {
+    final h = widget.habitToEdit; if (h==null) return;
+    ref.read(habitsProvider.notifier).deleteHabit(h.id);
+    Navigator.pop(context);
   }
-
-  void _showCustomCategoryProDialog() {
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        return AlertDialog(
-          backgroundColor: isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text(
-            'Pro Feature',
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 18,
-              color: GameTheme.accentGold,
-            ),
-          ),
-          content: Text(
-            'Custom categories with personalized colors are exclusive to Pawkets Pro members. Upgrade to organize unlimited habit quests your own way.',
-            style: TextStyle(
-              color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
-              fontSize: 13,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel', style: TextStyle(color: GameTheme.textMuted)),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                Navigator.push(
-                  context,
-                  AppPageRoute(page: const PremiumScreen()),
-                );
-              },
-              child: const Text('Unlock Pro'),
-            ),
-          ],
-        );
-      },
-    );
+  void _archive() {
+    final h = widget.habitToEdit; if (h==null) return;
+    ref.read(habitsProvider.notifier).toggleArchiveHabit(h.id);
+    Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surfaceColor = isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard;
-    final borderColor = isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder;
     final textPrimary = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
     final textSecondary = isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary;
-
-    final categories = ref.watch(categoriesProvider);
-    final activeCategory = _chosenCategory ?? categories.first;
+    final surface = isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard;
+    final elevated = isDark ? GameTheme.darkSurfaceElevated : GameTheme.lightSurfaceElevated;
+    final border = isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder;
+    final accent = isDark ? GameTheme.primary : GameTheme.lightPrimary;
+    final isEdit = widget.habitToEdit != null;
 
     return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const ClampingScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + MediaQuery.of(context).viewInsets.bottom),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header with Back Button
-              Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    widget.habitToEdit != null ? 'Edit Habit' : 'New Habit Quest',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.5,
-                      color: textPrimary,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-
-              // Habit Title Input
-              Text(
-                'Habit Title',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
-                  color: textSecondary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _titleController,
-                autofocus: true,
-                maxLength: 45,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _submit(),
-                onChanged: (val) {
-                  setState(() {
-                    if (_titleError != null && val.trim().isNotEmpty) {
-                      _titleError = null;
-                    }
-                  });
-                  _autoDetectCategory(val);
-                },
-                style: TextStyle(color: textPrimary),
-                decoration: InputDecoration(
-                  hintText: 'e.g., Read 20 pages',
-                  hintStyle: const TextStyle(color: GameTheme.textMuted),
-                  errorText: _titleError,
-                  counterText: '',
-                  filled: true,
-                  fillColor: surfaceColor,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: borderColor),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: _titleError != null ? GameTheme.accentRuby : borderColor),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: _titleError != null ? GameTheme.accentRuby : GameTheme.primary, width: 1.5),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // Frequency Section (Today, Weekly, Monthly)
-              Text(
-                'Frequency',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
-                  color: textSecondary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: HabitFrequency.values.map((freq) {
-                  final isSelected = _chosenFrequency == freq;
-                  return Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: () => setState(() => _chosenFrequency = freq),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: isSelected ? GameTheme.primary : surfaceColor,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: isSelected ? GameTheme.primary : borderColor,
-                            ),
-                          ),
-                          child: Text(
-                            freq.displayName,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: isSelected ? Colors.white : textSecondary,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 20),
-
-              // Category Selector with Custom Category Button
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'CATEGORY',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
-                      color: textSecondary,
-                    ),
-                  ),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(6),
-                    onTap: () {
-                      final profile = ref.read(profileProvider);
-                      if (!profile.isPro) {
-                        _showCustomCategoryProDialog();
-                      } else {
-                        _showAddCustomCategoryDialog();
-                      }
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      child: Row(
-                        children: const [
-                          Icon(Icons.add_rounded, size: 16, color: GameTheme.primary),
-                          SizedBox(width: 4),
-                          Text(
-                            'Add Custom',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: GameTheme.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  ...categories.map((cat) {
-                    final isSelected = activeCategory.id == cat.id;
-                    return ChoiceChip(
-                      label: Text(
-                        cat.name.toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: isSelected ? Colors.white : textPrimary,
-                        ),
-                      ),
-                      selected: isSelected,
-                      selectedColor: cat.color,
-                      backgroundColor: surfaceColor,
-                      side: BorderSide(
-                        color: isSelected ? cat.color : borderColor,
-                      ),
-                      onSelected: (val) {
-                        if (val) {
-                          setState(() {
-                            _chosenCategory = cat;
-                            _manuallySelectedCategory = true;
-                          });
-                        }
-                      },
-                    );
-                  }),
-                ],
-              ),
-              const SizedBox(height: 20),
-
-              // Difficulty & XP Reward
-              Text(
-                'DIFFICULTY & XP REWARD',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
-                  color: textSecondary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  _buildXpOption(
-                    label: 'Easy',
-                    xp: GameConstants.xpEasy,
-                    isSelected: _chosenXp == GameConstants.xpEasy,
-                    surfaceColor: surfaceColor,
-                    borderColor: borderColor,
-                    textSecondary: textSecondary,
-                    onTap: () => setState(() => _chosenXp = GameConstants.xpEasy),
-                  ),
-                  const SizedBox(width: 8),
-                  _buildXpOption(
-                    label: 'Medium',
-                    xp: GameConstants.xpMedium,
-                    isSelected: _chosenXp == GameConstants.xpMedium,
-                    surfaceColor: surfaceColor,
-                    borderColor: borderColor,
-                    textSecondary: textSecondary,
-                    onTap: () => setState(() => _chosenXp = GameConstants.xpMedium),
-                  ),
-                  const SizedBox(width: 8),
-                  _buildXpOption(
-                    label: 'Hard',
-                    xp: GameConstants.xpHard,
-                    isSelected: _chosenXp == GameConstants.xpHard,
-                    surfaceColor: surfaceColor,
-                    borderColor: borderColor,
-                    textSecondary: textSecondary,
-                    onTap: () => setState(() => _chosenXp = GameConstants.xpHard),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 32),
-
-              // Submit Button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _titleController.text.trim().isEmpty ? null : _submit,
-                  child: Text(widget.habitToEdit != null ? 'Save Changes' : 'Save Habit'),
-                ),
-              ),
-            ],
-          ),
-        ),
+      appBar: AppBar(leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: ()=>Navigator.pop(context)), title: Text(isEdit ? 'Edit habit' : 'New habit', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: textPrimary))),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + MediaQuery.of(context).viewPadding.bottom),
+        children: [
+          if (!isEdit) ...[
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.zero,
+              child: Row(children: _suggestions.map((s)=>Padding(padding: const EdgeInsets.only(right: 8), child: ActionChip(label: Text(s), onPressed: (){ _name.text = s; _name.selection = TextSelection.collapsed(offset: s.length); setState(()=>_changed=true); }, backgroundColor: elevated, side: BorderSide(color: border), labelStyle: TextStyle(color: textPrimary, fontSize: 12)))) .toList()),
+            ),
+            const SizedBox(height: 14),
+          ],
+          _label('Habit name', textSecondary),
+          TextField(controller: _name, maxLength: 80, decoration: const InputDecoration(hintText: 'e.g. Hydration', counterText: ''), onChanged: (_)=>setState(()=>_changed=true)),
+          Align(alignment: Alignment.centerRight, child: Text('${_name.text.length}/80', style: TextStyle(fontSize: 11, color: textSecondary))),
+          const SizedBox(height: 10),
+          _label('Description (optional)', textSecondary),
+          TextField(controller: _desc, maxLength: 200, maxLines: 3, decoration: const InputDecoration(hintText: 'Why does this habit matter to you?'), onChanged: (_)=>setState(()=>_changed=true)),
+          Align(alignment: Alignment.centerRight, child: Text('${_desc.text.length}/200', style: TextStyle(fontSize: 11, color: textSecondary))),
+          const SizedBox(height: 12),
+          _section('Schedule', textSecondary),
+          _segRow(['Daily','Weekly','Monthly'], [HabitFrequency.daily,HabitFrequency.weekly,HabitFrequency.monthly], _frequency, (v){ setState((){_frequency=v; _changed=true;}); }, surface, border, textPrimary, accent),
+          const SizedBox(height: 12),
+          _section('Routine placement', textSecondary),
+          _segRow(['Anytime','Morning','Afternoon','Evening'], RoutinePlacement.values, _placement, (v){ setState((){_placement=v; _changed=true;}); }, surface, border, textPrimary, accent),
+          const SizedBox(height: 14),
+          _section('Category', textSecondary),
+          Wrap(spacing: 8, runSpacing: 8, children: _categories.map((c){ final sel=_categoryId==c.$1; return ChoiceChip(avatar: Icon(c.$3, size: 16, color: sel?accent:textSecondary), label: Text(c.$2), selected: sel, onSelected: (_){ setState((){_categoryId=c.$1; _changed=true;}); }, selectedColor: accent.withValues(alpha: 0.16), side: BorderSide(color: sel?accent:border), backgroundColor: surface, labelStyle: TextStyle(color: sel?accent:textPrimary, fontWeight: FontWeight.w600)); }).toList()),
+          const SizedBox(height: 14),
+          _section('Icon', textSecondary),
+          GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: _icons.length, gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 6, crossAxisSpacing: 8, mainAxisSpacing: 8), itemBuilder: (_,i){ final ic=_icons[i]; final sel=_iconCode==ic.codePoint; return InkWell(borderRadius: BorderRadius.circular(12), onTap: ()=>setState((){_iconCode=ic.codePoint; _changed=true;}), child: Container(decoration: BoxDecoration(color: sel?accent.withValues(alpha:0.16):elevated, borderRadius: BorderRadius.circular(12), border: Border.all(color: sel?accent:border)), child: Icon(ic, color: sel?accent:textSecondary))); }),
+          const SizedBox(height: 14),
+          Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            _section('Goal & reward', textSecondary),
+            Row(children: [Expanded(child: Text('Completions per day', style: TextStyle(color: textPrimary, fontWeight: FontWeight.w600))), _stepper(_target, (v)=>setState((){_target=v; _changed=true;}), border, textPrimary),]),
+            const SizedBox(height: 12),
+            Text('Difficulty', style: TextStyle(color: textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            Row(children: [ _diff('Easy',15), const SizedBox(width: 8), _diff('Medium',30), const SizedBox(width: 8), _diff('Hard',50) ]),
+          ])),
+          const SizedBox(height: 12),
+          Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)), child: Column(children: [
+            Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children:[Text('Reminder', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: textPrimary)), Text('Enable reminder', style: TextStyle(fontSize: 12, color: textSecondary))])), Switch(value: _reminder, onChanged: (v)=>setState((){_reminder=v; _changed=true;}))]),
+            const Divider(height: 18),
+            InkWell(onTap: _pickTime, child: Row(children:[Expanded(child: Text('Time', style: TextStyle(color: textPrimary, fontWeight: FontWeight.w600))), Text(_timeStr(), style: TextStyle(color: accent, fontWeight: FontWeight.w700))])),
+          ])),
+          const SizedBox(height: 18),
+          ElevatedButton(onPressed: _canSave ? _save : null, child: Text(isEdit ? (_changed ? 'Save changes' : 'No changes to save') : 'Save habit')),
+          if (isEdit) ...[
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(child: OutlinedButton(onPressed: _archive, child: const Text('Archive'))),
+              const SizedBox(width: 10),
+              Expanded(child: OutlinedButton(onPressed: _delete, style: OutlinedButton.styleFrom(foregroundColor: GameTheme.accentRuby, side: const BorderSide(color: GameTheme.accentRubyBorder), backgroundColor: isDark ? GameTheme.accentRubyTint : const Color(0xFFF8E8E8)), child: const Text('Delete'))),
+            ]),
+          ],
+        ],
       ),
     );
   }
 
-  Widget _buildXpOption({
-    required String label,
-    required int xp,
-    required bool isSelected,
-    required Color surfaceColor,
-    required Color borderColor,
-    required Color textSecondary,
-    required VoidCallback onTap,
-  }) {
-    return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: isSelected ? GameTheme.accentGold.withValues(alpha: 0.12) : surfaceColor,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: isSelected ? GameTheme.accentGold : borderColor,
-              width: 1.2,
-            ),
-          ),
-          child: Column(
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: isSelected ? GameTheme.accentGold : textSecondary,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                '+$xp XP',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  color: isSelected ? GameTheme.accentGold : GameTheme.textMuted,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  Widget _label(String t, Color c)=>Padding(padding: const EdgeInsets.only(bottom:6), child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c)));
+  Widget _section(String t, Color c)=>Padding(padding: const EdgeInsets.only(bottom:8), child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c)));
+  Widget _segRow<T>(List<String> labels, List<T> values, T selected, ValueChanged<T> onChanged, Color surface, Color border, Color textPrimary, Color accent){
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(padding: const EdgeInsets.all(4), decoration: BoxDecoration(color: isDark?GameTheme.darkSurfaceElevated:GameTheme.lightSurfaceElevated, borderRadius: BorderRadius.circular(14), border: Border.all(color: border)), child: Row(children: List.generate(labels.length,(i){ final sel=values[i]==selected; return Expanded(child: InkWell(borderRadius: BorderRadius.circular(10), onTap: ()=>onChanged(values[i]), child: Container(padding: const EdgeInsets.symmetric(vertical: 10), alignment: Alignment.center, decoration: BoxDecoration(color: sel?surface:Colors.transparent, borderRadius: BorderRadius.circular(10)), child: Text(labels[i], style: TextStyle(fontSize: 12.5, fontWeight: sel?FontWeight.w700:FontWeight.w500, color: sel?textPrimary:GameTheme.textMuted))))); })));
+  }
+  Widget _stepper(int v, ValueChanged<int> onChanged, Color border, Color textPrimary)=>Row(children:[_miniBtn(Icons.remove, ()=>onChanged(v>1?v-1:1), border), Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('$v', style: TextStyle(fontWeight: FontWeight.w700, color: textPrimary))), _miniBtn(Icons.add, ()=>onChanged(v+1), border)]);
+  Widget _miniBtn(IconData ic, VoidCallback onTap, Color border)=>InkWell(onTap: onTap, borderRadius: BorderRadius.circular(10), child: Container(width: 34, height: 34, decoration: BoxDecoration(border: Border.all(color: border), borderRadius: BorderRadius.circular(10)), child: Icon(ic, size: 18)));
+  Widget _diff(String label, int xp){
+    final sel=_xp==xp; final isDark=Theme.of(context).brightness==Brightness.dark; final border=isDark?GameTheme.darkSurfaceBorder:GameTheme.lightSurfaceBorder; final accent=isDark?GameTheme.primary:GameTheme.lightPrimary;
+    return Expanded(child: InkWell(onTap: ()=>setState((){_xp=xp; _changed=true;}), borderRadius: BorderRadius.circular(14), child: Container(padding: const EdgeInsets.symmetric(vertical: 12), decoration: BoxDecoration(color: sel?accent.withValues(alpha:0.14):Colors.transparent, borderRadius: BorderRadius.circular(14), border: Border.all(color: sel?accent:border)), child: Column(children:[Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: sel?accent:(isDark?GameTheme.darkTextPrimary:GameTheme.lightTextPrimary))), const SizedBox(height: 2), Text('+$xp XP', style: TextStyle(fontSize: 12, color: isDark?GameTheme.darkTextSecondary:GameTheme.lightTextSecondary))]))));
   }
 }

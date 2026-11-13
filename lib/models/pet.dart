@@ -122,13 +122,28 @@ class Pet {
   }
 
   factory Pet.fromJson(Map<String, dynamic> json) {
+    final raw = (json['species'] as String? ?? 'redPanda').toLowerCase();
+    PetSpecies species = PetSpecies.redPanda;
+    if (raw.contains('fox')) {
+      species = PetSpecies.forestFox;
+    } else if (raw.contains('leopard') || raw.contains('snow')) {
+      species = PetSpecies.snowLeopard;
+    } else if (raw.contains('bear') || raw.contains('iron')) {
+      species = PetSpecies.ironBear;
+    } else if (raw.contains('panda') || raw.contains('red')) {
+      species = PetSpecies.redPanda;
+    } else {
+      for (final s in PetSpecies.values) {
+        if (s.name.toLowerCase() == raw || s.id == raw) {
+          species = s;
+          break;
+        }
+      }
+    }
     return Pet(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      species: PetSpecies.values.firstWhere(
-        (s) => s.name == json['species'],
-        orElse: () => PetSpecies.redPanda,
-      ),
+      id: json['id'] as String? ?? 'pet',
+      name: json['name'] as String? ?? 'Companion',
+      species: species,
       level: (json['level'] as num?)?.toInt() ?? 1,
       currentXp: (json['currentXp'] as num?)?.toInt() ?? 0,
       availableFoodXp: (json['availableFoodXp'] as num?)?.toInt() ?? 0,

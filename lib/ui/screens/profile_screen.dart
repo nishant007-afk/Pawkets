@@ -1,927 +1,107 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../models/habit.dart';
-import '../../models/pet.dart';
+import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_provider.dart';
-import '../../core/theme/game_theme.dart';
-import '../widgets/rank_badge.dart';
-import 'premium_screen.dart';
-import 'privacy_policy_page.dart';
-import 'terms_of_service_page.dart';
-import 'tutorial_page.dart';
-import 'account_details_screen.dart';
-import 'pet_sanctuary_screen.dart';
-import 'contact_page.dart';
-import '../../services/feedback_service.dart';
-import '../widgets/pawkets_brand_logo.dart';
+import '../widgets/pet_canvas.dart';
 import '../widgets/app_page_route.dart';
+import 'account_details_screen.dart';
+import 'tutorial_page.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
-
   @override
   ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
 }
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
-  bool _dailyReminders = true;
-  String _reminderTime = '20:00';
-  bool _soundFx = true;
-  bool _hapticFeedback = true;
-
-  @override
-  void initState() {
-    super.initState();
-    final storage = ref.read(storageServiceProvider);
-    _dailyReminders = storage.loadDailyReminders();
-    _reminderTime = storage.loadDailyReminderTime();
-    _soundFx = storage.loadSoundFx();
-    _hapticFeedback = storage.loadHapticFeedback();
-  }
-
-  Future<void> _pickReminderTime() async {
-    final parts = _reminderTime.split(':');
-    final initialHour = int.tryParse(parts.first) ?? 20;
-    final initialMinute = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
-
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: initialHour, minute: initialMinute),
-    );
-
-    if (picked != null) {
-      final formatted = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
-      setState(() => _reminderTime = formatted);
-      ref.read(storageServiceProvider).saveDailyReminderTime(formatted);
-      if (mounted) {
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            content: Text('Daily reminder scheduled for $formatted.'),
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      }
-    }
-  }
-
-  void _handleImportData() {
-    final controller = TextEditingController();
-    String? importError;
-
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        return StatefulBuilder(
-          builder: (dialogCtx, setDialogState) {
-            return AlertDialog(
-              backgroundColor: isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              title: Row(
-                children: const [
-                  Icon(Icons.file_upload_outlined, color: GameTheme.primary, size: 22),
-                  SizedBox(width: 8),
-                  Text('Import JSON Backup', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                ],
-              ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (importError != null) ...[
-                      Text(importError!, style: const TextStyle(color: GameTheme.accentRuby, fontSize: 12)),
-                      const SizedBox(height: 8),
-                    ],
-                    Text(
-                      'Paste your Pawkets JSON export payload below to restore your progress:',
-                      style: TextStyle(fontSize: 12.5, color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: controller,
-                      maxLines: 6,
-                      style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
-                      decoration: InputDecoration(
-                        hintText: '{\n  "pawkets_version": "1.2.0",\n  "quests": [...]\n}',
-                        hintStyle: const TextStyle(color: GameTheme.textMuted),
-                        filled: true,
-                        fillColor: isDark ? GameTheme.darkSurface : GameTheme.lightSurface,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Cancel', style: TextStyle(color: GameTheme.textMuted)),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    try {
-                      final raw = controller.text.trim();
-                      if (raw.isEmpty) {
-                        setDialogState(() => importError = 'Please paste valid JSON');
-                        return;
-                      }
-                      final data = jsonDecode(raw) as Map<String, dynamic>;
-                      final storage = ref.read(storageServiceProvider);
-
-                      if (data.containsKey('quests') && data['quests'] is List) {
-                        final rawQuests = data['quests'] as List<dynamic>;
-                        final restoredHabits = rawQuests.map((q) => Habit.fromJson(q as Map<String, dynamic>)).toList();
-                        storage.saveHabits(restoredHabits);
-                        ref.read(habitsProvider.notifier).reload(restoredHabits);
-                      }
-
-                      if (data.containsKey('companion') && data['companion'] is Map<String, dynamic>) {
-                        final restoredPet = Pet.fromJson(data['companion'] as Map<String, dynamic>);
-                        storage.savePet(restoredPet);
-                        ref.read(petProvider.notifier).reload(restoredPet);
-                      }
-
-                      Navigator.pop(ctx);
-                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          behavior: SnackBarBehavior.floating,
-                          content: Text('Backup data restored successfully.'),
-                          duration: Duration(seconds: 2),
-                        ),
-                      );
-                    } catch (e) {
-                      setDialogState(() => importError = 'Invalid JSON structure. Please check backup data.');
-                    }
-                  },
-                  child: const Text('Import'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
-  void _handleCloudBackup() async {
-    final profile = ref.read(profileProvider);
-    if (!profile.isPro) {
-      Navigator.push(
-        context,
-        AppPageRoute(page: const PremiumScreen()),
-      );
-      return;
-    }
-
-    final pet = ref.read(petProvider);
-    final habits = ref.read(habitsProvider);
-    final syncService = ref.read(syncServiceProvider);
-
-    FeedbackService.lightTap();
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: Text('Backing up quest and companion data to secure cloud vault...'),
-        duration: Duration(seconds: 2),
-      ),
-    );
-
-    final success = await syncService.backupUserData(
-      profile: profile,
-      pet: pet,
-      habits: habits,
-    );
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text(
-            success
-                ? 'Cloud backup successful! Your companion and habits are secured.'
-                : 'Cloud sync complete (cached locally for next online sync).',
-          ),
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    }
-  }
-
-  void _handleExportData() {
-    final profile = ref.read(profileProvider);
-    if (!profile.isPro) {
-      Navigator.push(
-        context,
-        AppPageRoute(page: const PremiumScreen()),
-      );
-      return;
-    }
-
-    final pet = ref.read(petProvider);
-    final habits = ref.read(habitsProvider);
-    final exportMap = {
-      'pawkets_version': '1.2.0',
-      'exported_at': DateTime.now().toUtc().toIso8601String(),
-      'profile': profile.toJson(),
-      'companion': pet.toJson(),
-      'quests': habits.map((h) => h.toJson()).toList(),
-    };
-
-    FeedbackService.lightTap();
-    final jsonStr = const JsonEncoder.withIndent('  ').convert(exportMap);
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        return AlertDialog(
-          backgroundColor: isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Row(
-            children: const [
-              Icon(Icons.file_download_outlined, color: GameTheme.accentGold, size: 22),
-              SizedBox(width: 8),
-              Text(
-                'Data Export Ready',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-              ),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Your complete companion stats, level history, and ${habits.length} habits are exported in JSON format.',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  height: 1.4,
-                  color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Container(
-                width: double.infinity,
-                height: 140,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: isDark ? GameTheme.darkSurface : GameTheme.lightBackground,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder,
-                  ),
-                ),
-                child: SingleChildScrollView(
-                  child: SelectableText(
-                    jsonStr,
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 10,
-                      color: GameTheme.textMuted,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Done'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  void _showResetDataDialog() {
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        return AlertDialog(
-          backgroundColor: isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text(
-            'Reset App Data',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: GameTheme.accentRuby,
-            ),
-          ),
-          content: Text(
-            'This action clears all local habits, pet levels, and streak progress. This cannot be undone.',
-            style: TextStyle(
-              color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
-              fontSize: 13,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel', style: TextStyle(color: GameTheme.textMuted)),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: GameTheme.accentRuby),
-              onPressed: () async {
-                final storage = ref.read(storageServiceProvider);
-                await storage.resetAllData();
-                if (ctx.mounted) {
-                  Navigator.pop(ctx);
-                }
-                if (mounted) {
-                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('App data reset to initial defaults.')),
-                  );
-                }
-              },
-              child: const Text('Reset'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final profile = ref.watch(profileProvider);
-    final pet = ref.watch(petProvider);
-    final authState = ref.watch(authProvider);
-    final themeMode = ref.watch(themeModeProvider);
-    final isDarkMode = themeMode == ThemeMode.dark;
-
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dividerColor = isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder;
     final textPrimary = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
     final textSecondary = isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary;
-
-    final isGuest = authState.user == null || authState.user!.isGuest;
-    final userDisplayEmail = isGuest ? 'Guest Mode (Not Synced)' : authState.user!.email;
+    final surface = isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard;
+    final border = isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder;
+    final pet = ref.watch(petProvider);
+    final habits = ref.watch(habitsProvider).where((h) => !h.isArchived).toList();
+    final daily = habits.where((h) => h.frequency == HabitFrequency.daily).toList();
+    final doneToday = daily.where((h) => h.isCompletedToday).length;
+    final streak = habits.fold<int>(0, (p, h) => h.currentStreak > p ? h.currentStreak : p);
+    final storage = ref.watch(storageServiceProvider);
+    final themeMode = ref.watch(themeModeProvider);
+    final auth = ref.watch(authProvider);
 
     return Scaffold(
       body: SafeArea(
-        bottom: false,
-        child: SingleChildScrollView(
-          physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // In-Page Large Title Header
-              Text(
-                'Profile',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.6,
-                  color: textPrimary,
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Card-Free User Header (Clean, Modern Row)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  children: [
-                    // Avatar Circle
-                    Container(
-                      width: 54,
-                      height: 54,
-                      decoration: BoxDecoration(
-                        color: GameTheme.primary.withValues(alpha: 0.1),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: GameTheme.primary, width: 1.5),
-                      ),
-                      child: Center(
-                        child: Text(
-                          profile.username.isNotEmpty ? profile.username[0].toUpperCase() : 'P',
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w900,
-                            color: GameTheme.primary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-
-                    // User Info
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                profile.username,
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w800,
-                                  color: textPrimary,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: dividerColor,
-                                  borderRadius: BorderRadius.circular(3),
-                                ),
-                                child: Text(
-                                  profile.countryCode,
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: textSecondary,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            userDisplayEmail,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: isGuest ? GameTheme.textMuted : textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Companion: ${pet.name} (Lvl ${pet.level})',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    RankBadge(rank: profile.rankTier, compact: true),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // Pro Membership row (flat, no card)
-              Row(
-                children: [
-                  Icon(
-                    Icons.workspace_premium_rounded,
-                    size: 18,
-                    color: profile.isPro
-                        ? GameTheme.accentEmerald
-                        : (isDark ? GameTheme.accentGold : const Color(0xFFB45309)),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      profile.isPro ? 'Pawkets Pro — Active' : 'Pawkets Pro',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: profile.isPro
-                            ? GameTheme.accentEmerald
-                            : (isDark ? GameTheme.accentGold : const Color(0xFF92400E)),
-                      ),
-                    ),
-                  ),
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        AppPageRoute(page: const PremiumScreen()),
-                      );
-                    },
-                    child: Text(
-                      profile.isPro ? 'Manage' : 'View Plans',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: GameTheme.primary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              // Account Settings Tile
-              const Text(
-                'ACCOUNT & SECURITY',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
-                  color: GameTheme.textMuted,
-                ),
-              ),
-              const SizedBox(height: 4),
-              _buildSettingsTile(
-                icon: Icons.account_circle_outlined,
-                title: 'Account Details',
-                subtitle: isGuest ? 'Guest Mode' : authState.user!.displayName,
-                textPrimary: textPrimary,
-                textSecondary: textSecondary,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    AppPageRoute(page: const AccountDetailsScreen()),
-                  );
-                },
-              ),
-              const SizedBox(height: 6),
-              _buildSettingsTile(
-                icon: Icons.pets_outlined,
-                title: 'Companion Sanctuary',
-                subtitle: 'Browse & adopt companion species',
-                textPrimary: textPrimary,
-                textSecondary: textSecondary,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    AppPageRoute(page: const PetSanctuaryScreen()),
-                  );
-                },
-              ),
-              const SizedBox(height: 6),
-              _buildSettingsTile(
-                icon: Icons.cloud_done_outlined,
-                title: 'Cloud Vault Backup',
-                subtitle: profile.isPro ? 'Sync active' : 'PRO feature',
-                textPrimary: textPrimary,
-                textSecondary: textSecondary,
-                onTap: _handleCloudBackup,
-              ),
-              const SizedBox(height: 6),
-              _buildSettingsTile(
-                icon: Icons.file_download_outlined,
-                title: 'Export Data',
-                subtitle: profile.isPro ? 'Export JSON backup' : 'PRO feature',
-                textPrimary: textPrimary,
-                textSecondary: textSecondary,
-                onTap: _handleExportData,
-              ),
-              const SizedBox(height: 6),
-              _buildSettingsTile(
-                icon: Icons.file_upload_outlined,
-                title: 'Import Data',
-                subtitle: 'Restore from JSON backup',
-                textPrimary: textPrimary,
-                textSecondary: textSecondary,
-                onTap: _handleImportData,
-              ),
-              const SizedBox(height: 20),
-
-              const Text(
-                'PREFERENCES',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
-                  color: GameTheme.textMuted,
-                ),
-              ),
-              const SizedBox(height: 4),
-              _buildSwitchTile(
-                icon: Icons.dark_mode_outlined,
-                title: 'Dark Mode',
-                value: isDarkMode,
-                textPrimary: textPrimary,
-                textSecondary: textSecondary,
-                onChanged: (val) {
-                  ref.read(themeModeProvider.notifier).setTheme(val);
-                },
-              ),
-              Divider(color: dividerColor, height: 1, thickness: 0.8),
-              _buildSwitchTile(
-                icon: Icons.notifications_none_rounded,
-                title: 'Daily Habit Reminders',
-                value: _dailyReminders,
-                textPrimary: textPrimary,
-                textSecondary: textSecondary,
-                onChanged: (val) {
-                  if (val) {
-                    showDialog(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                        backgroundColor: isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        title: Row(
-                          children: [
-                            const Icon(Icons.notifications_active_rounded, color: GameTheme.primary, size: 22),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Enable Reminders',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: textPrimary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        content: Text(
-                          'Pawkets will send friendly daily nudges at $_reminderTime to ensure your companion stays fed and your quest streak remains protected.',
-                          style: TextStyle(fontSize: 13, height: 1.4, color: textSecondary),
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(ctx),
-                            child: const Text('Not Now', style: TextStyle(color: GameTheme.textMuted)),
-                          ),
-                          ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: GameTheme.primary,
-                              foregroundColor: Colors.white,
-                            ),
-                            onPressed: () {
-                              Navigator.pop(ctx);
-                              setState(() => _dailyReminders = true);
-                              ref.read(storageServiceProvider).saveDailyReminders(true);
-                              FeedbackService.lightTap();
-                              ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  behavior: SnackBarBehavior.floating,
-                                  content: Text('Daily habit reminders enabled.'),
-                                  duration: Duration(seconds: 2),
-                                ),
-                              );
-                            },
-                            child: const Text('Allow Reminders'),
-                          ),
-                        ],
-                      ),
-                    );
-                  } else {
-                    setState(() => _dailyReminders = false);
-                    ref.read(storageServiceProvider).saveDailyReminders(false);
-                    FeedbackService.lightTap();
-                  }
-                },
-              ),
-              if (_dailyReminders) ...[
-                Divider(color: dividerColor, height: 1, thickness: 0.8),
-                _buildSettingsTile(
-                  icon: Icons.access_time_rounded,
-                  title: 'Reminder Time',
-                  subtitle: 'Scheduled daily at $_reminderTime',
-                  textPrimary: textPrimary,
-                  textSecondary: textSecondary,
-                  onTap: _pickReminderTime,
-                ),
-              ],
-              Divider(color: dividerColor, height: 1, thickness: 0.8),
-              _buildSwitchTile(
-                icon: Icons.volume_up_outlined,
-                title: 'Sound Effects',
-                value: _soundFx,
-                textPrimary: textPrimary,
-                textSecondary: textSecondary,
-                onChanged: (val) {
-                  setState(() => _soundFx = val);
-                  ref.read(storageServiceProvider).saveSoundFx(val);
-                  FeedbackService.isAudioEnabled = val;
-                  if (val) FeedbackService.lightTap();
-                },
-              ),
-              Divider(color: dividerColor, height: 1, thickness: 0.8),
-              _buildSwitchTile(
-                icon: Icons.vibration_rounded,
-                title: 'Haptic Feedback',
-                value: _hapticFeedback,
-                textPrimary: textPrimary,
-                textSecondary: textSecondary,
-                onChanged: (val) {
-                  setState(() => _hapticFeedback = val);
-                  ref.read(storageServiceProvider).saveHapticFeedback(val);
-                  FeedbackService.isHapticsEnabled = val;
-                  if (val) FeedbackService.lightTap();
-                },
-              ),
-              const SizedBox(height: 20),
-
-              const Text(
-                'SUPPORT & GUIDES',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
-                  color: GameTheme.textMuted,
-                ),
-              ),
-              const SizedBox(height: 4),
-              _buildSettingsTile(
-                icon: Icons.support_agent_rounded,
-                title: 'Contact & Support',
-                subtitle: 'Send feedback, report bugs, or get help',
-                textPrimary: textPrimary,
-                textSecondary: textSecondary,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    AppPageRoute(page: const ContactPage()),
-                  );
-                },
-              ),
-              Divider(color: dividerColor, height: 1, thickness: 0.8),
-              _buildSettingsTile(
-                icon: Icons.school_outlined,
-                title: 'Replay Welcome Tutorial',
-                subtitle: 'Overview',
-                textPrimary: textPrimary,
-                textSecondary: textSecondary,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    AppPageRoute(page: const TutorialPage(isReplay: true)),
-                  );
-                },
-              ),
-              Divider(color: dividerColor, height: 1, thickness: 0.8),
-              _buildSettingsTile(
-                icon: Icons.lock_outline_rounded,
-                title: 'Privacy Policy',
-                textPrimary: textPrimary,
-                textSecondary: textSecondary,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    AppPageRoute(page: const PrivacyPolicyPage()),
-                  );
-                },
-              ),
-              Divider(color: dividerColor, height: 1, thickness: 0.8),
-              _buildSettingsTile(
-                icon: Icons.description_outlined,
-                title: 'Terms of Service',
-                textPrimary: textPrimary,
-                textSecondary: textSecondary,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    AppPageRoute(page: const TermsOfServicePage()),
-                  );
-                },
-              ),
-              Divider(color: dividerColor, height: 1, thickness: 0.8),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 13),
-                child: Row(
-                  children: [
-                    const PawketsBrandLogo(size: 22, borderRadius: 5, showShadow: false),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Pawkets Version',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          const Text(
-                            '1.2.0 (Build 24)',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: GameTheme.textMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Divider(color: dividerColor, height: 1, thickness: 0.8),
-              _buildSettingsTile(
-                icon: Icons.delete_forever_outlined,
-                title: 'Reset Local Data',
-                titleColor: GameTheme.accentRuby,
-                iconColor: GameTheme.accentRuby,
-                textPrimary: textPrimary,
-                textSecondary: textSecondary,
-                onTap: _showResetDataDialog,
-              ),
-              const SizedBox(height: 8),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSettingsTile({
-    required IconData icon,
-    required String title,
-    String? subtitle,
-    Color? titleColor,
-    Color? iconColor,
-    required Color textPrimary,
-    required Color textSecondary,
-    VoidCallback? onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 13),
-        child: Row(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
-            Icon(icon, size: 20, color: iconColor ?? textSecondary),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: titleColor ?? textPrimary,
-                    ),
-                  ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: GameTheme.textMuted,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            if (onTap != null)
-              const Icon(
-                Icons.chevron_right_rounded,
-                size: 18,
-                color: GameTheme.textMuted,
-              ),
+            Text('Profile', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: -0.5, color: textPrimary)),
+            const SizedBox(height: 12),
+            _card(isDark, surface, border, child: Column(children: [
+              Row(children: [
+                PetFaceAvatar(species: pet.species, size: 56),
+                const SizedBox(width: 12),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(auth.isGuest ? 'Pathfinder' : auth.user?.displayName ?? ref.watch(profileProvider).username, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: textPrimary)),
+                  const SizedBox(height: 4),
+                  Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: isDark ? GameTheme.darkSurfaceElevated : GameTheme.lightSurfaceElevated, borderRadius: BorderRadius.circular(12)), child: Text(auth.isGuest ? 'Guest (local only)' : 'Signed in', style: TextStyle(fontSize: 11, color: textSecondary, fontWeight: FontWeight.w600))),
+                ])),
+                OutlinedButton(onPressed: ()=>Navigator.push(context, AppPageRoute(page: const AccountDetailsScreen())), child: const Text('Edit Profile')),
+              ]),
+              const SizedBox(height: 12),
+              Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: isDark ? GameTheme.darkSurfaceElevated : GameTheme.lightSurfaceElevated, borderRadius: BorderRadius.circular(14)), child: Row(children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(pet.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: textPrimary)), Text('${pet.species.name} · Level ${pet.level}', style: TextStyle(fontSize: 12, color: textSecondary))])),
+                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text('${pet.totalXpFed} XP', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: isDark ? GameTheme.primary : GameTheme.lightPrimary)), Text('Total earned', style: TextStyle(fontSize: 11, color: textSecondary))]),
+              ])),
+            ])),
+            const SizedBox(height: 14),
+            _sectionTitle('Your progress', textSecondary),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(child: _statCard('${habits.length}', 'Habits', 'active routines', isDark, surface, border, textPrimary, textSecondary)),
+              const SizedBox(width: 8),
+              Expanded(child: _statCard('$streak', 'Streak', 'current days', isDark, surface, border, textPrimary, textSecondary)),
+              const SizedBox(width: 8),
+              Expanded(child: _statCard('$doneToday', 'Today', 'of ${daily.length} done', isDark, surface, border, textPrimary, textSecondary)),
+            ]),
+            const SizedBox(height: 14),
+            _sectionTitle('Preferences', textSecondary),
+            const SizedBox(height: 8),
+            _card(isDark, surface, border, child: Column(children: [
+              _switchRow(Icons.dark_mode_outlined, 'Dark mode', null, themeMode == ThemeMode.dark, textPrimary, textSecondary, (v){ ref.read(themeModeProvider.notifier).setTheme(v); }),
+              Divider(color: border, height: 1),
+              _switchRow(Icons.notifications_none, 'Daily reminder', 'Every day at ${storage.loadDailyReminderTime()}', storage.loadDailyReminders(), textPrimary, textSecondary, (v) async { await storage.saveDailyReminders(v); setState((){}); }),
+              Divider(color: border, height: 1),
+              _switchRow(Icons.volume_up_outlined, 'Sound and haptics', 'Feedback on habit completion', storage.loadSoundFx() || storage.loadHapticFeedback(), textPrimary, textSecondary, (v) async { await storage.saveSoundFx(v); await storage.saveHapticFeedback(v); setState((){}); }),
+            ])),
+            const SizedBox(height: 14),
+            _sectionTitle('Account', textSecondary),
+            const SizedBox(height: 8),
+            _card(isDark, surface, border, child: Column(children: [
+              _actionRow(Icons.cloud_off_outlined, 'Cloud Sync', 'Sign in to back up and sync', textPrimary, textSecondary, (){}),
+              Divider(color: border, height: 1),
+              _actionRow(Icons.mail_outline, 'Email', auth.isGuest ? 'Not linked · Guest session' : (auth.user?.email ?? 'Linked'), textPrimary, textSecondary, (){}),
+              Divider(color: border, height: 1),
+              InkWell(onTap: ()=>Navigator.push(context, AppPageRoute(page: const AccountDetailsScreen())), child: Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Row(children:[Icon(Icons.login_rounded, color: isDark ? GameTheme.primary : GameTheme.lightPrimary), const SizedBox(width: 12), Text('Sign in / Create account', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: isDark ? GameTheme.primary : GameTheme.lightPrimary))]))),
+            ])),
+            const SizedBox(height: 14),
+            _sectionTitle('About', textSecondary),
+            const SizedBox(height: 8),
+            _card(isDark, surface, border, child: Column(children: [
+              _actionRow(Icons.info_outline, 'Version', '1.0.0', textPrimary, textSecondary, null),
+              Divider(color: border, height: 1),
+              InkWell(onTap: () async { await storage.saveHasSeenTutorial(false); await storage.saveHasSelectedStarterPet(false); if (context.mounted) Navigator.push(context, AppPageRoute(page: const TutorialPage(isReplay: true))); }, child: Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Row(children:[Icon(Icons.replay_rounded, color: textPrimary), const SizedBox(width: 12), Expanded(child: Text('Replay onboarding', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: textPrimary)))]))),
+            ])),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildSwitchTile({
-    required IconData icon,
-    required String title,
-    required bool value,
-    required Color textPrimary,
-    required Color textSecondary,
-    required ValueChanged<bool> onChanged,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-      child: Row(
-        children: [
-          Icon(icon, size: 20, color: textSecondary),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              title,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: textPrimary,
-              ),
-            ),
-          ),
-          Switch.adaptive(
-            value: value,
-            activeTrackColor: GameTheme.primary,
-            onChanged: onChanged,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _card(bool isDark, Color surface, Color border, {required Widget child}) => Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)), child: child);
+  Widget _sectionTitle(String t, Color c) => Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c));
+  Widget _statCard(String v, String t, String s, bool isDark, Color surface, Color border, Color textPrimary, Color textSecondary) => Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children:[Text(v, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: textPrimary)), const SizedBox(height: 2), Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textPrimary)), Text(s, style: TextStyle(fontSize: 11, color: textSecondary))]));
+  Widget _switchRow(IconData icon, String title, String? subtitle, bool value, Color textPrimary, Color textSecondary, ValueChanged<bool> onChanged) => Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children:[Icon(icon, color: textPrimary), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children:[Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: textPrimary)), if (subtitle!=null) Text(subtitle, style: TextStyle(fontSize: 12, color: textSecondary))])), Switch(value: value, onChanged: onChanged)]));
+  Widget _actionRow(IconData icon, String title, String subtitle, Color textPrimary, Color textSecondary, VoidCallback? onTap) => InkWell(onTap: onTap, child: Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Row(children:[Icon(icon, color: textPrimary), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children:[Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: textPrimary)), Text(subtitle, style: TextStyle(fontSize: 12, color: textSecondary))])), if (onTap!=null) Icon(Icons.chevron_right, color: textSecondary)])));
 }
