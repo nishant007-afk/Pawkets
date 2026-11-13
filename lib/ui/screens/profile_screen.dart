@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_provider.dart';
+import '../../models/habit.dart';
 import '../widgets/pet_canvas.dart';
 import '../widgets/app_page_route.dart';
 import 'account_details_screen.dart';
