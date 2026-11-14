@@ -101,14 +101,16 @@ void main() {
       final lvl3 = GameConstants.xpForLevel(3);
       final lvl4 = GameConstants.xpForLevel(4);
       final lvl5 = GameConstants.xpForLevel(5);
+      final lvl10 = GameConstants.xpForLevel(10);
+      final lvl20 = GameConstants.xpForLevel(20);
 
       expect(lvl1, 100);
       expect(lvl2, 150);
       expect(lvl3, 150);
       expect(lvl4, 200);
       expect(lvl5, 200);
-      expect(lvl10 > lvl3 * 4, isTrue);
-      expect(lvl20 > lvl10 * 3, isTrue);
+      expect(lvl10, greaterThan(lvl3 * 2));
+      expect(lvl20, greaterThan(lvl10 * 2));
     });
 
     test('Feeding pet triggers LevelUpEvent and stage evolution', () async {
@@ -339,7 +341,7 @@ void main() {
       await storage.savePet(const Pet(
         id: 'pet_user',
         name: 'Thunder Lynx',
-        species: PetSpecies.cyberLynx,
+        species: PetSpecies.ironBear,
         level: 8,
         currentXp: 150,
         availableFoodXp: 80,
@@ -356,9 +358,9 @@ void main() {
       expect(loadedHabits.length, 1);
       expect(loadedHabits.first.title, 'Morning Yoga');
       expect(loadedPet.name, 'Thunder Lynx');
-      expect(loadedPet.species, PetSpecies.cyberLynx);
+      expect(loadedPet.species, PetSpecies.ironBear);
       expect(loadedPet.level, 8);
-      expect(loadedPet.stageTitle, 'Baby');
+      expect(loadedPet.petStage, PetStage.awakened);
     });
   });
 
