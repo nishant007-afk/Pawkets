@@ -95,6 +95,14 @@ class GameConstants {
   static const int xpHard = 50;
 
   static const int maxFreeHabits = 999;
+
+  static const String currencyNpr = 'NPR';
+  static const String currencyUsd = 'USD';
+  static const int priceNprMonthly = 199;
+  static const int priceNprLifetime = 999;
+  static const double priceUsdMonthly = 2.99;
+  static const double priceUsdLifetime = 24.99;
+
   static const int maxDailyCompletionsCap = 15;
   static const int sessionInactivityDaysLimit = 30;
   static const String supportEmail = 'support@pawkets.app';
