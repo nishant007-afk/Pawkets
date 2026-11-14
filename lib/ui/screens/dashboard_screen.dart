@@ -36,6 +36,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
   bool _feeding = false;
   bool _showTutorial = false;
   int _tutorialStep = 0;
+  final GlobalKey _habitatKey = GlobalKey();
+  final GlobalKey _feedKey = GlobalKey();
+  final GlobalKey _gardenKey = GlobalKey();
 
   @override
   void initState() {
@@ -321,75 +324,97 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
     );
   }
 
+  Rect? _rectForKey(GlobalKey key) {
+    final ctx = key.currentContext;
+    if (ctx == null) return null;
+    final box = ctx.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return null;
+    final offset = box.localToGlobal(Offset.zero);
+    return offset & box.size;
+  }
+
   Widget _buildTutorialOverlay(bool isDark) {
+    final mq = MediaQuery.of(context);
+    final size = mq.size;
     final steps = const [
-      _TutStep('Meet your companion', 'Complete daily habits to earn XP treats and evolve your companion through 4 stages.', Alignment(0, -0.45), Rect.fromLTWH(24, 90, 360, 320)),
-      _TutStep('Complete a habit', 'Tap the circle to check off a habit and earn XP treats, or tap the card to edit or schedule it.', Alignment(0, 0.05), Rect.fromLTWH(20, 360, 360, 120)),
-      _TutStep('Feed to grow', 'Stored treats appear here. Tap Feed to give all treats to your companion and fill the XP ring.', Alignment(0, -0.05), Rect.fromLTWH(24, 320, 360, 70)),
-      _TutStep('Explore & track', 'Visit Pet Garden to preview evolution stages, or use Routines for your calendar and streaks.', Alignment(0, 0.55), Rect.fromLTWH(20, 520, 360, 120)),
+      _TutStep('Meet your companion', 'Complete daily habits to earn XP treats and evolve your companion through 4 stages.'),
+      _TutStep('Complete a habit', 'Tap the circle to check off a habit and earn XP treats, or tap the card to edit or schedule it.'),
+      _TutStep('Feed to grow', 'Stored treats appear here. Tap Feed to give all treats to your companion and fill the XP ring.'),
+      _TutStep('Explore & track', 'Visit Pet Garden to preview evolution stages, or use Routines for your calendar and streaks.'),
     ];
     final step = steps[_tutorialStep.clamp(0, steps.length - 1)];
+    Rect? target;
+    if (_tutorialStep == 0) target = _rectForKey(_habitatKey);
+    if (_tutorialStep == 2) target = _rectForKey(_feedKey);
+    if (_tutorialStep == 3) target = _rectForKey(_gardenKey);
+    if (_tutorialStep == 1) {
+      target = Rect.fromLTWH(16, size.height * 0.48, size.width - 32, 120);
+    }
+    target ??= Rect.fromCenter(center: Offset(size.width / 2, size.height * 0.42), width: size.width - 40, height: 180);
+    final spotlight = target.inflate(8);
+
     final cardBg = isDark ? const Color(0xFF1B2821) : Colors.white;
     final textPrimary = isDark ? Colors.white : const Color(0xFF1A1C1E);
     final textSecondary = isDark ? const Color(0xFFB7C4BB) : const Color(0xFF5C665F);
+    final tooltipTop = spotlight.bottom + 16 < size.height - 220 ? spotlight.bottom + 16 : (spotlight.top - 220).clamp(80.0, size.height - 240);
+
     return Positioned.fill(
       child: Material(
-        color: Colors.black.withValues(alpha: 0.72),
-        child: SafeArea(
-          child: Stack(children: [
-            Positioned.fill(child: GestureDetector(onTap: () {}, behavior: HitTestBehavior.opaque, child: const SizedBox.expand())),
-            // soft spotlight hint
-            IgnorePointer(
-              child: AnimatedAlign(
-                duration: const Duration(milliseconds: 250),
-                alignment: step.align,
-                child: Container(
-                  width: 320,
-                  height: _tutorialStep == 0 ? 300 : (_tutorialStep == 2 ? 90 : 140),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: const Color(0xFF58B37C).withValues(alpha: 0.9), width: 2),
-                    color: Colors.white.withValues(alpha: 0.04),
-                    boxShadow: [BoxShadow(color: const Color(0xFF58B37C).withValues(alpha: 0.25), blurRadius: 30, spreadRadius: 2)],
+        type: MaterialType.transparency,
+        child: Stack(children: [
+          // dim with spotlight cutout
+          Positioned.fill(
+            child: GestureDetector(
+              onTap: () {},
+              behavior: HitTestBehavior.opaque,
+              child: CustomPaint(
+                painter: _SpotlightPainter(rect: spotlight),
+              ),
+            ),
+          ),
+          // glowing border
+          Positioned.fromRect(
+            rect: spotlight,
+            child: IgnorePointer(
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFF58B37C), width: 2),
+                  boxShadow: [BoxShadow(color: const Color(0xFF58B37C).withValues(alpha: 0.35), blurRadius: 24, spreadRadius: 2)],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 16, right: 16, top: tooltipTop,
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(16), border: Border.all(color: isDark ? const Color(0xFF25352C) : const Color(0xFFE2DFD7))),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Step ${_tutorialStep + 1} of ${steps.length}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF58B37C))),
+                const SizedBox(height: 6),
+                Text(step.title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: textPrimary)),
+                const SizedBox(height: 6),
+                Text(step.body, style: TextStyle(fontSize: 14, height: 1.4, color: textSecondary)),
+                const SizedBox(height: 14),
+                Row(children: [
+                  TextButton(onPressed: () => _closeTutorial(), child: const Text('Skip')),
+                  const Spacer(),
+                  ElevatedButton(
+                    onPressed: () {
+                      if (_tutorialStep < steps.length - 1) {
+                        setState(() => _tutorialStep++);
+                      } else {
+                        _closeTutorial();
+                      }
+                    },
+                    child: Text(_tutorialStep < steps.length - 1 ? 'Next' : 'Got it'),
                   ),
-                ),
-              ),
+                ]),
+              ]),
             ),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(16), border: Border.all(color: isDark ? const Color(0xFF25352C) : const Color(0xFFE2DFD7))),
-                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Step ${_tutorialStep + 1} of ${steps.length}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF58B37C))),
-                    const SizedBox(height: 6),
-                    Text(step.title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: textPrimary)),
-                    const SizedBox(height: 6),
-                    Text(step.body, style: TextStyle(fontSize: 14, height: 1.4, color: textSecondary)),
-                    const SizedBox(height: 14),
-                    Row(children: [
-                      TextButton(onPressed: () => _closeTutorial(), child: const Text('Skip')),
-                      const Spacer(),
-                      ElevatedButton(
-                        onPressed: () {
-                          if (_tutorialStep < steps.length - 1) {
-                            setState(() => _tutorialStep++);
-                          } else {
-                            _closeTutorial();
-                          }
-                        },
-                        child: Text(_tutorialStep < steps.length - 1 ? 'Next' : 'Got it'),
-                      ),
-                    ]),
-                  ]),
-                ),
-              ),
-            ),
-          ]),
-        ),
+          ),
+        ]),
       ),
     );
   }
@@ -404,6 +429,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
           Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: isDark ? const Color(0xFF1E3528) : const Color(0xFFDDE7E0), borderRadius: BorderRadius.circular(20)), child: Text('Sunlit meadow', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: isDark ? GameTheme.accentMintText : GameTheme.lightPrimary))),
           const Spacer(),
           InkWell(
+            key: _gardenKey,
             borderRadius: BorderRadius.circular(20),
             onTap: () { ScaffoldMessenger.of(context).removeCurrentSnackBar(); Navigator.of(context).push(PageRouteBuilder(
               transitionDuration: const Duration(milliseconds: 420),
@@ -534,6 +560,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
         Text(petQuote, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, fontStyle: FontStyle.italic, color: textSecondary)),
         const SizedBox(height: 12),
         SizedBox(
+          key: _feedKey,
           height: 54,
           width: double.infinity,
           child: ElevatedButton(
@@ -736,7 +763,19 @@ class _BurstPainter extends CustomPainter {
 class _TutStep {
   final String title;
   final String body;
-  final Alignment align;
-  final Rect focus;
-  const _TutStep(this.title, this.body, this.align, this.focus);
+  const _TutStep(this.title, this.body);
+}
+
+class _SpotlightPainter extends CustomPainter {
+  final Rect rect;
+  _SpotlightPainter({required this.rect});
+  @override
+  void paint(Canvas canvas, Size size) {
+    final overlay = Path()..addRect(Offset.zero & size);
+    final hole = Path()..addRRect(RRect.fromRectAndRadius(rect, const Radius.circular(18)));
+    final path = Path.combine(PathOperation.difference, overlay, hole);
+    canvas.drawPath(path, Paint()..color = Colors.black.withValues(alpha: 0.72));
+  }
+  @override
+  bool shouldRepaint(covariant _SpotlightPainter oldDelegate) => oldDelegate.rect != rect;
 }
