@@ -649,7 +649,7 @@ void main() {
         expect(submitFinder, findsOneWidget);
         await tester.ensureVisible(submitFinder);
         await tester.tap(submitFinder);
-        await tester.pump();
+        await tester.pumpAndSettle();
 
         // Expect required error to be displayed (as TextField errorText)
         expect(find.text('Habit title is required', skipOffstage: false), findsOneWidget);
