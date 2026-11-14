@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -31,6 +33,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   late final AnimationController _yumCtrl;
   late final AnimationController _burstCtrl;
   late final AnimationController _evolveCtrl;
+  Timer? _wiggleTimer;
 
   double _ringFrom = 0.0;
   double _ringTo = 0.0;
@@ -81,19 +84,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       }
     });
     // periodic playful wiggle when treats ready
-    Future.doWhile(() async {
-      await Future.delayed(const Duration(milliseconds: 3200));
-      if (!mounted) return false;
+    _wiggleTimer = Timer.periodic(const Duration(milliseconds: 3200), (_) {
+      if (!mounted) return;
       final canFeed = ref.read(petProvider).availableFoodXp > 0;
       if (canFeed && !_feeding) {
         _wiggleCtrl.forward(from: 0);
       }
-      return mounted;
     });
   }
 
   @override
   void dispose() {
+    _wiggleTimer?.cancel();
     _idleCtrl.dispose();
     _wiggleCtrl.dispose();
     _feedCtrl.dispose();
