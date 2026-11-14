@@ -493,9 +493,18 @@ void main() {
 
       await tester.pumpAndSettle();
       expect(find.text('New habit'), findsOneWidget);
-      final saveFinder = find.byType(ElevatedButton, skipOffstage: false);
-      expect(saveFinder, findsWidgets);
-      final saveButton = tester.widget<ElevatedButton>(saveFinder.first);
+      final list = find.byType(ListView);
+      for (var i = 0; i < 8; i++) {
+        if (find.text('Save habit', skipOffstage: false).evaluate().isNotEmpty) break;
+        await tester.drag(list, const Offset(0, -400));
+        await tester.pumpAndSettle();
+      }
+      final saveButton = tester.widget<ElevatedButton>(
+        find.ancestor(
+          of: find.text('Save habit', skipOffstage: false),
+          matching: find.byType(ElevatedButton),
+        ),
+      );
       expect(saveButton.onPressed, isNull);
     });
 
