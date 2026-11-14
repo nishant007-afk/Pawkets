@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../models/pet.dart';
+import '../../core/constants/game_constants.dart';
 
 class PetCanvas extends StatelessWidget {
   final Pet pet;
