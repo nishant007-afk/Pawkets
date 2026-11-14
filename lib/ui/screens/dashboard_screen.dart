@@ -84,7 +84,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
       ref.read(habitsProvider.notifier).toggleHabit(habit.id);
       return;
     }
-    FeedbackService.questComplete();
+    FeedbackService.habitComplete();
     ref.read(habitsProvider.notifier).toggleHabit(habit.id);
     final banked = ref.read(petProvider).availableFoodXp;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();

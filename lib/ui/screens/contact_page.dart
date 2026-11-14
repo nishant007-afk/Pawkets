@@ -291,7 +291,7 @@ class _ContactPageState extends State<ContactPage> {
                   }
                 },
                 decoration: InputDecoration(
-                  hintText: 'Describe your issue, suggestion, or question in detail...',
+                  hintText: 'How can we help?',
                   hintStyle: const TextStyle(color: GameTheme.textMuted),
                   errorText: _messageError,
                   filled: true,

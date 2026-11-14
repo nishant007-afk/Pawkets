@@ -45,7 +45,7 @@ class AuthUser {
     return AuthUser(
       id: json['id'] as String,
       email: json['email'] as String? ?? '',
-      displayName: json['displayName'] as String? ?? 'Adventurer',
+      displayName: json['displayName'] as String? ?? 'Pawkets user',
       isGuest: json['isGuest'] as bool? ?? false,
       passwordHash: json['passwordHash'] as String? ?? '',
       salt: json['salt'] as String? ?? '',
