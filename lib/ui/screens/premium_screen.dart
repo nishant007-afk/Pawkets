@@ -39,7 +39,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
             ),
           ),
           content: Text(
-            'You have successfully unlocked Pawkets Pro. Unlimited habits, streak shields, and legendary pet species are now active.',
+            'Pawkets Pro is active. Unlimited habits, streak shields, and extra companion species are now available.',
             style: TextStyle(
               color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
               fontSize: 13,

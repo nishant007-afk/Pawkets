@@ -345,7 +345,7 @@ class AuthNotifier extends Notifier<AuthState> {
     return true;
   }
 
-  /// Sign in or register seamlessly using Google account identity
+  /// Sign in or register using Google account identity
   Future<bool> signInWithGoogle({
     required String googleEmail,
     required String googleDisplayName,
