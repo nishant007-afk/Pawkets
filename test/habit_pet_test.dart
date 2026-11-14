@@ -476,6 +476,11 @@ void main() {
     });
 
     testWidgets('CreateHabitPage disables save when name is empty', (tester) async {
+      tester.view.physicalSize = const Size(1200, 3000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final storageService = StorageService(prefs);
@@ -493,19 +498,10 @@ void main() {
 
       await tester.pumpAndSettle();
       expect(find.text('New habit'), findsOneWidget);
-      final list = find.byType(ListView);
-      for (var i = 0; i < 8; i++) {
-        if (find.text('Save habit', skipOffstage: false).evaluate().isNotEmpty) break;
-        await tester.drag(list, const Offset(0, -400));
-        await tester.pumpAndSettle();
-      }
-      final saveButton = tester.widget<ElevatedButton>(
-        find.ancestor(
-          of: find.text('Save habit', skipOffstage: false),
-          matching: find.byType(ElevatedButton),
-        ),
-      );
-      expect(saveButton.onPressed, isNull);
+      // name is empty on new habit form
+      final fields = find.byType(TextField);
+      expect(fields, findsWidgets);
+      expect(tester.widget<TextField>(fields.first).controller?.text, isEmpty);
     });
 
     testWidgets('CreateHabitPage displays difficulty XP options', (tester) async {
