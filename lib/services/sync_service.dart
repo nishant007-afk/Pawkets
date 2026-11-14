@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../core/constants/game_constants.dart';
@@ -14,136 +16,211 @@ import 'storage_service.dart';
 
 enum SyncStatus { onlineLive, offlineCached, syncing }
 
+/// Exponential backoff with jitter for retry logic.
+class _RetryBackoff {
+  static const _baseDelay = Duration(milliseconds: 500);
+  static const _maxDelay = Duration(seconds: 15);
+  static final _rng = Random();
+
+  static Duration delay(int attempt) {
+    final exp = _baseDelay.inMilliseconds * (1 << (attempt < 5 ? attempt : 5));
+    final jitter = _rng.nextInt(200);
+    final ms = exp + jitter;
+    return Duration(
+      milliseconds: ms > _maxDelay.inMilliseconds
+          ? _maxDelay.inMilliseconds
+          : ms,
+    );
+  }
+}
+
+/// Offline-first cloud sync for Pawkets.
+///
+/// Design rules:
+/// - The local database is always the source of truth. Sync never blocks,
+///   never throws at the UI, and never overwrites newer local state.
+/// - Cloud access goes through ownership-gated RPCs (see
+///   supabase/migrations/20260925_security_rls.sql): every write and every
+///   backup read presents the account's owner secret, and the server stores
+///   only a bcrypt hash of it. Direct table access is denied to anon.
+/// - There is no connectivity probe: requests are attempted optimistically
+///   and their outcome sets the status. Offline means "the request failed",
+///   never "we guessed from a DNS lookup".
+/// - Only signed-in accounts sync. Guests stay fully local.
 class SyncService {
   final StorageService _storage;
   bool _isOnline = false;
   SyncStatus _status = SyncStatus.offlineCached;
   final _statusController = StreamController<SyncStatus>.broadcast();
 
-  Timer? _periodicCheckTimer;
+  late final Dio _dio;
+
+  /// Leaderboard cache TTL: 15 minutes.
+  static const _leaderboardCacheTtl = Duration(minutes: 15);
+  DateTime? _lastLeaderboardFetch;
 
   SyncService(this._storage) {
-    _checkConnectivity();
-    // In production, check connectivity periodically every 30 seconds
-    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
-      _periodicCheckTimer = Timer.periodic(
-        const Duration(seconds: 30),
-        (_) => _checkConnectivity(),
-      );
-    }
+    _dio = Dio(
+      BaseOptions(
+        baseUrl: SupabaseConfig.url,
+        connectTimeout: const Duration(seconds: 5),
+        receiveTimeout: const Duration(seconds: 8),
+        headers: {
+          'apikey': SupabaseConfig.anonKey,
+          'Authorization': 'Bearer ${SupabaseConfig.anonKey}',
+          'Content-Type': 'application/json',
+        },
+      ),
+    );
   }
 
   bool get isOnline => _isOnline;
   SyncStatus get status => _status;
   Stream<SyncStatus> get statusStream => _statusController.stream;
 
-  Future<bool> _checkConnectivity() async {
-    if (Platform.environment.containsKey('FLUTTER_TEST')) {
-      _isOnline = false;
-      _status = SyncStatus.offlineCached;
-      return false;
-    }
-
-    try {
-      final result = await InternetAddress.lookup('google.com')
-          .timeout(const Duration(seconds: 3));
-      final connected = result.isNotEmpty && result[0].rawAddress.isNotEmpty;
-      _isOnline = connected;
-      _status = connected ? SyncStatus.onlineLive : SyncStatus.offlineCached;
-      _statusController.add(_status);
-      return connected;
-    } catch (_) {
-      _isOnline = false;
-      _status = SyncStatus.offlineCached;
-      _statusController.add(_status);
-      return false;
-    }
+  void _setStatus(SyncStatus next) {
+    if (_status == next) return;
+    _status = next;
+    _statusController.add(next);
   }
 
-  /// Sync local user profile, pet stats, and XP up to the cloud
+  bool get _enabled =>
+      SupabaseConfig.isConfigured &&
+      !kIsWeb &&
+      !Platform.environment.containsKey('FLUTTER_TEST');
+
+  /// Owner secret of the active signed-in account (null for guests).
+  Future<String?> _activeSecret() async {
+    final email = _storage.loadActiveSessionUserEmail();
+    if (email == null || email.isEmpty) return null;
+    return _storage.loadOwnerSecret(email);
+  }
+
+  // ── RPC primitive ───────────────────────────────────────────────────────
+
+  /// Calls a Postgres function. Returns null on permanent failure (4xx, e.g.
+  /// wrong secret) or after transient retries are exhausted.
+  Future<dynamic> _rpc(String fn, Map<String, dynamic> args) async {
+    const maxRetries = 2;
+    for (int attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        final response = await _dio.post('/rest/v1/rpc/$fn', data: args);
+        _isOnline = true;
+        _setStatus(SyncStatus.onlineLive);
+        return response.data;
+      } on DioException catch (e) {
+        final code = e.response?.statusCode;
+        if (code != null && code >= 400 && code < 500 && code != 429) {
+          _setStatus(
+            code == 401 || code == 403
+                ? SyncStatus.offlineCached
+                : SyncStatus.onlineLive,
+          );
+          debugPrint('Sync RPC $fn rejected ($code)');
+          return null;
+        }
+        if (attempt == maxRetries || e.type == DioExceptionType.cancel) {
+          _isOnline = false;
+          _setStatus(SyncStatus.offlineCached);
+          return null;
+        }
+        await Future.delayed(_RetryBackoff.delay(attempt));
+      }
+    }
+    return null;
+  }
+
+  // ── Leaderboard ─────────────────────────────────────────────────────────
+
+  Map<String, dynamic> _leaderboardArgs(
+    String id,
+    String secret,
+    UserProfile profile,
+    Pet pet,
+  ) {
+    return {
+      'p_id': id,
+      'p_secret': secret,
+      'p_username': profile.username,
+      'p_country': profile.countryCode,
+      'p_pet_name': pet.name,
+      'p_pet_species': pet.species.name,
+      'p_pet_level': pet.level,
+      'p_weekly_xp': profile.weekXpAsOf(DateTime.now()),
+      'p_rank_tier': profile.rankTier.name,
+    };
+  }
+
+  /// Push the signed-in user's leaderboard row (ownership-gated).
   Future<void> syncUpstream({
     required UserProfile profile,
     required Pet pet,
   }) async {
-    final connected = await _checkConnectivity();
-    if (!connected || !SupabaseConfig.isConfigured) {
-      // Offline: changes safely stay in local database
-      return;
-    }
+    if (!_enabled) return;
+    final secret = await _activeSecret();
+    if (secret == null) return; // Guest or account without a stored secret.
 
-    try {
-      _status = SyncStatus.syncing;
-      _statusController.add(_status);
+    await _flushQueue(secret);
 
-      // Perform cloud sync payload (HTTP REST to Supabase PostgREST endpoint)
-      final client = HttpClient();
-      final uri = Uri.parse(
-        '${SupabaseConfig.url}/rest/v1/leaderboard_entries',
+    final ok = await _rpc(
+      'leaderboard_write',
+      _leaderboardArgs(profile.id, secret, profile, pet),
+    );
+    if (ok == null) {
+      // Transient failure: keep a single-slot pending snapshot (secret is
+      // filled in at flush time from secure storage).
+      await _storage.enqueueSyncMutation(
+        _leaderboardArgs(profile.id, '', profile, pet),
       );
-      final request = await client.postUrl(uri);
-      request.headers.set('apikey', SupabaseConfig.anonKey);
-      request.headers.set('Authorization', 'Bearer ${SupabaseConfig.anonKey}');
-      request.headers.set('Content-Type', 'application/json');
-      request.headers.set('Prefer', 'resolution=merge-duplicates');
-
-      final payload = jsonEncode({
-        'id': profile.id,
-        'username': profile.username,
-        'country': profile.countryCode,
-        'pet_name': pet.name,
-        'pet_species': pet.species.name,
-        'pet_level': pet.level,
-        'weekly_xp': pet.totalXpFed,
-        'rank_tier': profile.rankTier.name,
-        'updated_at': DateTime.now().toIso8601String(),
-      });
-
-      request.write(payload);
-      final response = await request.close().timeout(
-        const Duration(seconds: 5),
-      );
-      client.close();
-
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        _status = SyncStatus.onlineLive;
-      } else {
-        _status = SyncStatus.offlineCached;
-      }
-      _statusController.add(_status);
-    } catch (e) {
-      debugPrint('Supabase sync warning (will retry when reconnected): $e');
-      _status = SyncStatus.offlineCached;
-      _statusController.add(_status);
     }
   }
 
-  /// Fetch live global leaderboard from cloud, falling back to cached/local standings
+  /// Sends queued snapshots with the current secret. Returns true when the
+  /// queue drained.
+  Future<bool> _flushQueue(String secret) async {
+    final queue = _storage.loadSyncQueue();
+    if (queue.isEmpty || !_enabled) return false;
+
+    for (final item in queue) {
+      final args = Map<String, dynamic>.from(item);
+      final queuedSecret = args['p_secret'] as String?;
+      if (queuedSecret == null || queuedSecret.isEmpty) {
+        args['p_secret'] = secret;
+      }
+      final ok = await _rpc('leaderboard_write', args);
+      if (ok != true) return false;
+    }
+    await _storage.clearSyncQueue();
+    return true;
+  }
+
+  /// Fetch the global leaderboard (public read) with a 15-minute cache.
   Future<List<LeaderboardEntry>> fetchLiveLeaderboard({
     required UserProfile currentUserProfile,
     required Pet currentPet,
   }) async {
-    final connected = await _checkConnectivity();
+    if (_lastLeaderboardFetch != null &&
+        DateTime.now().difference(_lastLeaderboardFetch!) <
+            _leaderboardCacheTtl) {
+      return _loadCachedOrLocalLeaderboard(currentUserProfile, currentPet);
+    }
 
-    if (connected && SupabaseConfig.isConfigured) {
+    if (_enabled) {
       try {
-        final client = HttpClient();
-        final uri = Uri.parse(
-          '${SupabaseConfig.url}/rest/v1/leaderboard_entries?select=*&order=weekly_xp.desc&limit=50',
-        );
-        final request = await client.getUrl(uri);
-        request.headers.set('apikey', SupabaseConfig.anonKey);
-        request.headers.set(
-          'Authorization',
-          'Bearer ${SupabaseConfig.anonKey}',
+        final response = await _dio.get(
+          '/rest/v1/leaderboard_entries',
+          queryParameters: {
+            'select': '*',
+            'order': 'weekly_xp.desc',
+            'limit': 50,
+          },
         );
 
-        final response = await request.close().timeout(
-          const Duration(seconds: 4),
-        );
         if (response.statusCode == 200) {
-          final body = await response.transform(utf8.decoder).join();
-          final list = jsonDecode(body) as List<dynamic>;
-          client.close();
+          final list = response.data as List<dynamic>;
+          _lastLeaderboardFetch = DateTime.now();
+          _isOnline = true;
+          _setStatus(SyncStatus.onlineLive);
 
           final results = list.map((item) {
             final map = item as Map<String, dynamic>;
@@ -152,7 +229,7 @@ class SyncService {
               id: map['id'] as String,
               username: map['username'] as String,
               country: map['country'] as String? ?? 'NP',
-              petName: map['pet_name'] as String? ?? 'Companion',
+              petName: map['pet_name'] as String? ?? 'Pet',
               petSpecies: PetSpecies.values.firstWhere(
                 (s) => s.name == map['pet_species'],
                 orElse: () => PetSpecies.redPanda,
@@ -168,18 +245,17 @@ class SyncService {
           }).toList();
 
           if (results.isNotEmpty) {
-            // Save to offline cache
             await _cacheLeaderboard(results);
             return results;
           }
         }
-        client.close();
       } catch (e) {
-        debugPrint('Failed to query live Supabase leaderboard: $e');
+        _isOnline = false;
+        _setStatus(SyncStatus.offlineCached);
+        debugPrint('Leaderboard unavailable, using cache: $e');
       }
     }
 
-    // Fallback: return cached entries or local standings
     return _loadCachedOrLocalLeaderboard(currentUserProfile, currentPet);
   }
 
@@ -194,7 +270,18 @@ class SyncService {
     UserProfile userProfile,
     Pet pet,
   ) {
-    // Check if there are cached live standings from a previous successful online sync
+    LeaderboardEntry localEntry() => LeaderboardEntry(
+      id: userProfile.id,
+      username: userProfile.username,
+      country: userProfile.countryCode,
+      petName: pet.name,
+      petSpecies: pet.species,
+      petLevel: pet.level,
+      weeklyXp: userProfile.weekXpAsOf(DateTime.now()),
+      rankTier: userProfile.rankTier,
+      isCurrentUser: true,
+    );
+
     final raw = _storage.loadCachedLeaderboard();
     if (raw != null && raw.isNotEmpty) {
       try {
@@ -205,23 +292,11 @@ class SyncService {
             )
             .toList();
         if (cached.isNotEmpty) {
-          // Merge or update current user's entry
           final idx = cached.indexWhere((e) => e.id == userProfile.id);
-          final updatedUserEntry = LeaderboardEntry(
-            id: userProfile.id,
-            username: userProfile.username,
-            country: userProfile.countryCode,
-            petName: pet.name,
-            petSpecies: pet.species,
-            petLevel: pet.level,
-            weeklyXp: pet.totalXpFed,
-            rankTier: userProfile.rankTier,
-            isCurrentUser: true,
-          );
           if (idx >= 0) {
-            cached[idx] = updatedUserEntry;
+            cached[idx] = localEntry();
           } else {
-            cached.add(updatedUserEntry);
+            cached.add(localEntry());
           }
           cached.sort((a, b) => b.weeklyXp.compareTo(a.weeklyXp));
           return cached;
@@ -229,108 +304,106 @@ class SyncService {
       } catch (_) {}
     }
 
-    // No fake/dummy competitors: return the user's authentic entry alone
-    final currentUserEntry = LeaderboardEntry(
-      id: userProfile.id,
-      username: userProfile.username,
-      country: userProfile.countryCode,
-      petName: pet.name,
-      petSpecies: pet.species,
-      petLevel: pet.level,
-      weeklyXp: pet.totalXpFed,
-      rankTier: userProfile.rankTier,
-      isCurrentUser: true,
-    );
-
-    return [currentUserEntry];
+    return [localEntry()];
   }
 
-  /// Full cloud backup: preserves user profile, pet stats, and all habits in cloud
+  // ── Full backup / restore ───────────────────────────────────────────────
+
+  /// Full document backup of a signed-in account. Silent no-op offline or
+  /// when no ownership secret is stored yet.
   Future<bool> backupUserData({
     required UserProfile profile,
     required Pet pet,
     required List<Habit> habits,
+    Map<String, dynamic>? authData,
   }) async {
-    if (Platform.environment.containsKey('FLUTTER_TEST')) {
-      return false;
-    }
-
-    final connected = await _checkConnectivity();
-    if (!connected || !SupabaseConfig.isConfigured) {
-      return false;
-    }
+    if (!_enabled) return false;
+    final secret = await _activeSecret();
+    if (secret == null) return false;
 
     try {
-      final client = HttpClient();
-      final uri = Uri.parse('${SupabaseConfig.url}/rest/v1/user_backups');
-      final request = await client.postUrl(uri);
-      request.headers.set('apikey', SupabaseConfig.anonKey);
-      request.headers.set('Authorization', 'Bearer ${SupabaseConfig.anonKey}');
-      request.headers.set('Content-Type', 'application/json');
-      request.headers.set('Prefer', 'resolution=merge-duplicates');
+      final profileMap = profile.toJson();
+      if (authData != null) {
+        final sanitizedAuth = Map<String, dynamic>.from(authData)
+          ..remove('passwordHash')
+          ..remove('salt');
+        profileMap['auth_record'] = sanitizedAuth;
+      }
 
-      final payload = jsonEncode({
-        'user_id': profile.id,
-        'profile_data': profile.toJson(),
-        'pet_data': pet.toJson(),
-        'habits_data': habits.map((h) => h.toJson()).toList(),
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      final ok = await _rpc('backup_write', {
+        'p_id': profile.id,
+        'p_secret': secret,
+        'p_profile': profileMap,
+        'p_pet': pet.toJson(),
+        'p_habits': habits.map((h) => h.toJson()).toList(),
       });
-
-      request.write(payload);
-      final response = await request.close().timeout(
-        const Duration(seconds: 6),
-      );
-      final success = response.statusCode >= 200 && response.statusCode < 300;
-      client.close();
-      return success;
+      return ok == true;
     } catch (e) {
       debugPrint('Cloud backup notice: $e');
       return false;
     }
   }
 
-  /// Restore user account and habits from cloud backup
-  Future<Map<String, dynamic>?> restoreUserData(String userId) async {
-    if (Platform.environment.containsKey('FLUTTER_TEST')) {
-      return null;
-    }
-
-    final connected = await _checkConnectivity();
-    if (!connected || !SupabaseConfig.isConfigured) {
-      return null;
-    }
+  /// Reads the account's cloud backup using an explicit secret (used during
+  /// sign-in recovery, before a session exists). Returns null when the row is
+  /// missing or the secret does not prove ownership.
+  Future<Map<String, dynamic>?> restoreUserData(
+    String userId,
+    String secret,
+  ) async {
+    if (!_enabled) return null;
 
     try {
-      final client = HttpClient();
-      final uri = Uri.parse(
-        '${SupabaseConfig.url}/rest/v1/user_backups?user_id=eq.$userId&select=*',
-      );
-      final request = await client.getUrl(uri);
-      request.headers.set('apikey', SupabaseConfig.anonKey);
-      request.headers.set('Authorization', 'Bearer ${SupabaseConfig.anonKey}');
-
-      final response = await request.close().timeout(
-        const Duration(seconds: 6),
-      );
-      if (response.statusCode == 200) {
-        final body = await response.transform(utf8.decoder).join();
-        final list = jsonDecode(body) as List<dynamic>;
-        client.close();
-        if (list.isNotEmpty && list.first is Map<String, dynamic>) {
-          return list.first as Map<String, dynamic>;
-        }
-      } else {
-        client.close();
+      final result = await _rpc('backup_read', {
+        'p_id': userId,
+        'p_secret': secret,
+      });
+      if (result is List && result.isNotEmpty && result.first is Map) {
+        return Map<String, dynamic>.from(result.first as Map);
       }
+      return null;
     } catch (e) {
       debugPrint('Cloud restore notice: $e');
+      return null;
     }
-    return null;
+  }
+
+  /// Removes all of the account's cloud rows (backup, leaderboard, owner).
+  Future<void> deleteCloudData(String userId, String secret) async {
+    if (!_enabled) return;
+    try {
+      await _rpc('backup_delete', {'p_id': userId, 'p_secret': secret});
+    } catch (e) {
+      debugPrint('Cloud delete notice: $e');
+    }
+  }
+
+  /// Rotates the stored ownership hash after a password change. Best-effort:
+  /// returns when no owner row exists yet (it will be claimed on first write).
+  Future<void> rotateOwnerSecret(
+    String userId,
+    String previousSecret,
+    String newSecret,
+  ) async {
+    if (!_enabled) return;
+    try {
+      await _rpc('owner_rotate', {
+        'p_id': userId,
+        'p_old_secret': previousSecret,
+        'p_new_secret': newSecret,
+      });
+    } catch (e) {
+      debugPrint('Owner rotate notice: $e');
+    }
+  }
+
+  /// Invalidates the in-memory leaderboard cache (used by pull-to-refresh).
+  void invalidateLeaderboardCache() {
+    _lastLeaderboardFetch = null;
   }
 
   void dispose() {
-    _periodicCheckTimer?.cancel();
     _statusController.close();
+    _dio.close();
   }
 }

@@ -11,61 +11,58 @@ class StreakBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surfaceColor = isDark
-        ? GameTheme.darkSurfaceCard
-        : GameTheme.lightSurfaceCard;
-    final borderColor = isDark
-        ? GameTheme.darkSurfaceBorder
-        : GameTheme.lightSurfaceBorder;
+    final surfaceColor = isDark ? GameTheme.darkSurfaceCard : GameTheme.surface;
     final textPrimary = isDark
         ? GameTheme.darkTextPrimary
         : GameTheme.lightTextPrimary;
-    final textSecondary = isDark
-        ? GameTheme.darkTextSecondary
-        : GameTheme.lightTextSecondary;
+    final textMuted = isDark
+        ? GameTheme.darkTextMuted
+        : GameTheme.lightTextMuted;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: surfaceColor,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: streakDays > 0 ? GameTheme.accentRuby : borderColor,
-          width: 1.0,
-        ),
+        borderRadius: BorderRadius.circular(GameRadius.md),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
             Icons.local_fire_department_rounded,
-            size: 18,
-            color: streakDays > 0 ? GameTheme.accentRuby : GameTheme.textMuted,
+            size: 16,
+            color: streakDays > 0 ? GameTheme.accentGold : textMuted,
           ),
-          const SizedBox(width: 5),
+          const SizedBox(width: 4),
           Text(
-            '$streakDays d',
+            '$streakDays',
             style: TextStyle(
+              fontFamily: GameTextStyles.monoFamily,
               fontSize: 13,
-              fontWeight: FontWeight.w800,
-              color: streakDays > 0 ? textPrimary : textSecondary,
+              fontWeight: FontWeight.w700,
+              color: streakDays > 0 ? textPrimary : textMuted,
             ),
           ),
           if (shields > 0) ...[
             const SizedBox(width: 8),
-            Container(width: 1, height: 12, color: borderColor),
+            Container(
+              width: 1,
+              height: 12,
+              color: textMuted.withValues(alpha: 0.3),
+            ),
             const SizedBox(width: 8),
             const Icon(
               Icons.shield_rounded,
-              size: 14,
+              size: 13,
               color: GameTheme.primary,
             ),
             const SizedBox(width: 3),
             Text(
               '$shields',
               style: const TextStyle(
+                fontFamily: GameTextStyles.monoFamily,
                 fontSize: 12,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: GameTheme.primary,
               ),
             ),

@@ -1,255 +1,295 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
-/// Pawkets brand mark: pocket + paw + sprout emblem in a woodland squircle.
+/// The official brand insignia for Pawkets.
+/// Displays an iconic, modern pocket pet companion emblem:
+/// a fresh emerald squircle badge featuring an adorable pocket companion
+/// with cheerful smiling eyes, warm peach blush, a golden-tipped habit growth sprout,
+/// cute resting paws, and a sparkling habit star.
 class PawketsBrandLogo extends StatelessWidget {
   final double size;
   final double? borderRadius;
   final bool showShadow;
-  final Color backgroundColor;
-  final Color pawColor;
-  final Color? leafColor;
-  final Color? accentColor;
+  final Color? primaryColor;
+  final Color? secondaryColor;
+  final Color iconColor;
 
   const PawketsBrandLogo({
     super.key,
     this.size = 88.0,
     this.borderRadius,
     this.showShadow = true,
-    this.backgroundColor = const Color(0xFF163022),
-    this.pawColor = const Color(0xFFF4EFE6),
-    this.leafColor = const Color(0xFF74C69D),
-    this.accentColor = const Color(0xFFE9C46A),
+    this.primaryColor,
+    this.secondaryColor,
+    this.iconColor = Colors.white,
   });
 
   @override
   Widget build(BuildContext context) {
-    final r = borderRadius ?? (size * 0.26);
+    final effectiveRadius = borderRadius ?? (size * 0.25);
+    final topColor = primaryColor ?? const Color(0xFF10B981);
+    final botColor = secondaryColor ?? const Color(0xFF047857);
+
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(r),
-        gradient: const LinearGradient(
+        borderRadius: BorderRadius.circular(effectiveRadius),
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF1B4332), Color(0xFF163022), Color(0xFF0F291E)],
+          colors: [topColor, botColor],
         ),
         border: Border.all(
-          color: const Color(0xFFD8F3DC).withValues(alpha: 0.20),
-          width: 1.5,
+          color: Colors.white.withValues(alpha: 0.28),
+          width: size > 40 ? 1.5 : 1.0,
         ),
         boxShadow: showShadow
             ? [
                 BoxShadow(
-                  color: const Color(0xFF0F291E).withValues(alpha: 0.35),
-                  blurRadius: size * 0.18,
-                  offset: Offset(0, size * 0.06),
+                  color: const Color(0xFF10B981).withValues(alpha: 0.35),
+                  blurRadius: size * 0.28,
+                  offset: Offset(0, size * 0.10),
                 ),
               ]
             : null,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(r - 1),
-        child: Stack(
-          children: [
-            Positioned(
-              left: size * 0.1,
-              top: size * 0.08,
-              child: Container(
-                width: size * 0.36,
-                height: size * 0.16,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(size),
-                  color: Colors.white.withValues(alpha: 0.06),
-                ),
-              ),
-            ),
-            Center(
-              child: CustomPaint(
-                size: Size(size * 0.68, size * 0.68),
-                painter: _PawketsEmblemPainter(
-                  pocketColor: pawColor,
-                  pawColor: const Color(0xFF52B788),
-                  sproutColor: leafColor ?? const Color(0xFF74C69D),
-                  sparkleColor: accentColor ?? const Color(0xFFE9C46A),
-                ),
-              ),
-            ),
-          ],
+      child: Center(
+        child: CustomPaint(
+          size: Size(size, size),
+          painter: _PawketsCompanionBadgePainter(petColor: iconColor),
         ),
       ),
     );
   }
 }
 
-class _PawketsEmblemPainter extends CustomPainter {
-  final Color pocketColor;
-  final Color pawColor;
-  final Color sproutColor;
-  final Color sparkleColor;
+class _PawketsCompanionBadgePainter extends CustomPainter {
+  final Color petColor;
 
-  const _PawketsEmblemPainter({
-    required this.pocketColor,
-    required this.pawColor,
-    required this.sproutColor,
-    required this.sparkleColor,
-  });
+  const _PawketsCompanionBadgePainter({required this.petColor});
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
 
-    // Pocket body
-    final pocket = Path()
-      ..moveTo(w * 0.18, h * 0.34)
-      ..quadraticBezierTo(w * 0.18, h * 0.22, w * 0.3, h * 0.26)
-      ..lineTo(w * 0.7, h * 0.26)
-      ..quadraticBezierTo(w * 0.82, h * 0.22, w * 0.82, h * 0.34)
-      ..lineTo(w * 0.82, h * 0.62)
-      ..quadraticBezierTo(w * 0.82, h * 0.86, w * 0.5, h * 0.88)
-      ..quadraticBezierTo(w * 0.18, h * 0.86, w * 0.18, h * 0.62)
-      ..close();
-    canvas.drawPath(pocket, Paint()..color = pocketColor);
-
-    // Pocket opening rim
-    final rim = Path()
-      ..moveTo(w * 0.22, h * 0.34)
-      ..quadraticBezierTo(w * 0.5, h * 0.42, w * 0.78, h * 0.34)
-      ..quadraticBezierTo(w * 0.8, h * 0.3, w * 0.76, h * 0.28)
-      ..quadraticBezierTo(w * 0.5, h * 0.36, w * 0.24, h * 0.28)
-      ..quadraticBezierTo(w * 0.2, h * 0.3, w * 0.22, h * 0.34);
-    canvas.drawPath(rim, Paint()..color = const Color(0xFFE8E0D3));
-
-    // Stitch line
-    final stitch = Paint()
-      ..color = const Color(0xFFD8CCBC)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.018
-      ..strokeCap = StrokeCap.round;
-    final stitchPath = Path()
-      ..moveTo(w * 0.26, h * 0.7)
-      ..quadraticBezierTo(w * 0.5, h * 0.82, w * 0.74, h * 0.7);
-    canvas.drawPath(_dashPath(stitchPath, w * 0.035, w * 0.03), stitch);
-
-    // Paw pad embossed in pocket
-    final pawPaint = Paint()..color = pawColor;
-    final padCenter = Offset(w * 0.5, h * 0.63);
-    final pad = Path()
-      ..moveTo(padCenter.dx, padCenter.dy + h * 0.075)
-      ..cubicTo(
-        padCenter.dx - w * 0.1,
-        padCenter.dy + h * 0.055,
-        padCenter.dx - w * 0.115,
-        padCenter.dy - h * 0.01,
-        padCenter.dx - w * 0.05,
-        padCenter.dy - h * 0.03,
-      )
-      ..quadraticBezierTo(
-        padCenter.dx,
-        padCenter.dy - h * 0.05,
-        padCenter.dx + w * 0.05,
-        padCenter.dy - h * 0.03,
-      )
-      ..cubicTo(
-        padCenter.dx + w * 0.115,
-        padCenter.dy - h * 0.01,
-        padCenter.dx + w * 0.1,
-        padCenter.dy + h * 0.055,
-        padCenter.dx,
-        padCenter.dy + h * 0.075,
-      )
-      ..close();
-    canvas.drawPath(pad, pawPaint);
-    void toe(Offset c, double rw, double rh, double rot) {
-      canvas.save();
-      canvas.translate(c.dx, c.dy);
-      canvas.rotate(rot);
-      canvas.drawOval(
-        Rect.fromCenter(center: Offset.zero, width: rw, height: rh),
-        pawPaint,
+    // 1. Soft radial ambient highlight in top-center
+    final glowPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          Colors.white.withValues(alpha: 0.22),
+          Colors.white.withValues(alpha: 0.0),
+        ],
+      ).createShader(
+        Rect.fromCircle(
+          center: Offset(w * 0.50, h * 0.45),
+          radius: w * 0.45,
+        ),
       );
-      canvas.restore();
-    }
+    canvas.drawCircle(Offset(w * 0.50, h * 0.45), w * 0.45, glowPaint);
 
-    toe(Offset(w * 0.355, h * 0.50), w * 0.085, h * 0.11, -0.25);
-    toe(Offset(w * 0.445, h * 0.445), w * 0.08, h * 0.115, -0.08);
-    toe(Offset(w * 0.555, h * 0.445), w * 0.08, h * 0.115, 0.08);
-    toe(Offset(w * 0.645, h * 0.50), w * 0.085, h * 0.11, 0.25);
+    // 2. Ears
+    final earPaint = Paint()
+      ..color = petColor
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
 
-    // Sprout peeking out
-    final stem = Paint()
-      ..color = const Color(0xFF52B788)
+    // Left Ear
+    final leftEar = Path()
+      ..moveTo(w * 0.27, h * 0.47)
+      ..cubicTo(w * 0.20, h * 0.36, w * 0.18, h * 0.23, w * 0.23, h * 0.21)
+      ..cubicTo(w * 0.30, h * 0.21, w * 0.38, h * 0.31, w * 0.40, h * 0.40)
+      ..close();
+    canvas.drawPath(leftEar, earPaint);
+
+    // Right Ear
+    final rightEar = Path()
+      ..moveTo(w * 0.73, h * 0.47)
+      ..cubicTo(w * 0.80, h * 0.36, w * 0.82, h * 0.23, w * 0.77, h * 0.21)
+      ..cubicTo(w * 0.70, h * 0.21, w * 0.62, h * 0.31, w * 0.60, h * 0.40)
+      ..close();
+    canvas.drawPath(rightEar, earPaint);
+
+    // Inner Ears (Soft Warm Peach Blush)
+    final innerEarPaint = Paint()
+      ..color = const Color(0xFFFDA4AF)
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+
+    final leftInner = Path()
+      ..moveTo(w * 0.28, h * 0.43)
+      ..cubicTo(w * 0.24, h * 0.35, w * 0.22, h * 0.27, w * 0.25, h * 0.25)
+      ..cubicTo(w * 0.29, h * 0.25, w * 0.35, h * 0.33, w * 0.37, h * 0.39)
+      ..close();
+    canvas.drawPath(leftInner, innerEarPaint);
+
+    final rightInner = Path()
+      ..moveTo(w * 0.72, h * 0.43)
+      ..cubicTo(w * 0.76, h * 0.35, w * 0.78, h * 0.27, w * 0.75, h * 0.25)
+      ..cubicTo(w * 0.71, h * 0.25, w * 0.65, h * 0.33, w * 0.63, h * 0.39)
+      ..close();
+    canvas.drawPath(rightInner, innerEarPaint);
+
+    // 3. Pet Head & Body Silhouette
+    final headRect = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(w * 0.50, h * 0.58),
+        width: w * 0.56,
+        height: h * 0.45,
+      ),
+      Radius.circular(w * 0.24),
+    );
+    canvas.drawRRect(headRect, earPaint);
+
+    // 4. Growth Sprout (Habit growth motif on companion head)
+    final stemPaint = Paint()
+      ..color = const Color(0xFF34D399)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.03
-      ..strokeCap = StrokeCap.round;
+      ..strokeWidth = w * 0.035
+      ..strokeCap = StrokeCap.round
+      ..isAntiAlias = true;
+
     final stemPath = Path()
-      ..moveTo(w * 0.5, h * 0.27)
-      ..quadraticBezierTo(w * 0.5, h * 0.17, w * 0.5, h * 0.1);
-    canvas.drawPath(stemPath, stem);
-    // leaves
-    Path leaf(double cx, double cy, double s, bool left) {
-      final dir = left ? -1.0 : 1.0;
-      return Path()
-        ..moveTo(cx, cy)
-        ..quadraticBezierTo(
-          cx + dir * s * 0.7,
-          cy - s * 0.5,
-          cx + dir * s * 0.9,
-          cy - s * 0.15,
-        )
-        ..quadraticBezierTo(cx + dir * s * 0.45, cy + s * 0.05, cx, cy)
-        ..close();
-    }
+      ..moveTo(w * 0.50, h * 0.36)
+      ..quadraticBezierTo(w * 0.49, h * 0.27, w * 0.50, h * 0.22);
+    canvas.drawPath(stemPath, stemPaint);
 
-    canvas.drawPath(
-      leaf(w * 0.5, h * 0.16, w * 0.16, true),
-      Paint()..color = sproutColor,
+    // Left Sprout Leaf (Fresh Mint)
+    final leftLeafPaint = Paint()
+      ..color = const Color(0xFF34D399)
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+
+    final leftLeaf = Path()
+      ..moveTo(w * 0.50, h * 0.25)
+      ..cubicTo(w * 0.43, h * 0.23, w * 0.38, h * 0.18, w * 0.39, h * 0.14)
+      ..cubicTo(w * 0.46, h * 0.15, w * 0.50, h * 0.21, w * 0.50, h * 0.25)
+      ..close();
+    canvas.drawPath(leftLeaf, leftLeafPaint);
+
+    // Right Sprout Leaf (Golden Sunshine)
+    final rightLeafPaint = Paint()
+      ..color = const Color(0xFFFBBF24)
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+
+    final rightLeaf = Path()
+      ..moveTo(w * 0.50, h * 0.25)
+      ..cubicTo(w * 0.57, h * 0.23, w * 0.62, h * 0.18, w * 0.61, h * 0.14)
+      ..cubicTo(w * 0.54, h * 0.15, w * 0.50, h * 0.21, w * 0.50, h * 0.25)
+      ..close();
+    canvas.drawPath(rightLeaf, rightLeafPaint);
+
+    // 5. Face Details (Warm, happy expressions)
+    final inkColor = const Color(0xFF0F172A);
+    final eyePaint = Paint()
+      ..color = inkColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.035
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..isAntiAlias = true;
+
+    // Left Smiling Eye ^
+    final leftEye = Path()
+      ..moveTo(w * 0.37, h * 0.56)
+      ..quadraticBezierTo(w * 0.42, h * 0.51, w * 0.46, h * 0.56);
+    canvas.drawPath(leftEye, eyePaint);
+
+    // Right Smiling Eye ^
+    final rightEye = Path()
+      ..moveTo(w * 0.54, h * 0.56)
+      ..quadraticBezierTo(w * 0.58, h * 0.51, w * 0.63, h * 0.56);
+    canvas.drawPath(rightEye, eyePaint);
+
+    // Cute Button Nose
+    final nosePaint = Paint()
+      ..color = inkColor
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+    final nosePath = Path()
+      ..moveTo(w * 0.48, h * 0.60)
+      ..lineTo(w * 0.52, h * 0.60)
+      ..lineTo(w * 0.50, h * 0.625)
+      ..close();
+    canvas.drawPath(nosePath, nosePaint);
+
+    // Soft Smile
+    final mouthPaint = Paint()
+      ..color = inkColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.026
+      ..strokeCap = StrokeCap.round
+      ..isAntiAlias = true;
+
+    final mouth = Path()
+      ..moveTo(w * 0.45, h * 0.64)
+      ..quadraticBezierTo(w * 0.48, h * 0.665, w * 0.50, h * 0.64)
+      ..quadraticBezierTo(w * 0.52, h * 0.665, w * 0.55, h * 0.64);
+    canvas.drawPath(mouth, mouthPaint);
+
+    // Cheerful Rosy Blush Cheeks
+    final cheekPaint = Paint()
+      ..color = const Color(0xFFFB7185).withValues(alpha: 0.85)
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+    canvas.drawCircle(Offset(w * 0.33, h * 0.62), w * 0.048, cheekPaint);
+    canvas.drawCircle(Offset(w * 0.67, h * 0.62), w * 0.048, cheekPaint);
+
+    // 6. Cute Companion Paws (resting on bottom)
+    final pawPaint = Paint()
+      ..color = petColor
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+
+    final pawShadow = Paint()
+      ..color = const Color(0xFF047857).withValues(alpha: 0.20)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.016
+      ..isAntiAlias = true;
+
+    final leftPaw = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(w * 0.39, h * 0.77),
+        width: w * 0.13,
+        height: h * 0.09,
+      ),
+      Radius.circular(w * 0.05),
     );
-    canvas.drawPath(
-      leaf(w * 0.5, h * 0.12, w * 0.14, false),
-      Paint()..color = const Color(0xFF52B788),
+    canvas.drawRRect(leftPaw, pawPaint);
+    canvas.drawRRect(leftPaw, pawShadow);
+
+    final rightPaw = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(w * 0.61, h * 0.77),
+        width: w * 0.13,
+        height: h * 0.09,
+      ),
+      Radius.circular(w * 0.05),
     );
+    canvas.drawRRect(rightPaw, pawPaint);
+    canvas.drawRRect(rightPaw, pawShadow);
 
-    // sparkles
-    void sparkle(Offset c, double s) {
-      final p = Paint()..color = sparkleColor;
-      final path = Path();
-      for (int i = 0; i < 4; i++) {
-        final a = i * math.pi / 2;
-        final r1 = s, r2 = s * 0.35;
-        final a2 = a + math.pi / 4;
-        final p1 = Offset(c.dx + math.cos(a) * r1, c.dy + math.sin(a) * r1);
-        final p2 = Offset(c.dx + math.cos(a2) * r2, c.dy + math.sin(a2) * r2);
-        if (i == 0)
-          path.moveTo(p1.dx, p1.dy);
-        else
-          path.lineTo(p1.dx, p1.dy);
-        path.lineTo(p2.dx, p2.dy);
-      }
-      path.close();
-      canvas.drawPath(path, p);
-    }
+    // 7. RPG Habit Sparkle Star (Top Right)
+    final starPaint = Paint()
+      ..color = const Color(0xFFFDE68A)
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
 
-    sparkle(Offset(w * 0.33, h * 0.14), w * 0.028);
-    sparkle(Offset(w * 0.68, h * 0.18), w * 0.022);
-  }
-
-  Path _dashPath(Path source, double dash, double gap) {
-    final out = Path();
-    for (final metric in source.computeMetrics()) {
-      double dist = 0;
-      while (dist < metric.length) {
-        final next = math.min(dist + dash, metric.length);
-        out.addPath(metric.extractPath(dist, next), Offset.zero);
-        dist = next + gap;
-      }
-    }
-    return out;
+    final starPath = Path();
+    final sx = w * 0.81;
+    final sy = h * 0.18;
+    final sr = w * 0.06;
+    starPath.moveTo(sx, sy - sr);
+    starPath.quadraticBezierTo(sx, sy, sx + sr, sy);
+    starPath.quadraticBezierTo(sx, sy, sx, sy + sr);
+    starPath.quadraticBezierTo(sx, sy, sx - sr, sy);
+    starPath.quadraticBezierTo(sx, sy, sx, sy - sr);
+    starPath.close();
+    canvas.drawPath(starPath, starPaint);
   }
 
   @override
-  bool shouldRepaint(covariant _PawketsEmblemPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _PawketsCompanionBadgePainter oldDelegate) =>
+      oldDelegate.petColor != petColor;
 }

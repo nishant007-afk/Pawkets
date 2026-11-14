@@ -1,0 +1,215 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../models/pet.dart';
+import '../core/constants/game_constants.dart';
+import '../services/adventure_service.dart';
+import 'app_providers.dart';
+
+String _todayKey() {
+  return _dateKey(DateTime.now());
+}
+
+String _dateKey(DateTime date) {
+  final year = date.year.toString().padLeft(4, '0');
+  final month = date.month.toString().padLeft(2, '0');
+  final day = date.day.toString().padLeft(2, '0');
+  return '$year-$month-$day';
+}
+
+class PetNotifier extends Notifier<Pet> {
+  @override
+  Pet build() {
+    final storage = ref.watch(storageServiceProvider);
+    final pet = storage.loadPet();
+    return _applyHappinessDecay(pet);
+  }
+
+  Pet _applyHappinessDecay(Pet pet) {
+    // Non-punitive behavioral design: pet remains warm and faithful.
+    // Instead of starving or guilting the user, pet stays in a gentle resting state (>= 0.85).
+    final today = _todayKey();
+    final lastFedKey = 'hp_last_fed_${pet.id}';
+    final prefs = ref.read(storageServiceProvider).prefs;
+    final lastFed = prefs.getString(lastFedKey);
+
+    if (lastFed == null || lastFed == today) {
+      if (lastFed == null) prefs.setString(lastFedKey, today);
+      return pet;
+    }
+
+    final lastFedDate = DateTime.tryParse(lastFed);
+    if (lastFedDate == null) {
+      prefs.setString(lastFedKey, today);
+      return pet;
+    }
+
+    final daysSinceFed = DateTime.now().difference(lastFedDate).inDays;
+    if (daysSinceFed <= 0) return pet;
+
+    // Non-punitive: the companion never drops below a warm resting state.
+    final newHappiness = pet.happiness < 0.85 ? 0.85 : pet.happiness;
+    if (newHappiness != pet.happiness) {
+      final updated = pet.copyWith(happiness: newHappiness);
+      ref.read(storageServiceProvider).savePet(updated);
+      return updated;
+    }
+    return pet;
+  }
+
+  void earnTreats(int amount) {
+    if (amount <= 0) return;
+    state = state.copyWith(availableFoodXp: state.availableFoodXp + amount);
+    ref.read(storageServiceProvider).savePet(state);
+  }
+
+  void deductTreats(int amount) {
+    if (amount <= 0) return;
+    final next = state.availableFoodXp - amount;
+    state = state.copyWith(availableFoodXp: next < 0 ? 0 : next);
+    ref.read(storageServiceProvider).savePet(state);
+  }
+
+  LevelUpEvent? feedPet(int amount, {bool commitImmediately = true}) {
+    if (amount <= 0 || state.availableFoodXp <= 0) return null;
+    final actualAmount = amount > state.availableFoodXp
+        ? state.availableFoodXp
+        : amount;
+
+    int newAvailable = state.availableFoodXp - actualAmount;
+    int newCurrentXp = state.currentXp + actualAmount;
+    final oldLevel = state.level;
+    int newLevel = state.level;
+    final oldStage = PetStage.fromLevel(oldLevel);
+    int newTotalFed = state.totalXpFed + actualAmount;
+    final happinessGain = (0.15 * (1.0 - state.happiness)).clamp(0.0, 0.15);
+    double newHappiness = (state.happiness + happinessGain).clamp(0.0, 1.0);
+
+    final today = _todayKey();
+    final lastFedKey = 'hp_last_fed_${state.id}';
+    ref.read(storageServiceProvider).prefs.setString(lastFedKey, today);
+
+    while (newCurrentXp >= GameConstants.xpForLevel(newLevel)) {
+      newCurrentXp -= GameConstants.xpForLevel(newLevel);
+      newLevel += 1;
+    }
+
+    final newStage = PetStage.fromLevel(newLevel);
+
+    final resultingPet = state.copyWith(
+      currentXp: newCurrentXp,
+      level: newLevel,
+      availableFoodXp: newAvailable,
+      totalXpFed: newTotalFed,
+      happiness: newHappiness,
+      stage: newStage.stageNumber,
+    );
+
+    if (newLevel > oldLevel) {
+      if (commitImmediately) {
+        state = resultingPet;
+        ref.read(storageServiceProvider).savePet(state);
+      }
+      return LevelUpEvent(
+        oldLevel: oldLevel,
+        newLevel: newLevel,
+        oldStage: oldStage,
+        newStage: newStage,
+        resultingPet: resultingPet,
+      );
+    } else {
+      state = resultingPet;
+      ref.read(storageServiceProvider).savePet(state);
+      return null;
+    }
+  }
+
+  void commitPendingPet(Pet pet) {
+    state = pet;
+    ref.read(storageServiceProvider).savePet(state);
+  }
+
+  void setSpecies(PetSpecies species) {
+    state = state.copyWith(species: species);
+    ref.read(storageServiceProvider).savePet(state);
+  }
+
+  void addBonusFoodXp(int amount) {
+    if (amount <= 0) return;
+    state = state.copyWith(availableFoodXp: state.availableFoodXp + amount);
+    ref.read(storageServiceProvider).savePet(state);
+  }
+
+  void addFoodXp(int amount) => addBonusFoodXp(amount);
+
+  void rename(String name) {
+    if (name.trim().isEmpty) return;
+    state = state.copyWith(name: name.trim());
+    ref.read(storageServiceProvider).savePet(state);
+  }
+
+  void addAdventureEnergy(int amount) {
+    if (amount <= 0) return;
+    final newEnergy = (state.adventureEnergy + amount).clamp(
+      0,
+      AdventureService.maxEnergy,
+    );
+    var updated = state.copyWith(adventureEnergy: newEnergy);
+
+    if (newEnergy >= (AdventureService.maxEnergy * 0.75).toInt() &&
+        state.adventureStatus == AdventureStatus.idle) {
+      updated = updated.copyWith(
+        adventureStatus: AdventureStatus.exploring,
+        adventureStartedAt: DateTime.now(),
+      );
+    }
+
+    state = updated;
+    ref.read(storageServiceProvider).savePet(state);
+  }
+
+  void deductAdventureEnergy(int amount) {
+    if (amount <= 0) return;
+    final next = state.adventureEnergy - amount;
+    state = state.copyWith(adventureEnergy: next < 0 ? 0 : next);
+    ref.read(storageServiceProvider).savePet(state);
+  }
+
+  AdventureDiscovery? claimDiscovery() {
+    if (state.adventureStatus != AdventureStatus.exploring) return null;
+    if (state.adventureStartedAt == null) return null;
+
+    final elapsed = DateTime.now().difference(state.adventureStartedAt!);
+    if (elapsed.inHours < AdventureService.explorationDurationHours) {
+      return null;
+    }
+
+    final discovery = AdventureService.getDiscovery();
+    final updatedCosmetics = discovery.type == AdventureDiscoveryType.cosmetic
+        ? [...state.ownedCosmetics, discovery.id]
+        : state.ownedCosmetics;
+
+    state = state.copyWith(
+      adventureStatus: AdventureStatus.ready,
+      lastDiscovery: discovery,
+      adventureEnergy: 0,
+      ownedCosmetics: updatedCosmetics,
+    );
+    ref.read(storageServiceProvider).savePet(state);
+    return discovery;
+  }
+
+  void dismissDiscovery() {
+    state = state.copyWith(
+      adventureStatus: AdventureStatus.idle,
+      clearDiscovery: true,
+      clearAdventureStartedAt: true,
+    );
+    ref.read(storageServiceProvider).savePet(state);
+  }
+
+  void reload(Pet pet) {
+    state = pet;
+  }
+}
+
+final petProvider = NotifierProvider<PetNotifier, Pet>(PetNotifier.new);

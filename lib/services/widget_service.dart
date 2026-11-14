@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:home_widget/home_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/pet.dart';
@@ -94,8 +95,44 @@ class WidgetService {
       );
 
       await prefs.setString(_widgetDataKey, jsonEncode(payload.toJson()));
+
+      // Push data to home_widget for native Android widget
+      final xpProgress = pet.currentXp / pet.requiredXpForNextLevel;
+      await HomeWidget.saveWidgetData('pet_name', pet.name);
+      await HomeWidget.saveWidgetData('pet_level', pet.level.toString());
+      await HomeWidget.saveWidgetData('pet_species', pet.species.name);
+      await HomeWidget.saveWidgetData(
+        'habits_completed',
+        completedToday.toString(),
+      );
+      await HomeWidget.saveWidgetData(
+        'habits_total',
+        activeTodayHabits.length.toString(),
+      );
+      await HomeWidget.saveWidgetData(
+        'current_streak',
+        highestStreak.toString(),
+      );
+      await HomeWidget.saveWidgetData(
+        'xp_progress',
+        xpProgress.toStringAsFixed(1),
+      );
+      await HomeWidget.updateWidget(
+        qualifiedAndroidName: 'com.habitpet.habit_pet.PetWidget',
+      );
     } catch (e) {
-      debugPrint('Widget telemetry sync notice: ');
+      debugPrint('Widget telemetry sync notice: $e');
+    }
+  }
+
+  /// Convenience method to trigger a widget refresh without recomputing data
+  static Future<void> updateWidget() async {
+    try {
+      await HomeWidget.updateWidget(
+        qualifiedAndroidName: 'com.habitpet.habit_pet.PetWidget',
+      );
+    } catch (e) {
+      debugPrint('Widget update notice: $e');
     }
   }
 

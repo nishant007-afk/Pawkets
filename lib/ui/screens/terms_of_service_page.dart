@@ -14,84 +14,88 @@ class TermsOfServicePage extends StatelessWidget {
     final textSecondary = isDark
         ? GameTheme.darkTextSecondary
         : GameTheme.lightTextSecondary;
-    final dividerColor = isDark
+    final hairlineColor = isDark
         ? GameTheme.darkSurfaceBorder
-        : GameTheme.lightSurfaceBorder;
+        : GameTheme.surfaceBorder;
+    final textMuted = isDark
+        ? GameTheme.darkTextMuted
+        : GameTheme.lightTextMuted;
 
     return Scaffold(
+      backgroundColor: isDark ? GameTheme.darkBackground : GameTheme.canvas,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_rounded, color: textPrimary),
+          tooltip: 'Back',
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: 32,
-                      minHeight: 32,
-                    ),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Terms of Service',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.5,
-                      color: textPrimary,
-                    ),
-                  ),
-                ],
+              Text(
+                'Terms of Service',
+                style: TextStyle(
+                  fontFamily: GameTextStyles.displayFamily,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.4,
+                  color: textPrimary,
+                ),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Effective Date: September 2026',
-                style: TextStyle(fontSize: 12, color: GameTheme.textMuted),
+                style: TextStyle(
+                  fontFamily: GameTextStyles.bodyFamily,
+                  fontSize: 13,
+                  color: textMuted,
+                ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 28),
               _buildTextSection(
                 title: '1. Acceptance of Terms',
-                content: 'By using Pawkets, you agree to these terms. If you don\'t agree, please don\'t use the app.',
+                content: 'By downloading, accessing, or using Pawkets, you agree to be bound by these Terms of Service. If you do not agree to these terms, do not use the application.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
-                dividerColor: dividerColor,
+                hairlineColor: hairlineColor,
               ),
               _buildTextSection(
                 title: '2. Habit Tracking and Fair Play',
-                content: 'Pawkets is here to help you build routines. Please don\'t tamper with device time or use scripts to fake progress or rankings.',
+                content: 'Pawkets is engineered to promote healthy personal routines. Any unauthorized tampering with device system time or automated scripts to falsify leaderboard standings is strictly prohibited.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
-                dividerColor: dividerColor,
+                hairlineColor: hairlineColor,
               ),
               _buildTextSection(
-                title: '3. Pro Subscriptions and Lifetime Passes',
-                content: 'Free accounts can track up to 10 habits. Pro removes limits and unlocks extra companions and streak shields. Subscriptions renew unless canceled at least 24 hours before renewal.',
+                title: '3. Free Features and Optional Rewards',
+                content: 'Pawkets provides its core habit, pet, and companion features without subscriptions or paywalls. Optional rewarded ads may grant clearly labeled in-app rewards. Ads are never required to complete a habit.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
-                dividerColor: dividerColor,
+                hairlineColor: hairlineColor,
               ),
               _buildTextSection(
                 title: '4. Service Availability and Modifications',
-                content: 'We\'re always improving Pawkets. Features may change over time, and we\'ll let active users know about important changes.',
+                content: 'We continuously refine Pawkets. We reserve the right to modify, update, or improve features with appropriate notification to active users.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
-                dividerColor: dividerColor,
+                hairlineColor: hairlineColor,
               ),
               _buildTextSection(
                 title: '5. Limitation of Liability',
-                content: 'Pawkets is a habit and motivation app, not medical advice.',
+                content: 'Pawkets is provided as a productivity utility and motivational tool. The app does not provide clinical or medical health advice.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
-                dividerColor: dividerColor,
+                hairlineColor: hairlineColor,
                 isLast: true,
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 40),
             ],
           ),
         ),
@@ -104,30 +108,36 @@ class TermsOfServicePage extends StatelessWidget {
     required String content,
     required Color textPrimary,
     required Color textSecondary,
-    required Color dividerColor,
+    required Color hairlineColor,
     bool isLast = false,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.only(bottom: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
             style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontFamily: GameTextStyles.displayFamily,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
               color: textPrimary,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             content,
-            style: TextStyle(fontSize: 13, height: 1.6, color: textSecondary),
+            style: TextStyle(
+              fontFamily: GameTextStyles.bodyFamily,
+              fontSize: 14,
+              height: 1.6,
+              color: textSecondary,
+            ),
           ),
           if (!isLast) ...[
-            const SizedBox(height: 20),
-            Divider(color: dividerColor, height: 1, thickness: 1),
+            const SizedBox(height: 24),
+            Divider(color: hairlineColor, height: 1, thickness: 0.5),
           ],
         ],
       ),

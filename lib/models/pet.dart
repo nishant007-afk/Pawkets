@@ -1,4 +1,5 @@
 import '../core/constants/game_constants.dart';
+import '../services/adventure_service.dart';
 
 enum PetStage {
   egg(
@@ -6,31 +7,37 @@ enum PetStage {
     title: 'Egg',
     minLevel: 1,
     maxLevel: 2,
-    description:
-        'A cozy patterned egg in its nest, gathering warmth from your habits.',
+    description: 'A quiet egg. Something special is waiting inside.',
   ),
   hatchling(
     stageNumber: 2,
     title: 'Hatchling',
     minLevel: 3,
-    maxLevel: 3,
+    maxLevel: 6,
     description:
-        'Freshly emerged from a cracked shell, bright-eyed and eager to grow.',
+        'Just hatched! It grows stronger with every habit you complete.',
   ),
-  juvenile(
+  baby(
     stageNumber: 3,
-    title: 'Juvenile',
-    minLevel: 4,
-    maxLevel: 5,
-    description: 'Playful and curious, learning the rhythm of your routines.',
-  ),
-  awakened(
-    stageNumber: 4,
-    title: 'Awakened',
-    minLevel: 6,
-    maxLevel: 999,
+    title: 'Baby',
+    minLevel: 7,
+    maxLevel: 14,
     description:
-        'A guardian companion, radiant with the strength of your consistency.',
+        'Getting bigger. The habits you build now shape what it becomes.',
+  ),
+  adult(
+    stageNumber: 4,
+    title: 'Adult',
+    minLevel: 15,
+    maxLevel: 24,
+    description: 'Strong and confident. Your consistency has made it thrive.',
+  ),
+  ascended(
+    stageNumber: 5,
+    title: 'Radiant',
+    minLevel: 25,
+    maxLevel: 999,
+    description: 'At its peak. A pet shaped by unwavering dedication.',
   );
 
   const PetStage({
@@ -49,9 +56,10 @@ enum PetStage {
 
   static PetStage fromLevel(int level) {
     if (level <= 2) return PetStage.egg;
-    if (level == 3) return PetStage.hatchling;
-    if (level <= 5) return PetStage.juvenile;
-    return PetStage.awakened;
+    if (level <= 6) return PetStage.hatchling;
+    if (level <= 14) return PetStage.baby;
+    if (level <= 24) return PetStage.adult;
+    return PetStage.ascended;
   }
 }
 
@@ -83,6 +91,11 @@ class Pet {
   final int totalXpFed;
   final double happiness;
   final int stage;
+  final int adventureEnergy;
+  final AdventureStatus adventureStatus;
+  final AdventureDiscovery? lastDiscovery;
+  final DateTime? adventureStartedAt;
+  final List<String> ownedCosmetics;
 
   const Pet({
     required this.id,
@@ -92,8 +105,13 @@ class Pet {
     this.currentXp = 0,
     this.availableFoodXp = 0,
     this.totalXpFed = 0,
-    this.happiness = 0.85,
+    this.happiness = 1.0,
     this.stage = 1,
+    this.adventureEnergy = 0,
+    this.adventureStatus = AdventureStatus.idle,
+    this.lastDiscovery,
+    this.adventureStartedAt,
+    this.ownedCosmetics = const [],
   });
 
   int get requiredXpForNextLevel => GameConstants.xpForLevel(level);
@@ -118,6 +136,13 @@ class Pet {
     int? totalXpFed,
     double? happiness,
     int? stage,
+    int? adventureEnergy,
+    AdventureStatus? adventureStatus,
+    AdventureDiscovery? lastDiscovery,
+    bool clearDiscovery = false,
+    DateTime? adventureStartedAt,
+    bool clearAdventureStartedAt = false,
+    List<String>? ownedCosmetics,
   }) {
     return Pet(
       id: id ?? this.id,
@@ -129,6 +154,15 @@ class Pet {
       totalXpFed: totalXpFed ?? this.totalXpFed,
       happiness: happiness ?? this.happiness,
       stage: stage ?? this.stage,
+      adventureEnergy: adventureEnergy ?? this.adventureEnergy,
+      adventureStatus: adventureStatus ?? this.adventureStatus,
+      lastDiscovery: clearDiscovery
+          ? null
+          : (lastDiscovery ?? this.lastDiscovery),
+      adventureStartedAt: clearAdventureStartedAt
+          ? null
+          : (adventureStartedAt ?? this.adventureStartedAt),
+      ownedCosmetics: ownedCosmetics ?? this.ownedCosmetics,
     );
   }
 
@@ -143,38 +177,48 @@ class Pet {
       'totalXpFed': totalXpFed,
       'happiness': happiness,
       'stage': stage,
+      'adventureEnergy': adventureEnergy,
+      'adventureStatus': adventureStatus.name,
+      'lastDiscovery': lastDiscovery?.id,
+      'adventureStartedAt': adventureStartedAt?.toIso8601String(),
+      'ownedCosmetics': ownedCosmetics,
     };
   }
 
   factory Pet.fromJson(Map<String, dynamic> json) {
-    final raw = (json['species'] as String? ?? 'redPanda').toLowerCase();
-    PetSpecies species = PetSpecies.redPanda;
-    if (raw.contains('fox')) {
-      species = PetSpecies.forestFox;
-    } else if (raw.contains('leopard') || raw.contains('snow')) {
-      species = PetSpecies.snowLeopard;
-    } else if (raw.contains('bear') || raw.contains('iron')) {
-      species = PetSpecies.ironBear;
-    } else if (raw.contains('panda') || raw.contains('red')) {
-      species = PetSpecies.redPanda;
-    } else {
-      for (final s in PetSpecies.values) {
-        if (s.name.toLowerCase() == raw || s.id == raw) {
-          species = s;
-          break;
-        }
-      }
+    AdventureDiscovery? lastDiscovery;
+    final discoveryId = json['lastDiscovery'] as String?;
+    if (discoveryId != null) {
+      lastDiscovery = AdventureService.getDiscoveryById(discoveryId);
     }
+
     return Pet(
-      id: json['id'] as String? ?? 'pet',
-      name: json['name'] as String? ?? 'Companion',
-      species: species,
+      id: json['id'] as String,
+      name: json['name'] as String,
+      species: PetSpecies.values.firstWhere(
+        (s) => s.name == json['species'],
+        orElse: () => PetSpecies.redPanda,
+      ),
       level: (json['level'] as num?)?.toInt() ?? 1,
       currentXp: (json['currentXp'] as num?)?.toInt() ?? 0,
       availableFoodXp: (json['availableFoodXp'] as num?)?.toInt() ?? 0,
       totalXpFed: (json['totalXpFed'] as num?)?.toInt() ?? 0,
       happiness: (json['happiness'] as num?)?.toDouble() ?? 0.85,
       stage: (json['stage'] as num?)?.toInt() ?? 1,
+      adventureEnergy: (json['adventureEnergy'] as num?)?.toInt() ?? 0,
+      adventureStatus: AdventureStatus.values.firstWhere(
+        (s) => s.name == json['adventureStatus'],
+        orElse: () => AdventureStatus.idle,
+      ),
+      lastDiscovery: lastDiscovery,
+      adventureStartedAt: json['adventureStartedAt'] != null
+          ? DateTime.tryParse(json['adventureStartedAt'] as String)
+          : null,
+      ownedCosmetics:
+          (json['ownedCosmetics'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          [],
     );
   }
 }

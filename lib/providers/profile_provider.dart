@@ -1,0 +1,61 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../models/habit.dart';
+import '../models/user_profile.dart';
+import 'app_providers.dart';
+
+class ProfileNotifier extends Notifier<UserProfile> {
+  @override
+  UserProfile build() {
+    final storage = ref.watch(storageServiceProvider);
+    return storage.loadProfile();
+  }
+
+  void reload(UserProfile profile) {
+    state = profile;
+  }
+
+  void addLifetimeXp(int xp) {
+    final now = DateTime.now();
+    final thisWeek = Habit.formatDate(Habit.weekStart(now));
+    var weekXp = state.weekStartKey == thisWeek ? state.weekXp : 0;
+    weekXp = (weekXp + xp).clamp(0, 99999999);
+
+    final next = state.totalLifetimeXp + xp;
+    state = state.copyWith(
+      totalLifetimeXp: next < 0 ? 0 : next,
+      weekXp: weekXp,
+      weekStartKey: thisWeek,
+    );
+    ref.read(storageServiceProvider).saveProfile(state);
+  }
+
+  void activateDoubleXp(Duration duration) {
+    state = state.copyWith(doubleXpUntil: DateTime.now().add(duration));
+    ref.read(storageServiceProvider).saveProfile(state);
+  }
+
+  void addStreakShield(int count) {
+    if (count <= 0) return;
+    final next = state.streakShields + count;
+    state = state.copyWith(streakShields: next > 5 ? 5 : next);
+    ref.read(storageServiceProvider).saveProfile(state);
+  }
+
+  void updateUsername(String name) {
+    if (name.trim().isEmpty) return;
+    state = state.copyWith(username: name.trim());
+    ref.read(storageServiceProvider).saveProfile(state);
+  }
+
+  bool useStreakShield() {
+    if (state.streakShields <= 0) return false;
+    state = state.copyWith(streakShields: state.streakShields - 1);
+    ref.read(storageServiceProvider).saveProfile(state);
+    return true;
+  }
+}
+
+final profileProvider = NotifierProvider<ProfileNotifier, UserProfile>(
+  ProfileNotifier.new,
+);

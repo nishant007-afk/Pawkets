@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="16dp"
+    android:background="#FAF7F2">
+
+    <TextView
+        android:id="@+id/widget_pet_name"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Your Pet"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:textColor="#1A1612"
+        android:fontFamily="sans-serif-medium" />
+
+    <TextView
+        android:id="@+id/widget_habits"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="0/0 habits today"
+        android:textSize="13sp"
+        android:textColor="#5A5248"
+        android:layout_marginTop="4dp" />
+
+    <TextView
+        android:id="@+id/widget_streak"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="0 day streak"
+        android:textSize="12sp"
+        android:textColor="#4A7C59"
+        android:layout_marginTop="4dp" />
+</LinearLayout>

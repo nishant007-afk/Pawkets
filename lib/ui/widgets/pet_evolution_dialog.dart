@@ -1,9 +1,8 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../models/pet.dart';
 import '../../core/theme/game_theme.dart';
+import '../../services/feedback_service.dart';
 import 'pet_canvas.dart';
 
 class PetEvolutionDialog extends StatefulWidget {
@@ -28,7 +27,7 @@ class PetEvolutionDialog extends StatefulWidget {
       transitionBuilder: (ctx, anim1, anim2, child) {
         final curved = CurvedAnimation(
           parent: anim1,
-          curve: Curves.easeOutCubic,
+          curve: GameMotion.standard,
         );
         return ScaleTransition(
           scale: curved,
@@ -44,11 +43,10 @@ class PetEvolutionDialog extends StatefulWidget {
 
 class _PetEvolutionDialogState extends State<PetEvolutionDialog>
     with TickerProviderStateMixin {
-  late AnimationController _runeRingController;
-  late AnimationController _flashController;
   late AnimationController _revealController;
-  late Animation<double> _flashAnim;
   late Animation<double> _revealScaleAnim;
+
+  late AnimationController _sparkleController;
 
   bool _hasFlashed = false;
 
@@ -56,27 +54,19 @@ class _PetEvolutionDialogState extends State<PetEvolutionDialog>
   void initState() {
     super.initState();
 
-    _runeRingController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 20),
-    )..repeat();
-
-    // Phase 2: white flash over 450ms
-    _flashController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 450),
-    );
-    _flashAnim = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _flashController, curve: Curves.easeInOut),
-    );
-
-    // Phase 3: scale reveal of new stage over 650ms
+    // Scale reveal of new stage
     _revealController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 650),
     );
     _revealScaleAnim = Tween<double>(begin: 0.88, end: 1.0).animate(
-      CurvedAnimation(parent: _revealController, curve: Curves.easeOutCubic),
+      CurvedAnimation(parent: _revealController, curve: GameMotion.standard),
+    );
+
+    // Subtle sparkle effect
+    _sparkleController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
     );
 
     if (widget.event.isStageEvolution) {
@@ -85,29 +75,23 @@ class _PetEvolutionDialogState extends State<PetEvolutionDialog>
   }
 
   Future<void> _runEvolutionSequence() async {
-    // Phase 1: build-up (focus energy)
-    await Future.delayed(const Duration(milliseconds: 1400));
-    if (!mounted) return;
-
-    // Phase 2: flash forward
-    await _flashController.forward();
+    // Brief build-up
+    await Future.delayed(const Duration(milliseconds: 600));
     if (!mounted) return;
 
     setState(() => _hasFlashed = true);
 
-    // Phase 2: flash fade out
-    await _flashController.reverse();
-    if (!mounted) return;
-
-    // Phase 3: reveal
+    // Reveal the new form
     _revealController.forward();
+
+    // Subtle sparkle
+    _sparkleController.forward();
   }
 
   @override
   void dispose() {
-    _runeRingController.dispose();
-    _flashController.dispose();
     _revealController.dispose();
+    _sparkleController.dispose();
     super.dispose();
   }
 
@@ -118,12 +102,10 @@ class _PetEvolutionDialogState extends State<PetEvolutionDialog>
     final textPrimary = isDark
         ? GameTheme.darkTextPrimary
         : GameTheme.lightTextPrimary;
-    final surfaceColor = isDark
-        ? GameTheme.darkSurfaceCard
-        : GameTheme.lightSurfaceCard;
+    final surfaceColor = isDark ? GameTheme.darkSurfaceCard : GameTheme.surface;
     final borderColor = isDark
         ? GameTheme.darkSurfaceBorder
-        : GameTheme.lightSurfaceBorder;
+        : GameTheme.surfaceBorder;
     final accentColor = isEvolution ? GameTheme.accentGold : GameTheme.primary;
 
     return Center(
@@ -135,7 +117,7 @@ class _PetEvolutionDialogState extends State<PetEvolutionDialog>
           padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
           decoration: BoxDecoration(
             color: surfaceColor,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(GameRadius.xl),
             border: Border.all(
               color: accentColor.withValues(alpha: 0.5),
               width: 1.5,
@@ -166,7 +148,7 @@ class _PetEvolutionDialogState extends State<PetEvolutionDialog>
                   ),
                 ),
                 child: Text(
-                  isEvolution ? 'STAGE EVOLUTION' : 'LEVEL UP',
+                  'LEVEL UP',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w900,
@@ -204,26 +186,35 @@ class _PetEvolutionDialogState extends State<PetEvolutionDialog>
               ),
               const SizedBox(height: 16),
 
-              // Ritual Circle Arena
+              // Growth Circle - Clean & Simple
               SizedBox(
                 width: 180,
                 height: 180,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    // Concentric geometric ritual ring
-                    AnimatedBuilder(
-                      animation: _runeRingController,
-                      builder: (context, child) {
-                        return CustomPaint(
-                          size: const Size(180, 180),
-                          painter: _RuneRingPainter(
-                            rotation: _runeRingController.value * 2 * math.pi,
-                            color: accentColor.withValues(alpha: 0.28),
-                          ),
-                        );
-                      },
-                    ),
+                    // Subtle glow ring
+                    if (isEvolution)
+                      AnimatedBuilder(
+                        animation: _sparkleController,
+                        builder: (context, child) {
+                          final t = _sparkleController.value;
+                          final opacity = t < 0.5 ? t * 2 : (1 - t) * 2;
+                          return Container(
+                            width: 170,
+                            height: 170,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: accentColor.withValues(
+                                  alpha: opacity * 0.3,
+                                ),
+                                width: 2,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
 
                     // Pet scale reveal
                     AnimatedBuilder(
@@ -247,25 +238,6 @@ class _PetEvolutionDialogState extends State<PetEvolutionDialog>
                         isEvolving: true,
                       ),
                     ),
-
-                    // Luminous flash overlay
-                    if (isEvolution)
-                      AnimatedBuilder(
-                        animation: _flashAnim,
-                        builder: (context, child) {
-                          return Opacity(
-                            opacity: _flashAnim.value,
-                            child: Container(
-                              width: 180,
-                              height: 180,
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
                   ],
                 ),
               ),
@@ -279,10 +251,8 @@ class _PetEvolutionDialogState extends State<PetEvolutionDialog>
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? GameTheme.darkSurface
-                      : GameTheme.lightBackground,
-                  borderRadius: BorderRadius.circular(10),
+                  color: isDark ? GameTheme.darkSurface : GameTheme.canvas,
+                  borderRadius: BorderRadius.circular(GameRadius.md),
                   border: Border.all(color: borderColor),
                 ),
                 child: Column(
@@ -320,23 +290,26 @@ class _PetEvolutionDialogState extends State<PetEvolutionDialog>
               // Action Button
               SizedBox(
                 width: double.infinity,
-                height: 44,
+                height: 46,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: accentColor,
+                    backgroundColor: GameTheme.primary,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     elevation: 0,
                   ),
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () {
+                    FeedbackService.lightTap();
+                    Navigator.of(context).pop();
+                  },
                   child: const Text(
-                    'CLAIM REWARD',
+                    'Continue',
                     style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.8,
+                      fontFamily: GameTextStyles.bodyFamily,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -379,67 +352,5 @@ class _PetEvolutionDialogState extends State<PetEvolutionDialog>
         ),
       ],
     );
-  }
-}
-
-/// A focused, geometric summon ritual ring with subtle tick marks and concentric circles
-class _RuneRingPainter extends CustomPainter {
-  final double rotation;
-  final Color color;
-
-  _RuneRingPainter({required this.rotation, required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final outerRadius = size.width / 2 - 4;
-    final innerRadius = outerRadius - 14;
-
-    final ringPaint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-
-    final subtleRingPaint = Paint()
-      ..color = color.withValues(alpha: 0.4)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.8;
-
-    // Draw concentric rings
-    canvas.drawCircle(center, outerRadius, ringPaint);
-    canvas.drawCircle(center, innerRadius, subtleRingPaint);
-    canvas.drawCircle(center, outerRadius - 28, subtleRingPaint);
-
-    // Draw rotating geometric ticks
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    canvas.rotate(rotation);
-
-    const tickCount = 16;
-    const angleStep = (2 * math.pi) / tickCount;
-    final tickPaint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
-
-    for (int i = 0; i < tickCount; i++) {
-      final angle = i * angleStep;
-      final isMajor = i % 4 == 0;
-      final startR = innerRadius;
-      final endR = isMajor ? outerRadius : outerRadius - 4;
-
-      canvas.drawLine(
-        Offset(startR * math.cos(angle), startR * math.sin(angle)),
-        Offset(endR * math.cos(angle), endR * math.sin(angle)),
-        tickPaint,
-      );
-    }
-
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _RuneRingPainter oldDelegate) {
-    return oldDelegate.rotation != rotation || oldDelegate.color != color;
   }
 }

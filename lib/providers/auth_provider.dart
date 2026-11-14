@@ -1,13 +1,26 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../core/constants/game_constants.dart';
+import '../core/security/security_utils.dart';
 import '../models/auth_user.dart';
+import '../models/habit.dart';
+import '../models/pet.dart';
+import '../models/user_profile.dart';
 import '../services/email_service.dart';
 import 'app_providers.dart';
+
+/// Simple data class for passing hash inputs to a background isolate.
+class _HashInput {
+  final String password;
+  final String salt;
+  const _HashInput(this.password, this.salt);
+}
 
 class AuthState {
   final AuthUser? user;
@@ -35,6 +48,8 @@ class AuthState {
 }
 
 class AuthNotifier extends Notifier<AuthState> {
+  AuthNotifier();
+
   static const Set<String> _disposableDomains = {
     'mailinator.com',
     'tempmail.com',
@@ -80,7 +95,7 @@ class AuthNotifier extends Notifier<AuthState> {
           final defaultGuest = AuthUser(
             id: 'guest_default',
             email: '',
-            displayName: 'Pawkets user',
+            displayName: 'Adventurer',
             isGuest: true,
             createdAt: DateTime.now(),
           );
@@ -109,7 +124,7 @@ class AuthNotifier extends Notifier<AuthState> {
     final defaultGuest = AuthUser(
       id: 'guest_default',
       email: '',
-      displayName: 'Pawkets user',
+      displayName: 'Adventurer',
       isGuest: true,
       createdAt: DateTime.now(),
     );
@@ -132,14 +147,62 @@ class AuthNotifier extends Notifier<AuthState> {
     return null;
   }
 
-  static String _hashPassword(String password, String salt) {
+  static Future<String> _hashPassword(String password, String salt) async {
+    // Run PBKDF2 on a background isolate to avoid blocking the UI
+    return compute(_hashPasswordIsolate, _HashInput(password, salt));
+  }
+
+  static String _hashPasswordIsolate(_HashInput input) {
+    final passwordBytes = utf8.encode(input.password);
+    final saltBytes = utf8.encode(input.salt);
+    final mac = Hmac(sha256, passwordBytes);
+    const iterations = 100000;
+    const keyLength = 32;
+
+    // PBKDF2 key derivation
+    final blockCount = (keyLength / 32).ceil();
+    final derivedKey = <int>[];
+
+    for (int i = 1; i <= blockCount; i++) {
+      var u = mac.convert(saltBytes + _intToBytes(i)).bytes;
+      var t = List<int>.from(u);
+
+      for (int j = 1; j < iterations; j++) {
+        u = mac.convert(u).bytes;
+        for (int k = 0; k < 32; k++) {
+          t[k] ^= u[k];
+        }
+      }
+      derivedKey.addAll(t);
+    }
+
+    return derivedKey
+        .take(keyLength)
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
+  }
+
+  static List<int> _intToBytes(int value) {
+    return [
+      (value >> 24) & 0xff,
+      (value >> 16) & 0xff,
+      (value >> 8) & 0xff,
+      value & 0xff,
+    ];
+  }
+
+  static String _legacyHashPassword(String password, String salt) {
     final bytes = utf8.encode('$salt:$password:habitpet_salt_v1');
-    final digest = sha256.convert(bytes);
-    return digest.toString();
+    return sha256.convert(bytes).toString();
   }
 
   static String _generateSalt() {
     return const Uuid().v4().replaceAll('-', '');
+  }
+
+  static String _generateSecureOtp() {
+    final rand = Random.secure();
+    return (100000 + rand.nextInt(900000)).toString();
   }
 
   Future<bool> signInWithEmail(String email, String password) async {
@@ -163,15 +226,71 @@ class AuthNotifier extends Notifier<AuthState> {
     }
 
     state = state.copyWith(isLoading: true, clearError: true);
-    await Future.delayed(const Duration(milliseconds: 400));
 
     final storage = ref.read(storageServiceProvider);
-    final db = storage.loadUsersDatabase();
 
-    if (!db.containsKey(trimmedEmail)) {
+    // Check rate limiting / lockout
+    final remaining = await storage.remainingLockout();
+    if (remaining != null) {
+      final minutes = (remaining.inSeconds / 60).ceil();
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Account not found. Please sign up or continue as Guest.',
+        errorMessage:
+            'Too many failed attempts. Please try again in $minutes minute${minutes == 1 ? '' : 's'}.',
+      );
+      return false;
+    }
+
+    await Future.delayed(const Duration(milliseconds: 400));
+
+    final db = storage.loadUsersDatabase();
+
+    // Cloud recovery for a reinstalled app: the credentials row may live
+    // only in the cloud. Reading it requires proving the password (the RPC
+    // verifies a bcrypt of the derived owner secret), so nothing local
+    // changes for a wrong password - progress is applied only after the
+    // password is verified again below.
+    Map<String, dynamic>? recoveredCloud;
+    if (!db.containsKey(trimmedEmail)) {
+      try {
+        recoveredCloud = await ref
+            .read(syncServiceProvider)
+            .restoreUserData(
+              'profile_$trimmedEmail',
+              SecurityUtils.deriveOwnerSecret(trimmedEmail, password),
+            );
+        if (recoveredCloud != null &&
+            recoveredCloud['profile_data'] is Map<String, dynamic>) {
+          final profileMap =
+              recoveredCloud['profile_data'] as Map<String, dynamic>;
+          final authRecord = profileMap['auth_record'] as Map<String, dynamic>?;
+          if (authRecord != null) {
+            // Rebuild the local verifier from the entered password; the
+            // cloud copy never stores passwordHash or salt.
+            final freshSalt = _generateSalt();
+            final freshHash = await _hashPassword(password, freshSalt);
+            final recoveredUser = AuthUser.fromJson(authRecord)
+                .copyWith(passwordHash: freshHash, salt: freshSalt);
+            db[trimmedEmail] = recoveredUser.toJson();
+            await storage.saveUsersDatabase(db);
+          } else {
+            recoveredCloud = null;
+          }
+        } else {
+          recoveredCloud = null;
+        }
+      } catch (e) {
+        debugPrint('Cloud recovery notice: $e');
+        recoveredCloud = null;
+      }
+    }
+
+    if (!db.containsKey(trimmedEmail)) {
+      await storage.incrementLoginAttempts();
+      await storage.applyProgressiveLockout();
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Account not found. Please create an account.',
       );
       return false;
     }
@@ -188,8 +307,12 @@ class AuthNotifier extends Notifier<AuthState> {
       return false;
     }
 
-    final computedHash = _hashPassword(password, targetUser.salt);
-    if (computedHash != targetUser.passwordHash) {
+    final computedHash = await _hashPassword(password, targetUser.salt);
+    final legacyHash = _legacyHashPassword(password, targetUser.salt);
+    if (computedHash != targetUser.passwordHash &&
+        legacyHash != targetUser.passwordHash) {
+      await storage.incrementLoginAttempts();
+      await storage.applyProgressiveLockout();
       state = state.copyWith(
         isLoading: false,
         errorMessage: 'Password does not match our records',
@@ -197,89 +320,201 @@ class AuthNotifier extends Notifier<AuthState> {
       return false;
     }
 
-    final updatedUser = targetUser.copyWith(lastLoginAt: DateTime.now());
+    // Login successful — reset rate limiting
+    await storage.resetLoginAttempts();
+
+    // Transparently upgrade to key-stretched hash
+    final updatedUser = targetUser.copyWith(
+      passwordHash: computedHash,
+      lastLoginAt: DateTime.now(),
+    );
     db[trimmedEmail] = updatedUser.toJson();
     await storage.saveUsersDatabase(db);
+    // Session first: all progress writes below must land on the account's
+    // scoped keys, not on the guest keys.
     await storage.saveActiveSessionUserEmail(trimmedEmail);
     await storage.saveSessionLastActive(DateTime.now());
     await storage.saveHasCompletedAuthGate(true);
+    // Persist the cloud ownership secret so future syncs work without the
+    // password being re-entered.
+    await storage.saveOwnerSecret(
+      trimmedEmail,
+      SecurityUtils.deriveOwnerSecret(trimmedEmail, password),
+    );
+    // Keep the profile's cloud identity aligned with the account.
+    final signedInProfile = storage.loadProfile();
+    if (signedInProfile.id != 'profile_$trimmedEmail') {
+      await storage.saveProfile(
+        signedInProfile.copyWith(id: 'profile_$trimmedEmail'),
+      );
+    }
 
-    ref.read(habitsProvider.notifier).reload(storage.loadHabits());
-    ref.read(petProvider.notifier).reload(storage.loadPet());
-    ref.read(profileProvider.notifier).reload(storage.loadProfile());
+    // Identity proven: only now apply any progress recovered from the cloud.
+    if (recoveredCloud != null) {
+      final profileMap = recoveredCloud['profile_data'] as Map<String, dynamic>;
+      if (recoveredCloud['habits_data'] is List) {
+        final habitsList = (recoveredCloud['habits_data'] as List)
+            .map((x) => Habit.fromJson(x as Map<String, dynamic>))
+            .toList();
+        await storage.saveHabits(habitsList);
+      }
+      if (recoveredCloud['pet_data'] is Map<String, dynamic>) {
+        final petObj = Pet.fromJson(
+          recoveredCloud['pet_data'] as Map<String, dynamic>,
+        );
+        await storage.savePet(petObj);
+      }
+      await storage.saveProfile(UserProfile.fromJson(profileMap));
+    }
+
+    _reloadProvidersFromStorage();
 
     state = AuthState(user: updatedUser, isLoading: false);
     return true;
   }
 
-  /// Request 6-digit OTP code to create a brand new account
-  Future<String?> generateRegistrationOtp({
+  static const int _maxOtpRequestsPerHour = 5;
+  static const Duration _minOtpRequestInterval = Duration(seconds: 60);
+  static final Map<String, List<DateTime>> _otpRequestTimestamps = {};
+
+  /// Check OTP hourly limit - max 5 requests per email per hour.
+  static bool _isOtpRateLimited(String email) {
+    return _pruneOtpTimestamps(email).length >= _maxOtpRequestsPerHour;
+  }
+
+  /// Unauthenticated surface (sign-up): at least 60 seconds between two
+  /// sends for the same email - email-bombing protection.
+  static bool _isOtpRequestTooFast(String email) {
+    final timestamps = _pruneOtpTimestamps(email);
+    if (timestamps.isEmpty) return false;
+    return DateTime.now().difference(timestamps.last) < _minOtpRequestInterval;
+  }
+
+  static List<DateTime> _pruneOtpTimestamps(String email) {
+    final now = DateTime.now();
+    final timestamps = _otpRequestTimestamps[email] ?? [];
+    // Remove timestamps older than 1 hour
+    timestamps.removeWhere((t) => now.difference(t).inHours >= 1);
+    _otpRequestTimestamps[email] = timestamps;
+    return timestamps;
+  }
+
+  static void _recordOtpRequest(String email) {
+    _otpRequestTimestamps[email] = [
+      ...(_otpRequestTimestamps[email] ?? []),
+      DateTime.now(),
+    ];
+  }
+
+  @visibleForTesting
+  static void resetOtpCadence() {
+    _otpRequestTimestamps.clear();
+  }
+
+  /// Re-syncs habits/pet/profile providers from local storage after an auth
+  /// event (restore, login, sign-out, guest entry). [clearHabits] is used
+  /// when the habit list must not carry over from the previous scope.
+  void _reloadProvidersFromStorage({bool clearHabits = false}) {
+    final storage = ref.read(storageServiceProvider);
+    ref
+        .read(habitsProvider.notifier)
+        .reload(clearHabits ? [] : storage.loadHabits());
+    ref.read(petProvider.notifier).reload(storage.loadPet());
+    ref.read(profileProvider.notifier).reload(storage.loadProfile());
+  }
+
+  /// Request 6-digit OTP code to create a brand new account.
+  /// Returns true if OTP was generated and email sent, false on error.
+  Future<bool> generateRegistrationOtp({
     required String email,
     required String password,
     required String name,
     required bool acceptedPrivacyPolicy,
   }) async {
     final trimmedEmail = email.trim().toLowerCase();
-    final trimmedName = name.trim().isNotEmpty ? name.trim() : 'Pawkets user';
+    final trimmedName = name.trim().isNotEmpty ? name.trim() : 'Adventurer';
 
     if (trimmedEmail.isEmpty || !trimmedEmail.contains('@')) {
       state = state.copyWith(
         errorMessage: 'Please provide a valid email address',
       );
-      return null;
+      return false;
     }
     if (isDisposableEmail(trimmedEmail)) {
       state = state.copyWith(
         errorMessage:
             'Temporary or disposable email addresses are not permitted',
       );
-      return null;
+      return false;
     }
     final complexityError = validatePasswordComplexity(password);
     if (complexityError != null) {
       state = state.copyWith(errorMessage: complexityError);
-      return null;
+      return false;
     }
     if (!acceptedPrivacyPolicy) {
       state = state.copyWith(
         errorMessage: 'Please accept the Terms of Service & Privacy Policy',
       );
-      return null;
+      return false;
     }
 
     final storage = ref.read(storageServiceProvider);
     final db = storage.loadUsersDatabase();
 
+    // Accurate feedback ("already registered") wins over the generic
+    // cadence message for a known email.
     if (db.containsKey(trimmedEmail)) {
       state = state.copyWith(
         errorMessage:
             'An account with this email already exists. Please sign in.',
       );
-      return null;
+      return false;
     }
 
-    // Generate deterministic 6-digit OTP based on email and time slot
-    final code = (100000 + (DateTime.now().millisecondsSinceEpoch % 900000))
-        .toString();
-    final expiresAt = DateTime.now().add(const Duration(minutes: 10));
+    if (_isOtpRateLimited(trimmedEmail) || _isOtpRequestTooFast(trimmedEmail)) {
+      state = state.copyWith(
+        errorMessage: 'Too many verification requests. Please wait a minute and try again.',
+      );
+      return false;
+    }
+
+    // Generate cryptographically secure 6-digit OTP
+    final code = _generateSecureOtp();
+    final expiresAt = DateTime.now().add(const Duration(minutes: 5));
+
+    final salt = _generateSalt();
+    final hash = await _hashPassword(password, salt);
 
     await storage.savePendingOtp({
       'email': trimmedEmail,
       'name': trimmedName,
-      'password': password,
+      'passwordHash': hash,
+      'salt': salt,
+      // Derived while the plaintext password is available; persisted on
+      // successful verification so the account can claim its cloud rows.
+      'ownerSecret': SecurityUtils.deriveOwnerSecret(trimmedEmail, password),
       'code': code,
+      'codeHash': SecurityUtils.hashSha256(code),
       'expiresAt': expiresAt.toIso8601String(),
+      'attempts': 0,
     });
 
-    // Dispatch real email via Brevo v3 transactional service asynchronously
-    EmailService.sendOtpEmail(
+    // Dispatch real email via Brevo v3 transactional service
+    final emailSent = await EmailService.sendOtpEmail(
       toEmail: trimmedEmail,
       recipientName: trimmedName,
       otpCode: code,
-    ).ignore();
+    );
+    if (!emailSent) {
+      debugPrint(
+        'EmailService warning: OTP email dispatch failed or was delayed for $trimmedEmail',
+      );
+    }
 
+    _recordOtpRequest(trimmedEmail);
     state = state.copyWith(clearError: true);
-    return code;
+    return true;
   }
 
   /// Verifies OTP code and finalizes new user account creation
@@ -300,10 +535,15 @@ class AuthNotifier extends Notifier<AuthState> {
     }
 
     final correctCode = pending['code'] as String?;
+    final correctCodeHash =
+        pending['codeHash'] as String? ??
+        (correctCode != null ? SecurityUtils.hashSha256(correctCode) : null);
+    final inputHash = SecurityUtils.hashSha256(inputCode.trim());
     final expiresAtStr = pending['expiresAt'] as String?;
     final expiresAt = expiresAtStr != null
         ? DateTime.parse(expiresAtStr)
         : DateTime.now();
+    final attempts = (pending['attempts'] as int?) ?? 0;
 
     if (DateTime.now().isAfter(expiresAt)) {
       state = state.copyWith(
@@ -313,10 +553,25 @@ class AuthNotifier extends Notifier<AuthState> {
       return false;
     }
 
-    if (inputCode.trim() != correctCode) {
+    if (attempts >= 5) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Invalid 6-digit code. Please enter the correct code.',
+        errorMessage: 'Too many failed attempts. Please request a new code.',
+      );
+      return false;
+    }
+
+    final isMatch =
+        correctCodeHash != null &&
+        SecurityUtils.constantTimeEquals(inputHash, correctCodeHash);
+
+    if (!isMatch) {
+      pending['attempts'] = attempts + 1;
+      await storage.savePendingOtp(pending);
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage:
+            'Invalid 6-digit code. ${5 - (attempts + 1)} attempts remaining.',
       );
       return false;
     }
@@ -324,11 +579,14 @@ class AuthNotifier extends Notifier<AuthState> {
     // Code matches: complete signup
     final trimmedEmail = pending['email'] as String;
     final trimmedName = pending['name'] as String;
-    final password = pending['password'] as String;
+    final salt = pending['salt'] as String? ?? _generateSalt();
+    final hash =
+        pending['passwordHash'] as String? ??
+        (pending['password'] != null
+            ? await _hashPassword(pending['password'] as String, salt)
+            : '');
 
     final db = storage.loadUsersDatabase();
-    final salt = _generateSalt();
-    final hash = _hashPassword(password, salt);
 
     final newUser = AuthUser(
       id: const Uuid().v4(),
@@ -349,19 +607,48 @@ class AuthNotifier extends Notifier<AuthState> {
     await storage.saveSessionLastActive(DateTime.now());
     await storage.saveHasCompletedAuthGate(true);
     await storage.savePendingOtp(null);
+    final pendingSecret = pending['ownerSecret'] as String?;
+    if (pendingSecret != null) {
+      await storage.saveOwnerSecret(trimmedEmail, pendingSecret);
+    }
 
-    // Initialize fresh new-user progress (0 habits, Level 1 egg with 0 XP, 0 lifetime XP)
-    await storage.initCleanUserData(trimmedEmail, trimmedName);
+    // Carry over progress made as a guest; brand-new users start clean.
+    final migrated = await storage.migrateGuestDataTo(trimmedEmail);
+    if (migrated) {
+      final migratedProfile = storage.loadProfile();
+      await storage.saveProfile(
+        migratedProfile.copyWith(
+          id: 'profile_$trimmedEmail',
+          username: migratedProfile.username == 'Pathfinder'
+              ? trimmedName
+              : migratedProfile.username,
+        ),
+      );
+    } else {
+      await storage.initCleanUserData(trimmedEmail, trimmedName);
+    }
 
-    ref.read(habitsProvider.notifier).reload([]);
-    ref.read(petProvider.notifier).reload(storage.loadPet());
-    ref.read(profileProvider.notifier).reload(storage.loadProfile());
+    _reloadProvidersFromStorage(clearHabits: true);
+
+    final currentPet = ref.read(petProvider);
+    final currentProf = ref.read(profileProvider);
+    ref
+        .read(syncServiceProvider)
+        .backupUserData(
+          profile: currentProf,
+          pet: currentPet,
+          habits: [],
+          authData: newUser.toJson()
+            ..remove('passwordHash')
+            ..remove('salt'),
+        )
+        .catchError((_) => false);
 
     state = AuthState(user: newUser, isLoading: false);
     return true;
   }
 
-  /// Sign in or register using Google account identity
+  /// Sign in or register seamlessly using Google account identity
   Future<bool> signInWithGoogle({
     required String googleEmail,
     required String googleDisplayName,
@@ -369,7 +656,7 @@ class AuthNotifier extends Notifier<AuthState> {
     final cleanEmail = googleEmail.trim().toLowerCase();
     final cleanName = googleDisplayName.trim().isNotEmpty
         ? googleDisplayName.trim()
-        : 'Pawkets user';
+        : 'Google Adventurer';
 
     if (isDisposableEmail(cleanEmail)) {
       state = state.copyWith(
@@ -386,36 +673,138 @@ class AuthNotifier extends Notifier<AuthState> {
 
     AuthUser targetUser;
     final isExisting = db.containsKey(cleanEmail);
+    Map<String, dynamic>? cloudData;
 
     if (isExisting) {
       targetUser = AuthUser.fromJson(db[cleanEmail]!)
           .copyWith(lastLoginAt: DateTime.now(), displayName: cleanName);
     } else {
-      targetUser = AuthUser(
-        id: const Uuid().v4(),
-        email: cleanEmail,
-        displayName: cleanName,
-        isGuest: false,
-        passwordHash: '',
-        salt: '',
-        createdAt: DateTime.now(),
-        isOtpVerified: true,
-        lastLoginAt: DateTime.now(),
-        authProvider: 'google',
-      );
-      await storage.initCleanUserData(cleanEmail, cleanName);
+      // Restore only when this device still holds the account's cloud
+      // ownership secret. Google accounts have no password from which the
+      // secret could be re-derived, so a device without the stored secret
+      // starts fresh rather than silently claiming someone else's backup.
+      final storedSecret = await storage.loadOwnerSecret(cleanEmail);
+      if (storedSecret != null) {
+        try {
+          cloudData = await ref
+              .read(syncServiceProvider)
+              .restoreUserData('profile_$cleanEmail', storedSecret);
+        } catch (e) {
+          debugPrint('Google Sign-In cloud restore notice: $e');
+        }
+      }
+
+      final hasCloudProfile =
+          cloudData != null &&
+          cloudData['profile_data'] is Map<String, dynamic>;
+      if (hasCloudProfile) {
+        final profileMap = cloudData['profile_data'] as Map<String, dynamic>;
+        final authRecord = profileMap['auth_record'] as Map<String, dynamic>?;
+        if (authRecord != null) {
+          targetUser = AuthUser.fromJson(authRecord)
+              .copyWith(lastLoginAt: DateTime.now(), displayName: cleanName);
+        } else {
+          targetUser = AuthUser(
+            id: 'usr_$cleanEmail',
+            email: cleanEmail,
+            displayName: cleanName,
+            isGuest: false,
+            passwordHash: '',
+            salt: '',
+            createdAt: DateTime.now(),
+            isOtpVerified: true,
+            lastLoginAt: DateTime.now(),
+            authProvider: 'google',
+          );
+        }
+      } else {
+        targetUser = AuthUser(
+          id: const Uuid().v4(),
+          email: cleanEmail,
+          displayName: cleanName,
+          isGuest: false,
+          passwordHash: '',
+          salt: '',
+          createdAt: DateTime.now(),
+          isOtpVerified: true,
+          lastLoginAt: DateTime.now(),
+          authProvider: 'google',
+        );
+      }
     }
 
     db[cleanEmail] = targetUser.toJson();
     await storage.saveUsersDatabase(db);
+    // Session first, then every progress write below goes to account keys.
     await storage.saveActiveSessionUserEmail(cleanEmail);
     await storage.saveSessionLastActive(DateTime.now());
     await storage.saveHasCompletedAuthGate(true);
+    if (await storage.loadOwnerSecret(cleanEmail) == null) {
+      await storage.saveOwnerSecret(
+        cleanEmail,
+        SecurityUtils.randomOwnerSecret(),
+      );
+    }
+    final signedInGoogleProfile = storage.loadProfile();
+    if (signedInGoogleProfile.id != 'profile_$cleanEmail') {
+      await storage.saveProfile(
+        signedInGoogleProfile.copyWith(id: 'profile_$cleanEmail'),
+      );
+    }
+
+    if (!isExisting) {
+      if (cloudData != null &&
+          cloudData['profile_data'] is Map<String, dynamic>) {
+        final profileMap = cloudData['profile_data'] as Map<String, dynamic>;
+        if (cloudData['habits_data'] is List) {
+          final habitsList = (cloudData['habits_data'] as List)
+              .map((x) => Habit.fromJson(x as Map<String, dynamic>))
+              .toList();
+          await storage.saveHabits(habitsList);
+        }
+        if (cloudData['pet_data'] is Map<String, dynamic>) {
+          final petObj = Pet.fromJson(
+            cloudData['pet_data'] as Map<String, dynamic>,
+          );
+          await storage.savePet(petObj);
+        }
+        await storage.saveProfile(UserProfile.fromJson(profileMap));
+      } else {
+        // First Google sign-in: carry over guest progress when present.
+        final migrated = await storage.migrateGuestDataTo(cleanEmail);
+        if (migrated) {
+          final migratedProfile = storage.loadProfile();
+          await storage.saveProfile(
+            migratedProfile.copyWith(
+              id: 'profile_$cleanEmail',
+              username: migratedProfile.username == 'Pathfinder'
+                  ? cleanName
+                  : migratedProfile.username,
+            ),
+          );
+        } else {
+          await storage.initCleanUserData(cleanEmail, cleanName);
+        }
+      }
+    }
 
     // Reload active Riverpod state with user's data
-    ref.read(habitsProvider.notifier).reload(storage.loadHabits());
-    ref.read(petProvider.notifier).reload(storage.loadPet());
-    ref.read(profileProvider.notifier).reload(storage.loadProfile());
+    _reloadProvidersFromStorage();
+
+    final petNow = ref.read(petProvider);
+    final profNow = ref.read(profileProvider);
+    final habitsNow = ref.read(habitsProvider);
+    ref
+        .read(syncServiceProvider)
+        .backupUserData(
+          profile: profNow,
+          pet: petNow,
+          habits: habitsNow,
+          authData: targetUser.toJson()
+            ..remove('passwordHash')
+            ..remove('salt'),
+        )
+        .catchError((_) => false);
 
     state = AuthState(user: targetUser, isLoading: false);
     return true;
@@ -427,18 +816,20 @@ class AuthNotifier extends Notifier<AuthState> {
     String name, {
     required bool acceptedPrivacyPolicy,
   }) async {
-    final code = await generateRegistrationOtp(
+    // Generates OTP, stores it in pending, sends email — does NOT auto-verify.
+    // The caller must then call verifyOtpAndCompleteSignUp with the user-entered code.
+    final result = await generateRegistrationOtp(
       email: email,
       password: password,
       name: name,
       acceptedPrivacyPolicy: acceptedPrivacyPolicy,
     );
-    if (code == null) return false;
-    return verifyOtpAndCompleteSignUp(code);
+    return result;
   }
 
-  /// Request 6-digit OTP to change password
-  Future<String?> generatePasswordChangeOtp({
+  /// Request 6-digit OTP to change password.
+  /// Returns true if OTP was sent, false on error.
+  Future<bool> generatePasswordChangeOtp({
     required String currentPassword,
     required String newPassword,
   }) async {
@@ -447,18 +838,25 @@ class AuthNotifier extends Notifier<AuthState> {
       state = state.copyWith(
         errorMessage: 'Sign in to an account to change password',
       );
-      return null;
+      return false;
     }
     if (currentUser.authProvider == 'google') {
       state = state.copyWith(
         errorMessage: 'Google accounts cannot change password directly',
       );
-      return null;
+      return false;
     }
     final complexityError = validatePasswordComplexity(newPassword);
     if (complexityError != null) {
       state = state.copyWith(errorMessage: complexityError);
-      return null;
+      return false;
+    }
+
+    if (_isOtpRateLimited(currentUser.email)) {
+      state = state.copyWith(
+        errorMessage: 'Too many verification requests. Please wait a minute and try again.',
+      );
+      return false;
     }
 
     final storage = ref.read(storageServiceProvider);
@@ -469,28 +867,52 @@ class AuthNotifier extends Notifier<AuthState> {
       state = state.copyWith(
         errorMessage: 'Account record not found in database',
       );
-      return null;
+      return false;
     }
 
     final currentRecordUser = AuthUser.fromJson(userRecord);
-    final currentHash = _hashPassword(currentPassword, currentRecordUser.salt);
+    final currentHash = await _hashPassword(
+      currentPassword,
+      currentRecordUser.salt,
+    );
+    final currentLegacyHash = _legacyHashPassword(
+      currentPassword,
+      currentRecordUser.salt,
+    );
 
-    if (currentHash != currentRecordUser.passwordHash) {
+    if (currentHash != currentRecordUser.passwordHash &&
+        currentLegacyHash != currentRecordUser.passwordHash) {
       state = state.copyWith(errorMessage: 'Current password is incorrect');
-      return null;
+      return false;
     }
 
-    // Generate deterministic 6-digit OTP code for password change
-    final code = (100000 + (DateTime.now().millisecondsSinceEpoch % 900000))
-        .toString();
-    final expiresAt = DateTime.now().add(const Duration(minutes: 10));
+    // Generate cryptographically secure 6-digit OTP code for password change
+    final code = _generateSecureOtp();
+    final expiresAt = DateTime.now().add(const Duration(minutes: 5));
+
+    final newSalt = _generateSalt();
+    final newHash = await _hashPassword(newPassword, newSalt);
 
     await storage.savePendingOtp({
       'type': 'change_password',
       'email': currentUser.email,
-      'newPassword': newPassword,
+      'newPasswordHash': newHash,
+      'newSalt': newSalt,
+      // The cloud ownership secret is password-derived - re-derive it so the
+      // account keeps access to its backup and leaderboard row. The previous
+      // secret is included so the server can rotate the stored hash.
+      'ownerSecret': SecurityUtils.deriveOwnerSecret(
+        currentUser.email,
+        newPassword,
+      ),
+      'previousOwnerSecret': SecurityUtils.deriveOwnerSecret(
+        currentUser.email,
+        currentPassword,
+      ),
       'code': code,
+      'codeHash': SecurityUtils.hashSha256(code),
       'expiresAt': expiresAt.toIso8601String(),
+      'attempts': 0,
     });
 
     EmailService.sendOtpEmail(
@@ -498,10 +920,14 @@ class AuthNotifier extends Notifier<AuthState> {
       recipientName: currentUser.displayName,
       otpCode: code,
       reason: OtpReason.changePassword,
-    ).ignore();
+    ).catchError((e) {
+      debugPrint('OTP email error: $e');
+      return true;
+    });
 
+    _recordOtpRequest(currentUser.email);
     state = state.copyWith(clearError: true);
-    return code;
+    return true;
   }
 
   /// Verify OTP and update password
@@ -521,10 +947,15 @@ class AuthNotifier extends Notifier<AuthState> {
     }
 
     final correctCode = pending['code'] as String?;
+    final correctCodeHash =
+        pending['codeHash'] as String? ??
+        (correctCode != null ? SecurityUtils.hashSha256(correctCode) : null);
+    final inputHash = SecurityUtils.hashSha256(inputCode.trim());
     final expiresAtStr = pending['expiresAt'] as String?;
     final expiresAt = expiresAtStr != null
         ? DateTime.parse(expiresAtStr)
         : DateTime.now();
+    final attempts = (pending['attempts'] as int?) ?? 0;
 
     if (DateTime.now().isAfter(expiresAt)) {
       state = state.copyWith(
@@ -534,17 +965,30 @@ class AuthNotifier extends Notifier<AuthState> {
       return false;
     }
 
-    if (inputCode.trim() != correctCode) {
+    if (attempts >= 5) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Invalid 6-digit code. Please enter the correct code.',
+        errorMessage: 'Too many failed attempts. Please request a new code.',
+      );
+      return false;
+    }
+
+    final isMatch =
+        correctCodeHash != null &&
+        SecurityUtils.constantTimeEquals(inputHash, correctCodeHash);
+
+    if (!isMatch) {
+      pending['attempts'] = attempts + 1;
+      await storage.savePendingOtp(pending);
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage:
+            'Invalid 6-digit code. ${5 - (attempts + 1)} attempts remaining.',
       );
       return false;
     }
 
     final email = pending['email'] as String;
-    final newPassword = pending['newPassword'] as String;
-
     final db = storage.loadUsersDatabase();
     final userRecord = db[email.toLowerCase()];
     if (userRecord == null) {
@@ -556,8 +1000,12 @@ class AuthNotifier extends Notifier<AuthState> {
     }
 
     final currentRecordUser = AuthUser.fromJson(userRecord);
-    final newSalt = _generateSalt();
-    final newHash = _hashPassword(newPassword, newSalt);
+    final newSalt = pending['newSalt'] as String? ?? _generateSalt();
+    final newHash =
+        pending['newPasswordHash'] as String? ??
+        (pending['newPassword'] != null
+            ? await _hashPassword(pending['newPassword'] as String, newSalt)
+            : '');
 
     final updatedUser = currentRecordUser.copyWith(
       passwordHash: newHash,
@@ -568,6 +1016,20 @@ class AuthNotifier extends Notifier<AuthState> {
     db[email.toLowerCase()] = updatedUser.toJson();
     await storage.saveUsersDatabase(db);
     await storage.savePendingOtp(null);
+    final newOwnerSecret = pending['ownerSecret'] as String?;
+    if (newOwnerSecret != null) {
+      await storage.saveOwnerSecret(email.toLowerCase(), newOwnerSecret);
+      final previousSecret = pending['previousOwnerSecret'] as String?;
+      if (previousSecret != null) {
+        ref
+            .read(syncServiceProvider)
+            .rotateOwnerSecret(
+              'profile_$email',
+              previousSecret,
+              newOwnerSecret,
+            );
+      }
+    }
 
     state = state.copyWith(
       user: updatedUser,
@@ -577,27 +1039,37 @@ class AuthNotifier extends Notifier<AuthState> {
     return true;
   }
 
-  /// Request 6-digit OTP for permanent account deletion
-  Future<String?> generateDeleteAccountOtp() async {
+  /// Request 6-digit OTP for permanent account deletion.
+  /// Returns true if OTP was sent, false on error.
+  Future<bool> generateDeleteAccountOtp() async {
     final currentUser = state.user;
     if (currentUser == null || currentUser.isGuest) {
       state = state.copyWith(
         errorMessage: 'Sign in to an account to delete it',
       );
-      return null;
+      return false;
+    }
+
+    if (_isOtpRateLimited(currentUser.email)) {
+      state = state.copyWith(
+        errorMessage: 'Too many verification requests. Please wait a minute and try again.',
+      );
+      return false;
     }
 
     final storage = ref.read(storageServiceProvider);
 
-    final code = (100000 + (DateTime.now().millisecondsSinceEpoch % 900000))
-        .toString();
-    final expiresAt = DateTime.now().add(const Duration(minutes: 10));
+    // Generate cryptographically secure 6-digit OTP code for account deletion
+    final code = _generateSecureOtp();
+    final expiresAt = DateTime.now().add(const Duration(minutes: 5));
 
     await storage.savePendingOtp({
       'type': 'delete_account',
       'email': currentUser.email,
       'code': code,
+      'codeHash': SecurityUtils.hashSha256(code),
       'expiresAt': expiresAt.toIso8601String(),
+      'attempts': 0,
     });
 
     EmailService.sendOtpEmail(
@@ -605,10 +1077,14 @@ class AuthNotifier extends Notifier<AuthState> {
       recipientName: currentUser.displayName,
       otpCode: code,
       reason: OtpReason.deleteAccount,
-    ).ignore();
+    ).catchError((e) {
+      debugPrint('OTP email error: $e');
+      return true;
+    });
 
+    _recordOtpRequest(currentUser.email);
     state = state.copyWith(clearError: true);
-    return code;
+    return true;
   }
 
   /// Verify OTP and permanently delete account and user data
@@ -628,10 +1104,15 @@ class AuthNotifier extends Notifier<AuthState> {
     }
 
     final correctCode = pending['code'] as String?;
+    final correctCodeHash =
+        pending['codeHash'] as String? ??
+        (correctCode != null ? SecurityUtils.hashSha256(correctCode) : null);
+    final inputHash = SecurityUtils.hashSha256(inputCode.trim());
     final expiresAtStr = pending['expiresAt'] as String?;
     final expiresAt = expiresAtStr != null
         ? DateTime.parse(expiresAtStr)
         : DateTime.now();
+    final attempts = (pending['attempts'] as int?) ?? 0;
 
     if (DateTime.now().isAfter(expiresAt)) {
       state = state.copyWith(
@@ -641,31 +1122,53 @@ class AuthNotifier extends Notifier<AuthState> {
       return false;
     }
 
-    if (inputCode.trim() != correctCode) {
+    if (attempts >= 5) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Invalid 6-digit code. Please enter the correct code.',
+        errorMessage: 'Too many failed attempts. Please request a new code.',
+      );
+      return false;
+    }
+
+    final isMatch =
+        correctCodeHash != null &&
+        SecurityUtils.constantTimeEquals(inputHash, correctCodeHash);
+
+    if (!isMatch) {
+      pending['attempts'] = attempts + 1;
+      await storage.savePendingOtp(pending);
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage:
+            'Invalid 6-digit code. ${5 - (attempts + 1)} attempts remaining.',
       );
       return false;
     }
 
     final email = pending['email'] as String;
+    final cleanEmail = email.toLowerCase().trim();
     final db = storage.loadUsersDatabase();
-    db.remove(email.toLowerCase());
+    db.remove(cleanEmail);
     await storage.saveUsersDatabase(db);
-    await storage.saveActiveSessionUserEmail(null);
-    await storage.saveSessionLastActive(null);
-    await storage.savePendingOtp(null);
-    await storage.resetAllData();
 
-    ref.read(habitsProvider.notifier).reload([]);
-    ref.read(petProvider.notifier).reload(storage.loadPet());
-    ref.read(profileProvider.notifier).reload(storage.loadProfile());
+    // Remove the account's cloud rows while the identity is still known.
+    final ownerSecret = await storage.loadOwnerSecret(cleanEmail);
+    final cloudProfileId = storage.loadProfile().id;
+    if (ownerSecret != null) {
+      ref
+          .read(syncServiceProvider)
+          .deleteCloudData(cloudProfileId, ownerSecret);
+    }
+
+    // Scoped local wipe: progress, guest leftovers, session, OTP, credentials.
+    await storage.deleteAccountData(cleanEmail);
+
+    _reloadProvidersFromStorage(clearHabits: true);
 
     final guestUser = AuthUser(
       id: 'guest_default',
       email: '',
-      displayName: 'Pawkets user',
+      displayName: 'Adventurer',
       isGuest: true,
       createdAt: DateTime.now(),
     );
@@ -678,12 +1181,13 @@ class AuthNotifier extends Notifier<AuthState> {
     required String currentPassword,
     required String newPassword,
   }) async {
-    final code = await generatePasswordChangeOtp(
+    final success = await generatePasswordChangeOtp(
       currentPassword: currentPassword,
       newPassword: newPassword,
     );
-    if (code == null) return false;
-    return verifyOtpAndChangePassword(code);
+    if (!success) return false;
+    // User must now enter the OTP code via verifyOtpAndChangePassword
+    return true;
   }
 
   Future<void> continueAsGuest() async {
@@ -695,14 +1199,12 @@ class AuthNotifier extends Notifier<AuthState> {
     await storage.saveSessionLastActive(null);
     await storage.saveHasCompletedAuthGate(true);
 
-    ref.read(habitsProvider.notifier).reload(storage.loadHabits());
-    ref.read(petProvider.notifier).reload(storage.loadPet());
-    ref.read(profileProvider.notifier).reload(storage.loadProfile());
+    _reloadProvidersFromStorage();
 
     final guestUser = AuthUser(
       id: 'guest_default',
       email: '',
-      displayName: 'Pawkets user',
+      displayName: 'Adventurer',
       isGuest: true,
       createdAt: DateTime.now(),
     );
@@ -715,14 +1217,12 @@ class AuthNotifier extends Notifier<AuthState> {
     await storage.saveActiveSessionUserEmail(null);
     await storage.saveSessionLastActive(null);
 
-    ref.read(habitsProvider.notifier).reload(storage.loadHabits());
-    ref.read(petProvider.notifier).reload(storage.loadPet());
-    ref.read(profileProvider.notifier).reload(storage.loadProfile());
+    _reloadProvidersFromStorage();
 
     final guestUser = AuthUser(
       id: 'guest_default',
       email: '',
-      displayName: 'Pawkets user',
+      displayName: 'Adventurer',
       isGuest: true,
       createdAt: DateTime.now(),
     );

@@ -15,8 +15,8 @@ class TelemetryService {
     String? stackTrace,
     String? context,
   }) async {
-    // Never send telemetry during automated tests
-    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+    // Never send telemetry during automated tests or on web
+    if (kIsWeb || Platform.environment.containsKey('FLUTTER_TEST')) {
       return;
     }
 
@@ -26,33 +26,44 @@ class TelemetryService {
 
     try {
       final client = HttpClient();
-      final uri = Uri.parse('${SupabaseConfig.url}/rest/v1/client_error_logs');
-      final request = await client.postUrl(uri);
-      request.headers.set('apikey', SupabaseConfig.anonKey);
-      request.headers.set('Authorization', 'Bearer ${SupabaseConfig.anonKey}');
-      request.headers.set('Content-Type', 'application/json');
-
-      final payload = jsonEncode({
-        'message': message,
-        'stack_trace': stackTrace ?? '',
-        'context': context ?? 'general',
-        'platform': Platform.operatingSystem,
-        'created_at': DateTime.now().toUtc().toIso8601String(),
-      });
-
-      request.write(payload);
-      final response = await request.close().timeout(
-        const Duration(seconds: 4),
-      );
-      client.close();
-
-      if (response.statusCode >= 300) {
-        debugPrint(
-          'Telemetry notice: failed to report with status ${response.statusCode}',
+      try {
+        final uri = Uri.parse(
+          '${SupabaseConfig.url}/rest/v1/client_error_logs',
         );
+        final request = await client.postUrl(uri);
+        request.headers.set('apikey', SupabaseConfig.anonKey);
+        request.headers.set(
+          'Authorization',
+          'Bearer ${SupabaseConfig.anonKey}',
+        );
+        request.headers.set('Content-Type', 'application/json');
+
+        final payload = jsonEncode({
+          'message': message,
+          'stack_trace': stackTrace ?? '',
+          'context': context ?? 'general',
+          'platform': Platform.operatingSystem,
+          'created_at': DateTime.now().toUtc().toIso8601String(),
+        });
+
+        request.write(payload);
+        final response = await request.close().timeout(
+          const Duration(seconds: 4),
+        );
+        await response.drain();
+
+        if (response.statusCode >= 300) {
+          debugPrint(
+            'Telemetry notice: failed to report with status ${response.statusCode}',
+          );
+        }
+      } catch (_) {
+        // Telemetry must never crash the app or interrupt user experience
+      } finally {
+        client.close();
       }
     } catch (_) {
-      // Telemetry must never crash the app or interrupt user experience
+      // Outer catch for any unexpected errors
     }
   }
 }

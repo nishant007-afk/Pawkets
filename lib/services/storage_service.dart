@@ -6,6 +6,7 @@ import '../models/habit.dart';
 import '../models/pet.dart';
 import '../models/user_profile.dart';
 import '../core/constants/game_constants.dart';
+import 'secure_storage_service.dart';
 
 class StorageService {
   static const String _habitsKey = 'hp_habits_v2';
@@ -15,68 +16,120 @@ class StorageService {
   static const String _customCategoriesKey = 'hp_custom_categories_v1';
   static const String _seenTutorialKey = 'hp_seen_tutorial_v1';
   static const String _seenHomeWalkthroughKey = 'hp_seen_home_walkthrough_v1';
-  static const String _homeTutorialSeenKey = 'hp_home_tutorial_seen_v1';
-  static const String _startOfWeekKey = 'hp_start_of_week_v1'; // 1=Mon,7=Sun
-  static const String _streakFreezeKey = 'hp_streak_freeze_v1';
-  static const String _usersDatabaseKey = 'hp_users_db_v1';
-  static const String _activeUserSessionKey = 'hp_active_session_v1';
   static const String _hasCompletedAuthGateKey = 'hp_completed_auth_gate_v1';
+  static const String _activeEmailCacheKey = 'hp_active_email_cache_v1';
 
   final SharedPreferences _prefs;
+  final SecureStorageService _secure;
 
   SharedPreferences get prefs => _prefs;
+  SecureStorageService get secure => _secure;
 
-  StorageService(this._prefs);
+  final Map<String, Map<String, dynamic>> _inMemoryUsersDb = {};
+  Map<String, dynamic>? _inMemoryPendingOtp;
+
+  StorageService(this._prefs, [SecureStorageService? secure])
+    : _secure = secure ?? SecureStorageService() {
+    // If legacy plaintext cache exists in SharedPreferences, migrate in-memory and cleanse
+    final legacyRawDb = _prefs.getString(_usersDbCacheKey);
+    if (legacyRawDb != null && legacyRawDb.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(legacyRawDb) as Map<String, dynamic>;
+        decoded.forEach((key, val) {
+          if (val is Map<String, dynamic>) {
+            _inMemoryUsersDb[key.toLowerCase()] = val;
+          }
+        });
+      } catch (_) {}
+      _prefs.remove(_usersDbCacheKey);
+    }
+
+    final legacyRawOtp = _prefs.getString(_pendingOtpKey);
+    if (legacyRawOtp != null && legacyRawOtp.isNotEmpty) {
+      try {
+        _inMemoryPendingOtp = jsonDecode(legacyRawOtp) as Map<String, dynamic>;
+      } catch (_) {}
+      _prefs.remove(_pendingOtpKey);
+    }
+  }
 
   static Future<StorageService> initialize() async {
     final prefs = await SharedPreferences.getInstance();
-    // Wipe legacy keys from older demo builds so they never bleed into any accounts
-    await prefs.remove('hp_habits_v2');
-    await prefs.remove('hp_pet_v2');
-    await prefs.remove('hp_profile_v2');
-    return StorageService(prefs);
+    final secure = SecureStorageService();
+    final service = StorageService(prefs, secure);
+    await service.syncUsersDatabaseFromSecure();
+    return service;
   }
 
-  // Database operations for User Accounts & Credentials
-  Map<String, Map<String, dynamic>> loadUsersDatabase() {
-    final raw = _prefs.getString(_usersDatabaseKey);
-    if (raw == null || raw.isEmpty) {
-      return {};
-    }
-    try {
-      final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      final result = <String, Map<String, dynamic>>{};
-      decoded.forEach((key, val) {
-        if (val is Map<String, dynamic>) {
-          result[key.toLowerCase()] = val;
-        }
-      });
-      return result;
-    } catch (_) {
-      return {};
-    }
-  }
+  // ── Session (sync cache + encrypted) ────────────────────────────────────
 
-  Future<void> saveUsersDatabase(Map<String, Map<String, dynamic>> db) async {
-    final encoded = jsonEncode(db);
-    await _prefs.setString(_usersDatabaseKey, encoded);
-  }
+  /// Cloud ownership secret passthroughs (see SecureStorageService).
+  Future<String?> loadOwnerSecret(String email) =>
+      _secure.loadOwnerSecret(email);
+  Future<void> saveOwnerSecret(String email, String secret) =>
+      _secure.saveOwnerSecret(email, secret);
 
-  String? loadActiveSessionUserEmail() {
-    return _prefs.getString(_activeUserSessionKey);
-  }
-
-  Future<void> saveActiveSessionUserEmail(String? email) async {
-    if (email == null || email.isEmpty) {
-      await _prefs.remove(_activeUserSessionKey);
-    } else {
-      await _prefs.setString(_activeUserSessionKey, email.toLowerCase().trim());
-    }
-  }
-
+  static const String _usersDbCacheKey = 'hp_users_db_cache_v1';
   static const String _sessionLastActiveKey = 'hp_session_last_active_v1';
   static const String _pendingOtpKey = 'hp_pending_otp_v1';
 
+  /// Synchronous access to active email for key generation.
+  String? loadActiveSessionUserEmail() {
+    return _prefs.getString(_activeEmailCacheKey);
+  }
+
+  /// Persist session to both encrypted storage and sync cache.
+  Future<void> saveActiveSessionUserEmail(String? email) async {
+    if (email == null || email.isEmpty) {
+      await _prefs.remove(_activeEmailCacheKey);
+      await _secure.saveActiveSessionUserEmail(null);
+    } else {
+      final clean = email.toLowerCase().trim();
+      await _prefs.setString(_activeEmailCacheKey, clean);
+      await _secure.saveActiveSessionUserEmail(clean);
+    }
+  }
+
+  // ── Users Database (in-memory + encrypted keystore) ──────────────────────
+
+  /// Synchronous load from secure memory cache.
+  /// Hydrated from [SecureStorageService] at startup.
+  Map<String, Map<String, dynamic>> loadUsersDatabase() {
+    return Map<String, Map<String, dynamic>>.from(_inMemoryUsersDb);
+  }
+
+  /// Save to secure memory cache and encrypted device storage.
+  /// Does NOT write credentials to plaintext SharedPreferences.
+  Future<void> saveUsersDatabase(Map<String, Map<String, dynamic>> db) async {
+    _inMemoryUsersDb
+      ..clear()
+      ..addAll(db);
+    await _secure.saveUsersDatabase(db);
+  }
+
+  /// Hydrate in-memory credentials cache from encrypted storage.
+  Future<void> syncUsersDatabaseFromSecure() async {
+    final secureDb = await _secure.loadUsersDatabase();
+    if (secureDb.isNotEmpty) {
+      _inMemoryUsersDb
+        ..clear()
+        ..addAll(secureDb);
+    } else if (_inMemoryUsersDb.isNotEmpty) {
+      await _secure.saveUsersDatabase(_inMemoryUsersDb);
+    }
+    // Cleanse SharedPreferences legacy plaintext keys
+    await _prefs.remove(_usersDbCacheKey);
+
+    final secureOtp = await _secure.loadPendingOtp();
+    if (secureOtp != null) {
+      _inMemoryPendingOtp = secureOtp;
+    }
+    await _prefs.remove(_pendingOtpKey);
+  }
+
+  // ── Session Last Active (encrypted + sync cache) ────────────────────────
+
+  /// Synchronous load from cache. Non-sensitive timestamp.
   DateTime? loadSessionLastActive() {
     final raw = _prefs.getString(_sessionLastActiveKey);
     if (raw == null || raw.isEmpty) return null;
@@ -87,32 +140,55 @@ class StorageService {
     }
   }
 
+  /// Save to both cache and encrypted storage.
   Future<void> saveSessionLastActive(DateTime? time) async {
     if (time == null) {
       await _prefs.remove(_sessionLastActiveKey);
+      await _secure.saveSessionLastActive(null);
     } else {
       await _prefs.setString(_sessionLastActiveKey, time.toIso8601String());
+      await _secure.saveSessionLastActive(time);
     }
   }
 
-  /// Store pending OTP record for registration verification: {email, code, expiresAt}
+  // ── Pending OTP (in-memory + encrypted keystore) ─────────────────────────
+
+  /// Synchronous load from in-memory cache.
   Map<String, dynamic>? loadPendingOtp() {
-    final raw = _prefs.getString(_pendingOtpKey);
-    if (raw == null || raw.isEmpty) return null;
-    try {
-      return jsonDecode(raw) as Map<String, dynamic>;
-    } catch (_) {
-      return null;
-    }
+    return _inMemoryPendingOtp != null
+        ? Map<String, dynamic>.from(_inMemoryPendingOtp!)
+        : null;
   }
 
+  /// Save to memory cache and encrypted storage.
+  /// Does NOT write active OTP codes to plaintext SharedPreferences.
   Future<void> savePendingOtp(Map<String, dynamic>? data) async {
-    if (data == null) {
-      await _prefs.remove(_pendingOtpKey);
-    } else {
-      await _prefs.setString(_pendingOtpKey, jsonEncode(data));
-    }
+    _inMemoryPendingOtp = data != null ? Map<String, dynamic>.from(data) : null;
+    await _secure.savePendingOtp(data);
   }
+
+  // ── OTP Request Rate Limiting ───────────────────────────────────────────
+
+  Future<List<DateTime>> loadOtpRequestTimestamps(String email) =>
+      _secure.loadOtpRequestTimestamps(email);
+
+  Future<void> recordOtpRequestTimestamp(String email) =>
+      _secure.recordOtpRequestTimestamp(email);
+
+  // ── Login rate limiting ─────────────────────────────────────────────────
+
+  Future<int> loadLoginAttempts() => _secure.loadLoginAttempts();
+
+  Future<void> incrementLoginAttempts() => _secure.incrementLoginAttempts();
+
+  Future<void> resetLoginAttempts() => _secure.resetLoginAttempts();
+
+  Future<Duration?> remainingLockout() => _secure.remainingLockout();
+
+  Future<Duration?> applyProgressiveLockout() =>
+      _secure.applyProgressiveLockout();
+
+  // ── Non-sensitive data (SharedPreferences) ──────────────────────────────
 
   bool loadHasCompletedAuthGate() {
     return _prefs.getBool(_hasCompletedAuthGateKey) ?? false;
@@ -162,6 +238,54 @@ class StorageService {
     return 'hp_profile_guest_v5';
   }
 
+  // ── Daily rollover marker ────────────────────────────────────────────────
+
+  String get _rolloverScope =>
+      loadActiveSessionUserEmail()?.toLowerCase().trim() ?? 'guest';
+
+  /// The last calendar day the habit rollover pass ran for this scope.
+  String? loadLastRolloverDate() {
+    return _prefs.getString('hp_last_rollover_$_rolloverScope');
+  }
+
+  Future<void> saveLastRolloverDate(String dateKey) async {
+    await _prefs.setString('hp_last_rollover_$_rolloverScope', dateKey);
+  }
+
+  // ── Guest → account data migration ──────────────────────────────────────
+
+  /// True when the guest session has progress worth carrying into an account.
+  bool guestHasProgress() {
+    final raw = _prefs.getString('hp_habits_guest_v5');
+    if (raw != null && raw.isNotEmpty && raw != '[]') return true;
+    return _prefs.containsKey('hp_pet_guest_v5');
+  }
+
+  /// Copies guest progress into [email]'s keys. Existing account data is
+  /// never overwritten - an account that already has habits keeps them.
+  /// Returns true when guest data was migrated.
+  Future<bool> migrateGuestDataTo(String email) async {
+    if (!guestHasProgress()) return false;
+    final cleanEmail = email.toLowerCase().trim();
+
+    Future<void> carry(String guestKey, String accountKey) async {
+      final guestRaw = _prefs.getString(guestKey);
+      if (guestRaw == null || guestRaw.isEmpty) return;
+      final existing = _prefs.getString(accountKey);
+      if (existing != null && existing.isNotEmpty) return;
+      await _prefs.setString(accountKey, guestRaw);
+    }
+
+    await carry('hp_habits_guest_v5', 'hp_habits_usr_$cleanEmail');
+    await carry('hp_pet_guest_v5', 'hp_pet_usr_$cleanEmail');
+    await carry('hp_profile_guest_v5', 'hp_profile_usr_$cleanEmail');
+    if (_prefs.getBool('hp_selected_starter_pet_guest_v5') == true &&
+        !_prefs.containsKey('hp_selected_starter_pet_$cleanEmail')) {
+      await _prefs.setBool('hp_selected_starter_pet_$cleanEmail', true);
+    }
+    return true;
+  }
+
   Future<void> initCleanUserData(String email, String displayName) async {
     final cleanEmail = email.toLowerCase().trim();
     final habitsKey = 'hp_habits_usr_$cleanEmail';
@@ -190,7 +314,6 @@ class StorageService {
       countryCode: 'NP',
       totalLifetimeXp: 0,
       streakShields: 0,
-      isPro: false,
     );
     await _prefs.setString(profileKey, jsonEncode(freshProfile.toJson()));
   }
@@ -205,8 +328,9 @@ class StorageService {
       return decoded
           .map((item) => Habit.fromJson(item as Map<String, dynamic>))
           .toList();
-    } catch (_) {
-      return <Habit>[];
+    } catch (e) {
+      print('WARNING: Corrupted habits JSON for ${_currentHabitsKey}: $e');
+      rethrow;
     }
   }
 
@@ -232,17 +356,9 @@ class StorageService {
     try {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       return Pet.fromJson(decoded);
-    } catch (_) {
-      return const Pet(
-        id: 'default_pet_1',
-        name: 'Rinzo',
-        species: PetSpecies.redPanda,
-        level: 1,
-        currentXp: 0,
-        availableFoodXp: 0,
-        happiness: 1.0,
-        stage: 1,
-      );
+    } catch (e) {
+      print('WARNING: Corrupted pet JSON for ${_currentPetKey}: $e');
+      rethrow;
     }
   }
 
@@ -260,21 +376,14 @@ class StorageService {
         countryCode: 'NP',
         totalLifetimeXp: 0,
         streakShields: 0,
-        isPro: false,
       );
     }
     try {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       return UserProfile.fromJson(decoded);
-    } catch (_) {
-      return const UserProfile(
-        id: 'user_local_1',
-        username: 'Pathfinder',
-        countryCode: 'NP',
-        totalLifetimeXp: 0,
-        streakShields: 0,
-        isPro: false,
-      );
+    } catch (e) {
+      print('WARNING: Corrupted profile JSON for ${_currentProfileKey}: $e');
+      rethrow;
     }
   }
 
@@ -283,30 +392,12 @@ class StorageService {
     await _prefs.setString(_currentProfileKey, encoded);
   }
 
-  String loadThemeMode() {
-    final raw = _prefs.getString('${_darkModeKey}_mode');
-    if (raw != null && raw.isNotEmpty) return raw;
-    if (_prefs.containsKey(_darkModeKey)) {
-      return (_prefs.getBool(_darkModeKey) ?? false) ? 'dark' : 'light';
-    }
-    return 'system';
-  }
-
-  Future<void> saveThemeMode(String mode) async {
-    await _prefs.setString('${_darkModeKey}_mode', mode);
-    if (mode == 'dark') await _prefs.setBool(_darkModeKey, true);
-    if (mode == 'light') await _prefs.setBool(_darkModeKey, false);
-  }
-
   bool loadDarkMode() {
-    final m = loadThemeMode();
-    if (m == 'dark') return true;
-    if (m == 'light') return false;
-    return false; // resolved by ThemeMode.system in app
+    return _prefs.getBool(_darkModeKey) ?? false;
   }
 
   Future<void> saveDarkMode(bool isDark) async {
-    await saveThemeMode(isDark ? 'dark' : 'light');
+    await _prefs.setBool(_darkModeKey, isDark);
   }
 
   bool loadDailyReminders() {
@@ -388,30 +479,6 @@ class StorageService {
     await _prefs.setBool(_seenTutorialKey, seen);
   }
 
-  bool loadHomeTutorialSeen() {
-    return _prefs.getBool(_homeTutorialSeenKey) ?? false;
-  }
-
-  Future<void> saveHomeTutorialSeen(bool seen) async {
-    await _prefs.setBool(_homeTutorialSeenKey, seen);
-  }
-
-  int loadStartOfWeek() {
-    return _prefs.getInt(_startOfWeekKey) ?? DateTime.monday;
-  }
-
-  Future<void> saveStartOfWeek(int weekday) async {
-    await _prefs.setInt(_startOfWeekKey, weekday);
-  }
-
-  bool loadStreakFreeze() {
-    return _prefs.getBool(_streakFreezeKey) ?? false;
-  }
-
-  Future<void> saveStreakFreeze(bool enabled) async {
-    await _prefs.setBool(_streakFreezeKey, enabled);
-  }
-
   bool loadHasSeenHomeWalkthrough() {
     return _prefs.getBool(_seenHomeWalkthroughKey) ?? false;
   }
@@ -428,17 +495,136 @@ class StorageService {
     await _prefs.setString('hp_cached_leaderboard_v1', rawJson);
   }
 
-  Future<void> resetAllData() async {
+  String? loadLastDoubleXpAdDate() {
+    final email = loadActiveSessionUserEmail() ?? 'guest';
+    return _prefs.getString('hp_last_double_xp_ad_$email');
+  }
+
+  Future<void> saveLastDoubleXpAdDate(String dateKey) async {
+    final email = loadActiveSessionUserEmail() ?? 'guest';
+    await _prefs.setString('hp_last_double_xp_ad_$email', dateKey);
+  }
+
+  int loadDailyAdTreatCount(String dateKey) {
+    final email = loadActiveSessionUserEmail() ?? 'guest';
+    return _prefs.getInt('hp_ad_treats_${email}_$dateKey') ?? 0;
+  }
+
+  Future<void> incrementDailyAdTreatCount(String dateKey) async {
+    final email = loadActiveSessionUserEmail() ?? 'guest';
+    final current = loadDailyAdTreatCount(dateKey);
+    await _prefs.setInt('hp_ad_treats_${email}_$dateKey', current + 1);
+  }
+
+  int loadDailyAdShieldCount(String dateKey) {
+    final email = loadActiveSessionUserEmail() ?? 'guest';
+    return _prefs.getInt('hp_ad_shield_${email}_$dateKey') ?? 0;
+  }
+
+  Future<void> incrementDailyAdShieldCount(String dateKey) async {
+    final email = loadActiveSessionUserEmail() ?? 'guest';
+    final current = loadDailyAdShieldCount(dateKey);
+    await _prefs.setInt('hp_ad_shield_${email}_$dateKey', current + 1);
+  }
+
+  /// One-key-per-day markers (ad limits, recovery banner) that would
+  /// otherwise accumulate forever. Trailing `yyyy-MM-dd` decides staleness.
+  static final RegExp _dateScopedKeyPattern = RegExp(
+    r'^hp_(?:ad_treats|ad_shield|streak_recovery_shown)_(?:.+)?(\d{4}-\d{2}-\d{2})$',
+  );
+
+  /// Removes date-scoped marker keys older than [keepDays]. Runs once per
+  /// day from the rollover pass.
+  void pruneDateScopedKeys({int keepDays = 7}) {
+    final cutoffKey = Habit.formatDate(
+      DateTime.now().subtract(Duration(days: keepDays)),
+    );
+    final stale = _prefs.getKeys().where((key) {
+      final match = _dateScopedKeyPattern.firstMatch(key);
+      return match != null && match.group(1)!.compareTo(cutoffKey) < 0;
+    }).toList();
+    for (final key in stale) {
+      _prefs.remove(key);
+    }
+  }
+
+  static const String _syncQueueKey = 'hp_offline_sync_queue_v1';
+
+  List<Map<String, dynamic>> loadSyncQueue() {
+    final raw = _prefs.getString(_syncQueueKey);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded.whereType<Map<String, dynamic>>().toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveSyncQueue(List<Map<String, dynamic>> queue) async {
+    final encoded = jsonEncode(queue);
+    await _prefs.setString(_syncQueueKey, encoded);
+  }
+
+  /// Queues a pending cloud mutation. Snapshots replace older snapshots of
+  /// the same row ([id]), so the queue can never grow stale entries that
+  /// would undo newer local state when flushed.
+  Future<void> enqueueSyncMutation(Map<String, dynamic> mutation) async {
+    final queue = loadSyncQueue();
+    final id = mutation['id'] ?? mutation['user_id'];
+    if (id != null) {
+      queue.removeWhere((item) => item['id'] == id || item['user_id'] == id);
+    } else if (queue.length >= 50) {
+      queue.removeAt(0);
+    }
+    queue.add(mutation);
+    await saveSyncQueue(queue);
+  }
+
+  Future<void> clearSyncQueue() async {
+    await _prefs.remove(_syncQueueKey);
+  }
+
+  /// Removes every stored key belonging to [email]: habits, pet, profile,
+  /// milestones, ad caps, rollover markers and any date-scoped keys.
+  /// Global preferences (appearance, tutorial flags) are untouched.
+  Future<void> deleteUserDataFor(String email) async {
+    final cleanEmail = email.toLowerCase().trim();
+    final doomed = _prefs
+        .getKeys()
+        .where((k) => k.contains(cleanEmail))
+        .toList();
+    for (final key in doomed) {
+      await _prefs.remove(key);
+    }
+    await _secure.removeUserCredentials(cleanEmail);
+  }
+
+  /// Wipes every trace of [email] from this device: progress keys, guest
+  /// leftovers from a migrated session, session state, pending OTP and
+  /// credentials. Other accounts in the users database are untouched.
+  Future<void> deleteAccountData(String email) async {
+    final cleanEmail = email.toLowerCase().trim();
+
+    await deleteUserDataFor(cleanEmail);
+
+    // Legacy unscoped keys from pre-v5 installs.
     await _prefs.remove(_habitsKey);
     await _prefs.remove(_petKey);
     await _prefs.remove(_profileKey);
-    await _prefs.remove(_darkModeKey);
     await _prefs.remove(_customCategoriesKey);
-    await _prefs.remove(_seenTutorialKey);
-    await _prefs.remove(_seenHomeWalkthroughKey);
-  }
 
-  List<Habit> getDefaultHabits() {
-    return <Habit>[];
+    // Guest keys may hold a migrated copy of the deleted progress.
+    await _prefs.remove('hp_habits_guest_v5');
+    await _prefs.remove('hp_pet_guest_v5');
+    await _prefs.remove('hp_profile_guest_v5');
+    await _prefs.remove('hp_selected_starter_pet_guest_v5');
+    await _prefs.remove('hp_last_rollover_guest');
+
+    // Session, OTP and any queued cloud pushes for the old identity.
+    await saveActiveSessionUserEmail(null);
+    await saveSessionLastActive(null);
+    await savePendingOtp(null);
+    await clearSyncQueue();
   }
 }

@@ -2,80 +2,70 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/theme/game_theme.dart';
 import '../../models/habit.dart';
+import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
-import '../widgets/app_page_route.dart';
-import 'archived_habits_screen.dart';
+import '../../services/feedback_service.dart';
+import '../widgets/habit_card.dart';
+import '../widgets/habit_quick_action_sheet.dart';
+import '../widgets/habit_toggle_toast.dart';
+import '../widgets/shimmer_skeleton.dart';
 import 'create_habit_page.dart';
 
 class HabitsScreen extends ConsumerStatefulWidget {
-  final VoidCallback onNavigateToPro;
-  const HabitsScreen({super.key, required this.onNavigateToPro});
+  const HabitsScreen({super.key});
 
   @override
   ConsumerState<HabitsScreen> createState() => _HabitsScreenState();
 }
 
 class _HabitsScreenState extends ConsumerState<HabitsScreen> {
-  bool _showCalendar = true;
-  bool _searchMode = false;
-  final TextEditingController _search = TextEditingController();
-  String _query = '';
-  HabitFrequency _freq = HabitFrequency.daily;
-  RoutinePlacement? _placement;
-  String? _categoryId;
-  DateTime _visibleMonth = DateTime(DateTime.now().year, DateTime.now().month);
-  DateTime _selectedDate = DateTime(
-    DateTime.now().year,
-    DateTime.now().month,
-    DateTime.now().day,
-  );
+  bool _isLoading = true;
+  HabitFrequency _selectedFrequency = HabitFrequency.daily;
+  CategoryItem? _selectedCategory;
+  bool _showArchived = false;
+  bool _isSearchOpen = false;
+  String _searchQuery = '';
 
   @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
-  }
-
-  bool get _isToday {
-    final n = DateTime.now();
-    return _selectedDate.year == n.year &&
-        _selectedDate.month == n.month &&
-        _selectedDate.day == n.day;
-  }
-
-  void _openNewHabit() => Navigator.push(
-    context,
-    AppPageRoute(page: CreateHabitPage(initialFrequency: _freq)),
-  );
-
-  void _clearFilters() {
-    setState(() {
-      _query = '';
-      _search.clear();
-      _placement = null;
-      _categoryId = null;
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
     });
   }
 
-  bool get _isFutureDate {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    return _selectedDate.isAfter(today);
+  void _navigateToCreateHabit() {
+    FeedbackService.lightTap();
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CreateHabitPage(initialFrequency: _selectedFrequency),
+      ),
+    );
   }
 
-  void _toggleHabit(Habit h) {
-    if (!_isToday || _isFutureDate) return;
-    ref.read(habitsProvider.notifier).toggleHabit(h.id);
+  void _handleHabitToggle(Habit habit) {
+    FeedbackService.habitCompleted();
+    final result = ref.read(habitsProvider.notifier).toggleHabit(habit.id);
+    HabitToggleFeedback.afterToggle(
+      context,
+      ref,
+      habitId: habit.id,
+      result: result,
+    );
+  }
+
+  void _handleQuickAction(Habit habit) {
+    HabitQuickActionSheet.show(context, habit);
   }
 
   @override
   Widget build(BuildContext context) {
-    final habits = ref
-        .watch(habitsProvider)
-        .where((h) => !h.isArchived)
-        .toList();
+    final allHabits = ref.watch(habitsProvider);
+    final allCategories = ref.watch(categoriesProvider);
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textPrimary = isDark
         ? GameTheme.darkTextPrimary
@@ -83,238 +73,668 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     final textSecondary = isDark
         ? GameTheme.darkTextSecondary
         : GameTheme.lightTextSecondary;
-    final surface = isDark
-        ? GameTheme.darkSurfaceCard
-        : GameTheme.lightSurfaceCard;
-    final border = isDark
+    final textMuted = isDark
+        ? GameTheme.darkTextMuted
+        : GameTheme.lightTextMuted;
+    final surfaceCard = isDark ? GameTheme.darkSurfaceCard : GameTheme.surface;
+    final surfaceRaised = isDark
+        ? GameTheme.darkSurfaceElevated
+        : GameTheme.surfaceRaised;
+    final borderSubtle = isDark
         ? GameTheme.darkSurfaceBorder
-        : GameTheme.lightSurfaceBorder;
-    final accent = isDark ? GameTheme.primary : GameTheme.lightPrimary;
-    final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
+        : GameTheme.surfaceBorderSubtle;
 
-    final freqHabits = habits.where((h) => h.frequency == _freq).toList();
-    final placementFiltered = _placement == null
-        ? freqHabits
-        : freqHabits.where((h) => h.routinePlacement == _placement).toList();
-    final catFiltered = _categoryId == null
-        ? placementFiltered
-        : placementFiltered.where((h) => h.category.id == _categoryId).toList();
-    final q = _query.trim().toLowerCase();
-    final filtered = q.isEmpty
-        ? catFiltered
-        : catFiltered.where((h) => h.title.toLowerCase().contains(q)).toList();
-
-    final dailyHabits = habits
-        .where((h) => h.frequency == HabitFrequency.daily)
+    // Filter by frequency
+    final freqHabits = allHabits
+        .where((h) => h.frequency == _selectedFrequency)
         .toList();
-    final selectedDone = dailyHabits
-        .where((h) => h.isCompletedOnDate(_selectedDate))
-        .length;
-    final todayDone = dailyHabits.where((h) => h.isCompletedToday).length;
-    final subtitle = _isToday
-        ? '$todayDone of ${dailyHabits.length} done today'
-        : DateFormat('EEE, MMM d').format(_selectedDate);
 
-    final showFilters = !_searchMode;
-    final showCalendarCard = _showCalendar && !_searchMode;
+    // Filter by category
+    final categoryFiltered = _selectedCategory == null
+        ? freqHabits
+        : freqHabits
+              .where((h) => h.category.id == _selectedCategory!.id)
+              .toList();
+
+    // Filter by search query
+    final searchFiltered = _searchQuery.trim().isEmpty
+        ? categoryFiltered
+        : categoryFiltered
+              .where(
+                (h) => h.title.toLowerCase().contains(
+                  _searchQuery.trim().toLowerCase(),
+                ),
+              )
+              .toList();
+
+    final activeHabits = searchFiltered.where((h) => !h.isArchived).toList();
+    final archivedHabits = searchFiltered.where((h) => h.isArchived).toList();
+
+    final morningHabits = activeHabits
+        .where((h) => h.timeOfDay == HabitTimeOfDay.morning)
+        .toList();
+    final afternoonHabits = activeHabits
+        .where((h) => h.timeOfDay == HabitTimeOfDay.afternoon)
+        .toList();
+    final eveningHabits = activeHabits
+        .where((h) => h.timeOfDay == HabitTimeOfDay.evening)
+        .toList();
+    final anytimeHabits = activeHabits
+        .where((h) => h.timeOfDay == HabitTimeOfDay.anytime)
+        .toList();
+
+    final completedTodayCount = activeHabits
+        .where((h) => h.isCompletedToday)
+        .length;
 
     return Scaffold(
-      floatingActionButton: keyboardOpen
-          ? null
-          : FloatingActionButton(
-              onPressed: _openNewHabit,
-              backgroundColor: accent,
-              foregroundColor: isDark ? const Color(0xFF0E1511) : Colors.white,
-              child: const Icon(Icons.add),
+      floatingActionButton: Semantics(
+        label: 'Add new habit',
+        button: true,
+        child: FloatingActionButton.extended(
+          onPressed: _navigateToCreateHabit,
+          backgroundColor: GameTheme.primary,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          icon: const Icon(Icons.add_rounded, size: 20),
+          label: const Text(
+            'New Habit',
+            style: TextStyle(
+              fontFamily: GameTextStyles.bodyFamily,
+              fontWeight: FontWeight.w700,
             ),
+          ),
+        ),
+      ),
       body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 8, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Routines',
-                          style: TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.5,
-                            color: textPrimary,
+        child: AnimatedSwitcher(
+          duration: GameMotion.slow,
+          child: _isLoading
+              ? const HabitsSkeleton(key: ValueKey('habits-skeleton'))
+              : SingleChildScrollView(
+                  key: const ValueKey('habits-content'),
+                  physics: const ClampingScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 16,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // ── Header Title & Actions ─────────────────────────────
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                "Habits",
+                                style: TextStyle(
+                                  fontFamily: GameTextStyles.displayFamily,
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.5,
+                                  color: textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '$completedTodayCount of ${activeHabits.length} habits completed today',
+                                style: TextStyle(
+                                  fontFamily: GameTextStyles.bodyFamily,
+                                  fontSize: 12.5,
+                                  color: textSecondary,
+                                ),
+                              ),
+                            ],
                           ),
+                          Row(
+                            children: [
+                              Semantics(
+                                label: _isSearchOpen
+                                    ? 'Close search'
+                                    : 'Search habits',
+                                button: true,
+                                child: IconButton(
+                                  icon: Icon(
+                                    _isSearchOpen
+                                        ? Icons.search_off_rounded
+                                        : Icons.search_rounded,
+                                    color: _isSearchOpen
+                                        ? GameTheme.primary
+                                        : textSecondary,
+                                    size: 22,
+                                  ),
+                                  tooltip: 'Search Habits',
+                                  onPressed: () {
+                                    setState(() {
+                                      _isSearchOpen = !_isSearchOpen;
+                                      if (!_isSearchOpen) _searchQuery = '';
+                                    });
+                                  },
+                                ),
+                              ),
+                              Semantics(
+                                label: _showArchived
+                                    ? 'Hide archived habits'
+                                    : 'Show archived habits',
+                                button: true,
+                                child: IconButton(
+                                  icon: Icon(
+                                    _showArchived
+                                        ? Icons.inventory_2_rounded
+                                        : Icons.inventory_2_outlined,
+                                    color: _showArchived
+                                        ? GameTheme.primary
+                                        : textSecondary,
+                                    size: 22,
+                                  ),
+                                  tooltip: 'Archived Habits',
+                                  onPressed: () => setState(
+                                    () => _showArchived = !_showArchived,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+
+                      // ── Collapsible Search Bar ─────────────────────────────
+                      AnimatedSize(
+                        duration: GameMotion.base,
+                        curve: Curves.easeInOut,
+                        child: _isSearchOpen
+                            ? Padding(
+                                padding: const EdgeInsets.only(
+                                  top: 12,
+                                  bottom: 4,
+                                ),
+                                child: TextField(
+                                  autofocus: true,
+                                  style: TextStyle(
+                                    fontFamily: GameTextStyles.bodyFamily,
+                                    fontSize: 13,
+                                    color: textPrimary,
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText: 'Search routines & tasks...',
+                                    hintStyle: TextStyle(
+                                      fontFamily: GameTextStyles.bodyFamily,
+                                      fontSize: 13,
+                                      color: textMuted,
+                                    ),
+                                    prefixIcon: Icon(
+                                      Icons.search_rounded,
+                                      size: 18,
+                                      color: textMuted,
+                                    ),
+                                    filled: true,
+                                    fillColor: surfaceCard,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 10,
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(
+                                        GameRadius.lg,
+                                      ),
+                                      borderSide: BorderSide(
+                                        color: borderSubtle,
+                                      ),
+                                    ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(
+                                        GameRadius.lg,
+                                      ),
+                                      borderSide: BorderSide(
+                                        color: borderSubtle,
+                                      ),
+                                    ),
+                                    focusedBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(
+                                        GameRadius.lg,
+                                      ),
+                                      borderSide: const BorderSide(
+                                        color: GameTheme.primary,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                  ),
+                                  onChanged: (val) =>
+                                      setState(() => _searchQuery = val),
+                                ),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+
+                      const SizedBox(height: 18),
+
+                      // ── 7-Day Matrix Weekly Strip ─────────────────────────
+                      _buildRollingWeekStrip(
+                        isDark,
+                        surfaceCard,
+                        borderSubtle,
+                        textPrimary,
+                        textSecondary,
+                      ),
+
+                      const SizedBox(height: 18),
+
+                      // ── Frequency Tabs (Daily, Weekly, Monthly) ────────────
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: surfaceRaised,
+                          borderRadius: BorderRadius.circular(GameRadius.lg),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle,
-                          style: TextStyle(fontSize: 13, color: textSecondary),
+                        child: Row(
+                          children: HabitFrequency.values.map((freq) {
+                            final isSelected = _selectedFrequency == freq;
+                            return Expanded(
+                              child: GestureDetector(
+                                onTap: () {
+                                  FeedbackService.lightTap();
+                                  setState(() => _selectedFrequency = freq);
+                                },
+                                child: AnimatedContainer(
+                                  duration: GameMotion.quick,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 8,
+                                  ),
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? surfaceCard
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(9),
+                                    boxShadow: null,
+                                  ),
+                                  child: Text(
+                                    freq.displayName,
+                                    style: TextStyle(
+                                      fontFamily: GameTextStyles.bodyFamily,
+                                      fontSize: 12.5,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
+                                      color: isSelected
+                                          ? GameTheme.primary
+                                          : textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }).toList(),
                         ),
-                      ],
-                    ),
+                      ),
+
+                      const SizedBox(height: 14),
+
+                      // ── Category Filter Chips ─────────────────────────────
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        child: Row(
+                          children: [
+                            _buildCategoryChip(
+                              label: 'All Habits',
+                              isSelected: _selectedCategory == null,
+                              isDark: isDark,
+                              onTap: () =>
+                                  setState(() => _selectedCategory = null),
+                            ),
+                            const SizedBox(width: 8),
+                            for (final cat in allCategories) ...[
+                              const SizedBox(width: 8),
+                              _buildCategoryChip(
+                                label: cat.name,
+                                dotColor: cat.color,
+                                isSelected: _selectedCategory?.id == cat.id,
+                                isDark: isDark,
+                                onTap: () =>
+                                    setState(() => _selectedCategory = cat),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 22),
+
+                      // ── Habits Routine Stacks ──────────────────────────────
+                      if (_showArchived) ...[
+                        _buildSectionHeader(
+                          'ARCHIVED HABITS (${archivedHabits.length})',
+                          textMuted,
+                        ),
+                        const SizedBox(height: 12),
+                        if (archivedHabits.isEmpty)
+                          _buildEmptyState(
+                            'No archived habits.',
+                            textMuted,
+                            isDark,
+                          )
+                        else
+                          for (final h in archivedHabits) ...[
+                            _buildHabitItem(h),
+                            const SizedBox(height: 10),
+                          ],
+                      ] else if (activeHabits.isEmpty) ...[
+                        _buildEmptyState(
+                          _searchQuery.isNotEmpty
+                              ? 'No habits match "$_searchQuery".'
+                              : 'No habits here yet. Tap + to create one.',
+                          textMuted,
+                          isDark,
+                        ),
+                      ] else ...[
+                        if (_selectedFrequency == HabitFrequency.daily) ...[
+                          if (morningHabits.isNotEmpty) ...[
+                            _buildRoutineGroup(
+                              'Morning Routine',
+                              morningHabits,
+                              textPrimary,
+                              textMuted,
+                            ),
+                            const SizedBox(height: 20),
+                          ],
+                          if (afternoonHabits.isNotEmpty) ...[
+                            _buildRoutineGroup(
+                              'Midday Focus',
+                              afternoonHabits,
+                              textPrimary,
+                              textMuted,
+                            ),
+                            const SizedBox(height: 20),
+                          ],
+                          if (eveningHabits.isNotEmpty) ...[
+                            _buildRoutineGroup(
+                              'Evening Reflection',
+                              eveningHabits,
+                              textPrimary,
+                              textMuted,
+                            ),
+                            const SizedBox(height: 20),
+                          ],
+                          if (anytimeHabits.isNotEmpty) ...[
+                            _buildRoutineGroup(
+                              'Anytime Tasks',
+                              anytimeHabits,
+                              textPrimary,
+                              textMuted,
+                            ),
+                            const SizedBox(height: 20),
+                          ],
+                        ] else ...[
+                          for (final h in activeHabits) ...[
+                            _buildHabitItem(h),
+                            const SizedBox(height: 10),
+                          ],
+                        ],
+
+                        ],
+
+                      const SizedBox(height: 70), // Bottom clearance for FAB
+                    ],
                   ),
-                  _iconBtn(
-                    Icons.event_note_outlined,
-                    () => setState(() => _showCalendar = !_showCalendar),
-                    isDark,
-                    border,
-                    active: _showCalendar,
-                  ),
-                  const SizedBox(width: 8),
-                  _iconBtn(
-                    Icons.search,
-                    () => setState(() {
-                      _searchMode = !_searchMode;
-                      if (!_searchMode) _clearFilters();
-                    }),
-                    isDark,
-                    border,
-                    active: _searchMode,
-                  ),
-                  const SizedBox(width: 8),
-                  _iconBtn(
-                    Icons.inventory_2_outlined,
-                    () {
-                      FocusScope.of(context).unfocus();
-                      ScaffoldMessenger.of(context).removeCurrentSnackBar();
-                      Navigator.push(
-                        context,
-                        AppPageRoute(page: const ArchivedHabitsScreen()),
-                      );
-                    },
-                    isDark,
-                    border,
-                  ),
-                ],
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHabitItem(Habit h) {
+    return Dismissible(
+      key: ValueKey('habit_${h.id}'),
+      direction: DismissDirection.horizontal,
+      background: Container(
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.only(left: 20),
+        decoration: BoxDecoration(
+          color: GameTheme.primary.withValues(alpha: 0.15),
+          borderRadius: BorderRadius.circular(GameRadius.lg),
+        ),
+        child: const Row(
+          children: [
+            Icon(
+              Icons.check_circle_rounded,
+              color: GameTheme.primary,
+              size: 22,
+            ),
+            SizedBox(width: 8),
+            Text(
+              'Complete',
+              style: TextStyle(
+                fontFamily: GameTextStyles.bodyFamily,
+                fontWeight: FontWeight.w700,
+                color: GameTheme.primary,
               ),
             ),
-            if (_searchMode)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: TextField(
-                  controller: _search,
-                  autofocus: true,
-                  onChanged: (v) => setState(() => _query = v),
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
-                    hintText: 'Search',
-                    isDense: true,
-                    suffixIcon: IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: () => setState(() {
-                        _search.clear();
-                        _query = '';
-                        _searchMode = false;
-                      }),
-                    ),
+          ],
+        ),
+      ),
+      secondaryBackground: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        decoration: BoxDecoration(
+          color: GameTheme.accentGold.withValues(alpha: 0.15),
+          borderRadius: BorderRadius.circular(GameRadius.lg),
+        ),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Text(
+              'Options',
+              style: TextStyle(
+                fontFamily: GameTextStyles.bodyFamily,
+                fontWeight: FontWeight.w700,
+                color: GameTheme.accentGold,
+              ),
+            ),
+            SizedBox(width: 8),
+            Icon(
+              Icons.more_horiz_rounded,
+              color: GameTheme.accentGold,
+              size: 22,
+            ),
+          ],
+        ),
+      ),
+      onUpdate: (details) {
+        if (details.reached && !details.previousReached) {
+          FeedbackService.lightTap();
+        }
+      },
+      confirmDismiss: (direction) async {
+        if (direction == DismissDirection.startToEnd) {
+          _handleHabitToggle(h);
+          return false;
+        } else {
+          _handleQuickAction(h);
+          return false;
+        }
+      },
+      child: Semantics(
+        label:
+            '${h.title}${h.isCompletedToday ? ', completed' : ''}, ${h.currentStreak} day streak',
+        button: true,
+        child: GestureDetector(
+          onLongPress: () => _handleQuickAction(h),
+          child: HabitCard(habit: h, onToggle: () => _handleHabitToggle(h)),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRoutineGroup(
+    String title,
+    List<Habit> habits,
+    Color textPrimary,
+    Color textMuted,
+  ) {
+    final completedCount = habits.where((h) => h.isCompletedToday).length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                fontFamily: GameTextStyles.bodyFamily,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.2,
+                color: textPrimary,
+              ),
+            ),
+            Text(
+              '$completedCount/${habits.length}',
+              style: TextStyle(
+                fontFamily: GameTextStyles.monoFamily,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: textMuted,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        for (final h in habits) ...[
+          _buildHabitItem(h),
+          const SizedBox(height: 10),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildRollingWeekStrip(
+    bool isDark,
+    Color surfaceCard,
+    Color borderSubtle,
+    Color textPrimary,
+    Color textSecondary,
+  ) {
+    final now = DateTime.now();
+    final days = List.generate(7, (i) => now.subtract(Duration(days: 6 - i)));
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: days.map((date) {
+          final isToday =
+              date.year == now.year &&
+              date.month == now.month &&
+              date.day == now.day;
+          final isPast = date.isBefore(DateTime(now.year, now.month, now.day));
+          final dayStr = DateFormat('E').format(date).substring(0, 1);
+          final dateStr = DateFormat('d').format(date);
+
+          return Column(
+            children: [
+              Text(
+                dayStr,
+                style: TextStyle(
+                  fontFamily: GameTextStyles.bodyFamily,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: isToday ? GameTheme.primary : textSecondary,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: isToday ? GameTheme.primary : Colors.transparent,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  dateStr,
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontSize: 13,
+                    fontWeight: isToday ? FontWeight.w600 : FontWeight.w400,
+                    color: isToday ? Colors.white : textPrimary,
                   ),
                 ),
               ),
-            Expanded(
-              child: CustomScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                slivers: [
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      0,
-                      16,
-                      keyboardOpen ? 16 : 24,
-                    ),
-                    sliver: SliverList.list(
-                      children: [
-                        if (showCalendarCard)
-                          _calendarCard(
-                            dailyHabits,
-                            selectedDone,
-                            isDark,
-                            textPrimary,
-                            textSecondary,
-                            surface,
-                            border,
-                            accent,
-                          ),
-                        if (showCalendarCard) const SizedBox(height: 10),
-                        if (showFilters) ...[
-                          _segmented(
-                            ['Daily', 'Weekly', 'Monthly'],
-                            [
-                              HabitFrequency.daily,
-                              HabitFrequency.weekly,
-                              HabitFrequency.monthly,
-                            ],
-                            _freq,
-                            (v) => setState(() => _freq = v),
-                            isDark,
-                            surface,
-                            border,
-                            textPrimary,
-                          ),
-                          const SizedBox(height: 10),
-                          _chipRow(
-                            [
-                              _ChipOpt('All (${freqHabits.length})', null),
-                              _ChipOpt('Morning', RoutinePlacement.morning),
-                              _ChipOpt('Afternoon', RoutinePlacement.afternoon),
-                              _ChipOpt('Evening', RoutinePlacement.evening),
-                            ],
-                            _placement,
-                            (v) => setState(() => _placement = v),
-                            isDark,
-                            surface,
-                            border,
-                            accent,
-                            textPrimary,
-                            textSecondary,
-                          ),
-                          const SizedBox(height: 8),
-                          _categoryChipRow(
-                            freqHabits,
-                            isDark,
-                            surface,
-                            border,
-                            accent,
-                            textPrimary,
-                            textSecondary,
-                          ),
-                          const SizedBox(height: 10),
-                        ],
-                        if (filtered.isEmpty)
-                          _emptyState(
-                            isDark,
-                            textPrimary,
-                            textSecondary,
-                            surface,
-                            border,
-                            accent,
-                            hasQueryOrFilter:
-                                q.isNotEmpty ||
-                                _placement != null ||
-                                _categoryId != null,
-                          )
-                        else
-                          ...filtered.map(
-                            (h) => _HabitRow(
-                              habit: h,
-                              isDark: isDark,
-                              textPrimary: textPrimary,
-                              textSecondary: textSecondary,
-                              surface: surface,
-                              border: border,
-                              accent: accent,
-                              isToday: _isToday,
-                              selectedDate: _selectedDate,
-                              onToggle: () => _toggleHabit(h),
-                              onOpen: () => _openHabitActions(h),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
+              const SizedBox(height: 4),
+              Container(
+                width: 4,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: (isPast || isToday)
+                      ? (isToday ? GameTheme.primary : (isDark ? Colors.white38 : const Color(0xFFC0BCB0)))
+                      : Colors.transparent,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ],
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildCategoryChip({
+    required String label,
+    Color? dotColor,
+    required bool isSelected,
+    required bool isDark,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+        onTap: () {
+          FeedbackService.lightTap();
+          onTap();
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+          color: isSelected
+              ? GameTheme.primary
+              : (isDark ? GameTheme.darkSurface : GameTheme.surface),
+          borderRadius: BorderRadius.circular(GameRadius.md),
+          border: Border.all(
+            color: isSelected
+                ? GameTheme.primary
+                : (isDark
+                      ? GameTheme.darkSurfaceBorder
+                      : GameTheme.surfaceBorderSubtle),
+          ),
+        ),
+        child: Row(
+          children: [
+            if (dotColor != null) ...[
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: isSelected ? Colors.white : dotColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                fontFamily: GameTextStyles.bodyFamily,
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected
+                    ? Colors.white
+                    : (isDark
+                          ? GameTheme.darkTextPrimary
+                          : GameTheme.lightTextPrimary),
               ),
             ),
           ],
@@ -323,813 +743,228 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     );
   }
 
-  void _openHabitActions(Habit habit) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surface = isDark
-        ? GameTheme.darkSurfaceCard
-        : GameTheme.lightSurfaceCard;
-    final border = isDark
-        ? GameTheme.darkSurfaceBorder
-        : GameTheme.lightSurfaceBorder;
-    final textPrimary = isDark
-        ? GameTheme.darkTextPrimary
-        : GameTheme.lightTextPrimary;
-    final textSecondary = isDark
-        ? GameTheme.darkTextSecondary
-        : GameTheme.lightTextSecondary;
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: border,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: habit.category.color.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(habit.iconData, color: habit.category.color),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          habit.title,
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: textPrimary,
-                          ),
-                        ),
-                        Text(
-                          '${habit.category.name} · ${habit.routinePlacement.label} · +${habit.xpReward} XP',
-                          style: TextStyle(fontSize: 12, color: textSecondary),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                height: 50,
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    Navigator.push(
-                      context,
-                      AppPageRoute(page: CreateHabitPage(habitToEdit: habit)),
-                    );
-                  },
-                  icon: const Icon(Icons.edit_outlined, size: 18),
-                  label: const Text('Edit habit'),
-                ),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                height: 50,
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    ref
-                        .read(habitsProvider.notifier)
-                        .toggleArchiveHabit(habit.id);
-                    Navigator.pop(ctx);
-                  },
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: isDark
-                        ? const Color(0xFF151F1A)
-                        : const Color(0xFFEFECE4),
-                  ),
-                  icon: const Icon(Icons.archive_outlined),
-                  label: const Text('Archive habit'),
-                ),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                height: 50,
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    ref.read(habitsProvider.notifier).deleteHabit(habit.id);
-                    Navigator.pop(ctx);
-                  },
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: isDark
-                        ? const Color(0xFF2C1A1B)
-                        : const Color(0xFFF8E8E8),
-                    side: const BorderSide(color: Color(0xFF6E2B2B)),
-                    foregroundColor: GameTheme.accentRuby,
-                  ),
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('Delete habit'),
-                ),
-              ),
-            ],
-          ),
+  Widget _buildSectionHeader(String title, Color textMuted) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontFamily: GameTextStyles.bodyFamily,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.8,
+          color: textMuted,
         ),
       ),
     );
   }
 
-  Widget _emptyState(
-    bool isDark,
-    Color textPrimary,
-    Color textSecondary,
-    Color surface,
-    Color border,
-    Color accent, {
-    required bool hasQueryOrFilter,
-  }) {
+  Widget _buildEmptyState(String msg, Color textMuted, bool isDark) {
+    final surfaceCard = isDark ? GameTheme.darkSurfaceCard : GameTheme.surface;
+    final textPrimary = isDark
+        ? GameTheme.darkTextPrimary
+        : GameTheme.lightTextPrimary;
+
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 20),
-      padding: const EdgeInsets.all(20),
+      width: double.infinity,
+      margin: const EdgeInsets.symmetric(vertical: 24),
+      padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: border),
+        color: surfaceCard,
+        borderRadius: BorderRadius.circular(GameRadius.xl),
       ),
       child: Column(
         children: [
-          Icon(
-            hasQueryOrFilter ? Icons.search_off_rounded : Icons.eco_outlined,
-            size: 34,
-            color: textSecondary,
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: GameTheme.primary.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.spa_rounded,
+              size: 26,
+              color: GameTheme.primary,
+            ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           Text(
-            hasQueryOrFilter ? 'Nothing found' : 'No habits yet',
+            'No Habits Yet',
             style: TextStyle(
-              fontSize: 16,
+              fontFamily: GameTextStyles.displayFamily,
+              fontSize: 18,
               fontWeight: FontWeight.w700,
               color: textPrimary,
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            hasQueryOrFilter
-                ? 'Try a different search or filter.'
-                : 'Add a habit when you\'re ready.',
+            msg,
             textAlign: TextAlign.center,
-            style: TextStyle(color: textSecondary),
-          ),
-          const SizedBox(height: 12),
-          if (hasQueryOrFilter)
-            OutlinedButton(
-              onPressed: _clearFilters,
-              child: const Text('Clear filters'),
-            )
-          else
-            ElevatedButton.icon(
-              onPressed: _openNewHabit,
-              icon: const Icon(Icons.add),
-              label: const Text('Add habit'),
+            style: TextStyle(
+              fontFamily: GameTextStyles.bodyFamily,
+              fontSize: 13,
+              height: 1.4,
+              color: textMuted,
             ),
+          ),
+          const SizedBox(height: 18),
+          ElevatedButton.icon(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) =>
+                    CreateHabitPage(initialFrequency: _selectedFrequency),
+              ),
+            ),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text(
+              'New Habit',
+              style: TextStyle(
+                fontFamily: GameTextStyles.bodyFamily,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: GameTheme.primary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(GameRadius.lg),
+              ),
+              elevation: 0,
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _iconBtn(
-    IconData icon,
-    VoidCallback onTap,
-    bool isDark,
-    Color border, {
-    bool active = false,
-  }) {
-    final accent = isDark ? GameTheme.primary : GameTheme.lightPrimary;
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: onTap,
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: active ? accent.withValues(alpha: 0.12) : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: border),
-        ),
-        child: Icon(
-          icon,
-          size: 20,
-          color: active
-              ? accent
-              : (isDark
-                    ? GameTheme.darkTextSecondary
-                    : GameTheme.lightTextSecondary),
-        ),
-      ),
-    );
-  }
-
-  Widget _calendarCard(
-    List<Habit> dailyHabits,
-    int selectedDone,
-    bool isDark,
-    Color textPrimary,
-    Color textSecondary,
-    Color surface,
-    Color border,
-    Color accent,
-  ) {
-    final total = dailyHabits.length;
-    final pct = total == 0 ? 0 : ((selectedDone / total) * 100).round();
-    final startOfWeek = ref.read(storageServiceProvider).loadStartOfWeek();
-    final days = _monthGrid(startOfWeek);
-    final labels = startOfWeek == DateTime.sunday
-        ? const ['S', 'M', 'T', 'W', 'T', 'F', 'S']
-        : const ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  Widget _buildStreakCalendarHeatmap(List<Habit> habits, bool isDark) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
+    final surfaceCard = isDark ? GameTheme.darkSurfaceCard : GameTheme.surface;
+    final borderSubtle = isDark
+        ? GameTheme.darkSurfaceBorder
+        : GameTheme.surfaceBorderSubtle;
+    final textPrimary = isDark
+        ? GameTheme.darkTextPrimary
+        : GameTheme.lightTextPrimary;
+    final textSecondary = isDark
+        ? GameTheme.darkTextSecondary
+        : GameTheme.lightTextSecondary;
+    final surfaceRaised = isDark
+        ? GameTheme.darkSurfaceElevated
+        : GameTheme.surfaceRaised;
+
+    // Build 7x4 grid for last 4 weeks
+    final cells = <_HeatmapCell>[];
+    for (int week = 3; week >= 0; week--) {
+      for (int day = 0; day < 7; day++) {
+        final date = today.subtract(Duration(days: (week * 7) + (6 - day)));
+        final dateKey = Habit.formatDate(date);
+        final completedCount = habits
+            .where((h) => h.completedDates.contains(dateKey))
+            .length;
+        final totalHabits = habits.length;
+        final isFuture = date.isAfter(today);
+
+        Color cellColor;
+        if (isFuture) {
+          cellColor = Colors.transparent;
+        } else if (completedCount == 0) {
+          cellColor = surfaceRaised;
+        } else if (completedCount >= totalHabits) {
+          cellColor = GameTheme.primary;
+        } else {
+          cellColor = GameTheme.primary.withValues(alpha: 0.3);
+        }
+
+        cells.add(
+          _HeatmapCell(date: date, color: cellColor, isFuture: isFuture),
+        );
+      }
+    }
+
+    final monthLabel = DateFormat('MMMM yyyy').format(now);
+
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: border),
+        color: surfaceCard,
+        borderRadius: BorderRadius.circular(GameRadius.xl),
+        border: Border.all(color: borderSubtle),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(
+            monthLabel,
+            style: TextStyle(
+              fontFamily: GameTextStyles.displayFamily,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: textPrimary,
+            ),
+          ),
+          const SizedBox(height: 4),
           Row(
-            children: [
-              IconButton(
-                onPressed: () => setState(
-                  () => _visibleMonth = DateTime(
-                    _visibleMonth.year,
-                    _visibleMonth.month - 1,
-                  ),
-                ),
-                icon: const Icon(Icons.chevron_left),
-              ),
-              Expanded(
+            children: ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d) {
+              return Expanded(
                 child: Center(
                   child: Text(
-                    DateFormat('MMMM yyyy').format(_visibleMonth),
+                    d,
                     style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: textPrimary,
+                      fontFamily: GameTextStyles.bodyFamily,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: textSecondary,
                     ),
-                  ),
-                ),
-              ),
-              IconButton(
-                onPressed: () => setState(
-                  () => _visibleMonth = DateTime(
-                    _visibleMonth.year,
-                    _visibleMonth.month + 1,
-                  ),
-                ),
-                icon: const Icon(Icons.chevron_right),
-              ),
-            ],
-          ),
-          Row(
-            children: labels
-                .map(
-                  (l) => Expanded(
-                    child: Center(
-                      child: Text(
-                        l,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: textSecondary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                )
-                .toList(),
-          ),
-          const SizedBox(height: 6),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: days.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 7,
-              mainAxisSpacing: 4,
-              crossAxisSpacing: 4,
-            ),
-            itemBuilder: (_, i) {
-              final d = days[i];
-              final inMonth = d.month == _visibleMonth.month;
-              final selected = d == _selectedDate;
-              final isT = d == today;
-              final hasAny = dailyHabits.any((h) => h.isCompletedOnDate(d));
-              final bg = selected
-                  ? (isDark ? GameTheme.primary : GameTheme.lightPrimary)
-                  : Colors.transparent;
-              final fg = selected
-                  ? (isDark ? const Color(0xFF0E1511) : Colors.white)
-                  : (inMonth
-                        ? textPrimary
-                        : textSecondary.withValues(alpha: 0.4));
-              return InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: () => setState(() => _selectedDate = d),
-                child: Container(
-                  decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-                  alignment: Alignment.center,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        '${d.day}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: selected || isT
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          color: fg,
-                        ),
-                      ),
-                      if (isT && !selected)
-                        Container(
-                          width: 4,
-                          height: 4,
-                          margin: const EdgeInsets.only(top: 2),
-                          decoration: BoxDecoration(
-                            color: accent,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      if (hasAny && !isT && !selected)
-                        Container(
-                          width: 4,
-                          height: 4,
-                          margin: const EdgeInsets.only(top: 2),
-                          decoration: BoxDecoration(
-                            color: accent.withValues(alpha: 0.8),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                    ],
                   ),
                 ),
               );
-            },
+            }).toList(),
           ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: isDark
-                  ? GameTheme.darkSurfaceElevated
-                  : GameTheme.lightSurfaceElevated,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${DateFormat('EEE, MMM d').format(_selectedDate)} · $selectedDone of $total daily habits completed',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: textPrimary,
-                      fontWeight: FontWeight.w600,
+          const SizedBox(height: 6),
+          ...List.generate(4, (week) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(
+                children: List.generate(7, (day) {
+                  final cell = cells[week * 7 + day];
+                  return Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(2),
+                      child: Container(
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: cell.isFuture
+                              ? Colors.transparent
+                              : cell.color,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    '$pct%',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: accent,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+                  );
+                }),
+              ),
+            );
+          }),
         ],
       ),
     );
   }
-
-  List<DateTime> _monthGrid(int startOfWeek) {
-    final first = DateTime(_visibleMonth.year, _visibleMonth.month, 1);
-    final daysInMonth = DateTime(
-      _visibleMonth.year,
-      _visibleMonth.month + 1,
-      0,
-    ).day;
-    int lead = (first.weekday - startOfWeek) % 7;
-    if (lead < 0) lead += 7;
-    final total = (lead + daysInMonth) <= 35 ? 35 : 42;
-    final start = first.subtract(Duration(days: lead));
-    return List.generate(
-      total,
-      (i) => DateTime(start.year, start.month, start.day + i),
-    );
-  }
-
-  Widget _segmented(
-    List<String> labels,
-    List<HabitFrequency> values,
-    HabitFrequency selected,
-    ValueChanged<HabitFrequency> onChanged,
-    bool isDark,
-    Color surface,
-    Color border,
-    Color textPrimary,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: isDark
-            ? GameTheme.darkSurfaceElevated
-            : GameTheme.lightSurfaceElevated,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: border),
-      ),
-      child: Row(
-        children: List.generate(labels.length, (i) {
-          final sel = values[i] == selected;
-          return Expanded(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: () => onChanged(values[i]),
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: sel ? surface : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  labels[i],
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
-                    color: sel
-                        ? textPrimary
-                        : (isDark
-                              ? GameTheme.darkTextMuted
-                              : GameTheme.lightTextMuted),
-                  ),
-                ),
-              ),
-            ),
-          );
-        }),
-      ),
-    );
-  }
-
-  Widget _chipRow(
-    List<_ChipOpt> opts,
-    RoutinePlacement? selected,
-    ValueChanged<RoutinePlacement?> onChanged,
-    bool isDark,
-    Color surface,
-    Color border,
-    Color accent,
-    Color textPrimary,
-    Color textSecondary,
-  ) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: opts.map((o) {
-          final sel = o.value == selected;
-          return Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: ChoiceChip(
-              label: Text(o.label),
-              selected: sel,
-              onSelected: (_) => onChanged(sel ? null : o.value),
-              selectedColor: accent,
-              labelStyle: TextStyle(
-                color: sel
-                    ? (isDark ? const Color(0xFF0E1511) : Colors.white)
-                    : textPrimary,
-                fontWeight: FontWeight.w600,
-                fontSize: 12,
-              ),
-              backgroundColor: surface,
-              side: BorderSide(color: sel ? accent : border),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-
-  Widget _categoryChipRow(
-    List<Habit> freqHabits,
-    bool isDark,
-    Color surface,
-    Color border,
-    Color accent,
-    Color textPrimary,
-    Color textSecondary,
-  ) {
-    final cats = {for (final h in freqHabits) h.category.id: h.category}.values
-        .toList();
-    if (cats.isEmpty) return const SizedBox.shrink();
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      clipBehavior: Clip.none,
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      child: Row(
-        children: cats.map((c) {
-          final count = freqHabits.where((h) => h.category.id == c.id).length;
-          final sel = _categoryId == c.id;
-          return Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: ChoiceChip(
-              label: Text('${c.name} ($count)'),
-              selected: sel,
-              onSelected: (_) =>
-                  setState(() => _categoryId = sel ? null : c.id),
-              selectedColor: c.color.withValues(alpha: 0.2),
-              labelStyle: TextStyle(
-                color: sel ? c.color : textPrimary,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-              backgroundColor: surface,
-              side: BorderSide(color: sel ? c.color : border),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
 }
 
-class _HabitRow extends StatefulWidget {
-  final Habit habit;
-  final bool isDark;
-  final Color textPrimary;
-  final Color textSecondary;
-  final Color surface;
-  final Color border;
-  final Color accent;
-  final bool isToday;
-  final DateTime selectedDate;
-  final VoidCallback onToggle;
-  final VoidCallback onOpen;
-  const _HabitRow({
-    required this.habit,
-    required this.isDark,
-    required this.textPrimary,
-    required this.textSecondary,
-    required this.surface,
-    required this.border,
-    required this.accent,
-    required this.isToday,
-    required this.selectedDate,
-    required this.onToggle,
-    required this.onOpen,
+class _HeatmapCell {
+  final DateTime date;
+  final Color color;
+  final bool isFuture;
+
+  const _HeatmapCell({
+    required this.date,
+    required this.color,
+    required this.isFuture,
   });
-  @override
-  State<_HabitRow> createState() => _HabitRowState();
-}
-
-class _HabitRowState extends State<_HabitRow>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-  bool _pendingComplete = false;
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 380),
-    );
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _tap() async {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final isFuture = widget.selectedDate.isAfter(today);
-    if (!widget.isToday || isFuture) return;
-    final was =
-        widget.habit.isCompletedOnDate(widget.selectedDate) || _pendingComplete;
-    if (!was) {
-      if (_pendingComplete) return;
-      setState(() => _pendingComplete = true);
-      _ctrl.forward(from: 0);
-      await Future.delayed(const Duration(milliseconds: 350));
-      if (!mounted) return;
-      widget.onToggle();
-      if (mounted) setState(() => _pendingComplete = false);
-    } else {
-      widget.onToggle();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final h = widget.habit;
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final isFuture = widget.selectedDate.isAfter(today);
-    final done = h.isCompletedOnDate(widget.selectedDate) || _pendingComplete;
-    return AnimatedOpacity(
-      duration: const Duration(milliseconds: 200),
-      opacity: _pendingComplete ? 0.75 : 1.0,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        decoration: BoxDecoration(
-          color: widget.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: widget.border),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: widget.onOpen,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: h.category.color.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(h.iconData, color: h.category.color),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        h.title,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: done
-                              ? widget.textSecondary
-                              : widget.textPrimary,
-                          decoration: done ? TextDecoration.lineThrough : null,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${h.category.name} · ${h.routinePlacement.label}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: widget.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (isFuture)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: widget.surface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: widget.border),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.schedule,
-                          size: 13,
-                          color: widget.textSecondary,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Scheduled',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: widget.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                else ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: widget.isDark
-                          ? const Color(0xFF1E3528)
-                          : const Color(0xFFDDE7E0),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '+${h.xpReward} XP',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: widget.isDark
-                            ? const Color(0xFF6FD095)
-                            : GameTheme.lightPrimary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  GestureDetector(
-                    onTap: widget.isToday ? _tap : null,
-                    child: AnimatedBuilder(
-                      animation: _ctrl,
-                      builder: (_, child) {
-                        final t = _ctrl.value;
-                        final scale = t == 0
-                            ? 1.0
-                            : (t < 0.5
-                                  ? 1.0 + 0.25 * (t / 0.5)
-                                  : 1.25 - 0.25 * ((t - 0.5) / 0.5));
-                        return Transform.scale(scale: scale, child: child);
-                      },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: done ? widget.accent : Colors.transparent,
-                          border: Border.all(
-                            color: done ? widget.accent : widget.border,
-                            width: 1.5,
-                          ),
-                        ),
-                        child: done
-                            ? Icon(
-                                Icons.check,
-                                size: 16,
-                                color: widget.isDark
-                                    ? const Color(0xFF0E1511)
-                                    : Colors.white,
-                              )
-                            : null,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ChipOpt {
-  final String label;
-  final RoutinePlacement? value;
-  const _ChipOpt(this.label, this.value);
 }

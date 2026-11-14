@@ -1,19 +1,21 @@
 import 'package:flutter/services.dart';
 
+import '../core/haptics/haptic_choreography.dart';
+
 class FeedbackService {
   FeedbackService._();
 
   static bool isHapticsEnabled = true;
   static bool isAudioEnabled = true;
 
-  /// Haptic and chime feedback when a habit is completed
-  static void habitComplete() {
+  /// Haptic and retro chime feedback triggered when a habit is marked complete.
+  /// Uses triple-beat success pattern (light → light → medium).
+  static void habitCompleted() {
     if (isHapticsEnabled) {
-      HapticFeedback.mediumImpact();
+      HapticChoreography.successPattern();
     }
     if (isAudioEnabled) {
       SystemSound.play(SystemSoundType.click);
-      // Double click sequence for 8-bit chime sensation
       Future.delayed(const Duration(milliseconds: 70), () {
         SystemSound.play(SystemSoundType.click);
       });
@@ -23,7 +25,7 @@ class FeedbackService {
   /// Gentle tap feedback for button clicks and interactions
   static void lightTap() {
     if (isHapticsEnabled) {
-      HapticFeedback.selectionClick();
+      HapticChoreography.selectionClick();
     }
     if (isAudioEnabled) {
       SystemSound.play(SystemSoundType.click);
@@ -33,10 +35,7 @@ class FeedbackService {
   /// Celebratory vibration sequence when pet levels up or evolves
   static void levelUp() {
     if (isHapticsEnabled) {
-      HapticFeedback.heavyImpact();
-      Future.delayed(const Duration(milliseconds: 120), () {
-        HapticFeedback.mediumImpact();
-      });
+      HapticChoreography.successPattern();
     }
     if (isAudioEnabled) {
       SystemSound.play(SystemSoundType.alert);
@@ -46,10 +45,10 @@ class FeedbackService {
     }
   }
 
-  /// Haptic pulse and interaction sound when interacting with pet
-  static void petInteraction() {
+  /// Haptic pulse and interaction sound when tapping pet
+  static void petTapped() {
     if (isHapticsEnabled) {
-      HapticFeedback.selectionClick();
+      HapticChoreography.lightImpact();
     }
     if (isAudioEnabled) {
       SystemSound.play(SystemSoundType.click);
@@ -59,10 +58,17 @@ class FeedbackService {
   /// Haptic pulse when feeding pet
   static void feedPet() {
     if (isHapticsEnabled) {
-      HapticFeedback.lightImpact();
+      HapticChoreography.lightImpact();
     }
     if (isAudioEnabled) {
       SystemSound.play(SystemSoundType.click);
+    }
+  }
+
+  /// Error feedback for validation failures, network errors
+  static void error() {
+    if (isHapticsEnabled) {
+      HapticChoreography.errorPattern();
     }
   }
 }
