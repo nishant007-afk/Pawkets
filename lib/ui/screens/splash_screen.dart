@@ -50,14 +50,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      backgroundColor: Color(0xFF163022),
+      backgroundColor: Color(0xFF0F291E),
       body: Center(
         child: PawketsBrandLogo(
           size: 120,
           borderRadius: 30,
           backgroundColor: Color(0xFF163022),
-          pawColor: Color(0xFFFFF8F1),
-          leafColor: Color(0xFF58B37C),
+          pawColor: Color(0xFFF4EFE6),
+          leafColor: Color(0xFF74C69D),
           showShadow: false,
         ),
       ),

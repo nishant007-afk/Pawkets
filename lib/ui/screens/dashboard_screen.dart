@@ -37,9 +37,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
   @override
   void initState() {
     super.initState();
-    _idleCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 2500))..repeat(reverse: true);
+    _idleCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat(reverse: true);
     _wiggleCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
-    _feedCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 600));
+    _feedCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
     _yumCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
     _burstCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
     _evolveCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
@@ -76,6 +76,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(milliseconds: 2200),
         content: Text('Habit completed (+${habit.xpReward} XP treat) · $banked XP ready to feed'),
         action: SnackBarAction(
           label: 'UNDO',
@@ -262,7 +264,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
                     const SizedBox(height: 8),
                     Text('Build your routine with a few small habits to start earning XP for your companion.', textAlign: TextAlign.center, style: TextStyle(color: textSecondary)),
                     const SizedBox(height: 12),
-                    ElevatedButton.icon(onPressed: () => Navigator.push(context, AppPageRoute(page: const CreateHabitPage())), icon: const Icon(Icons.add), label: const Text('Add a new habit')),
+                    ElevatedButton.icon(onPressed: () { ScaffoldMessenger.of(context).removeCurrentSnackBar(); Navigator.push(context, AppPageRoute(page: const CreateHabitPage())); }, icon: const Icon(Icons.add), label: const Text('Add a new habit')),
                     const SizedBox(height: 6),
                     TextButton(onPressed: widget.onNavigateToHabits, child: const Text('Go to Routines')),
                   ]),
@@ -300,7 +302,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
           const Spacer(),
           InkWell(
             borderRadius: BorderRadius.circular(20),
-            onTap: () => Navigator.of(context).push(PageRouteBuilder(
+            onTap: () { ScaffoldMessenger.of(context).removeCurrentSnackBar(); Navigator.of(context).push(PageRouteBuilder(
               transitionDuration: const Duration(milliseconds: 420),
               reverseTransitionDuration: const Duration(milliseconds: 320),
               pageBuilder: (_, __, ___) => const PetSanctuaryScreen(),
@@ -311,7 +313,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
                   child: ScaleTransition(scale: Tween<double>(begin: 0.92, end: 1.0).animate(curved), child: child),
                 );
               },
-            )),
+            )); },
             child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), child: Text('Pet Garden →', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textSecondary))),
           ),
         ]),
@@ -326,28 +328,33 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
                 final breathe = 1.0 + (Curves.easeInOut.transform(_idleCtrl.value) * 0.025);
                 final bob = math.sin(_idleCtrl.value * math.pi) * 3.0;
                 final wiggle = math.sin(_wiggleCtrl.value * math.pi * 4) * (1 - _wiggleCtrl.value) * 0.06;
-                // feed squash & jump: 0->0.3 squash down, 0.3->0.7 jump up & stretch, 0.7->1 settle
+                // feed: 0–150ms squash, 150–400ms launch up + stretch + wiggle, 400–700ms elastic settle
                 double feedScaleY = 1.0;
                 double feedScaleX = 1.0;
                 double feedDy = 0.0;
+                double feedRot = wiggle;
                 final t = _feedCtrl.value;
                 if (t > 0 && t < 1) {
-                  if (t < 0.25) {
-                    final p = Curves.easeOut.transform(t / 0.25);
-                    feedScaleY = 1.0 - 0.10 * p; feedScaleX = 1.0 + 0.06 * p;
-                  } else if (t < 0.6) {
-                    final p = Curves.easeOutBack.transform((t - 0.25) / 0.35);
-                    feedScaleY = 0.90 + 0.22 * p; feedScaleX = 1.06 - 0.08 * p; feedDy = -14.0 * math.sin(p * math.pi);
+                  final ms = t * 700.0;
+                  if (ms < 150) {
+                    final p = Curves.easeOut.transform(ms / 150.0);
+                    feedScaleY = 1.0 - 0.12 * p; feedScaleX = 1.0 + 0.08 * p;
+                  } else if (ms < 400) {
+                    final p = (ms - 150.0) / 250.0;
+                    final pe = Curves.easeOut.transform(p);
+                    feedScaleY = 0.88 + 0.22 * pe; feedScaleX = 1.08 - 0.14 * pe; feedDy = -18.0 * math.sin(pe * math.pi);
+                    feedRot = wiggle + math.sin(p * math.pi * 3) * 0.14 * (1 - p);
                   } else {
-                    final p = Curves.easeOut.transform((t - 0.6) / 0.4);
-                    feedScaleY = 1.12 - 0.12 * p; feedScaleX = 0.98 + 0.02 * p; feedDy = -14.0 * (1 - p) * 0.2;
+                    final p = (ms - 400.0) / 300.0;
+                    final e = Curves.elasticOut.transform(p);
+                    feedScaleY = 0.9 + 0.1 * e; feedScaleX = 1.06 - 0.06 * e; feedDy = 0.0; feedRot = wiggle * p;
                   }
                 }
                 final evolve = 1.0 + math.sin(_evolveCtrl.value * math.pi) * 0.08;
                 return Transform.translate(
                   offset: Offset(0, -bob + feedDy),
                   child: Transform.rotate(
-                    angle: wiggle,
+                    angle: feedRot,
                     child: Transform.scale(
                       scaleX: breathe * feedScaleX * evolve,
                       scaleY: breathe * feedScaleY * evolve,
@@ -389,8 +396,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
                     opacity: opacity.clamp(0.0, 1.0),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(color: isDark ? const Color(0xFF1E3528) : GameTheme.accentMintFill, borderRadius: BorderRadius.circular(20)),
-                      child: Text('Yum! +$_lastYumXp XP', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: isDark ? GameTheme.accentMintText : GameTheme.lightPrimary)),
+                      decoration: BoxDecoration(color: isDark ? const Color(0xFF58B37C) : const Color(0xFF1B4332), borderRadius: BorderRadius.circular(20)),
+                      child: Text('Yum! +$_lastYumXp XP', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
                     ),
                   ),
                 );
