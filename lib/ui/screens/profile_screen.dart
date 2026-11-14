@@ -11,6 +11,7 @@ import '../widgets/app_page_route.dart';
 import 'account_details_screen.dart';
 import 'auth_page.dart';
 import 'onboarding_flow_screen.dart';
+import '../../services/feedback_service.dart';
 import 'pet_sanctuary_screen.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -216,7 +217,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 Divider(color: border, height: 1),
                 _tile(icon: Icons.notifications_none_rounded, title: 'Daily reminder', subtitle: reminderOn ? 'Every day at $reminderTime' : 'Off', textPrimary: textPrimary, textSecondary: textSecondary, onTap: _pickReminderTime, trailing: Switch(value: reminderOn, onChanged: (v) async { await storage.saveDailyReminders(v); setState((){}); })),
                 Divider(color: border, height: 1, indent: 52),
-                _tile(icon: Icons.tune_rounded, title: 'Sound & haptics', subtitle: feedbackOn ? 'On' : 'Off', textPrimary: textPrimary, textSecondary: textSecondary, trailing: Switch(value: feedbackOn, onChanged: (v) async { await storage.saveSoundFx(v); await storage.saveHapticFeedback(v); setState((){}); })),
+                _tile(icon: Icons.tune_rounded, title: 'Sound & haptics', subtitle: feedbackOn ? 'On' : 'Off', textPrimary: textPrimary, textSecondary: textSecondary, trailing: Switch(value: feedbackOn, onChanged: (v) async {
+                  await storage.saveSoundFx(v);
+                  await storage.saveHapticFeedback(v);
+                  FeedbackService.isAudioEnabled = v;
+                  FeedbackService.isHapticsEnabled = v;
+                  setState((){});
+                })),
                 Divider(color: border, height: 1, indent: 52),
                 _tile(icon: Icons.calendar_view_week_outlined, title: 'Start of week', subtitle: startOfWeek == DateTime.sunday ? 'Sunday' : 'Monday', textPrimary: textPrimary, textSecondary: textSecondary, onTap: () async {
                   final v = await showModalBottomSheet<int>(context: context, builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
