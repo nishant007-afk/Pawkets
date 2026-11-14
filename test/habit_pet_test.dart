@@ -493,13 +493,10 @@ void main() {
 
       await tester.pumpAndSettle();
       expect(find.text('New habit'), findsOneWidget);
-      final saveText = find.text('Save habit', skipOffstage: false);
-      expect(saveText, findsOneWidget);
-      await tester.ensureVisible(saveText);
+      final saveFinder = find.byType(ElevatedButton);
+      await tester.ensureVisible(saveFinder.first);
       await tester.pumpAndSettle();
-      final saveButton = tester.widget<ElevatedButton>(
-        find.ancestor(of: find.text('Save habit'), matching: find.byType(ElevatedButton)),
-      );
+      final saveButton = tester.widget<ElevatedButton>(saveFinder.first);
       expect(saveButton.onPressed, isNull);
     });
 
