@@ -32,7 +32,7 @@ class _PetSanctuaryScreenState extends ConsumerState<PetSanctuaryScreen> {
     final currentPet = ref.read(petProvider);
     _selectedSpecies = currentPet.species;
     // For starter selection, show adult preview first so the player sees the full form
-    _previewStage = widget.isStarterSelection ? PetStage.adult : currentPet.petStage;
+    _previewStage = widget.isStarterSelection ? PetStage.juvenile : currentPet.petStage;
   }
 
   List<PetSpecies> get _filteredSpecies {

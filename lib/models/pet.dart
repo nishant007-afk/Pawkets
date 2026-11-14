@@ -1,11 +1,10 @@
 import '../core/constants/game_constants.dart';
 
 enum PetStage {
-  egg(stageNumber: 1, title: 'Egg', minLevel: 1, maxLevel: 2, description: 'A rune-etched shell. Something stirs within, waiting for its first deed.'),
-  hatchling(stageNumber: 2, title: 'Hatchling', minLevel: 3, maxLevel: 6, description: 'Newly emerged and wide-eyed. Strength grows with every completed ritual.'),
-  baby(stageNumber: 3, title: 'Baby', minLevel: 7, maxLevel: 14, description: 'Alert and eager. The habits forged now shape what this creature becomes.'),
-  adult(stageNumber: 4, title: 'Adult', minLevel: 15, maxLevel: 24, description: 'Battle-hardened. Your discipline is its armor. Its presence commands respect.'),
-  ascended(stageNumber: 5, title: 'Ascended', minLevel: 25, maxLevel: 999, description: 'Beyond mortal form. A guardian of unbreakable oaths and ancient disciplines.');
+  egg(stageNumber: 1, title: 'Egg', minLevel: 1, maxLevel: 1, description: 'A patterned shell nestled in a cozy woodland nest, waiting for your first habits.'),
+  hatchling(stageNumber: 2, title: 'Hatchling', minLevel: 2, maxLevel: 2, description: 'Freshly emerged from a cracked shell, bright-eyed and eager to grow.'),
+  juvenile(stageNumber: 3, title: 'Juvenile', minLevel: 3, maxLevel: 4, description: 'Playful and curious, learning the rhythm of your routines.'),
+  awakened(stageNumber: 4, title: 'Awakened', minLevel: 5, maxLevel: 999, description: 'A guardian companion, radiant with the strength of your consistency.');
 
   const PetStage({
     required this.stageNumber,
@@ -22,11 +21,10 @@ enum PetStage {
   final String description;
 
   static PetStage fromLevel(int level) {
-    if (level <= 2) return PetStage.egg;
-    if (level <= 6) return PetStage.hatchling;
-    if (level <= 14) return PetStage.baby;
-    if (level <= 24) return PetStage.adult;
-    return PetStage.ascended;
+    if (level <= 1) return PetStage.egg;
+    if (level == 2) return PetStage.hatchling;
+    if (level <= 4) return PetStage.juvenile;
+    return PetStage.awakened;
   }
 }
 

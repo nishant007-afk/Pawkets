@@ -5,7 +5,6 @@ import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
 import 'auth_page.dart';
 import 'main_navigation_screen.dart';
-import 'tutorial_page.dart';
 import 'onboarding_flow_screen.dart';
 import '../widgets/app_page_route.dart';
 import '../widgets/pawkets_brand_logo.dart';
@@ -33,15 +32,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       final storage = ref.read(storageServiceProvider);
       final hasCompletedAuthGate = storage.loadHasCompletedAuthGate();
       final hasSelectedStarterPet = storage.loadHasSelectedStarterPet();
-      final hasSeenTutorial = storage.loadHasSeenTutorial();
 
       Widget destination;
       if (!hasCompletedAuthGate) {
         destination = const AuthPage(isInitialAuth: true);
       } else if (!hasSelectedStarterPet) {
         destination = const OnboardingFlowScreen();
-      } else if (!hasSeenTutorial) {
-        destination = const TutorialPage(isReplay: false);
       } else {
         destination = const MainNavigationScreen();
       }
@@ -60,14 +56,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final backgroundColor = isDark ? GameTheme.darkBackground : GameTheme.lightBackground;
-
-    return Scaffold(
-      backgroundColor: backgroundColor,
-      body: const Center(
+    return const Scaffold(
+      backgroundColor: Color(0xFF163022),
+      body: Center(
         child: PawketsBrandLogo(
-          size: 96,
+          size: 112,
+          borderRadius: 28,
+          backgroundColor: Color(0xFF163022),
+          pawColor: Color(0xFFF4F1EA),
+          leafColor: Color(0xFF58B37C),
           showShadow: false,
         ),
       ),

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_provider.dart';
+import '../widgets/app_page_route.dart';
+import 'auth_page.dart';
 
 class AccountDetailsScreen extends ConsumerStatefulWidget {
   const AccountDetailsScreen({super.key});
@@ -38,7 +40,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
         Text('Display Name', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: textSecondary)),
         const SizedBox(height: 8),
         Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)), child: Column(children: [
-          TextField(controller: _name, decoration: const InputDecoration(labelText: 'Display name')),
+          TextField(controller: _name, decoration: const InputDecoration(labelText: 'Display name', floatingLabelBehavior: FloatingLabelBehavior.auto, border: OutlineInputBorder())),
           const SizedBox(height: 12),
           SizedBox(width: double.infinity, height: 48, child: ElevatedButton(onPressed: (){ ref.read(profileProvider.notifier).updateUsername(_name.text.trim()); ScaffoldMessenger.of(context).hideCurrentSnackBar(); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Display name saved'))); }, child: const Text('Save Display Name'))),
         ])),
@@ -48,7 +50,10 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
         Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Your habits and companion progress are stored locally on this device in guest mode. Sign in to enable cloud backup and sync across devices.', style: TextStyle(fontSize: 13, color: textSecondary, height: 1.45)),
           const SizedBox(height: 12),
-          SizedBox(width: double.infinity, height: 48, child: OutlinedButton(onPressed: (){}, child: const Text('Sign in to enable cloud backup'))),
+          if (auth.isGuest)
+            SizedBox(width: double.infinity, height: 48, child: OutlinedButton(onPressed: ()=>Navigator.push(context, AppPageRoute(page: const AuthPage())), child: const Text('Sign in to enable cloud backup')))
+          else
+            Row(children:[Icon(Icons.cloud_done_outlined, color: isDark?GameTheme.primary:GameTheme.lightPrimary), const SizedBox(width:8), Expanded(child: Text('Cloud backup available for ${auth.user?.email ?? 'your account'}.', style: TextStyle(color: textSecondary)))]),
         ])),
       ]),
     );

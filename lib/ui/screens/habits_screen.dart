@@ -35,8 +35,15 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     return _selectedDate.year == n.year && _selectedDate.month == n.month && _selectedDate.day == n.day;
   }
 
-  void _openNewHabit() {
-    Navigator.push(context, AppPageRoute(page: CreateHabitPage(initialFrequency: _freq)));
+  void _openNewHabit() => Navigator.push(context, AppPageRoute(page: CreateHabitPage(initialFrequency: _freq)));
+
+  void _clearFilters() {
+    setState(() {
+      _query = '';
+      _search.clear();
+      _placement = null;
+      _categoryId = null;
+    });
   }
 
   void _toggleHabit(Habit h) {
@@ -66,10 +73,11 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     final todayDone = dailyHabits.where((h) => h.isCompletedToday).length;
     final subtitle = _isToday ? '$todayDone of ${dailyHabits.length} completed today' : 'Viewing ${DateFormat('EEE, MMM d').format(_selectedDate)}';
 
-    final showCalendarCard = _showCalendar && !(_searchMode && keyboardOpen);
+    final showFilters = !_searchMode;
+    final showCalendarCard = _showCalendar && !_searchMode;
 
     return Scaffold(
-      floatingActionButton: (keyboardOpen || _searchMode) ? null : FloatingActionButton(
+      floatingActionButton: keyboardOpen ? null : FloatingActionButton(
         onPressed: _openNewHabit,
         backgroundColor: accent,
         foregroundColor: isDark ? const Color(0xFF0E1511) : Colors.white,
@@ -87,7 +95,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               ])),
               _iconBtn(Icons.event_note_outlined, () => setState(() => _showCalendar = !_showCalendar), isDark, border, active: _showCalendar),
               const SizedBox(width: 8),
-              _iconBtn(Icons.search, () => setState(() { _searchMode = !_searchMode; if (!_searchMode) { _query=''; _search.clear(); } }), isDark, border, active: _searchMode),
+              _iconBtn(Icons.search, () => setState(() { _searchMode = !_searchMode; if (!_searchMode) _clearFilters(); }), isDark, border, active: _searchMode),
               const SizedBox(width: 8),
               _iconBtn(Icons.inventory_2_outlined, () { FocusScope.of(context).unfocus(); Navigator.push(context, AppPageRoute(page: const ArchivedHabitsScreen())); }, isDark, border),
             ]),
@@ -99,36 +107,120 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                 controller: _search,
                 autofocus: true,
                 onChanged: (v) => setState(() => _query = v),
-                decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Search habits', isDense: true, suffixIcon: IconButton(icon: const Icon(Icons.close), onPressed: () { _search.clear(); setState(() => _query=''); })),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: 'Search habits',
+                  isDense: true,
+                  suffixIcon: IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() { _search.clear(); _query = ''; _searchMode = false; })),
+                ),
               ),
             ),
           Expanded(
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, keyboardOpen ? 16 : 88),
-              children: [
-                if (showCalendarCard) _calendarCard(dailyHabits, selectedDone, isDark, textPrimary, textSecondary, surface, border, accent),
-                if (showCalendarCard) const SizedBox(height: 10),
-                _segmented(['Daily','Weekly','Monthly'], [HabitFrequency.daily,HabitFrequency.weekly,HabitFrequency.monthly], _freq, (v)=>setState(()=>_freq=v), isDark, surface, border, textPrimary),
-                const SizedBox(height: 10),
-                _chipRow([
-                  _ChipOpt('All (${freqHabits.length})', null),
-                  _ChipOpt('Anytime', RoutinePlacement.anytime),
-                  _ChipOpt('Morning', RoutinePlacement.morning),
-                  _ChipOpt('Afternoon', RoutinePlacement.afternoon),
-                  _ChipOpt('Evening', RoutinePlacement.evening),
-                ], _placement, (v)=>setState(()=>_placement=v), isDark, surface, border, accent, textPrimary, textSecondary),
-                const SizedBox(height: 8),
-                _categoryChipRow(freqHabits, isDark, surface, border, accent, textPrimary, textSecondary),
-                const SizedBox(height: 10),
-                if (filtered.isEmpty)
-                  Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(q.isNotEmpty ? 'No habits match your search.' : 'No habits here yet.', style: TextStyle(color: textSecondary))))
-                else
-                  ...filtered.map((h) => _habitRow(h, isDark, textPrimary, textSecondary, surface, border, accent)),
+            child: CustomScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              slivers: [
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(16, 0, 16, keyboardOpen ? 16 : 96),
+                  sliver: SliverList.list(children: [
+                    if (showCalendarCard) _calendarCard(dailyHabits, selectedDone, isDark, textPrimary, textSecondary, surface, border, accent),
+                    if (showCalendarCard) const SizedBox(height: 10),
+                    if (showFilters) ...[
+                      _segmented(['Daily','Weekly','Monthly'], [HabitFrequency.daily,HabitFrequency.weekly,HabitFrequency.monthly], _freq, (v)=>setState(()=>_freq=v), isDark, surface, border, textPrimary),
+                      const SizedBox(height: 10),
+                      _chipRow([
+                        _ChipOpt('All (${freqHabits.length})', null),
+                        _ChipOpt('Anytime', RoutinePlacement.anytime),
+                        _ChipOpt('Morning', RoutinePlacement.morning),
+                        _ChipOpt('Afternoon', RoutinePlacement.afternoon),
+                        _ChipOpt('Evening', RoutinePlacement.evening),
+                      ], _placement, (v)=>setState(()=>_placement=v), isDark, surface, border, accent, textPrimary, textSecondary),
+                      const SizedBox(height: 8),
+                      _categoryChipRow(freqHabits, isDark, surface, border, accent, textPrimary, textSecondary),
+                      const SizedBox(height: 10),
+                    ],
+                    if (filtered.isEmpty)
+                      _emptyState(isDark, textPrimary, textSecondary, surface, border, accent, hasQueryOrFilter: q.isNotEmpty || _placement != null || _categoryId != null)
+                    else
+                      ...filtered.map((h) => _HabitRow(
+                            habit: h,
+                            isDark: isDark,
+                            textPrimary: textPrimary,
+                            textSecondary: textSecondary,
+                            surface: surface,
+                            border: border,
+                            accent: accent,
+                            isToday: _isToday,
+                            selectedDate: _selectedDate,
+                            onToggle: () => _toggleHabit(h),
+                            onOpen: () => _openHabitActions(h),
+                          )),
+                  ]),
+                ),
               ],
             ),
           ),
         ]),
       ),
+    );
+  }
+
+  void _openHabitActions(Habit habit) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surface = isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard;
+    final border = isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder;
+    final textPrimary = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
+    final textSecondary = isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(width: 40, height: 4, decoration: BoxDecoration(color: border, borderRadius: BorderRadius.circular(4))),
+            const SizedBox(height: 14),
+            Row(children: [
+              Container(width: 44, height: 44, decoration: BoxDecoration(color: habit.category.color.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(12)), child: Icon(habit.iconData, color: habit.category.color)),
+              const SizedBox(width: 10),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(habit.title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textPrimary)),
+                Text('${habit.category.name} · ${habit.routinePlacement.label} · +${habit.xpReward} XP', style: TextStyle(fontSize: 12, color: textSecondary)),
+              ])),
+            ]),
+            const SizedBox(height: 16),
+            SizedBox(height: 50, width: double.infinity, child: ElevatedButton.icon(onPressed: () { Navigator.pop(ctx); Navigator.push(context, AppPageRoute(page: CreateHabitPage(habitToEdit: habit))); }, icon: const Icon(Icons.edit_outlined, size: 18), label: const Text('Edit habit'))),
+            const SizedBox(height: 10),
+            SizedBox(height: 50, width: double.infinity, child: OutlinedButton.icon(onPressed: () { ref.read(habitsProvider.notifier).toggleArchiveHabit(habit.id); Navigator.pop(ctx); }, style: OutlinedButton.styleFrom(backgroundColor: isDark ? const Color(0xFF151F1A) : const Color(0xFFEFECE4)), icon: const Icon(Icons.archive_outlined), label: const Text('Archive habit'))),
+            const SizedBox(height: 10),
+            SizedBox(height: 50, width: double.infinity, child: OutlinedButton.icon(onPressed: () { ref.read(habitsProvider.notifier).deleteHabit(habit.id); Navigator.pop(ctx); }, style: OutlinedButton.styleFrom(backgroundColor: isDark ? const Color(0xFF2C1A1B) : const Color(0xFFF8E8E8), side: const BorderSide(color: Color(0xFF6E2B2B)), foregroundColor: GameTheme.accentRuby), icon: const Icon(Icons.delete_outline), label: const Text('Delete habit'))),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _emptyState(bool isDark, Color textPrimary, Color textSecondary, Color surface, Color border, Color accent, {required bool hasQueryOrFilter}) {
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 20),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)),
+      child: Column(children: [
+        Icon(hasQueryOrFilter ? Icons.search_off_rounded : Icons.eco_outlined, size: 34, color: textSecondary),
+        const SizedBox(height: 10),
+        Text(hasQueryOrFilter ? 'No habits found' : 'No habits here yet', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textPrimary)),
+        const SizedBox(height: 6),
+        Text(
+          hasQueryOrFilter ? 'Try adjusting your search or filters to see more routines.' : 'Create a habit to start building your routine.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: textSecondary),
+        ),
+        const SizedBox(height: 12),
+        if (hasQueryOrFilter)
+          OutlinedButton(onPressed: _clearFilters, child: const Text('Clear filters'))
+        else
+          ElevatedButton.icon(onPressed: _openNewHabit, icon: const Icon(Icons.add), label: const Text('Create habit')),
+      ]),
     );
   }
 
@@ -207,7 +299,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
   }
 
   Widget _chipRow(List<_ChipOpt> opts, RoutinePlacement? selected, ValueChanged<RoutinePlacement?> onChanged, bool isDark, Color surface, Color border, Color accent, Color textPrimary, Color textSecondary) {
-    return SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 0), child: Row(children: opts.map((o){
+    return SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: opts.map((o){
       final sel = o.value == selected;
       return Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text(o.label), selected: sel, onSelected: (_)=>onChanged(sel?null:o.value), selectedColor: accent, labelStyle: TextStyle(color: sel?(isDark?const Color(0xFF0E1511):Colors.white):textPrimary, fontWeight: FontWeight.w600, fontSize: 12), backgroundColor: surface, side: BorderSide(color: sel?accent:border), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))));
     }).toList()));
@@ -215,31 +307,72 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
 
   Widget _categoryChipRow(List<Habit> freqHabits, bool isDark, Color surface, Color border, Color accent, Color textPrimary, Color textSecondary) {
     final cats = {for (final h in freqHabits) h.category.id: h.category}.values.toList();
-    return SingleChildScrollView(scrollDirection: Axis.horizontal, padding: EdgeInsets.zero, child: Row(children: [
-      ...cats.map((c){
-        final count = freqHabits.where((h)=>h.category.id==c.id).length;
-        final sel = _categoryId == c.id;
-        return Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text('● ${c.name} ($count)'), selected: sel, onSelected: (_)=>setState(()=>_categoryId = sel?null:c.id), selectedColor: c.color.withValues(alpha: 0.2), labelStyle: TextStyle(color: sel?c.color:textPrimary, fontSize: 12, fontWeight: FontWeight.w600), backgroundColor: surface, side: BorderSide(color: sel?c.color:border), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))));
-      }),
-    ]));
+    return SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: cats.map((c){
+      final count = freqHabits.where((h)=>h.category.id==c.id).length;
+      final sel = _categoryId == c.id;
+      return Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text('${c.name} ($count)'), selected: sel, onSelected: (_)=>setState(()=>_categoryId = sel?null:c.id), selectedColor: c.color.withValues(alpha: 0.2), labelStyle: TextStyle(color: sel?c.color:textPrimary, fontSize: 12, fontWeight: FontWeight.w600), backgroundColor: surface, side: BorderSide(color: sel?c.color:border), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))));
+    }).toList()));
   }
+}
 
-  Widget _habitRow(Habit h, bool isDark, Color textPrimary, Color textSecondary, Color surface, Color border, Color accent) {
-    final done = h.isCompletedOnDate(_selectedDate);
+class _HabitRow extends StatefulWidget {
+  final Habit habit;
+  final bool isDark;
+  final Color textPrimary;
+  final Color textSecondary;
+  final Color surface;
+  final Color border;
+  final Color accent;
+  final bool isToday;
+  final DateTime selectedDate;
+  final VoidCallback onToggle;
+  final VoidCallback onOpen;
+  const _HabitRow({required this.habit, required this.isDark, required this.textPrimary, required this.textSecondary, required this.surface, required this.border, required this.accent, required this.isToday, required this.selectedDate, required this.onToggle, required this.onOpen});
+  @override State<_HabitRow> createState() => _HabitRowState();
+}
+class _HabitRowState extends State<_HabitRow> with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  @override void initState(){ super.initState(); _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 380)); }
+  @override void dispose(){ _ctrl.dispose(); super.dispose(); }
+  void _tap(){
+    final was = widget.habit.isCompletedOnDate(widget.selectedDate);
+    if (widget.isToday) widget.onToggle();
+    if (!was && widget.isToday) _ctrl.forward(from: 0);
+  }
+  @override
+  Widget build(BuildContext context) {
+    final h = widget.habit; final done = h.isCompletedOnDate(widget.selectedDate);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        leading: Container(width: 44, height: 44, decoration: BoxDecoration(color: h.category.color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)), child: Icon(h.iconData, color: h.category.color)),
-        title: Text(h.title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: done ? textSecondary : textPrimary, decoration: done ? TextDecoration.lineThrough : null)),
-        subtitle: Text('${h.category.name} · ${h.routinePlacement.label}', style: TextStyle(fontSize: 12, color: textSecondary)),
-        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: isDark ? const Color(0xFF1E3528) : const Color(0xFFDDE7E0), borderRadius: BorderRadius.circular(12)), child: Text('+${h.xpReward} XP', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: isDark ? const Color(0xFF6FD095) : GameTheme.lightPrimary))),
-          const SizedBox(width: 8),
-          InkWell(onTap: _isToday ? ()=>_toggleHabit(h) : null, child: Container(width: 28, height: 28, decoration: BoxDecoration(shape: BoxShape.circle, color: done ? accent : Colors.transparent, border: Border.all(color: done ? accent : border, width: 1.5)), child: done ? Icon(Icons.check, size: 16, color: isDark ? const Color(0xFF0E1511) : Colors.white) : null)),
-        ]),
-        onTap: () => Navigator.push(context, AppPageRoute(page: CreateHabitPage(habitToEdit: h))),
+      decoration: BoxDecoration(color: widget.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: widget.border)),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: widget.onOpen,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(children: [
+            Container(width: 44, height: 44, decoration: BoxDecoration(color: h.category.color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)), child: Icon(h.iconData, color: h.category.color)),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(h.title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: done ? widget.textSecondary : widget.textPrimary, decoration: done ? TextDecoration.lineThrough : null)),
+              const SizedBox(height: 2),
+              Text('${h.category.name} · ${h.routinePlacement.label}', style: TextStyle(fontSize: 12, color: widget.textSecondary)),
+            ])),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: widget.isDark ? const Color(0xFF1E3528) : const Color(0xFFDDE7E0), borderRadius: BorderRadius.circular(12)), child: Text('+${h.xpReward} XP', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: widget.isDark ? const Color(0xFF6FD095) : GameTheme.lightPrimary))),
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: widget.isToday ? _tap : null,
+              child: AnimatedBuilder(
+                animation: _ctrl,
+                builder: (_, child){
+                  final t = _ctrl.value; final scale = t==0?1.0:(t<0.5?1.0+0.25*(t/0.5):1.25-0.25*((t-0.5)/0.5));
+                  return Transform.scale(scale: scale, child: child);
+                },
+                child: Container(width: 28, height: 28, decoration: BoxDecoration(shape: BoxShape.circle, color: done ? widget.accent : Colors.transparent, border: Border.all(color: done ? widget.accent : widget.border, width: 1.5)), child: done ? Icon(Icons.check, size: 16, color: widget.isDark ? const Color(0xFF0E1511) : Colors.white) : null),
+              ),
+            ),
+          ]),
+        ),
       ),
     );
   }
