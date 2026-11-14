@@ -739,6 +739,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         ),
                         const Spacer(),
                         ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            minimumSize: const Size(0, 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 18),
+                          ),
                           onPressed: () {
                             if (_tutorialStep < steps.length - 1) {
                               setState(() => _tutorialStep++);
