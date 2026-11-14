@@ -10,6 +10,7 @@ import '../widgets/pet_canvas.dart';
 import '../widgets/app_page_route.dart';
 import 'pet_sanctuary_screen.dart';
 import 'create_habit_page.dart';
+import '../../services/feedback_service.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   final VoidCallback onNavigateToHabits;
@@ -80,6 +81,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
       ref.read(habitsProvider.notifier).toggleHabit(habit.id);
       return;
     }
+    FeedbackService.questComplete();
     ref.read(habitsProvider.notifier).toggleHabit(habit.id);
     final banked = ref.read(petProvider).availableFoodXp;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -111,6 +113,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
     _lastYumXp = amount;
     final before = pet.level + pet.progressToNextLevel;
     setState(() => _feeding = true);
+    FeedbackService.feedPet();
     _feedCtrl.forward(from: 0);
     _yumCtrl.forward(from: 0);
     _burstCtrl.forward(from: 0);
@@ -228,79 +231,89 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
       ];
     }
 
+    final mainChildren = <Widget>[
+      _habitatCard(pet, isDark, textPrimary, textSecondary, surface, border, petQuote),
+      const SizedBox(height: 12),
+      _dailyProgressCard(completedToday, total, isDark, textPrimary, textSecondary, surface, border),
+      const SizedBox(height: 4),
+      ...RoutinePlacement.values.expand((p) => buildGroup(p, active)),
+      if (done.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => setState(() => _showCompleted = !_showCompleted),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+            child: Row(children: [
+              Icon(_showCompleted ? Icons.expand_less : Icons.expand_more, color: textSecondary),
+              const SizedBox(width: 4),
+              Text('Completed today (${done.length})', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: textSecondary)),
+            ]),
+          ),
+        ),
+        if (_showCompleted)
+          ...done.map((h) => Opacity(
+                opacity: 0.72,
+                child: _HabitCardRow(
+                  habit: h,
+                  isDark: isDark,
+                  textPrimary: textPrimary,
+                  textSecondary: textSecondary,
+                  surface: surface,
+                  border: border,
+                  completedStyle: true,
+                  onTap: () => _openHabitActions(h),
+                  onToggle: () => _completeHabit(h),
+                ),
+              )),
+      ],
+      if (dailyHabits.isEmpty)
+        Container(
+          margin: const EdgeInsets.only(top: 20),
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)),
+          child: Column(children: [
+            Text(total == 0 && habits.isEmpty ? 'No habits yet' : 'No daily habits yet', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textPrimary)),
+            const SizedBox(height: 8),
+            Text('Build your routine with a few small habits to start earning XP for your companion.', textAlign: TextAlign.center, style: TextStyle(color: textSecondary)),
+            const SizedBox(height: 12),
+            ElevatedButton.icon(onPressed: () { ScaffoldMessenger.of(context).removeCurrentSnackBar(); Navigator.push(context, AppPageRoute(page: const CreateHabitPage())); }, icon: const Icon(Icons.add), label: const Text('Add a new habit')),
+            const SizedBox(height: 6),
+            TextButton(onPressed: widget.onNavigateToHabits, child: const Text('Go to Routines')),
+          ]),
+        ),
+    ];
+
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: Stack(children: [
-          ListView(
-            padding: const EdgeInsets.fromLTRB(16, 72, 16, 24),
-            children: [
-              _habitatCard(pet, isDark, textPrimary, textSecondary, surface, border, petQuote),
-              const SizedBox(height: 12),
-              _dailyProgressCard(completedToday, total, isDark, textPrimary, textSecondary, surface, border),
-              const SizedBox(height: 4),
-              ...RoutinePlacement.values.expand((p) => buildGroup(p, active)),
-              if (done.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => setState(() => _showCompleted = !_showCompleted),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+          CustomScrollView(
+            slivers: [
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _TopBarDelegate(
+                  minExtentHeight: 48,
+                  maxExtentHeight: 48,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                    decoration: BoxDecoration(color: scaffold, border: Border(bottom: BorderSide(color: border.withValues(alpha: 0.4)))),
                     child: Row(children: [
-                      Icon(_showCompleted ? Icons.expand_less : Icons.expand_more, color: textSecondary),
-                      const SizedBox(width: 4),
-                      Text('Completed today (${done.length})', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: textSecondary)),
+                      Expanded(child: Text(DateFormat('EEEE, MMM d').format(DateTime.now()), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: textSecondary))),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(color: isDark ? GameTheme.accentGoldTint : const Color(0xFFF4E8D2), borderRadius: BorderRadius.circular(20)),
+                        child: Row(children: [const Icon(Icons.local_fire_department_rounded, size: 14, color: GameTheme.accentGold), const SizedBox(width: 4), Text('$streak', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: GameTheme.accentGold))]),
+                      ),
                     ]),
                   ),
                 ),
-                if (_showCompleted)
-                  ...done.map((h) => Opacity(
-                        opacity: 0.72,
-                        child: _HabitCardRow(
-                          habit: h,
-                          isDark: isDark,
-                          textPrimary: textPrimary,
-                          textSecondary: textSecondary,
-                          surface: surface,
-                          border: border,
-                          completedStyle: true,
-                          onTap: () => _openHabitActions(h),
-                          onToggle: () => _completeHabit(h),
-                        ),
-                      )),
-              ],
-              if (dailyHabits.isEmpty)
-                Container(
-                  margin: const EdgeInsets.only(top: 20),
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)),
-                  child: Column(children: [
-                    Text(total == 0 && habits.isEmpty ? 'No habits yet' : 'No daily habits yet', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textPrimary)),
-                    const SizedBox(height: 8),
-                    Text('Build your routine with a few small habits to start earning XP for your companion.', textAlign: TextAlign.center, style: TextStyle(color: textSecondary)),
-                    const SizedBox(height: 12),
-                    ElevatedButton.icon(onPressed: () { ScaffoldMessenger.of(context).removeCurrentSnackBar(); Navigator.push(context, AppPageRoute(page: const CreateHabitPage())); }, icon: const Icon(Icons.add), label: const Text('Add a new habit')),
-                    const SizedBox(height: 6),
-                    TextButton(onPressed: widget.onNavigateToHabits, child: const Text('Go to Routines')),
-                  ]),
-                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                sliver: SliverList(delegate: SliverChildListDelegate(mainChildren)),
+              ),
             ],
-          ),
-          Positioned(
-            left: 0, right: 0, top: 0,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-              decoration: BoxDecoration(color: scaffold, border: Border(bottom: BorderSide(color: border.withValues(alpha: 0.4)))),
-              child: Row(children: [
-                Expanded(child: Text(DateFormat('EEEE, MMM d').format(DateTime.now()), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: textSecondary))),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(color: isDark ? GameTheme.accentGoldTint : const Color(0xFFF4E8D2), borderRadius: BorderRadius.circular(20)),
-                  child: Row(children: [const Icon(Icons.local_fire_department_rounded, size: 14, color: GameTheme.accentGold), const SizedBox(width: 4), Text('$streak', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: GameTheme.accentGold))]),
-                ),
-              ]),
-            ),
           ),
           if (_showTutorial) _buildTutorialOverlay(isDark),
         ]),
@@ -566,6 +579,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
       ]),
     );
   }
+}
+
+
+class _TopBarDelegate extends SliverPersistentHeaderDelegate {
+  final double minExtentHeight;
+  final double maxExtentHeight;
+  final Widget child;
+  _TopBarDelegate({required this.minExtentHeight, required this.maxExtentHeight, required this.child});
+  @override double get minExtent => minExtentHeight;
+  @override double get maxExtent => maxExtentHeight;
+  @override Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => SizedBox.expand(child: child);
+  @override bool shouldRebuild(covariant _TopBarDelegate oldDelegate) => oldDelegate.child != child || oldDelegate.maxExtentHeight != maxExtentHeight || oldDelegate.minExtentHeight != minExtentHeight;
 }
 
 class _HabitCardRow extends StatefulWidget {
