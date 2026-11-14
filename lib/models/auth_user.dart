@@ -50,7 +50,7 @@ class AuthUser {
       passwordHash: json['passwordHash'] as String? ?? '',
       salt: json['salt'] as String? ?? '',
       createdAt: parsedCreatedAt,
-      isOtpVerified: json['isOtpVerified'] as bool? ?? true,
+      isOtpVerified: json['isOtpVerified'] as bool? ?? false,
       lastLoginAt: json['lastLoginAt'] != null
           ? DateTime.parse(json['lastLoginAt'] as String)
           : parsedCreatedAt,

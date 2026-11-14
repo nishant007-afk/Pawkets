@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Exclude sensitive app data from backups -->
+    <exclude domain="sharedpref" path="hp_active_email_cache_v1.xml"/>
+    <exclude domain="sharedpref" path="hp_users_db_cache_v1.xml"/>
+    <exclude domain="sharedpref" path="hp_session_last_active_v1.xml"/>
+    <exclude domain="sharedpref" path="hp_pending_otp_v1.xml"/>
+    <exclude domain="sharedpref" path="hp_login_attempts_v1.xml"/>
+    <exclude domain="sharedpref" path="hp_lockout_until_v1.xml"/>
+</full-backup-content>

@@ -14,84 +14,88 @@ class PrivacyPolicyPage extends StatelessWidget {
     final textSecondary = isDark
         ? GameTheme.darkTextSecondary
         : GameTheme.lightTextSecondary;
-    final dividerColor = isDark
+    final hairlineColor = isDark
         ? GameTheme.darkSurfaceBorder
-        : GameTheme.lightSurfaceBorder;
+        : GameTheme.surfaceBorder;
+    final textMuted = isDark
+        ? GameTheme.darkTextMuted
+        : GameTheme.lightTextMuted;
 
     return Scaffold(
+      backgroundColor: isDark ? GameTheme.darkBackground : GameTheme.canvas,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_rounded, color: textPrimary),
+          tooltip: 'Back',
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: 32,
-                      minHeight: 32,
-                    ),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Privacy Policy',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.5,
-                      color: textPrimary,
-                    ),
-                  ),
-                ],
+              Text(
+                'Privacy Policy',
+                style: TextStyle(
+                  fontFamily: GameTextStyles.displayFamily,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.4,
+                  color: textPrimary,
+                ),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Effective Date: September 2026',
-                style: TextStyle(fontSize: 12, color: GameTheme.textMuted),
+                style: TextStyle(
+                  fontFamily: GameTextStyles.bodyFamily,
+                  fontSize: 13,
+                  color: textMuted,
+                ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 28),
               _buildTextSection(
                 title: '1. Overview and Core Philosophy',
-                content: 'Your habits and progress belong to you. By default, Pawkets keeps your data on your device.',
+                content: 'Pawkets is built on privacy by design. Your habit logs and pet progress are stored locally first. If you use Cloud Vault or the leaderboard, the app sends only the minimal data needed for those features to Supabase.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
-                dividerColor: dividerColor,
+                hairlineColor: hairlineColor,
               ),
               _buildTextSection(
                 title: '2. Information We Store',
-                content: 'Habit names, check-ins, streaks, and companion progress are stored locally on your device unless you choose to export or reset them.',
+                content: 'Habit titles, completion timestamps, streaks, and pet progression stats are saved on your device using local storage. A Cloud Vault backup contains the profile, pet, and habit data you choose to back up. You can export or delete your local data at any time from Settings.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
-                dividerColor: dividerColor,
+                hairlineColor: hairlineColor,
               ),
               _buildTextSection(
                 title: '3. Online Leaderboards and Public Data',
-                content: 'If you join weekly rankings, we only share basic public info like your display name, companion, level, and weekly XP. Your habit names stay private.',
+                content: 'If you participate in weekly rankings, the app sends your display username, selected pet species, pet level, country code, and weekly XP total. Habit names and private routine details are never shared with or visible to the community.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
-                dividerColor: dividerColor,
+                hairlineColor: hairlineColor,
               ),
               _buildTextSection(
                 title: '4. In-App Payments and Billing',
-                content: 'Payments are handled by Google Play, Apple, or supported local payment providers. We don\'t collect or store your card details.',
+                content: 'Pawkets currently has no subscriptions, in-app purchases, or paid paywalls. Optional rewarded ads may grant in-app rewards. We never collect or store financial credentials.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
-                dividerColor: dividerColor,
+                hairlineColor: hairlineColor,
               ),
               _buildTextSection(
                 title: '5. Contact and Data Management',
-                content: 'You can clear local data anytime from Settings. Questions? Email privacy@pawkets.app.',
+                content: 'You can export, restore, or delete your data from Settings. Optional diagnostics are sent only when the app is configured to use the project telemetry endpoint. For questions or support, contact help@pawkets.app.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
-                dividerColor: dividerColor,
+                hairlineColor: hairlineColor,
                 isLast: true,
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 40),
             ],
           ),
         ),
@@ -104,30 +108,36 @@ class PrivacyPolicyPage extends StatelessWidget {
     required String content,
     required Color textPrimary,
     required Color textSecondary,
-    required Color dividerColor,
+    required Color hairlineColor,
     bool isLast = false,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.only(bottom: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
             style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontFamily: GameTextStyles.displayFamily,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
               color: textPrimary,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             content,
-            style: TextStyle(fontSize: 13, height: 1.6, color: textSecondary),
+            style: TextStyle(
+              fontFamily: GameTextStyles.bodyFamily,
+              fontSize: 14,
+              height: 1.6,
+              color: textSecondary,
+            ),
           ),
           if (!isLast) ...[
-            const SizedBox(height: 20),
-            Divider(color: dividerColor, height: 1, thickness: 1),
+            const SizedBox(height: 24),
+            Divider(color: hairlineColor, height: 1, thickness: 0.5),
           ],
         ],
       ),

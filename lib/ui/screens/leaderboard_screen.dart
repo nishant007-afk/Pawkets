@@ -1,243 +1,313 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
-import '../../providers/auth_provider.dart';
-import '../widgets/app_page_route.dart';
-import '../widgets/pet_canvas.dart';
-import 'auth_page.dart';
+import '../../models/leaderboard_entry.dart';
+import '../../core/theme/game_theme.dart';
+import '../../services/sync_service.dart';
+import '../../services/feedback_service.dart';
+import '../widgets/pet_face_avatar.dart';
+import '../widgets/shimmer_skeleton.dart';
 
 class LeaderboardScreen extends ConsumerStatefulWidget {
   const LeaderboardScreen({super.key});
+
   @override
   ConsumerState<LeaderboardScreen> createState() => _LeaderboardScreenState();
 }
 
 class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
+  Timer? _countdownTimer;
+  String _timeLeft = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _updateCountdown();
+    if (!kIsWeb && !Platform.environment.containsKey('FLUTTER_TEST')) {
+      _countdownTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+        if (mounted) _updateCountdown();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _countdownTimer?.cancel();
+    super.dispose();
+  }
+
+  void _updateCountdown() {
+    final now = DateTime.now();
+    final daysUntilMonday = (DateTime.monday - now.weekday + 7) % 7;
+    final nextReset = DateTime(
+      now.year,
+      now.month,
+      now.day + (daysUntilMonday == 0 ? 7 : daysUntilMonday),
+    );
+    final diff = nextReset.difference(now);
+    setState(() {
+      _timeLeft = '${diff.inDays}d ${diff.inHours % 24}h left';
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final leaderboardAsync = ref.watch(liveLeaderboardProvider);
+    final entries = leaderboardAsync.value ?? const <LeaderboardEntry>[];
+    final syncStatus =
+        ref.watch(syncStatusProvider).value ??
+        ref.watch(syncServiceProvider).status;
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary = isDark
-        ? GameTheme.darkTextPrimary
-        : GameTheme.lightTextPrimary;
-    final textSecondary = isDark
-        ? GameTheme.darkTextSecondary
-        : GameTheme.lightTextSecondary;
-    final surface = isDark
-        ? GameTheme.darkSurfaceCard
-        : GameTheme.lightSurfaceCard;
-    final border = isDark
-        ? GameTheme.darkSurfaceBorder
-        : GameTheme.lightSurfaceBorder;
-    final accent = isDark ? GameTheme.primary : GameTheme.lightPrimary;
-    final auth = ref.watch(authProvider);
-    final pet = ref.watch(petProvider);
-    final habits = ref.watch(habitsProvider);
-    final streak = habits.fold<int>(
-      0,
-      (p, h) => h.currentStreak > p ? h.currentStreak : p,
-    );
-    final xp = pet.totalXpFed;
-    final synced = !auth.isGuest;
+    final textPrimary = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
+    final textSecondary = isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary;
+    final dividerColor = isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder;
+
+    final userIndex = entries.indexWhere((e) => e.isCurrentUser);
+    final userEntry = userIndex >= 0 ? entries[userIndex] : null;
+    final userRank = userIndex >= 0 ? userIndex + 1 : null;
+    final isOffline = syncStatus == SyncStatus.offlineCached;
 
     return Scaffold(
+      backgroundColor: isDark ? GameTheme.darkBackground : GameTheme.canvas,
       body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: () async {
-            setState(() {});
-            await Future.delayed(const Duration(milliseconds: 400));
-          },
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            children: [
-              Row(
+        child: Column(
+          children: [
+            // ── Top Header ───────────────────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Leaderboard',
-                          style: TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.5,
-                            color: textPrimary,
-                          ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Community',
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.displayFamily,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w600,
+                          color: textPrimary,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'This week',
-                          style: TextStyle(fontSize: 13, color: textSecondary),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? GameTheme.darkSurfaceElevated
-                          : GameTheme.lightSurfaceElevated,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: border),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          synced
-                              ? Icons.cloud_done_outlined
-                              : Icons.cloud_off_outlined,
-                          size: 14,
+                      ),
+                      Text(
+                        _timeLeft,
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.bodyFamily,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
                           color: textSecondary,
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          synced ? 'Synced' : 'Offline',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: accent, width: 1.2),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: GameTheme.accentGoldTint,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Text(
-                        '#1',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: GameTheme.accentGold,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    PetFaceAvatar(species: pet.species, size: 42),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'You · ${pet.name}',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: accent,
-                            ),
-                          ),
-                          Text(
-                            'Lv ${pet.level} · ${streak} day streak',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                  if (isOffline) ...[
+                    const SizedBox(height: 4),
                     Text(
-                      '$xp XP',
+                      'Showing last synced rankings',
                       style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: accent,
+                        fontFamily: GameTextStyles.bodyFamily,
+                        fontSize: 12,
+                        color: textSecondary,
                       ),
                     ),
                   ],
-                ),
+                ],
               ),
-              const SizedBox(height: 12),
-              if (!synced)
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: border),
+            ),
+
+            const SizedBox(height: 8),
+
+            // ── Standings List ───────────────────────────────────────────
+            Expanded(
+              child: RefreshIndicator(
+                color: GameTheme.primary,
+                onRefresh: () {
+                  FeedbackService.lightTap();
+                  return ref.refresh(liveLeaderboardProvider.future);
+                },
+                child: leaderboardAsync.isLoading && entries.isEmpty
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 20),
+                        child: LeaderboardSkeleton(),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                        itemCount: entries.length,
+                        separatorBuilder: (_, __) => Divider(
+                          height: 1,
+                          thickness: 0.5,
+                          color: dividerColor,
+                        ),
+                        itemBuilder: (context, index) {
+                          final entry = entries[index];
+                          final rank = index + 1;
+                          return _buildStandingsRow(
+                            rank: rank,
+                            entry: entry,
+                            isDark: isDark,
+                            textPrimary: textPrimary,
+                            textSecondary: textSecondary,
+                          );
+                        },
+                      ),
+              ),
+            ),
+
+            // ── Current User Pin (Subtle bottom bar) ──────────────────────
+            if (userEntry != null && userRank != null)
+              Container(
+                decoration: BoxDecoration(
+                  color: isDark ? GameTheme.darkSurfaceCard : Colors.white,
+                  border: Border(
+                    top: BorderSide(color: dividerColor, width: 0.5),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                child: SafeArea(
+                  top: false,
+                  child: Row(
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: accent.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Icon(
-                              Icons.emoji_events_outlined,
-                              color: accent,
-                            ),
+                      Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: GameTheme.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          '$userRank',
+                          style: const TextStyle(
+                            fontFamily: GameTextStyles.bodyFamily,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              'Cloud League',
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      PetFaceAvatar(species: userEntry.petSpecies, size: 36),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${userEntry.username} (You)',
                               style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
+                                fontFamily: GameTextStyles.bodyFamily,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
                                 color: textPrimary,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        'Sign in to see how you stack up with others.',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: textSecondary,
-                          height: 1.4,
+                            const SizedBox(height: 2),
+                            Text(
+                              '${userEntry.petName} · Level ${userEntry.petLevel}',
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
+                                fontSize: 12,
+                                color: textSecondary,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 14),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 48,
-                        child: ElevatedButton(
-                          onPressed: () => Navigator.push(
-                            context,
-                            AppPageRoute(page: const AuthPage()),
-                          ),
-                          child: const Text('Sign in to compete'),
+                      Text(
+                        '${userEntry.weeklyXp} XP',
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.bodyFamily,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: textPrimary,
                         ),
                       ),
                     ],
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildStandingsRow({
+    required int rank,
+    required LeaderboardEntry entry,
+    required bool isDark,
+    required Color textPrimary,
+    required Color textSecondary,
+  }) {
+    final isTop3 = rank <= 3;
+    final rankColor = isTop3 ? GameTheme.primary : textSecondary;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: [
+          // Numeric rank label
+          SizedBox(
+            width: 28,
+            child: Text(
+              '$rank',
+              style: TextStyle(
+                fontFamily: GameTextStyles.bodyFamily,
+                fontSize: 15,
+                fontWeight: isTop3 ? FontWeight.w700 : FontWeight.w500,
+                color: rankColor,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+
+          PetFaceAvatar(species: entry.petSpecies, size: 38),
+          const SizedBox(width: 12),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  entry.username,
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontSize: 14.5,
+                    fontWeight: isTop3 ? FontWeight.w600 : FontWeight.w500,
+                    color: textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${entry.petName} · Level ${entry.petLevel}',
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontSize: 12.5,
+                    color: textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          Text(
+            '${entry.weeklyXp} XP',
+            style: TextStyle(
+              fontFamily: GameTextStyles.bodyFamily,
+              fontSize: 14,
+              fontWeight: isTop3 ? FontWeight.w600 : FontWeight.w400,
+              color: textPrimary,
+            ),
+          ),
+        ],
       ),
     );
   }

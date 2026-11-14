@@ -50,3 +50,47 @@ app.*.map.json
 # Build binaries
 *.apk
 *.aab
+
+# Key signing files
+*.jks
+*.keystore
+**/android/key.properties
+
+# Environment & Secret files
+.env
+.env.*
+*.env
+*.pem
+*.key
+*.cert
+*.p12
+*.pfx
+
+# Google Services config (per-developer, contains OAuth client details)
+**/android/app/google-services.json
+**/ios/Runner/GoogleService-Info.plist
+
+# Flutter build output
+/.dart_tool/
+/build/
+/coverage/
+/android/build/
+
+# Android build artifacts
+/android/app/build/
+
+# Obfuscation related
+/app.*.map.json
+
+# Key signing files
+*.jks
+*.keystore
+**/android/key.properties
+
+# Vendored agent skills - not part of the app
+/.agents/
+/agent/
+/skills-lock.json
+
+# Widget Preview related
+.widget_preview/

@@ -2,142 +2,172 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/game_theme.dart';
+import '../../providers/app_providers.dart';
+import '../widgets/pawkets_nav_bar.dart';
 import 'dashboard_screen.dart';
 import 'habits_screen.dart';
 import 'leaderboard_screen.dart';
 import 'profile_screen.dart';
+import 'create_habit_page.dart';
+import '../../services/feedback_service.dart';
 
 class MainNavigationScreen extends ConsumerStatefulWidget {
-  const MainNavigationScreen({super.key});
+  final int initialIndex;
+
+  const MainNavigationScreen({
+    super.key,
+    this.initialIndex = 0,
+  });
 
   @override
   ConsumerState<MainNavigationScreen> createState() =>
       _MainNavigationScreenState();
 }
 
-class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
-  int _currentIndex = 0;
+class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
+    with WidgetsBindingObserver {
+  late int _currentIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialIndex;
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      // A10: a session that stays in memory across midnight must still
+      // apply the daily rollover when the user comes back.
+      ref.read(habitsProvider.notifier).recheckRollover();
+    }
+  }
+
+  void _navigateToTab(int index) {
+    FeedbackService.lightTap();
+    if (index == 2) {
+      // Center + icon: Open full Create Habit page
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const CreateHabitPage()),
+      );
+      return;
+    }
+
+    setState(() {
+      _currentIndex = index;
+    });
+  }
+
+  void _markLeaderboardSeen() {
+    final profile = ref.read(profileProvider);
+    final storage = ref.read(storageServiceProvider);
+    storage.prefs.setInt('hp_prev_rank_${profile.id}', profile.rankTier.index);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final navBg = isDark ? GameTheme.darkSurface : GameTheme.lightSurface;
-    final navBorder = isDark
-        ? GameTheme.darkSurfaceBorder
-        : GameTheme.lightSurfaceBorder;
-    final activeColor = isDark ? GameTheme.primary : GameTheme.lightPrimary;
-    final inactiveColor = isDark
-        ? GameTheme.darkTextMuted
-        : GameTheme.lightTextMuted;
-    final activePill = isDark
-        ? const Color(0xFF1E3528)
-        : const Color(0xFFDDE7E0);
-
     final screens = [
       DashboardScreen(
         onNavigateToHabits: () => setState(() => _currentIndex = 1),
       ),
-      HabitsScreen(onNavigateToPro: () {}),
+      const HabitsScreen(),
       const LeaderboardScreen(),
       const ProfileScreen(),
     ];
 
-    Widget item({
-      required int index,
-      required IconData icon,
-      required IconData activeIcon,
-      required String label,
-    }) {
-      final selected = _currentIndex == index;
-      return Expanded(
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () {
-            if (_currentIndex != index) {
-              ScaffoldMessenger.of(context).hideCurrentSnackBar();
-              FocusScope.of(context).unfocus();
-            }
-            setState(() => _currentIndex = index);
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selected ? activePill : Colors.transparent,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Icon(
-                    selected ? activeIcon : icon,
-                    size: 22,
-                    color: selected ? activeColor : inactiveColor,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected ? activeColor : inactiveColor,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
+    // Badge: show dot if any habits uncompleted today
+    final habits = ref.watch(habitsProvider);
+    final hasUncompletedToday = habits.any(
+      (h) => !h.isCompletedToday && !h.isArchived,
+    );
+    final habitsBadge = hasUncompletedToday ? 0 : null;
+
+    final profile = ref.watch(profileProvider);
+    final storage = ref.read(storageServiceProvider);
+    final prevRankKey = 'hp_prev_rank_${profile.id}';
+    final currentRankIndex = profile.rankTier.index;
+    final prevRankIndex = storage.prefs.getInt(prevRankKey);
+    int? leaderboardBadge;
+    if (prevRankIndex != null && prevRankIndex != currentRankIndex) {
+      leaderboardBadge = 1;
     }
 
     return Scaffold(
       body: IndexedStack(index: _currentIndex, children: screens),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: navBg,
-          border: Border(top: BorderSide(color: navBorder, width: 1)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Row(
-              children: [
-                item(
-                  index: 0,
-                  icon: Icons.home_outlined,
-                  activeIcon: Icons.home_rounded,
-                  label: 'Home',
-                ),
-                item(
-                  index: 1,
-                  icon: Icons.calendar_today_outlined,
-                  activeIcon: Icons.calendar_today_rounded,
-                  label: 'Routines',
-                ),
-                item(
-                  index: 2,
-                  icon: Icons.emoji_events_outlined,
-                  activeIcon: Icons.emoji_events_rounded,
-                  label: 'Leaderboard',
-                ),
-                item(
-                  index: 3,
-                  icon: Icons.person_outline_rounded,
-                  activeIcon: Icons.person_rounded,
-                  label: 'Profile',
-                ),
-              ],
-            ),
+      bottomNavigationBar: PawketsNavBar(
+        index: _currentIndex,
+        items: [
+          const PawketsNavItem(
+            icon: Icons.calendar_today_outlined,
+            activeIcon: Icons.calendar_today_rounded,
+            label: 'Today',
           ),
-        ),
+          PawketsNavItem(
+            icon: Icons.check_circle_outline_rounded,
+            activeIcon: Icons.check_circle_rounded,
+            label: 'Routines',
+            badge: habitsBadge,
+          ),
+          PawketsNavItem(
+            icon: Icons.group_outlined,
+            activeIcon: Icons.group_rounded,
+            label: 'Community',
+            badge: leaderboardBadge,
+          ),
+          const PawketsNavItem(
+            icon: Icons.tune_outlined,
+            activeIcon: Icons.tune_rounded,
+            label: 'Settings',
+          ),
+        ],
+        onTap: (navIndex) {
+          setState(() {
+            _currentIndex = navIndex;
+          });
+          if (navIndex == 2) _markLeaderboardSeen();
+        },
       ),
+    );
+  }
+}
+
+class FadeIndexedStack extends StatelessWidget {
+  final int index;
+  final List<Widget> children;
+  final Duration duration;
+
+  const FadeIndexedStack({
+    super.key,
+    required this.index,
+    required this.children,
+    this.duration = const Duration(milliseconds: 200),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    return Stack(
+      fit: StackFit.expand,
+      children: List.generate(children.length, (i) {
+        final isSelected = i == index;
+        return IgnorePointer(
+          ignoring: !isSelected,
+          child: AnimatedOpacity(
+            opacity: isSelected ? 1.0 : 0.0,
+            duration: reduceMotion ? Duration.zero : duration,
+            curve: GameMotion.standard,
+            child: children[i],
+          ),
+        );
+      }),
     );
   }
 }

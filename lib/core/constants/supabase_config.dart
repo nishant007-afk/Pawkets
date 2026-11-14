@@ -1,12 +1,10 @@
 class SupabaseConfig {
   SupabaseConfig._();
 
-  /// Paste your free Supabase Project URL here from https://supabase.com/dashboard/project/_/settings/api
-  /// Example: 'https://xyzcompany.supabase.co'
   /// Paste your free Supabase Project URL here
   static const String _rawUrl = String.fromEnvironment(
     'SUPABASE_URL',
-    defaultValue: 'https://wdrjpxcfjlkigkzqjuzu.supabase.co',
+    defaultValue: '',
   );
 
   /// Normalized base URL without trailing slashes or /rest/v1 suffix
@@ -24,7 +22,7 @@ class SupabaseConfig {
   /// Paste your free Supabase Project anon/public API key here
   static const String anonKey = String.fromEnvironment(
     'SUPABASE_ANON_KEY',
-    defaultValue: 'sb_publishable_vYe0Q8Fnuli1vc8DSGy1IA_0or4akig',
+    defaultValue: '',
   );
 
   /// Returns true if valid Supabase cloud credentials have been supplied

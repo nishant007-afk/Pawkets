@@ -42,7 +42,7 @@ class LeaderboardEntry {
       id: json['id'] as String,
       username: json['username'] as String,
       country: json['country'] as String? ?? 'NP',
-      petName: json['petName'] as String? ?? 'Companion',
+      petName: json['petName'] as String? ?? 'Pet',
       petSpecies: PetSpecies.values.firstWhere(
         (s) => s.name == json['petSpecies'],
         orElse: () => PetSpecies.redPanda,
