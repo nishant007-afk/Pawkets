@@ -71,26 +71,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
       ref.read(habitsProvider.notifier).toggleHabit(habit.id);
       return;
     }
-    final petBefore = ref.read(petProvider);
-    final before = petBefore.level + petBefore.progressToNextLevel;
-    ref.read(habitsProvider.notifier).toggleHabit(habit.id, commitLevelUpImmediately: true);
-    final petAfter = ref.read(petProvider);
-    final after = petAfter.level + petAfter.progressToNextLevel;
-    _animateRing(before, after);
-    if (petAfter.level > petBefore.level) _evolveCtrl.forward(from: 0);
+    ref.read(habitsProvider.notifier).toggleHabit(habit.id);
+    final banked = ref.read(petProvider).availableFoodXp;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Habit completed (+${habit.xpReward} XP)'),
+        content: Text('Habit completed (+${habit.xpReward} XP treat) · $banked XP ready to feed'),
         action: SnackBarAction(
           label: 'UNDO',
-          onPressed: () {
-            final b = ref.read(petProvider);
-            final beforeUndo = b.level + b.progressToNextLevel;
-            ref.read(habitsProvider.notifier).toggleHabit(habit.id);
-            final a = ref.read(petProvider);
-            _animateRing(beforeUndo, a.level + a.progressToNextLevel);
-          },
+          onPressed: () => ref.read(habitsProvider.notifier).toggleHabit(habit.id),
         ),
       ),
     );
@@ -107,7 +96,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
   Future<void> _feedPet() async {
     final pet = ref.read(petProvider);
     if (pet.availableFoodXp <= 0 || _feeding) return;
-    final amount = pet.availableFoodXp >= 30 ? 30 : pet.availableFoodXp;
+    final amount = pet.availableFoodXp; // feed all stored XP at once
     _lastYumXp = amount;
     final before = pet.level + pet.progressToNextLevel;
     setState(() => _feeding = true);
@@ -185,7 +174,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
     if (_yumCtrl.isAnimating || _feeding) {
       petQuote = '"Warm and content."';
     } else if (pet.availableFoodXp > 0) {
-      petQuote = '"Treats stored. Ready when you are."';
+      petQuote = '"${pet.availableFoodXp} XP in treats. Feed me to grow."';
     } else {
       petQuote = '"Complete a habit to earn treats."';
     }
@@ -290,7 +279,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(color: isDark ? GameTheme.accentGoldTint : const Color(0xFFF4E8D2), borderRadius: BorderRadius.circular(20)),
-                  child: Row(children: [const Text('🔥', style: TextStyle(fontSize: 12)), const SizedBox(width: 4), Text('$streak', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: GameTheme.accentGold))]),
+                  child: Row(children: [const Icon(Icons.local_fire_department_rounded, size: 14, color: GameTheme.accentGold), const SizedBox(width: 4), Text('$streak', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: GameTheme.accentGold))]),
                 ),
               ]),
             ),
@@ -307,7 +296,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
       decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: border)),
       child: Column(children: [
         Row(children: [
-          Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: isDark ? const Color(0xFF1E3528) : const Color(0xFFDDE7E0), borderRadius: BorderRadius.circular(20)), child: Text('🌿 Sunlit meadow', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: isDark ? GameTheme.accentMintText : GameTheme.lightPrimary))),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: isDark ? const Color(0xFF1E3528) : const Color(0xFFDDE7E0), borderRadius: BorderRadius.circular(20)), child: Text('Sunlit meadow', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: isDark ? GameTheme.accentMintText : GameTheme.lightPrimary))),
           const Spacer(),
           InkWell(
             borderRadius: BorderRadius.circular(20),
@@ -401,7 +390,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(color: isDark ? const Color(0xFF1E3528) : GameTheme.accentMintFill, borderRadius: BorderRadius.circular(20)),
-                      child: Text('💚 Yum! +$_lastYumXp XP', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: isDark ? GameTheme.accentMintText : GameTheme.lightPrimary)),
+                      child: Text('Yum! +$_lastYumXp XP', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: isDark ? GameTheme.accentMintText : GameTheme.lightPrimary)),
                     ),
                   ),
                 );
@@ -443,7 +432,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(canFeed ? Icons.restaurant_rounded : Icons.no_meals_outlined, size: 18),
               const SizedBox(width: 8),
-              Text(canFeed ? 'Feed ${pet.name} (+30 XP)' : 'No treats yet'),
+              Text(canFeed ? 'Feed ${pet.name} (+${pet.availableFoodXp} XP)' : 'No treats yet'),
               if (canFeed) ...[
                 const SizedBox(width: 10),
                 Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(12)), child: const Text('READY', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800))),
@@ -476,7 +465,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
           ),
         ),
         const SizedBox(height: 8),
-        Text(done == 0 ? '$remaining habits remaining' : '$remaining habits remaining · +$earned XP earned', style: TextStyle(fontSize: 12, color: textSecondary)),
+        Text(done == 0 ? '$remaining habits remaining' : '$remaining habits remaining · +$earned XP treats earned', style: TextStyle(fontSize: 12, color: textSecondary)),
       ]),
     );
   }

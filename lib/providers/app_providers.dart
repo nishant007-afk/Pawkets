@@ -37,70 +37,47 @@ class PetNotifier extends Notifier<Pet> {
     ref.read(storageServiceProvider).savePet(state);
   }
 
-  /// Adds XP directly to the pet's level progress and simultaneously
-  /// deposits the same amount into the treat bank, in a single atomic save.
-  LevelUpEvent? addPetXp(int amount, {bool commitImmediately = true}) {
-    if (amount <= 0) return null;
-
-    int newCurrentXp = state.currentXp + amount;
-    final oldLevel = state.level;
-    int newLevel = state.level;
-    final oldStage = PetStage.fromLevel(oldLevel);
-    int newTotalFed = state.totalXpFed + amount;
-    double newHappiness = (state.happiness + 0.1).clamp(0.0, 1.0);
-    // Treat bank also receives the same amount - one combined write below.
-    int newAvailableFood = state.availableFoodXp + amount;
-
-    while (newCurrentXp >= GameConstants.xpForLevel(newLevel)) {
-      newCurrentXp -= GameConstants.xpForLevel(newLevel);
-      newLevel += 1;
-    }
-
-    final newStage = PetStage.fromLevel(newLevel);
-
-    final resultingPet = state.copyWith(
-      currentXp: newCurrentXp,
-      level: newLevel,
-      availableFoodXp: newAvailableFood,
-      totalXpFed: newTotalFed,
-      happiness: newHappiness,
-      stage: newStage.stageNumber,
+  /// Banks earned XP as treats. Pet progress (circle/level) only increases when fed.
+  void addPetXp(int amount, {bool commitImmediately = true}) {
+    if (amount <= 0) return;
+    state = state.copyWith(
+      availableFoodXp: state.availableFoodXp + amount,
+      happiness: (state.happiness + 0.05).clamp(0.0, 1.0),
     );
-
-    if (newLevel > oldLevel) {
-      if (commitImmediately) {
-        state = resultingPet;
-        ref.read(storageServiceProvider).savePet(state);
-      }
-      return LevelUpEvent(
-        oldLevel: oldLevel,
-        newLevel: newLevel,
-        oldStage: oldStage,
-        newStage: newStage,
-        resultingPet: resultingPet,
-      );
-    } else {
-      state = resultingPet;
+    if (commitImmediately) {
       ref.read(storageServiceProvider).savePet(state);
-      return null;
     }
   }
 
+  /// Removes XP when a habit completion is undone: from treat bank first, then from pet progress if already fed.
   void deductPetXp(int amount) {
     if (amount <= 0) return;
-    int newCurrentXp = state.currentXp - amount;
-    int newLevel = state.level;
-    while (newCurrentXp < 0 && newLevel > 1) {
-      newLevel -= 1;
-      newCurrentXp += GameConstants.xpForLevel(newLevel);
+    int remaining = amount;
+    int newAvailable = state.availableFoodXp;
+    if (newAvailable > 0) {
+      final take = remaining > newAvailable ? newAvailable : remaining;
+      newAvailable -= take;
+      remaining -= take;
     }
-    if (newCurrentXp < 0) newCurrentXp = 0;
+    int newCurrentXp = state.currentXp;
+    int newLevel = state.level;
+    int newTotalFed = state.totalXpFed;
+    if (remaining > 0) {
+      newTotalFed = (newTotalFed - remaining).clamp(0, 99999999);
+      newCurrentXp -= remaining;
+      while (newCurrentXp < 0 && newLevel > 1) {
+        newLevel -= 1;
+        newCurrentXp += GameConstants.xpForLevel(newLevel);
+      }
+      if (newCurrentXp < 0) newCurrentXp = 0;
+    }
     final newStage = PetStage.fromLevel(newLevel);
     state = state.copyWith(
+      availableFoodXp: newAvailable,
       currentXp: newCurrentXp,
       level: newLevel,
-      totalXpFed: (state.totalXpFed - amount).clamp(0, 99999999),
       stage: newStage.stageNumber,
+      totalXpFed: newTotalFed,
     );
     ref.read(storageServiceProvider).savePet(state);
   }
@@ -239,32 +216,20 @@ class HabitsNotifier extends Notifier<List<Habit>> {
     return '$year-$month-$day';
   }
 
-  LevelUpEvent? toggleHabit(String id, {bool commitLevelUpImmediately = true}) {
+  void toggleHabit(String id, {bool commitLevelUpImmediately = true}) {
     final today = _todayKey();
-    LevelUpEvent? levelUpEvent;
     state = [
       for (final habit in state)
-        if (habit.id == id)
-          _toggleSingle(habit, today, commitLevelUpImmediately, (event) => levelUpEvent = event)
-        else
-          habit
+        if (habit.id == id) _toggleSingle(habit, today) else habit
     ];
     ref.read(storageServiceProvider).saveHabits(state);
     _triggerCloudBackup();
-    return levelUpEvent;
   }
 
-  Habit _toggleSingle(
-    Habit habit,
-    String today,
-    bool commitLevelUpImmediately,
-    void Function(LevelUpEvent?) onLevelUp,
-  ) {
+  Habit _toggleSingle(Habit habit, String today) {
     final wasCompleted = habit.completedDates.contains(today);
     if (!wasCompleted) {
-      // Anti-cheat verification: Count total habits completed today
       final alreadyCompletedToday = state.where((h) => h.completedDates.contains(today)).length;
-      // Cap at GameConstants.maxDailyCompletionsCap (15 quests) to prevent artificial leaderboard inflation
       final effectiveXp = (alreadyCompletedToday < GameConstants.maxDailyCompletionsCap)
           ? habit.xpReward
           : 0;
@@ -274,13 +239,8 @@ class HabitsNotifier extends Notifier<List<Habit>> {
       final newBest = newStreak > habit.bestStreak ? newStreak : habit.bestStreak;
 
       if (effectiveXp > 0) {
-        // Add XP directly to pet progress towards next level
-        final levelUp = ref.read(petProvider.notifier).addPetXp(
-              effectiveXp,
-              commitImmediately: commitLevelUpImmediately,
-            );
-        onLevelUp(levelUp);
-
+        // Bank XP as treats; pet progress increases only when fed.
+        ref.read(petProvider.notifier).addPetXp(effectiveXp);
         // Add to lifetime XP for rank tier
         ref.read(profileProvider.notifier).addLifetimeXp(effectiveXp);
       }
@@ -294,7 +254,7 @@ class HabitsNotifier extends Notifier<List<Habit>> {
       final updatedDates = habit.completedDates.where((d) => d != today).toList();
       final newStreak = habit.currentStreak > 0 ? habit.currentStreak - 1 : 0;
 
-      // Deduct XP if task is unchecked
+      // Remove unfed treat XP when unchecking
       ref.read(petProvider.notifier).deductPetXp(habit.xpReward);
 
       return habit.copyWith(
