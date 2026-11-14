@@ -227,7 +227,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                                         alpha: 0.12,
                                       ),
                                       borderRadius: BorderRadius.circular(
-                                        GameRadius.full,
+                                        GameRadius.pill,
                                       ),
                                       border: Border.all(
                                         color: GameTheme.primary.withValues(
@@ -984,7 +984,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                             shape: BoxShape.circle,
                             color: hasCompleted
                                 ? (allCompleted
-                                    ? GameTheme.accentGreen
+                                    ? GameTheme.primary
                                     : (isSelected
                                         ? GameTheme.primary
                                         : GameTheme.accentGold))
@@ -1109,7 +1109,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                     shape: BoxShape.circle,
                     color: hasCompleted
                         ? (allCompleted
-                            ? GameTheme.accentGreen
+                            ? GameTheme.primary
                             : (isSelected
                                 ? GameTheme.primary
                                 : GameTheme.accentGold))

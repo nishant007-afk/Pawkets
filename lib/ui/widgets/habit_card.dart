@@ -232,7 +232,7 @@ class _HabitCardState extends State<HabitCard> {
                             ),
                           ],
                         ),
-                      )
+                      ),
                     if (widget.onQuickAction != null) ...[
                       const SizedBox(width: 4),
                       IconButton(
