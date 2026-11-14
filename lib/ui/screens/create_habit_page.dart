@@ -25,15 +25,15 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   bool _reminder = false;
   TimeOfDay _time = const TimeOfDay(hour: 20, minute: 0);
   bool _changed = false;
+  bool _showIconPicker = false;
 
-  final _suggestions = const ['Drink 2L water daily','Morning meditation 10m','Read 10 pages','Evening walk 20m','Journal 5 minutes','Stretch for 10m'];
   final _categories = const [
-    ('health','Health',Icons.favorite_border),
-    ('focus','Focus',Icons.center_focus_strong_outlined),
-    ('fitness','Fitness',Icons.fitness_center),
-    ('mindfulness','Mindfulness',Icons.self_improvement),
-    ('learning','Learning',Icons.school_outlined),
-    ('custom','Custom',Icons.tune),
+    ('health', 'Health', Icons.favorite_border),
+    ('focus', 'Focus', Icons.center_focus_strong_outlined),
+    ('fitness', 'Fitness', Icons.fitness_center),
+    ('mindfulness', 'Mindfulness', Icons.self_improvement),
+    ('learning', 'Learning', Icons.school_outlined),
+    ('custom', 'Custom', Icons.tune),
   ];
   final _icons = const [
     Icons.water_drop_outlined, Icons.menu_book_outlined, Icons.directions_run_outlined, Icons.self_improvement, Icons.bedtime_outlined, Icons.local_florist_outlined,
@@ -49,16 +49,20 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     _frequency = h?.frequency ?? widget.initialFrequency;
     _placement = h?.routinePlacement ?? RoutinePlacement.anytime;
     _categoryId = h?.category.id ?? 'health';
-    _iconCode = h?.iconCodePoint ?? Icons.water_drop_outlined.codePoint;
+    _iconCode = h?.iconCodePoint ?? Icons.favorite_border.codePoint;
     _target = h?.dailyTarget ?? 1;
     _xp = h?.xpReward ?? 30;
     _reminder = h?.reminderEnabled ?? false;
     final rt = h?.reminderTime ?? '20:00';
     final parts = rt.split(':');
-    _time = TimeOfDay(hour: int.tryParse(parts[0]) ?? 20, minute: int.tryParse(parts.elementAt(1)) ?? 0);
-    _name.addListener(_mark); _desc.addListener(_mark);
+    _time = TimeOfDay(hour: int.tryParse(parts[0]) ?? 20, minute: int.tryParse(parts.length > 1 ? parts[1] : '0') ?? 0);
+    _name.addListener(_onChanged); _desc.addListener(_onChanged);
   }
-  void _mark(){ if (!_changed && widget.habitToEdit!=null) setState(()=>_changed=true); else setState((){}); }
+
+  void _onChanged() {
+    if (widget.habitToEdit != null && !_changed) setState(() => _changed = true);
+    else setState(() {});
+  }
   @override
   void dispose(){ _name.dispose(); _desc.dispose(); super.dispose(); }
 
@@ -68,6 +72,11 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   Future<void> _pickTime() async {
     final picked = await showTimePicker(context: context, initialTime: _time, builder: (ctx, child)=>MediaQuery(data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true), child: child!));
     if (picked != null) setState(() { _time = picked; _changed = true; });
+  }
+
+  void _setCategory(String id) {
+    final meta = _categories.firstWhere((c)=>c.$1==id, orElse: ()=>_categories.first);
+    setState(() { _categoryId = id; _iconCode = meta.$3.codePoint; _changed = true; });
   }
 
   void _save() {
@@ -92,17 +101,6 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     Navigator.pop(context);
   }
 
-  void _delete() {
-    final h = widget.habitToEdit; if (h==null) return;
-    ref.read(habitsProvider.notifier).deleteHabit(h.id);
-    Navigator.pop(context);
-  }
-  void _archive() {
-    final h = widget.habitToEdit; if (h==null) return;
-    ref.read(habitsProvider.notifier).toggleArchiveHabit(h.id);
-    Navigator.pop(context);
-  }
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -113,71 +111,131 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     final border = isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder;
     final accent = isDark ? GameTheme.primary : GameTheme.lightPrimary;
     final isEdit = widget.habitToEdit != null;
+    final currentCat = _categories.firstWhere((c)=>c.$1==_categoryId, orElse: ()=>_categories.first);
 
+    OutlineInputBorder inputBorder([Color? c]) => OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: c ?? border));
     return Scaffold(
-      appBar: AppBar(leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: ()=>Navigator.pop(context)), title: Text(isEdit ? 'Edit habit' : 'New habit', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: textPrimary))),
+      appBar: AppBar(
+        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: ()=>Navigator.pop(context)),
+        title: Text(isEdit ? 'Edit habit' : 'New habit', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: textPrimary)),
+      ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + MediaQuery.of(context).viewPadding.bottom),
         children: [
-          if (!isEdit) ...[
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.zero,
-              child: Row(children: _suggestions.map((s)=>Padding(padding: const EdgeInsets.only(right: 8), child: ActionChip(label: Text(s), onPressed: (){ _name.text = s; _name.selection = TextSelection.collapsed(offset: s.length); setState(()=>_changed=true); }, backgroundColor: elevated, side: BorderSide(color: border), labelStyle: TextStyle(color: textPrimary, fontSize: 12)))) .toList()),
+          _card(surface, border, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Identity', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: textSecondary)),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _name,
+              maxLength: 80,
+              onChanged: (_)=>setState(()=>_changed=true),
+              decoration: InputDecoration(
+                labelText: 'Habit name',
+                hintText: 'e.g. Hydration',
+                floatingLabelBehavior: FloatingLabelBehavior.auto,
+                border: inputBorder(),
+                enabledBorder: inputBorder(),
+                focusedBorder: inputBorder(accent),
+                counterText: '${_name.text.length}/80',
+              ),
             ),
-            const SizedBox(height: 14),
-          ],
-          _label('Habit name', textSecondary),
-          TextField(controller: _name, maxLength: 80, decoration: const InputDecoration(hintText: 'e.g. Hydration', counterText: ''), onChanged: (_)=>setState(()=>_changed=true)),
-          Align(alignment: Alignment.centerRight, child: Text('${_name.text.length}/80', style: TextStyle(fontSize: 11, color: textSecondary))),
-          const SizedBox(height: 10),
-          _label('Description (optional)', textSecondary),
-          TextField(controller: _desc, maxLength: 200, maxLines: 3, decoration: const InputDecoration(hintText: 'Why does this habit matter to you?'), onChanged: (_)=>setState(()=>_changed=true)),
-          Align(alignment: Alignment.centerRight, child: Text('${_desc.text.length}/200', style: TextStyle(fontSize: 11, color: textSecondary))),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _desc,
+              maxLength: 200,
+              maxLines: 3,
+              onChanged: (_)=>setState(()=>_changed=true),
+              decoration: InputDecoration(
+                labelText: 'Description (optional)',
+                hintText: 'Why does this habit matter to you?',
+                alignLabelWithHint: true,
+                floatingLabelBehavior: FloatingLabelBehavior.auto,
+                border: inputBorder(),
+                enabledBorder: inputBorder(),
+                focusedBorder: inputBorder(accent),
+                counterText: '${_desc.text.length}/200',
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text('Category & icon', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textSecondary)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: _categories.map((c){
+              final sel = _categoryId == c.$1;
+              return ChoiceChip(
+                label: Text(c.$2),
+                avatar: Icon(c.$3, size: 16, color: sel ? accent : textSecondary),
+                selected: sel,
+                onSelected: (_)=>_setCategory(c.$1),
+                selectedColor: accent.withValues(alpha: 0.16),
+                backgroundColor: elevated,
+                side: BorderSide(color: sel ? accent : border),
+                labelStyle: TextStyle(color: sel ? accent : textPrimary, fontWeight: FontWeight.w600),
+              );
+            }).toList()),
+            const SizedBox(height: 10),
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: ()=>setState(()=>_showIconPicker = !_showIconPicker),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(color: elevated, borderRadius: BorderRadius.circular(12), border: Border.all(color: border)),
+                child: Row(children: [
+                  Container(width: 34, height: 34, decoration: BoxDecoration(color: accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)), child: Icon(IconData(_iconCode, fontFamily: 'MaterialIcons'), color: accent, size: 18)),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text('Icon · ${currentCat.$2}', style: TextStyle(color: textPrimary, fontWeight: FontWeight.w600))),
+                  Text(_showIconPicker ? 'Hide' : 'Change icon', style: TextStyle(color: accent, fontWeight: FontWeight.w700, fontSize: 12)),
+                  Icon(_showIconPicker ? Icons.expand_less : Icons.expand_more, color: accent),
+                ]),
+              ),
+            ),
+            if (_showIconPicker) ...[
+              const SizedBox(height: 10),
+              GridView.builder(
+                shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: _icons.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 6, crossAxisSpacing: 8, mainAxisSpacing: 8),
+                itemBuilder: (_,i){ final ic=_icons[i]; final sel=_iconCode==ic.codePoint; return InkWell(borderRadius: BorderRadius.circular(12), onTap: ()=>setState((){_iconCode=ic.codePoint; _changed=true;}), child: Container(decoration: BoxDecoration(color: sel?accent.withValues(alpha:0.16):elevated, borderRadius: BorderRadius.circular(12), border: Border.all(color: sel?accent:border)), child: Icon(ic, color: sel?accent:textSecondary))); },
+              ),
+            ],
+          ])),
           const SizedBox(height: 12),
-          _section('Schedule', textSecondary),
-          _segRow(['Daily','Weekly','Monthly'], [HabitFrequency.daily,HabitFrequency.weekly,HabitFrequency.monthly], _frequency, (v){ setState((){_frequency=v; _changed=true;}); }, surface, border, textPrimary, accent),
+          _card(surface, border, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Schedule & Routine', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: textSecondary)),
+            const SizedBox(height: 10),
+            Text('Frequency', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textSecondary)),
+            const SizedBox(height: 6),
+            _segRow(['Daily','Weekly','Monthly'], [HabitFrequency.daily,HabitFrequency.weekly,HabitFrequency.monthly], _frequency, (v){ setState((){_frequency=v; _changed=true;}); }, surface, border, textPrimary, accent),
+            const SizedBox(height: 12),
+            Text('Time of day', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textSecondary)),
+            const SizedBox(height: 6),
+            _segRow(['Anytime','Morning','Afternoon','Evening'], RoutinePlacement.values, _placement, (v){ setState((){_placement=v; _changed=true;}); }, surface, border, textPrimary, accent),
+          ])),
           const SizedBox(height: 12),
-          _section('Routine placement', textSecondary),
-          _segRow(['Anytime','Morning','Afternoon','Evening'], RoutinePlacement.values, _placement, (v){ setState((){_placement=v; _changed=true;}); }, surface, border, textPrimary, accent),
-          const SizedBox(height: 14),
-          _section('Category', textSecondary),
-          Wrap(spacing: 8, runSpacing: 8, children: _categories.map((c){ final sel=_categoryId==c.$1; return ChoiceChip(avatar: Icon(c.$3, size: 16, color: sel?accent:textSecondary), label: Text(c.$2), selected: sel, onSelected: (_){ setState((){_categoryId=c.$1; _changed=true;}); }, selectedColor: accent.withValues(alpha: 0.16), side: BorderSide(color: sel?accent:border), backgroundColor: surface, labelStyle: TextStyle(color: sel?accent:textPrimary, fontWeight: FontWeight.w600)); }).toList()),
-          const SizedBox(height: 14),
-          _section('Icon', textSecondary),
-          GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: _icons.length, gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 6, crossAxisSpacing: 8, mainAxisSpacing: 8), itemBuilder: (_,i){ final ic=_icons[i]; final sel=_iconCode==ic.codePoint; return InkWell(borderRadius: BorderRadius.circular(12), onTap: ()=>setState((){_iconCode=ic.codePoint; _changed=true;}), child: Container(decoration: BoxDecoration(color: sel?accent.withValues(alpha:0.16):elevated, borderRadius: BorderRadius.circular(12), border: Border.all(color: sel?accent:border)), child: Icon(ic, color: sel?accent:textSecondary))); }),
-          const SizedBox(height: 14),
-          Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _section('Goal & reward', textSecondary),
-            Row(children: [Expanded(child: Text('Completions per day', style: TextStyle(color: textPrimary, fontWeight: FontWeight.w600))), _stepper(_target, (v)=>setState((){_target=v; _changed=true;}), border, textPrimary),]),
+          _card(surface, border, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Goal, Difficulty & Reminder', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: textSecondary)),
+            const SizedBox(height: 10),
+            Row(children: [Expanded(child: Text('Completions per day', style: TextStyle(color: textPrimary, fontWeight: FontWeight.w600))), _stepper(_target, (v)=>setState((){_target=v; _changed=true;}), border, textPrimary)]),
             const SizedBox(height: 12),
             Text('Difficulty', style: TextStyle(color: textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             Row(children: [ _diff('Easy',15), const SizedBox(width: 8), _diff('Medium',30), const SizedBox(width: 8), _diff('Hard',50) ]),
-          ])),
-          const SizedBox(height: 12),
-          Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)), child: Column(children: [
-            Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children:[Text('Reminder', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: textPrimary)), Text('Enable reminder', style: TextStyle(fontSize: 12, color: textSecondary))])), Switch(value: _reminder, onChanged: (v)=>setState((){_reminder=v; _changed=true;}))]),
-            const Divider(height: 18),
-            InkWell(onTap: _pickTime, child: Row(children:[Expanded(child: Text('Time', style: TextStyle(color: textPrimary, fontWeight: FontWeight.w600))), Text(_timeStr(), style: TextStyle(color: accent, fontWeight: FontWeight.w700))])),
+            const SizedBox(height: 14),
+            Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: elevated, borderRadius: BorderRadius.circular(12), border: Border.all(color: border)), child: Column(children: [
+              Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children:[Text('Daily reminder', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: textPrimary)), Text('Get a nudge at your chosen time', style: TextStyle(fontSize: 12, color: textSecondary))])), Switch(value: _reminder, onChanged: (v)=>setState((){_reminder=v; _changed=true;}))]),
+              if (_reminder) ...[
+                const Divider(height: 18),
+                InkWell(onTap: _pickTime, child: Row(children:[Expanded(child: Text('Time', style: TextStyle(color: textPrimary, fontWeight: FontWeight.w600))), Text(_timeStr(), style: TextStyle(color: accent, fontWeight: FontWeight.w700))])),
+              ],
+            ])),
           ])),
           const SizedBox(height: 18),
           ElevatedButton(onPressed: _canSave ? _save : null, child: Text(isEdit ? (_changed ? 'Save changes' : 'No changes to save') : 'Save habit')),
-          if (isEdit) ...[
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(child: OutlinedButton(onPressed: _archive, child: const Text('Archive'))),
-              const SizedBox(width: 10),
-              Expanded(child: OutlinedButton(onPressed: _delete, style: OutlinedButton.styleFrom(foregroundColor: GameTheme.accentRuby, side: const BorderSide(color: GameTheme.accentRubyBorder), backgroundColor: isDark ? GameTheme.accentRubyTint : const Color(0xFFF8E8E8)), child: const Text('Delete'))),
-            ]),
-          ],
         ],
       ),
     );
   }
 
-  Widget _label(String t, Color c)=>Padding(padding: const EdgeInsets.only(bottom:6), child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c)));
-  Widget _section(String t, Color c)=>Padding(padding: const EdgeInsets.only(bottom:8), child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c)));
+  Widget _card(Color surface, Color border, {required Widget child}) => Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)), child: child);
+
   Widget _segRow<T>(List<String> labels, List<T> values, T selected, ValueChanged<T> onChanged, Color surface, Color border, Color textPrimary, Color accent){
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(padding: const EdgeInsets.all(4), decoration: BoxDecoration(color: isDark?GameTheme.darkSurfaceElevated:GameTheme.lightSurfaceElevated, borderRadius: BorderRadius.circular(14), border: Border.all(color: border)), child: Row(children: List.generate(labels.length,(i){ final sel=values[i]==selected; return Expanded(child: InkWell(borderRadius: BorderRadius.circular(10), onTap: ()=>onChanged(values[i]), child: Container(padding: const EdgeInsets.symmetric(vertical: 10), alignment: Alignment.center, decoration: BoxDecoration(color: sel?surface:Colors.transparent, borderRadius: BorderRadius.circular(10)), child: Text(labels[i], style: TextStyle(fontSize: 12.5, fontWeight: sel?FontWeight.w700:FontWeight.w500, color: sel?textPrimary:GameTheme.textMuted))))); })));

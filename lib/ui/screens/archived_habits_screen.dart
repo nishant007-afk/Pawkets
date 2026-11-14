@@ -39,6 +39,12 @@ class ArchivedHabitsScreen extends ConsumerWidget {
                     Text('No archived habits', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: textPrimary)),
                     const SizedBox(height: 6),
                     Text('Habits you archive will appear here. You can restore them anytime.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: textSecondary, height: 1.4)),
+                    const SizedBox(height: 16),
+                    OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+                      child: const Text('Back to Routines'),
+                    ),
                   ],
                 ),
               ),

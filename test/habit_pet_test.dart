@@ -412,7 +412,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1300));
       await tester.pump(const Duration(milliseconds: 500));
 
-      expect(find.text('WELCOME GUIDE'), findsOneWidget);
+      expect(find.text('Choose your companion'), findsWidgets);
       expect(find.text('Your Companion Arena'), findsOneWidget);
       expect(find.text('PAGE 1: HOME & COMPANION ARENA'), findsOneWidget);
       expect(find.text('CONTINUE'), findsOneWidget);

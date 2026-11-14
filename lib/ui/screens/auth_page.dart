@@ -6,7 +6,6 @@ import '../../core/theme/game_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/app_providers.dart';
 import 'main_navigation_screen.dart';
-import 'tutorial_page.dart';
 import 'onboarding_flow_screen.dart';
 import '../widgets/app_page_route.dart';
 import 'privacy_policy_page.dart';
@@ -248,12 +247,9 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     if (widget.isInitialAuth) {
       final storage = ref.read(storageServiceProvider);
       final hasSelectedStarterPet = storage.loadHasSelectedStarterPet();
-      final hasSeenTutorial = storage.loadHasSeenTutorial();
       Widget destination;
       if (!hasSelectedStarterPet) {
         destination = const OnboardingFlowScreen();
-      } else if (!hasSeenTutorial) {
-        destination = const TutorialPage(isReplay: false);
       } else {
         destination = const MainNavigationScreen();
       }

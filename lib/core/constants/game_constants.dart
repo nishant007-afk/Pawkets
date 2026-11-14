@@ -95,22 +95,25 @@ class GameConstants {
   static const int xpHard = 50;
 
   static const int maxFreeHabits = 999;
-
-  static const String currencyNpr = 'NPR';
-  static const String currencyUsd = 'USD';
-
-  static const int priceNprMonthly = 199;
-  static const int priceNprLifetime = 999;
-
-  static const double priceUsdMonthly = 2.99;
-  static const double priceUsdLifetime = 24.99;
-
   static const int maxDailyCompletionsCap = 15;
   static const int sessionInactivityDaysLimit = 30;
   static const String supportEmail = 'support@pawkets.app';
 
+  /// XP required to complete each level and advance to the next.
+  /// L1: 0-99 (needs 100) egg, L2: 100-249 (needs 150) hatchling,
+  /// L3: 250-399 (needs 150) juvenile, L4: 400-599 (needs 200) juvenile, L5+: 600+ awakened.
   static int xpForLevel(int level) {
-    if (level <= 1) return 200;
-    return 200 + ((level - 1) * 50);
+    switch (level) {
+      case 1:
+        return 100;
+      case 2:
+        return 150;
+      case 3:
+        return 150;
+      case 4:
+        return 200;
+      default:
+        return 200 + ((level - 5).clamp(0, 999) * 50);
+    }
   }
 }
