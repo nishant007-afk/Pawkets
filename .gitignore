@@ -90,6 +90,8 @@ app.*.map.json
 # Vendored agent skills - not part of the app
 /.agents/
 /agent/
+/.claude/
+build_and_upload.py
 /skills-lock.json
 
 # Widget Preview related

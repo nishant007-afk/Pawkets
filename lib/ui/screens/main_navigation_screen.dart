@@ -117,15 +117,15 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
             badge: habitsBadge,
           ),
           PawketsNavItem(
-            icon: Icons.group_outlined,
-            activeIcon: Icons.group_rounded,
-            label: 'Community',
+            icon: Icons.leaderboard_outlined,
+            activeIcon: Icons.leaderboard_rounded,
+            label: 'Leaderboard',
             badge: leaderboardBadge,
           ),
           const PawketsNavItem(
-            icon: Icons.tune_outlined,
-            activeIcon: Icons.tune_rounded,
-            label: 'Settings',
+            icon: Icons.person_outline_rounded,
+            activeIcon: Icons.person_rounded,
+            label: 'Profile',
           ),
         ],
         onTap: (navIndex) {

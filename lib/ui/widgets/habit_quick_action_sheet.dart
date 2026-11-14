@@ -7,7 +7,6 @@ import '../../core/theme/game_theme.dart';
 import '../../models/habit.dart';
 import '../../providers/app_providers.dart';
 import '../../services/feedback_service.dart';
-import 'pawkets_button.dart';
 import 'pawkets_sheet.dart';
 import 'pawkets_text_field.dart';
 
@@ -45,6 +44,9 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
     );
     _timeOfDay = widget.habit.timeOfDay;
     _xpReward = widget.habit.xpReward;
+    _titleController.addListener(() {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -127,25 +129,22 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
   }
 
   void _confirmDelete() {
-    FeedbackService.lightTap();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textMuted = isDark
+        ? GameTheme.darkTextMuted
+        : GameTheme.lightTextMuted;
+
     showDialog(
       context: context,
       builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        final textMuted = isDark
-            ? GameTheme.darkTextMuted
-            : GameTheme.lightTextMuted;
         return AlertDialog(
           backgroundColor: isDark
               ? GameTheme.darkSurfaceCard
               : GameTheme.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(GameRadius.xl),
+            borderRadius: BorderRadius.circular(GameRadius.lg),
           ),
-          title: const Text(
-            'Delete Habit?',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
-          ),
+          title: const Text('Delete Habit?'),
           content: Text(
             'Are you sure you want to delete "${widget.habit.title}"? This cannot be undone.',
           ),
@@ -158,8 +157,8 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
               onPressed: () {
                 final deletedHabit = widget.habit;
                 final habits = ref.read(habitsProvider.notifier);
-                Navigator.pop(ctx); // Close dialog
-                Navigator.pop(context); // Close sheet
+                Navigator.pop(ctx);
+                Navigator.pop(context);
                 habits.deleteHabit(deletedHabit.id);
                 ScaffoldMessenger.of(context).hideCurrentSnackBar();
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -180,11 +179,10 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: GameTheme.accentRuby,
+                foregroundColor: Colors.white,
+                elevation: 0,
               ),
-              child: const Text(
-                'Delete',
-                style: TextStyle(color: Colors.white),
-              ),
+              child: const Text('Delete'),
             ),
           ],
         );
@@ -195,61 +193,49 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surface = isDark ? GameTheme.darkSurfaceCard : GameTheme.surface;
+    final surface = isDark ? GameTheme.darkSurfaceCard : Colors.white;
     final border = isDark
         ? GameTheme.darkSurfaceBorder
-        : GameTheme.surfaceBorder;
+        : const Color(0xFFE2E8F0);
     final textSecondary = isDark
         ? GameTheme.darkTextSecondary
         : GameTheme.lightTextSecondary;
+
+    final canSave = _titleController.text.trim().isNotEmpty;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Close action (title is rendered by the sheet helper)
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            IconButton(
-              icon: const Icon(Icons.close_rounded, size: 20),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-              tooltip: 'Close',
-              color: textSecondary,
-              onPressed: () => Navigator.pop(context),
-            ),
-          ],
-        ),
-
         // Title Input
         PawketsTextField(
           controller: _titleController,
           maxLength: 45,
           labelText: 'Habit Title',
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
 
         // Notes / Details Input
         PawketsTextField(
           controller: _notesController,
           maxLength: 100,
           labelText: 'Notes (Optional)',
-          hintText: 'e.g. 2 liters daily, chapter 1-3',
+          hintText: 'e.g. 2 liters daily, 10 pages',
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
 
         // Time of Day selector
         Text(
           'TIME OF DAY',
           style: TextStyle(
+            fontFamily: GameTextStyles.bodyFamily,
             fontSize: 11,
             fontWeight: FontWeight.w800,
             letterSpacing: 0.8,
             color: textSecondary,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Row(
           children: HabitTimeOfDay.values.map((tod) {
             final isSelected = _timeOfDay == tod;
@@ -272,19 +258,20 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
                         color: isSelected ? GameTheme.primary : border,
                       ),
                     ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
                           tod.icon,
-                          size: 15,
+                          size: 14,
                           color: isSelected ? Colors.white : textSecondary,
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(width: 4),
                         Text(
                           tod.label,
                           style: TextStyle(
-                            fontSize: 11,
+                            fontFamily: GameTextStyles.bodyFamily,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w700,
                             color: isSelected ? Colors.white : textSecondary,
                           ),
@@ -297,41 +284,73 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
             );
           }).toList(),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
 
-        // Action Buttons Row
+        // Action Buttons Row: Save Habit (grey if title empty)
+        SizedBox(
+          width: double.infinity,
+          height: 48,
+          child: ElevatedButton(
+            onPressed: canSave ? _save : null,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: GameTheme.primary,
+              foregroundColor: Colors.white,
+              disabledBackgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+              disabledForegroundColor: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(GameRadius.pill),
+              ),
+            ),
+            child: const Text(
+              'Save Changes',
+              style: TextStyle(
+                fontFamily: GameTextStyles.bodyFamily,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 8),
+
+        // Archive / Delete secondary actions
         Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Expanded(
-              child: ElevatedButton(
-                onPressed: _save,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: GameTheme.primary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: const Text(
-                  'Save Habit',
-                  style: TextStyle(
-                    fontFamily: GameTextStyles.bodyFamily,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
+            TextButton.icon(
+              onPressed: _toggleArchive,
+              icon: Icon(
+                widget.habit.isArchived
+                    ? Icons.unarchive_outlined
+                    : Icons.archive_outlined,
+                size: 16,
+                color: textSecondary,
+              ),
+              label: Text(
+                widget.habit.isArchived ? 'Restore Habit' : 'Archive',
+                style: TextStyle(
+                  fontFamily: GameTextStyles.bodyFamily,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: textSecondary,
                 ),
               ),
             ),
             const SizedBox(width: 12),
-            TextButton(
+            TextButton.icon(
               onPressed: _confirmDelete,
-              child: const Text(
-                'Delete Habit',
+              icon: const Icon(
+                Icons.delete_outline_rounded,
+                size: 16,
+                color: GameTheme.accentRuby,
+              ),
+              label: const Text(
+                'Delete',
                 style: TextStyle(
                   fontFamily: GameTextStyles.bodyFamily,
-                  fontSize: 14,
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: GameTheme.accentRuby,
                 ),
@@ -340,61 +359,6 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
           ],
         ),
       ],
-    );
-  }
-
-  Widget _buildDifficultyOption({
-    required String label,
-    required int xp,
-    required Color border,
-    required bool isDark,
-    required Color textSecondary,
-  }) {
-    final isSelected = _xpReward == xp;
-    final textMuted = isDark
-        ? GameTheme.darkTextMuted
-        : GameTheme.lightTextMuted;
-    return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(GameRadius.md),
-        onTap: () {
-          FeedbackService.lightTap();
-          setState(() => _xpReward = xp);
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: isSelected
-                ? GameTheme.primary
-                : (isDark ? GameTheme.darkSurfaceCard : GameTheme.surface),
-            borderRadius: BorderRadius.circular(GameRadius.md),
-            border: Border.all(color: isSelected ? GameTheme.primary : border),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  color: isSelected ? Colors.white : textSecondary,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                '+$xp XP',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: isSelected ? Colors.white : textMuted,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

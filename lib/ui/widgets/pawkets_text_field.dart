@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/game_theme.dart';
 
-/// Themed text field with focus-glow and inline error pattern.
+/// Clean, modern text field without AI-slop neon glow.
 ///
-/// Resolves colors from the active theme so both light and dark mode render
-/// correctly, and exposes a built-in password visibility toggle.
+/// Features crisp borders, structured persistent top labels, high contrast
+/// for light and dark themes, and password visibility toggles.
 class PawketsTextField extends StatefulWidget {
   const PawketsTextField({
     super.key,
@@ -65,13 +65,17 @@ class _PawketsTextFieldState extends State<PawketsTextField> {
     final textPrimary = isDark
         ? GameTheme.darkTextPrimary
         : GameTheme.lightTextPrimary;
+    final textSecondary = isDark
+        ? GameTheme.darkTextSecondary
+        : GameTheme.lightTextSecondary;
     final textMuted = isDark
         ? GameTheme.darkTextMuted
         : GameTheme.lightTextMuted;
     final borderBase = isDark
         ? GameTheme.darkSurfaceBorder
-        : GameTheme.surfaceBorder;
-    final fill = isDark ? GameTheme.darkSurfaceCard : GameTheme.surfaceRaised;
+        : const Color(0xFFE2E8F0);
+    final fill = isDark ? GameTheme.darkSurfaceCard : Colors.white;
+
     final String? validationError =
         (widget.controller != null &&
             widget.validator != null &&
@@ -82,10 +86,26 @@ class _PawketsTextFieldState extends State<PawketsTextField> {
         (widget.errorText?.isNotEmpty ?? false) ||
         (validationError?.isNotEmpty ?? false);
 
+    final activeAccent = isDark ? GameTheme.primaryLight : GameTheme.primary;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (widget.labelText != null) ...[
+          Text(
+            widget.labelText!,
+            style: TextStyle(
+              fontFamily: GameTextStyles.bodyFamily,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: hasError
+                  ? GameTheme.accentRuby
+                  : (_isFocus ? activeAccent : textSecondary),
+            ),
+          ),
+          const SizedBox(height: 6),
+        ],
         Container(
           decoration: BoxDecoration(
             color: fill,
@@ -93,17 +113,9 @@ class _PawketsTextFieldState extends State<PawketsTextField> {
             border: Border.all(
               color: hasError
                   ? GameTheme.accentRuby
-                  : (_isFocus ? GameTheme.primary : borderBase),
+                  : (_isFocus ? activeAccent : borderBase),
               width: _isFocus ? 1.5 : 1.0,
             ),
-            boxShadow: [
-              if (_isFocus && !hasError)
-                BoxShadow(
-                  color: GameTheme.primary.withValues(alpha: 0.25),
-                  blurRadius: 1,
-                  spreadRadius: 4,
-                ),
-            ],
           ),
           child: FocusScope(
             onFocusChange: (focus) => setState(() => _isFocus = focus),
@@ -119,20 +131,24 @@ class _PawketsTextFieldState extends State<PawketsTextField> {
               onChanged: widget.onChanged,
               onTapOutside: (_) =>
                   FocusManager.instance.primaryFocus?.unfocus(),
-              style: GameTextStyles.pMd.copyWith(color: textPrimary),
+              style: TextStyle(
+                fontFamily: GameTextStyles.bodyFamily,
+                fontSize: 14.5,
+                fontWeight: FontWeight.w500,
+                color: textPrimary,
+              ),
               decoration: InputDecoration(
                 border: InputBorder.none,
                 counterText: '',
-                contentPadding:
-                    widget.contentPadding ??
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                labelText: widget.labelText,
-                labelStyle: GameTextStyles.pMd.copyWith(color: textMuted),
-                floatingLabelStyle: GameTextStyles.pMd.copyWith(
-                  color: GameTheme.primary,
+                contentPadding: widget.contentPadding ??
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                hintText: widget.hintText ?? (widget.labelText != null ? 'Enter ${widget.labelText!.toLowerCase()}' : null),
+                hintStyle: TextStyle(
+                  fontFamily: GameTextStyles.bodyFamily,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w400,
+                  color: textMuted,
                 ),
-                hintText: widget.hintText,
-                hintStyle: GameTextStyles.pMd.copyWith(color: textMuted),
                 prefixIcon: widget.prefixIcon,
                 suffixIcon: widget.isPassword
                     ? IconButton(
@@ -141,11 +157,11 @@ class _PawketsTextFieldState extends State<PawketsTextField> {
                               ? Icons.visibility_off_outlined
                               : Icons.visibility_outlined,
                           color: textMuted,
-                          size: 20,
+                          size: 19,
                         ),
                         onPressed: () => setState(() => _hidePass = !_hidePass),
                         tooltip: 'Toggle password visibility',
-                        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                        constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                       )
                     : widget.suffixIcon,
               ),
@@ -156,7 +172,12 @@ class _PawketsTextFieldState extends State<PawketsTextField> {
           const SizedBox(height: 5),
           Text(
             widget.errorText ?? validationError ?? '',
-            style: GameTextStyles.pXs.copyWith(color: GameTheme.accentRuby),
+            style: const TextStyle(
+              fontFamily: GameTextStyles.bodyFamily,
+              color: GameTheme.accentRuby,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ],
       ],

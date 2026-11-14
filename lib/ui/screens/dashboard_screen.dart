@@ -8,11 +8,13 @@ import '../../providers/app_providers.dart';
 import '../../core/theme/game_theme.dart';
 import '../widgets/pet_canvas.dart';
 import '../widgets/streak_badge.dart';
+import '../widgets/duo_progress_bar.dart';
 import '../widgets/rank_badge.dart';
 import '../widgets/rewarded_ad_dialog.dart';
 import '../widgets/pet_evolution_dialog.dart';
 import '../widgets/shimmer_skeleton.dart';
 import '../widgets/habit_toggle_toast.dart';
+import '../widgets/habit_quick_action_sheet.dart';
 import '../dialogs/adventure_discovery_dialog.dart';
 import '../../services/adventure_service.dart';
 import 'pet_garden_screen.dart';
@@ -367,36 +369,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                               ),
                             ],
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: GameTheme.accent.withValues(alpha: isDark ? 0.20 : 0.12),
-                              borderRadius: BorderRadius.circular(GameRadius.pill),
-                              border: Border.all(
-                                color: GameTheme.accent.withValues(alpha: 0.35),
-                                width: 1.0,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.local_fire_department_rounded,
-                                  size: 16,
-                                  color: GameTheme.accent,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  maxStreak > 0 ? '$maxStreak d' : '1 d',
-                                  style: const TextStyle(
-                                    fontFamily: GameTextStyles.monoFamily,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: GameTheme.accent,
-                                  ),
-                                ),
-                              ],
-                            ),
+                          DuoStreakFlameBadge(
+                            streakDays: maxStreak > 0 ? maxStreak : 1,
+                            shields: profile.streakShields,
                           ),
                         ],
                       ),
@@ -513,15 +488,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Icon(
-                                          Icons.favorite_rounded,
+                                          Icons.restaurant_rounded,
                                           size: 13,
                                           color: (pet.availableFoodXp > 0 || completedCount > 0)
                                               ? Colors.white
                                               : textMuted,
                                         ),
-                                        const SizedBox(width: 4),
+                                        const SizedBox(width: 5),
                                         Text(
-                                          'Nurture',
+                                          pet.availableFoodXp > 0
+                                              ? 'Feed (+${pet.availableFoodXp} XP)'
+                                              : 'Feed (0 XP)',
                                           style: TextStyle(
                                             fontFamily: GameTextStyles.bodyFamily,
                                             fontSize: 12,
@@ -538,14 +515,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                               ],
                             ),
                             const SizedBox(height: 8),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(GameRadius.pill),
-                              child: LinearProgressIndicator(
-                                value: pet.progressToNextLevel,
-                                minHeight: 6,
-                                backgroundColor: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
-                                valueColor: const AlwaysStoppedAnimation<Color>(GameTheme.primary),
-                              ),
+                            DuoProgressBar(
+                              value: pet.progressToNextLevel,
+                              height: 9,
                             ),
                           ],
                         ),
@@ -903,6 +875,10 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow> {
                 FeedbackService.habitCompleted();
                 widget.onToggle();
               },
+              onLongPress: () {
+                FeedbackService.lightTap();
+                HabitQuickActionSheet.show(context, habit);
+              },
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
                 child: Row(
@@ -1018,6 +994,18 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow> {
                           ],
                         ),
                       ),
+                    const SizedBox(width: 4),
+                    IconButton(
+                      icon: const Icon(Icons.more_vert_rounded, size: 18),
+                      color: widget.textSecondary.withValues(alpha: 0.6),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                      tooltip: 'Quick adjust',
+                      onPressed: () {
+                        FeedbackService.lightTap();
+                        HabitQuickActionSheet.show(context, habit);
+                      },
+                    ),
                   ],
                 ),
               ),

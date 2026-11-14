@@ -200,6 +200,54 @@ class HabitsNotifier extends Notifier<List<Habit>> {
     return HabitToggleResult(xpAwarded: granted, capReached: capReached);
   }
 
+  /// Toggles a habit for an arbitrary calendar date (past or present).
+  HabitToggleResult toggleHabitForDate(String id, DateTime targetDate) {
+    final targetStr = Habit.formatDate(targetDate);
+    final todayStr = Habit.formatDate(DateTime.now());
+    if (targetStr == todayStr) {
+      return toggleHabit(id);
+    }
+
+    final index = state.indexWhere((h) => h.id == id);
+    if (index < 0) return const HabitToggleResult();
+    final habit = state[index];
+
+    final wasCompleted = habit.completedDates.contains(targetStr);
+    int granted = 0;
+    Habit updated;
+
+    if (!wasCompleted) {
+      granted = habit.xpReward;
+      updated = habit.copyWith(
+        completedDates: [...habit.completedDates, targetStr],
+      );
+    } else {
+      granted = -habit.xpReward;
+      updated = habit.copyWith(
+        completedDates: habit.completedDates.where((d) => d != targetStr).toList(),
+      );
+    }
+
+    updated = updated.withStreakRecomputed(DateTime.now());
+
+    final next = List<Habit>.from(state);
+    next[index] = updated;
+    state = next;
+
+    if (granted > 0) {
+      ref.read(petProvider.notifier).earnTreats(granted);
+      ref.read(profileProvider.notifier).addLifetimeXp(granted);
+    } else if (granted < 0) {
+      ref.read(petProvider.notifier).deductTreats(-granted);
+      ref.read(profileProvider.notifier).addLifetimeXp(granted);
+    }
+
+    ref.read(storageServiceProvider).saveHabits(state);
+    _triggerCloudBackup();
+
+    return HabitToggleResult(xpAwarded: granted, capReached: false);
+  }
+
   // ── CRUD ───────────────────────────────────────────────────────────────
 
   /// Absorbs a missed day ([dateKey]) of [id] via a streak shield and

@@ -57,6 +57,74 @@ class HabitToggleFeedback {
             ),
           ),
         );
+    } else if (result.xpAwarded > 0) {
+      final habit = ref
+          .read(habitsProvider)
+          .where((h) => h.id == habitId)
+          .firstOrNull;
+      final streak = habit?.currentStreak ?? 1;
+      final pet = ref.read(petProvider);
+
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: const Color(0xFF0F172A),
+            elevation: 4,
+            duration: const Duration(milliseconds: 2200),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(GameRadius.lg),
+              side: const BorderSide(color: Color(0xFF334155), width: 1),
+            ),
+            content: Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF97316).withValues(alpha: 0.2),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.local_fire_department_rounded,
+                    color: Color(0xFFF97316),
+                    size: 18,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        streak > 1
+                            ? 'Streak: $streak Days in a row! 🔥'
+                            : 'Habit Complete! 🎉',
+                        style: const TextStyle(
+                          fontFamily: GameTextStyles.bodyFamily,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '+${result.xpAwarded} food XP added to ${pet.name}\'s bowl',
+                        style: const TextStyle(
+                          fontFamily: GameTextStyles.bodyFamily,
+                          fontSize: 12,
+                          color: Color(0xFF94A3B8),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
     }
 
     _maybeCelebrateMilestone(context, ref, habitId);
