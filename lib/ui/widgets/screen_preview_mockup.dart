@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/constants/game_constants.dart';
 import '../../core/theme/game_theme.dart';
 import '../../models/pet.dart';
@@ -31,12 +32,20 @@ class ScreenPreviewMockup extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final frameBg = isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
     final innerBg = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final borderCol = isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder;
-    final textCol = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
+    final borderCol = isDark
+        ? GameTheme.darkSurfaceBorder
+        : GameTheme.lightSurfaceBorder;
+    final textCol = isDark
+        ? GameTheme.darkTextPrimary
+        : GameTheme.lightTextPrimary;
     final textMuted = GameTheme.textMuted;
 
-    final containerWidth = isFullScreen ? (width ?? double.infinity) : (width ?? 255.0);
-    final containerHeight = isFullScreen ? (height ?? double.infinity) : (height ?? 240.0);
+    final containerWidth = isFullScreen
+        ? (width ?? double.infinity)
+        : (width ?? 255.0);
+    final containerHeight = isFullScreen
+        ? (height ?? double.infinity)
+        : (height ?? 240.0);
     final borderRadiusVal = isFullScreen ? 24.0 : 16.0;
 
     return Container(
@@ -116,11 +125,23 @@ class ScreenPreviewMockup extends StatelessWidget {
                     ),
                   Row(
                     children: [
-                      Icon(Icons.signal_cellular_alt_rounded, size: isFullScreen ? 12 : 10, color: textMuted),
+                      Icon(
+                        Icons.signal_cellular_alt_rounded,
+                        size: isFullScreen ? 12 : 10,
+                        color: textMuted,
+                      ),
                       const SizedBox(width: 4),
-                      Icon(Icons.wifi_rounded, size: isFullScreen ? 12 : 10, color: textMuted),
+                      Icon(
+                        Icons.wifi_rounded,
+                        size: isFullScreen ? 12 : 10,
+                        color: textMuted,
+                      ),
                       const SizedBox(width: 4),
-                      Icon(Icons.battery_full_rounded, size: isFullScreen ? 12 : 10, color: textMuted),
+                      Icon(
+                        Icons.battery_full_rounded,
+                        size: isFullScreen ? 12 : 10,
+                        color: textMuted,
+                      ),
                     ],
                   ),
                 ],
@@ -132,7 +153,13 @@ class ScreenPreviewMockup extends StatelessWidget {
             Expanded(
               child: Padding(
                 padding: EdgeInsets.all(isFullScreen ? 14 : 10),
-                child: _buildBody(innerBg, borderCol, textCol, textMuted, isDark),
+                child: _buildBody(
+                  innerBg,
+                  borderCol,
+                  textCol,
+                  textMuted,
+                  isDark,
+                ),
               ),
             ),
 
@@ -222,7 +249,10 @@ class ScreenPreviewMockup extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: GameTheme.primary.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(4),
@@ -242,19 +272,16 @@ class ScreenPreviewMockup extends StatelessWidget {
             // Procedural Canvas thumbnail
             SizedBox(
               height: 80,
-              child: Center(
-                child: PetCanvas(
-                  pet: samplePet,
-                  size: 78,
-                ),
-              ),
+              child: Center(child: PetCanvas(pet: samplePet, size: 78)),
             ),
             const SizedBox(height: 6),
             // Progress Bar
             _miniProgressBar(
               progress: 0.65,
               color: GameTheme.primary,
-              trackColor: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+              trackColor: isDark
+                  ? const Color(0xFF334155)
+                  : const Color(0xFFE2E8F0),
             ),
             const SizedBox(height: 8),
             // Treat row with quick feeding buttons
@@ -263,24 +290,41 @@ class ScreenPreviewMockup extends StatelessWidget {
                 Expanded(
                   child: Row(
                     children: [
-                      const Icon(Icons.cookie_rounded, size: 12, color: GameTheme.accentGold),
+                      const Icon(
+                        Icons.cookie_rounded,
+                        size: 12,
+                        color: GameTheme.accentGold,
+                      ),
                       const SizedBox(width: 3),
                       Text(
                         '45 XP Bank',
-                        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: textCol),
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          color: textCol,
+                        ),
                       ),
                     ],
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3.5,
+                  ),
                   decoration: BoxDecoration(
-                    color: isDark ? GameTheme.accentGold : const Color(0xFFD97706),
+                    color: isDark
+                        ? GameTheme.accentGold
+                        : const Color(0xFFD97706),
                     borderRadius: BorderRadius.circular(5),
                   ),
                   child: const Text(
                     'FEED +15 XP',
-                    style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Colors.white),
+                    style: TextStyle(
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ],
@@ -344,7 +388,14 @@ class ScreenPreviewMockup extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Habit Name', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800, color: textMuted)),
+            Text(
+              'Habit Name',
+              style: TextStyle(
+                fontSize: 8.5,
+                fontWeight: FontWeight.w800,
+                color: textMuted,
+              ),
+            ),
             const SizedBox(height: 2),
             Container(
               width: double.infinity,
@@ -354,10 +405,24 @@ class ScreenPreviewMockup extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(color: borderCol),
               ),
-              child: Text('Morning Meditation', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: textCol)),
+              child: Text(
+                'Morning Meditation',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: textCol,
+                ),
+              ),
             ),
             const SizedBox(height: 6),
-            Text('Category Chips', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800, color: textMuted)),
+            Text(
+              'Category Chips',
+              style: TextStyle(
+                fontSize: 8.5,
+                fontWeight: FontWeight.w800,
+                color: textMuted,
+              ),
+            ),
             const SizedBox(height: 3),
             Row(
               children: [
@@ -369,7 +434,14 @@ class ScreenPreviewMockup extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 6),
-            Text('Frequency & XP Reward', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800, color: textMuted)),
+            Text(
+              'Frequency & XP Reward',
+              style: TextStyle(
+                fontSize: 8.5,
+                fontWeight: FontWeight.w800,
+                color: textMuted,
+              ),
+            ),
             const SizedBox(height: 3),
             Row(
               children: [
@@ -381,17 +453,34 @@ class ScreenPreviewMockup extends StatelessWidget {
                       color: GameTheme.primary.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(5),
                     ),
-                    child: const Text('Daily Routine', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: GameTheme.primary)),
+                    child: const Text(
+                      'Daily Routine',
+                      style: TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        color: GameTheme.primary,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 6),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF59E0B).withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(5),
                   ),
-                  child: const Text('+30 XP', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFFD97706))),
+                  child: const Text(
+                    '+30 XP',
+                    style: TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFFD97706),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -406,11 +495,38 @@ class ScreenPreviewMockup extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                _miniPodiumBar('#2', 'Elena', '740 XP', 40, const Color(0xFF94A3B8), innerBg, borderCol, textCol),
+                _miniPodiumBar(
+                  '#2',
+                  'Elena',
+                  '740 XP',
+                  40,
+                  const Color(0xFF94A3B8),
+                  innerBg,
+                  borderCol,
+                  textCol,
+                ),
                 const SizedBox(width: 8),
-                _miniPodiumBar('#1', 'Aarav', '920 XP', 54, GameTheme.accentGold, innerBg, borderCol, textCol),
+                _miniPodiumBar(
+                  '#1',
+                  'Aarav',
+                  '920 XP',
+                  54,
+                  GameTheme.accentGold,
+                  innerBg,
+                  borderCol,
+                  textCol,
+                ),
                 const SizedBox(width: 8),
-                _miniPodiumBar('#3', 'Sheru', '580 XP', 32, const Color(0xFFD97706), innerBg, borderCol, textCol),
+                _miniPodiumBar(
+                  '#3',
+                  'Sheru',
+                  '580 XP',
+                  32,
+                  const Color(0xFFD97706),
+                  innerBg,
+                  borderCol,
+                  textCol,
+                ),
               ],
             ),
             const SizedBox(height: 8),
@@ -420,16 +536,39 @@ class ScreenPreviewMockup extends StatelessWidget {
               decoration: BoxDecoration(
                 color: GameTheme.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: GameTheme.primary.withValues(alpha: 0.3)),
+                border: Border.all(
+                  color: GameTheme.primary.withValues(alpha: 0.3),
+                ),
               ),
               child: Row(
                 children: [
-                  const Text('#4', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: GameTheme.primary)),
+                  const Text(
+                    '#4',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                      color: GameTheme.primary,
+                    ),
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: Text('You (Pathfinder)', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: textCol)),
+                    child: Text(
+                      'You (Pathfinder)',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        color: textCol,
+                      ),
+                    ),
                   ),
-                  const Text('420 XP', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: GameTheme.accentGold)),
+                  const Text(
+                    '420 XP',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: GameTheme.accentGold,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -449,35 +588,77 @@ class ScreenPreviewMockup extends StatelessWidget {
                     color: GameTheme.primary.withValues(alpha: 0.15),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.person_rounded, size: 18, color: GameTheme.primary),
+                  child: const Icon(
+                    Icons.person_rounded,
+                    size: 18,
+                    color: GameTheme.primary,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Pathfinder Hero', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: textCol)),
-                      Text('Bronze Tier Explorer', style: TextStyle(fontSize: 8.5, color: textMuted)),
+                      Text(
+                        'Pathfinder Hero',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          color: textCol,
+                        ),
+                      ),
+                      Text(
+                        'Bronze Tier Explorer',
+                        style: TextStyle(fontSize: 8.5, color: textMuted),
+                      ),
                     ],
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: GameTheme.accentGold.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: const Text('PRO', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Color(0xFFD97706))),
+                  child: const Text(
+                    'PRO',
+                    style: TextStyle(
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFFD97706),
+                    ),
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 8),
             // Settings menu items Instagram style
-            _miniSettingRow(icon: Icons.shield_rounded, label: 'Streak Shields: 3 Available', textCol: textCol, borderCol: borderCol, innerBg: innerBg),
+            _miniSettingRow(
+              icon: Icons.shield_rounded,
+              label: 'Streak Shields: 3 Available',
+              textCol: textCol,
+              borderCol: borderCol,
+              innerBg: innerBg,
+            ),
             const SizedBox(height: 4),
-            _miniSettingRow(icon: Icons.dark_mode_rounded, label: 'Appearance: Light / Dark', textCol: textCol, borderCol: borderCol, innerBg: innerBg),
+            _miniSettingRow(
+              icon: Icons.dark_mode_rounded,
+              label: 'Appearance: Light / Dark',
+              textCol: textCol,
+              borderCol: borderCol,
+              innerBg: innerBg,
+            ),
             const SizedBox(height: 4),
-            _miniSettingRow(icon: Icons.lock_outline_rounded, label: 'Privacy & Terms of Service', textCol: textCol, borderCol: borderCol, innerBg: innerBg),
+            _miniSettingRow(
+              icon: Icons.lock_outline_rounded,
+              label: 'Privacy & Terms of Service',
+              textCol: textCol,
+              borderCol: borderCol,
+              innerBg: innerBg,
+            ),
           ],
         );
     }
@@ -489,7 +670,9 @@ class ScreenPreviewMockup extends StatelessWidget {
       decoration: BoxDecoration(
         color: selected ? color.withValues(alpha: 0.15) : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: selected ? color : GameTheme.textMuted.withValues(alpha: 0.4)),
+        border: Border.all(
+          color: selected ? color : GameTheme.textMuted.withValues(alpha: 0.4),
+        ),
       ),
       child: Text(
         label,
@@ -523,10 +706,18 @@ class ScreenPreviewMockup extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: textCol),
+              style: TextStyle(
+                fontSize: 9.5,
+                fontWeight: FontWeight.w600,
+                color: textCol,
+              ),
             ),
           ),
-          const Icon(Icons.chevron_right_rounded, size: 12, color: GameTheme.textMuted),
+          const Icon(
+            Icons.chevron_right_rounded,
+            size: 12,
+            color: GameTheme.textMuted,
+          ),
         ],
       ),
     );
@@ -662,8 +853,22 @@ class ScreenPreviewMockup extends StatelessWidget {
   ) {
     return Column(
       children: [
-        Text(name, style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700, color: textCol)),
-        Text(xp, style: TextStyle(fontSize: 8, fontWeight: FontWeight.w800, color: crownColor)),
+        Text(
+          name,
+          style: TextStyle(
+            fontSize: 8.5,
+            fontWeight: FontWeight.w700,
+            color: textCol,
+          ),
+        ),
+        Text(
+          xp,
+          style: TextStyle(
+            fontSize: 8,
+            fontWeight: FontWeight.w800,
+            color: crownColor,
+          ),
+        ),
         const SizedBox(height: 2),
         Container(
           width: 50,

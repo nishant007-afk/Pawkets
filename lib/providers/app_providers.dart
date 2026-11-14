@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
+
 import '../models/habit.dart';
 import '../models/pet.dart';
 import '../models/user_profile.dart';
@@ -13,7 +14,9 @@ import '../services/telemetry_service.dart';
 import '../services/widget_service.dart';
 
 final storageServiceProvider = Provider<StorageService>((ref) {
-  throw UnimplementedError('StorageService must be overridden in ProviderScope');
+  throw UnimplementedError(
+    'StorageService must be overridden in ProviderScope',
+  );
 });
 
 final syncServiceProvider = Provider<SyncService>((ref) {
@@ -31,9 +34,7 @@ class PetNotifier extends Notifier<Pet> {
   }
 
   void addFoodXp(int amount) {
-    state = state.copyWith(
-      availableFoodXp: state.availableFoodXp + amount,
-    );
+    state = state.copyWith(availableFoodXp: state.availableFoodXp + amount);
     ref.read(storageServiceProvider).savePet(state);
   }
 
@@ -84,7 +85,9 @@ class PetNotifier extends Notifier<Pet> {
 
   LevelUpEvent? feedPet(int amount, {bool commitImmediately = true}) {
     if (amount <= 0 || state.availableFoodXp <= 0) return null;
-    final actualAmount = amount > state.availableFoodXp ? state.availableFoodXp : amount;
+    final actualAmount = amount > state.availableFoodXp
+        ? state.availableFoodXp
+        : amount;
 
     int newAvailable = state.availableFoodXp - actualAmount;
     int newCurrentXp = state.currentXp + actualAmount;
@@ -171,9 +174,7 @@ class ProfileNotifier extends Notifier<UserProfile> {
   }
 
   void addLifetimeXp(int xp) {
-    state = state.copyWith(
-      totalLifetimeXp: state.totalLifetimeXp + xp,
-    );
+    state = state.copyWith(totalLifetimeXp: state.totalLifetimeXp + xp);
     ref.read(storageServiceProvider).saveProfile(state);
   }
 
@@ -199,7 +200,9 @@ class ProfileNotifier extends Notifier<UserProfile> {
   }
 }
 
-final profileProvider = NotifierProvider<ProfileNotifier, UserProfile>(ProfileNotifier.new);
+final profileProvider = NotifierProvider<ProfileNotifier, UserProfile>(
+  ProfileNotifier.new,
+);
 
 class HabitsNotifier extends Notifier<List<Habit>> {
   @override
@@ -220,7 +223,7 @@ class HabitsNotifier extends Notifier<List<Habit>> {
     final today = _todayKey();
     state = [
       for (final habit in state)
-        if (habit.id == id) _toggleSingle(habit, today) else habit
+        if (habit.id == id) _toggleSingle(habit, today) else habit,
     ];
     ref.read(storageServiceProvider).saveHabits(state);
     _triggerCloudBackup();
@@ -229,14 +232,19 @@ class HabitsNotifier extends Notifier<List<Habit>> {
   Habit _toggleSingle(Habit habit, String today) {
     final wasCompleted = habit.completedDates.contains(today);
     if (!wasCompleted) {
-      final alreadyCompletedToday = state.where((h) => h.completedDates.contains(today)).length;
-      final effectiveXp = (alreadyCompletedToday < GameConstants.maxDailyCompletionsCap)
+      final alreadyCompletedToday = state
+          .where((h) => h.completedDates.contains(today))
+          .length;
+      final effectiveXp =
+          (alreadyCompletedToday < GameConstants.maxDailyCompletionsCap)
           ? habit.xpReward
           : 0;
 
       final updatedDates = [...habit.completedDates, today];
       final newStreak = habit.currentStreak + 1;
-      final newBest = newStreak > habit.bestStreak ? newStreak : habit.bestStreak;
+      final newBest = newStreak > habit.bestStreak
+          ? newStreak
+          : habit.bestStreak;
 
       if (effectiveXp > 0) {
         // Bank XP as treats; pet progress increases only when fed.
@@ -251,7 +259,9 @@ class HabitsNotifier extends Notifier<List<Habit>> {
         bestStreak: newBest,
       );
     } else {
-      final updatedDates = habit.completedDates.where((d) => d != today).toList();
+      final updatedDates = habit.completedDates
+          .where((d) => d != today)
+          .toList();
       final newStreak = habit.currentStreak > 0 ? habit.currentStreak - 1 : 0;
 
       // Remove unfed treat XP when unchecking
@@ -310,13 +320,19 @@ class HabitsNotifier extends Notifier<List<Habit>> {
       final syncService = ref.read(syncServiceProvider);
       final profile = ref.read(profileProvider);
       final pet = ref.read(petProvider);
-      syncService.backupUserData(profile: profile, pet: pet, habits: state).ignore();
+      syncService
+          .backupUserData(profile: profile, pet: pet, habits: state)
+          .ignore();
       WidgetService.syncWidgetData(pet: pet, habits: state).ignore();
     } catch (_) {}
   }
 
   void reorderHabits(int oldIndex, int newIndex) {
-    if (oldIndex < 0 || oldIndex >= state.length || newIndex < 0 || newIndex > state.length) return;
+    if (oldIndex < 0 ||
+        oldIndex >= state.length ||
+        newIndex < 0 ||
+        newIndex > state.length)
+      return;
     final list = List<Habit>.from(state);
     if (newIndex > oldIndex) {
       newIndex -= 1;
@@ -326,7 +342,7 @@ class HabitsNotifier extends Notifier<List<Habit>> {
 
     // Update sortOrder indexes
     final reindexed = [
-      for (int i = 0; i < list.length; i++) list[i].copyWith(sortOrder: i)
+      for (int i = 0; i < list.length; i++) list[i].copyWith(sortOrder: i),
     ];
 
     state = reindexed;
@@ -337,7 +353,7 @@ class HabitsNotifier extends Notifier<List<Habit>> {
   void toggleArchiveHabit(String id) {
     state = [
       for (final h in state)
-        if (h.id == id) h.copyWith(isArchived: !h.isArchived) else h
+        if (h.id == id) h.copyWith(isArchived: !h.isArchived) else h,
     ];
     ref.read(storageServiceProvider).saveHabits(state);
     _triggerCloudBackup();
@@ -372,12 +388,11 @@ class HabitsNotifier extends Notifier<List<Habit>> {
             xpReward: xpReward,
           )
         else
-          h
+          h,
     ];
     ref.read(storageServiceProvider).saveHabits(state);
     _triggerCloudBackup();
   }
-
 
   void deleteHabit(String id) {
     state = state.where((h) => h.id != id).toList();
@@ -390,7 +405,9 @@ class HabitsNotifier extends Notifier<List<Habit>> {
   }
 }
 
-final habitsProvider = NotifierProvider<HabitsNotifier, List<Habit>>(HabitsNotifier.new);
+final habitsProvider = NotifierProvider<HabitsNotifier, List<Habit>>(
+  HabitsNotifier.new,
+);
 
 class CategoriesNotifier extends Notifier<List<CategoryItem>> {
   @override
@@ -419,14 +436,18 @@ class CategoriesNotifier extends Notifier<List<CategoryItem>> {
 }
 
 final categoriesProvider =
-    NotifierProvider<CategoriesNotifier, List<CategoryItem>>(CategoriesNotifier.new);
+    NotifierProvider<CategoriesNotifier, List<CategoryItem>>(
+      CategoriesNotifier.new,
+    );
 
 final syncStatusProvider = StreamProvider<SyncStatus>((ref) {
   final syncService = ref.watch(syncServiceProvider);
   return syncService.statusStream;
 });
 
-final liveLeaderboardProvider = FutureProvider<List<LeaderboardEntry>>((ref) async {
+final liveLeaderboardProvider = FutureProvider<List<LeaderboardEntry>>((
+  ref,
+) async {
   final syncService = ref.watch(syncServiceProvider);
   final userProfile = ref.watch(profileProvider);
   final pet = ref.watch(petProvider);
@@ -443,19 +464,20 @@ final liveLeaderboardProvider = FutureProvider<List<LeaderboardEntry>>((ref) asy
 
 final leaderboardProvider = Provider<List<LeaderboardEntry>>((ref) {
   final asyncValue = ref.watch(liveLeaderboardProvider);
-  return asyncValue.value ?? [
-    LeaderboardEntry(
-      id: ref.watch(profileProvider).id,
-      username: ref.watch(profileProvider).username,
-      country: ref.watch(profileProvider).countryCode,
-      petName: ref.watch(petProvider).name,
-      petSpecies: ref.watch(petProvider).species,
-      petLevel: ref.watch(petProvider).level,
-      weeklyXp: ref.watch(petProvider).totalXpFed,
-      rankTier: ref.watch(profileProvider).rankTier,
-      isCurrentUser: true,
-    ),
-  ];
+  return asyncValue.value ??
+      [
+        LeaderboardEntry(
+          id: ref.watch(profileProvider).id,
+          username: ref.watch(profileProvider).username,
+          country: ref.watch(profileProvider).countryCode,
+          petName: ref.watch(petProvider).name,
+          petSpecies: ref.watch(petProvider).species,
+          petLevel: ref.watch(petProvider).level,
+          weeklyXp: ref.watch(petProvider).totalXpFed,
+          rankTier: ref.watch(profileProvider).rankTier,
+          isCurrentUser: true,
+        ),
+      ];
 });
 
 class ThemeModeNotifier extends Notifier<ThemeMode> {
@@ -464,16 +486,21 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
     final storage = ref.watch(storageServiceProvider);
     final mode = storage.loadThemeMode();
     switch (mode) {
-      case 'light': return ThemeMode.light;
-      case 'dark': return ThemeMode.dark;
-      default: return ThemeMode.system;
+      case 'light':
+        return ThemeMode.light;
+      case 'dark':
+        return ThemeMode.dark;
+      default:
+        return ThemeMode.system;
     }
   }
 
   void toggleTheme() {
     final nextMode = state == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
     state = nextMode;
-    ref.read(storageServiceProvider).saveThemeMode(nextMode == ThemeMode.dark ? 'dark' : 'light');
+    ref
+        .read(storageServiceProvider)
+        .saveThemeMode(nextMode == ThemeMode.dark ? 'dark' : 'light');
   }
 
   void setTheme(bool isDark) {
@@ -483,12 +510,18 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
 
   void setThemeMode(ThemeMode mode) {
     state = mode;
-    final s = mode == ThemeMode.light ? 'light' : mode == ThemeMode.dark ? 'dark' : 'system';
+    final s = mode == ThemeMode.light
+        ? 'light'
+        : mode == ThemeMode.dark
+        ? 'dark'
+        : 'system';
     ref.read(storageServiceProvider).saveThemeMode(s);
   }
 }
 
-final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeModeNotifier.new);
+final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
+  ThemeModeNotifier.new,
+);
 
 final homeHabitsProvider = Provider<List<Habit>>((ref) {
   final habits = ref.watch(habitsProvider);
@@ -510,4 +543,3 @@ final remoteConfigProvider = FutureProvider<RemoteConfig>((ref) async {
 final telemetryServiceProvider = Provider<TelemetryService>((ref) {
   return TelemetryService.instance;
 });
-

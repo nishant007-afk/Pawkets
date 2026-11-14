@@ -1,13 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
+
 import '../core/constants/brevo_config.dart';
 
-enum OtpReason {
-  registration,
-  changePassword,
-  deleteAccount,
-}
+enum OtpReason { registration, changePassword, deleteAccount }
 
 class EmailService {
   EmailService._();
@@ -33,14 +31,18 @@ class EmailService {
 
     try {
       final uri = Uri.parse(BrevoConfig.apiUrl);
-      final request = await client.postUrl(uri).timeout(const Duration(seconds: 8));
+      final request = await client
+          .postUrl(uri)
+          .timeout(const Duration(seconds: 8));
 
       // Brevo v3 authentication header
       request.headers.set('api-key', BrevoConfig.apiKey);
       request.headers.set('Content-Type', 'application/json');
       request.headers.set('Accept', 'application/json');
 
-      final safeName = recipientName.trim().isNotEmpty ? recipientName.trim() : 'there';
+      final safeName = recipientName.trim().isNotEmpty
+          ? recipientName.trim()
+          : 'there';
 
       String subject;
       String headline;
@@ -68,11 +70,13 @@ class EmailService {
           headline = 'Confirm Permanent Account Deletion';
           description = 'Use this code to confirm deleting your Pawkets account and its local habits, companions, and streaks.';
           bannerColor = 'linear-gradient(135deg, #DC2626 0%, #EF4444 100%)';
-          securityNote = 'If this wasn\'t you, change your password right away.';
+          securityNote =
+              'If this wasn\'t you, change your password right away.';
           break;
       }
 
-      final htmlBody = '''
+      final htmlBody =
+          '''
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -220,23 +224,24 @@ class EmailService {
           'email': BrevoConfig.senderEmail,
         },
         'to': [
-          {
-            'email': toEmail.trim().toLowerCase(),
-            'name': safeName,
-          }
+          {'email': toEmail.trim().toLowerCase(), 'name': safeName},
         ],
         'subject': subject,
         'htmlContent': htmlBody,
       });
 
       request.write(payload);
-      final response = await request.close().timeout(const Duration(seconds: 8));
+      final response = await request.close().timeout(
+        const Duration(seconds: 8),
+      );
 
       final responseBody = await response.transform(utf8.decoder).join();
       client.close();
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
-        debugPrint('Brevo OTP email ($reason) sent successfully to $toEmail: $responseBody');
+        debugPrint(
+          'Brevo OTP email ($reason) sent successfully to $toEmail: $responseBody',
+        );
         return true;
       } else {
         debugPrint('Brevo API error (${response.statusCode}): $responseBody');
@@ -249,4 +254,3 @@ class EmailService {
     }
   }
 }
-

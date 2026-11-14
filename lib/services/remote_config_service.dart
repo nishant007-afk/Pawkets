@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../core/constants/supabase_config.dart';
 
 class RemoteConfig {
@@ -71,12 +73,16 @@ class RemoteConfigService {
 
     try {
       final client = HttpClient();
-      final uri = Uri.parse('${SupabaseConfig.url}/rest/v1/app_config?select=key,value');
+      final uri = Uri.parse(
+        '${SupabaseConfig.url}/rest/v1/app_config?select=key,value',
+      );
       final request = await client.getUrl(uri);
       request.headers.set('apikey', SupabaseConfig.anonKey);
       request.headers.set('Authorization', 'Bearer ${SupabaseConfig.anonKey}');
 
-      final response = await request.close().timeout(const Duration(seconds: 4));
+      final response = await request.close().timeout(
+        const Duration(seconds: 4),
+      );
       if (response.statusCode == 200) {
         final body = await response.transform(utf8.decoder).join();
         final list = jsonDecode(body) as List<dynamic>;

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 /// The official multi-colored Google 'G' brand logo.
 /// Renders the 4 official Google brand colors (Blue, Red, Yellow, Green)
@@ -6,10 +6,7 @@
 class GoogleLogo extends StatelessWidget {
   final double size;
 
-  const GoogleLogo({
-    super.key,
-    this.size = 20.0,
-  });
+  const GoogleLogo({super.key, this.size = 20.0});
 
   @override
   Widget build(BuildContext context) {

@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/habit.dart';
 import '../models/pet.dart';
 import '../models/user_profile.dart';

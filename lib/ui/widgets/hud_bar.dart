@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/game_theme.dart';
 
 class HudBar extends StatelessWidget {
@@ -21,9 +22,15 @@ class HudBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final clampedProgress = progress.clamp(0.0, 1.0);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final trackColor = isDark ? GameTheme.darkSurface : GameTheme.lightSurfaceBorderSubtle;
-    final borderColor = isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder;
-    final textLabelColor = isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary;
+    final trackColor = isDark
+        ? GameTheme.darkSurface
+        : GameTheme.lightSurfaceBorderSubtle;
+    final borderColor = isDark
+        ? GameTheme.darkSurfaceBorder
+        : GameTheme.lightSurfaceBorder;
+    final textLabelColor = isDark
+        ? GameTheme.darkTextSecondary
+        : GameTheme.lightTextSecondary;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

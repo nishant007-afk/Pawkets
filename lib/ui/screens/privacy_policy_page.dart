@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/game_theme.dart';
 
 class PrivacyPolicyPage extends StatelessWidget {
@@ -7,9 +8,15 @@ class PrivacyPolicyPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
-    final textSecondary = isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary;
-    final dividerColor = isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder;
+    final textPrimary = isDark
+        ? GameTheme.darkTextPrimary
+        : GameTheme.lightTextPrimary;
+    final textSecondary = isDark
+        ? GameTheme.darkTextSecondary
+        : GameTheme.lightTextSecondary;
+    final dividerColor = isDark
+        ? GameTheme.darkSurfaceBorder
+        : GameTheme.lightSurfaceBorder;
 
     return Scaffold(
       body: SafeArea(
@@ -24,7 +31,10 @@ class PrivacyPolicyPage extends StatelessWidget {
                   IconButton(
                     icon: const Icon(Icons.arrow_back_rounded),
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
                     onPressed: () => Navigator.pop(context),
                   ),
                   const SizedBox(width: 8),
@@ -47,40 +57,35 @@ class PrivacyPolicyPage extends StatelessWidget {
               const SizedBox(height: 24),
               _buildTextSection(
                 title: '1. Overview and Core Philosophy',
-                content:
-                    'Your habits and progress belong to you. By default, Pawkets keeps your data on your device.',
+                content: 'Your habits and progress belong to you. By default, Pawkets keeps your data on your device.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 dividerColor: dividerColor,
               ),
               _buildTextSection(
                 title: '2. Information We Store',
-                content:
-                    'Habit names, check-ins, streaks, and companion progress are stored locally on your device unless you choose to export or reset them.',
+                content: 'Habit names, check-ins, streaks, and companion progress are stored locally on your device unless you choose to export or reset them.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 dividerColor: dividerColor,
               ),
               _buildTextSection(
                 title: '3. Online Leaderboards and Public Data',
-                content:
-                    'If you join weekly rankings, we only share basic public info like your display name, companion, level, and weekly XP. Your habit names stay private.',
+                content: 'If you join weekly rankings, we only share basic public info like your display name, companion, level, and weekly XP. Your habit names stay private.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 dividerColor: dividerColor,
               ),
               _buildTextSection(
                 title: '4. In-App Payments and Billing',
-                content:
-                    'Payments are handled by Google Play, Apple, or supported local payment providers. We don\'t collect or store your card details.',
+                content: 'Payments are handled by Google Play, Apple, or supported local payment providers. We don\'t collect or store your card details.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 dividerColor: dividerColor,
               ),
               _buildTextSection(
                 title: '5. Contact and Data Management',
-                content:
-                    'You can clear local data anytime from Settings. Questions? Email privacy@pawkets.app.',
+                content: 'You can clear local data anytime from Settings. Questions? Email privacy@pawkets.app.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 dividerColor: dividerColor,
@@ -118,11 +123,7 @@ class PrivacyPolicyPage extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             content,
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.6,
-              color: textSecondary,
-            ),
+            style: TextStyle(fontSize: 13, height: 1.6, color: textSecondary),
           ),
           if (!isLast) ...[
             const SizedBox(height: 20),

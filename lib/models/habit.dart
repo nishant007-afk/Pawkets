@@ -17,27 +17,32 @@ class CategoryItem {
     CategoryItem(id: 'health', name: 'Health', color: Color(0xFF58B37C)),
     CategoryItem(id: 'focus', name: 'Focus', color: Color(0xFF6B8FA3)),
     CategoryItem(id: 'fitness', name: 'Fitness', color: Color(0xFFE09F3E)),
-    CategoryItem(id: 'mindfulness', name: 'Mindfulness', color: Color(0xFF40916C)),
+    CategoryItem(
+      id: 'mindfulness',
+      name: 'Mindfulness',
+      color: Color(0xFF40916C),
+    ),
     CategoryItem(id: 'learning', name: 'Learning', color: Color(0xFF7C8A6A)),
     CategoryItem(id: 'custom', name: 'Custom', color: Color(0xFF94A69B)),
   ];
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'color': color.toARGB32(),
-        'isCustom': isCustom,
-      };
+    'id': id,
+    'name': name,
+    'color': color.toARGB32(),
+    'isCustom': isCustom,
+  };
 
   factory CategoryItem.fromJson(Map<String, dynamic> json) => CategoryItem(
-        id: json['id'] as String? ?? 'health',
-        name: json['name'] as String? ?? 'Health',
-        color: Color((json['color'] as num?)?.toInt() ?? 0xFF58B37C),
-        isCustom: json['isCustom'] as bool? ?? false,
-      );
+    id: json['id'] as String? ?? 'health',
+    name: json['name'] as String? ?? 'Health',
+    color: Color((json['color'] as num?)?.toInt() ?? 0xFF58B37C),
+    isCustom: json['isCustom'] as bool? ?? false,
+  );
 
   @override
-  bool operator ==(Object other) => identical(this, other) || (other is CategoryItem && other.id == id);
+  bool operator ==(Object other) =>
+      identical(this, other) || (other is CategoryItem && other.id == id);
   @override
   int get hashCode => id.hashCode;
 }
@@ -52,7 +57,8 @@ enum HabitCategory {
   const HabitCategory({required this.name, required this.color});
   final String name;
   final Color color;
-  CategoryItem toCategoryItem() => CategoryItem(id: name.toLowerCase(), name: name, color: color);
+  CategoryItem toCategoryItem() =>
+      CategoryItem(id: name.toLowerCase(), name: name, color: color);
 }
 
 enum HabitFrequency {
@@ -116,7 +122,8 @@ class Habit {
     this.sortOrder = 0,
   });
 
-  bool isCompletedOnDate(DateTime date) => completedDates.contains(formatDate(date));
+  bool isCompletedOnDate(DateTime date) =>
+      completedDates.contains(formatDate(date));
   bool get isCompletedToday => isCompletedOnDate(DateTime.now());
 
   static String formatDate(DateTime date) {
@@ -169,24 +176,24 @@ class Habit {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'description': description,
-        'category': category.toJson(),
-        'frequency': frequency.name,
-        'routinePlacement': routinePlacement.name,
-        'iconCodePoint': iconCodePoint,
-        'dailyTarget': dailyTarget,
-        'reminderEnabled': reminderEnabled,
-        'reminderTime': reminderTime,
-        'xpReward': xpReward,
-        'currentStreak': currentStreak,
-        'bestStreak': bestStreak,
-        'completedDates': completedDates,
-        'createdAt': createdAt.toIso8601String(),
-        'isArchived': isArchived,
-        'sortOrder': sortOrder,
-      };
+    'id': id,
+    'title': title,
+    'description': description,
+    'category': category.toJson(),
+    'frequency': frequency.name,
+    'routinePlacement': routinePlacement.name,
+    'iconCodePoint': iconCodePoint,
+    'dailyTarget': dailyTarget,
+    'reminderEnabled': reminderEnabled,
+    'reminderTime': reminderTime,
+    'xpReward': xpReward,
+    'currentStreak': currentStreak,
+    'bestStreak': bestStreak,
+    'completedDates': completedDates,
+    'createdAt': createdAt.toIso8601String(),
+    'isArchived': isArchived,
+    'sortOrder': sortOrder,
+  };
 
   factory Habit.fromJson(Map<String, dynamic> json) {
     CategoryItem cat;
@@ -200,9 +207,15 @@ class Habit {
       );
     }
     final rpName = json['routinePlacement'] as String? ?? 'anytime';
-    final rp = RoutinePlacement.values.firstWhere((e) => e.name == rpName, orElse: () => RoutinePlacement.anytime);
+    final rp = RoutinePlacement.values.firstWhere(
+      (e) => e.name == rpName,
+      orElse: () => RoutinePlacement.anytime,
+    );
     final freqName = json['frequency'] as String? ?? 'daily';
-    final freq = HabitFrequency.values.firstWhere((f) => f.name == freqName, orElse: () => HabitFrequency.daily);
+    final freq = HabitFrequency.values.firstWhere(
+      (f) => f.name == freqName,
+      orElse: () => HabitFrequency.daily,
+    );
     return Habit(
       id: json['id'] as String? ?? '',
       title: json['title'] as String? ?? '',
@@ -217,8 +230,14 @@ class Habit {
       xpReward: (json['xpReward'] as num?)?.toInt() ?? 30,
       currentStreak: (json['currentStreak'] as num?)?.toInt() ?? 0,
       bestStreak: (json['bestStreak'] as num?)?.toInt() ?? 0,
-      completedDates: (json['completedDates'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
-      createdAt: json['createdAt'] != null ? DateTime.tryParse(json['createdAt'] as String) ?? DateTime.now() : DateTime.now(),
+      completedDates:
+          (json['completedDates'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          [],
+      createdAt: json['createdAt'] != null
+          ? DateTime.tryParse(json['createdAt'] as String) ?? DateTime.now()
+          : DateTime.now(),
       isArchived: json['isArchived'] as bool? ?? false,
       sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
     );
