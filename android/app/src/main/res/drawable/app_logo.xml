@@ -1,36 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="96dp"
-    android:height="96dp"
-    android:viewportWidth="96"
-    android:viewportHeight="96">
-    <!-- Forest green squircle background -->
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Squircle background -->
     <path
         android:fillColor="#163022"
-        android:pathData="M24,4 L72,4 A20,20 0 0,1 92,24 L92,72 A20,20 0 0,1 72,92 L24,92 A20,20 0 0,1 4,72 L4,24 A20,20 0 0,1 24,4 Z" />
-    <!-- Cream paw -->
+        android:pathData="M28,8 L80,8 A20,20 0 0,1 100,28 L100,80 A20,20 0 0,1 80,100 L28,100 A20,20 0 0,1 8,80 L8,28 A20,20 0 0,1 28,8 Z" />
+    <!-- Soft highlight -->
     <path
-        android:fillColor="#F4F1EA"
-        android:pathData="M48,52 C41,52 35,58 35,66 C35,73 41,76 48,76 C55,76 61,73 61,66 C61,58 55,52 48,52 Z" />
+        android:fillColor="#1FFFFFFF"
+        android:pathData="M22,18 C36,14 50,16 56,24 C44,26 34,24 24,22 Z" />
+
+    <!-- Cute paw: main pad -->
     <path
-        android:fillColor="#F4F1EA"
-        android:pathData="M31,41 C28,41 25,45 25,50 C25,55 28,58 31,58 C34,58 37,55 37,50 C37,45 34,41 31,41 Z" />
-    <path
-        android:fillColor="#F4F1EA"
-        android:pathData="M41,33 C38,33 36,37 36,42 C36,47 38,50 41,50 C44,50 46,47 46,42 C46,37 44,33 41,33 Z" />
-    <path
-        android:fillColor="#F4F1EA"
-        android:pathData="M55,33 C52,33 50,37 50,42 C50,47 52,50 55,50 C58,50 60,47 60,42 C60,37 58,33 55,33 Z" />
-    <path
-        android:fillColor="#F4F1EA"
-        android:pathData="M65,41 C62,41 59,45 59,50 C59,55 62,58 65,58 C68,58 71,55 71,50 C71,45 68,41 65,41 Z" />
-    <!-- Sage leaf accent -->
+        android:fillColor="#FFF8F1"
+        android:pathData="M54,84 C38,80 30,67 34,56 C38,47 46,49 54,54 C62,49 70,47 74,56 C78,67 70,80 54,84 Z" />
+    <!-- Toe 1 -->
+    <path android:fillColor="#FFF8F1" android:pathData="M27,50 C23,50 20,54 21,59 C22,64 26,66 30,64 C34,62 35,57 33,53 C31,50 29,50 27,50 Z" />
+    <!-- Toe 2 -->
+    <path android:fillColor="#FFF8F1" android:pathData="M42,35 C38,35 35,39 36,44 C37,49 41,51 45,49 C49,47 50,42 48,38 C46,35 44,35 42,35 Z" />
+    <!-- Toe 3 -->
+    <path android:fillColor="#FFF8F1" android:pathData="M66,35 C62,35 60,39 61,44 C62,49 66,51 70,49 C74,47 74,42 72,38 C70,35 68,35 66,35 Z" />
+    <!-- Toe 4 -->
+    <path android:fillColor="#FFF8F1" android:pathData="M81,50 C77,50 75,54 76,59 C77,64 81,66 85,64 C89,62 89,57 87,53 C85,50 83,50 81,50 Z" />
+
+    <!-- Sprout leaf -->
     <path
         android:fillColor="#58B37C"
-        android:pathData="M66,24 C73,28 75,36 71,43 C66,39 63,32 66,24 Z" />
+        android:pathData="M78,18 C92,24 92,38 80,44 C72,36 70,25 78,18 Z" />
     <path
-        android:strokeColor="#3E8E63"
-        android:strokeWidth="1.4"
+        android:strokeColor="#3D8E63"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
         android:fillColor="#00000000"
-        android:pathData="M68,27 C69,33 69,38 70,41" />
+        android:pathData="M79,22 C80,30 80,36 80,40" />
 </vector>
