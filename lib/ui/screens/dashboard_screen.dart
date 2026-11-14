@@ -33,6 +33,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
   int _ringTweenKey = 0;
   int _lastYumXp = 30;
   bool _feeding = false;
+  bool _showTutorial = false;
+  int _tutorialStep = 0;
 
   @override
   void initState() {
@@ -43,6 +45,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
     _yumCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
     _burstCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
     _evolveCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final storage = ref.read(storageServiceProvider);
+      if (!storage.loadHomeTutorialSeen()) {
+        setState(() { _showTutorial = true; _tutorialStep = 0; });
+      }
+    });
     // periodic playful wiggle when treats ready
     Future.doWhile(() async {
       await Future.delayed(const Duration(milliseconds: 3200));
@@ -113,6 +122,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
     }
     await Future.delayed(const Duration(milliseconds: 700));
     if (mounted) setState(() => _feeding = false);
+  }
+
+  Future<void> _closeTutorial({bool markSeen = true}) async {
+    if (markSeen) {
+      await ref.read(storageServiceProvider).saveHomeTutorialSeen(true);
+    }
+    if (mounted) setState(() => _showTutorial = false);
   }
 
   void _openHabitActions(Habit habit) {
@@ -286,7 +302,81 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
               ]),
             ),
           ),
+          if (_showTutorial) _buildTutorialOverlay(isDark),
         ]),
+      ),
+    );
+  }
+
+  Widget _buildTutorialOverlay(bool isDark) {
+    final steps = const [
+      _TutStep('Meet your companion', 'Complete daily habits to earn XP treats and evolve your companion through 4 stages.', Alignment(0, -0.45), Rect.fromLTWH(24, 90, 360, 320)),
+      _TutStep('Complete a habit', 'Tap the circle to check off a habit and earn XP treats, or tap the card to edit or schedule it.', Alignment(0, 0.05), Rect.fromLTWH(20, 360, 360, 120)),
+      _TutStep('Feed to grow', 'Stored treats appear here. Tap Feed to give all treats to your companion and fill the XP ring.', Alignment(0, -0.05), Rect.fromLTWH(24, 320, 360, 70)),
+      _TutStep('Explore & track', 'Visit Pet Garden to preview evolution stages, or use Routines for your calendar and streaks.', Alignment(0, 0.55), Rect.fromLTWH(20, 520, 360, 120)),
+    ];
+    final step = steps[_tutorialStep.clamp(0, steps.length - 1)];
+    final cardBg = isDark ? const Color(0xFF1B2821) : Colors.white;
+    final textPrimary = isDark ? Colors.white : const Color(0xFF1A1C1E);
+    final textSecondary = isDark ? const Color(0xFFB7C4BB) : const Color(0xFF5C665F);
+    return Positioned.fill(
+      child: Material(
+        color: Colors.black.withValues(alpha: 0.72),
+        child: SafeArea(
+          child: Stack(children: [
+            Positioned.fill(child: GestureDetector(onTap: () {}, behavior: HitTestBehavior.opaque, child: const SizedBox.expand())),
+            // soft spotlight hint
+            IgnorePointer(
+              child: AnimatedAlign(
+                duration: const Duration(milliseconds: 250),
+                alignment: step.align,
+                child: Container(
+                  width: 320,
+                  height: _tutorialStep == 0 ? 300 : (_tutorialStep == 2 ? 90 : 140),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: const Color(0xFF58B37C).withValues(alpha: 0.9), width: 2),
+                    color: Colors.white.withValues(alpha: 0.04),
+                    boxShadow: [BoxShadow(color: const Color(0xFF58B37C).withValues(alpha: 0.25), blurRadius: 30, spreadRadius: 2)],
+                  ),
+                ),
+              ),
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(16), border: Border.all(color: isDark ? const Color(0xFF25352C) : const Color(0xFFE2DFD7))),
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Step ${_tutorialStep + 1} of ${steps.length}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF58B37C))),
+                    const SizedBox(height: 6),
+                    Text(step.title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: textPrimary)),
+                    const SizedBox(height: 6),
+                    Text(step.body, style: TextStyle(fontSize: 14, height: 1.4, color: textSecondary)),
+                    const SizedBox(height: 14),
+                    Row(children: [
+                      TextButton(onPressed: () => _closeTutorial(), child: const Text('Skip')),
+                      const Spacer(),
+                      ElevatedButton(
+                        onPressed: () {
+                          if (_tutorialStep < steps.length - 1) {
+                            setState(() => _tutorialStep++);
+                          } else {
+                            _closeTutorial();
+                          }
+                        },
+                        child: Text(_tutorialStep < steps.length - 1 ? 'Next' : 'Got it'),
+                      ),
+                    ]),
+                  ]),
+                ),
+              ),
+            ),
+          ]),
+        ),
       ),
     );
   }
@@ -615,4 +705,13 @@ class _BurstPainter extends CustomPainter {
   }
   @override
   bool shouldRepaint(covariant _BurstPainter oldDelegate) => oldDelegate.progress != progress;
+}
+
+
+class _TutStep {
+  final String title;
+  final String body;
+  final Alignment align;
+  final Rect focus;
+  const _TutStep(this.title, this.body, this.align, this.focus);
 }

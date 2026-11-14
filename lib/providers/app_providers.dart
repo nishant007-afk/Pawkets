@@ -462,20 +462,29 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
   @override
   ThemeMode build() {
     final storage = ref.watch(storageServiceProvider);
-    final isDark = storage.loadDarkMode();
-    return isDark ? ThemeMode.dark : ThemeMode.light;
+    final mode = storage.loadThemeMode();
+    switch (mode) {
+      case 'light': return ThemeMode.light;
+      case 'dark': return ThemeMode.dark;
+      default: return ThemeMode.system;
+    }
   }
 
   void toggleTheme() {
-    final isCurrentlyDark = state == ThemeMode.dark;
-    final nextMode = isCurrentlyDark ? ThemeMode.light : ThemeMode.dark;
+    final nextMode = state == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
     state = nextMode;
-    ref.read(storageServiceProvider).saveDarkMode(!isCurrentlyDark);
+    ref.read(storageServiceProvider).saveThemeMode(nextMode == ThemeMode.dark ? 'dark' : 'light');
   }
 
   void setTheme(bool isDark) {
     state = isDark ? ThemeMode.dark : ThemeMode.light;
-    ref.read(storageServiceProvider).saveDarkMode(isDark);
+    ref.read(storageServiceProvider).saveThemeMode(isDark ? 'dark' : 'light');
+  }
+
+  void setThemeMode(ThemeMode mode) {
+    state = mode;
+    final s = mode == ThemeMode.light ? 'light' : mode == ThemeMode.dark ? 'dark' : 'system';
+    ref.read(storageServiceProvider).saveThemeMode(s);
   }
 }
 
