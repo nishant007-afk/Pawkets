@@ -25,7 +25,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   }
 
   void _scheduleNavigation() {
-    _navigationTimer = Timer(const Duration(milliseconds: 600), () {
+    _navigationTimer = Timer(const Duration(milliseconds: 650), () {
       if (!mounted) return;
 
       final storage = ref.read(storageServiceProvider);
@@ -53,10 +53,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       backgroundColor: Color(0xFF163022),
       body: Center(
         child: PawketsBrandLogo(
-          size: 112,
-          borderRadius: 28,
+          size: 120,
+          borderRadius: 30,
           backgroundColor: Color(0xFF163022),
-          pawColor: Color(0xFFF4F1EA),
+          pawColor: Color(0xFFFFF8F1),
           leafColor: Color(0xFF58B37C),
           showShadow: false,
         ),
