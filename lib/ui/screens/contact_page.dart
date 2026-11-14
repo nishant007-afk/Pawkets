@@ -53,7 +53,7 @@ class _ContactPageState extends State<ContactPage> {
 
     setState(() {
       _emailError = (email.isEmpty || !email.contains('@'))
-          ? 'Please enter a valid email address'
+          ? 'Enter a valid email'
           : null;
       _messageError = (message.isEmpty) ? 'Please enter your message' : null;
     });
@@ -77,11 +77,11 @@ class _ContactPageState extends State<ContactPage> {
               children: const [
                 Icon(Icons.mark_email_read_rounded, color: GameTheme.accentEmerald, size: 24),
                 SizedBox(width: 8),
-                Text('Message Received', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                Text('Message sent', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
               ],
             ),
             content: Text(
-              'Thank you for contacting Pawkets Support. Our team typically responds within 24 hours to $email.',
+              'Thanks for reaching out. We\'ll get back to you at $email soon.',
               style: TextStyle(
                 fontSize: 13,
                 color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
@@ -154,7 +154,7 @@ class _ContactPageState extends State<ContactPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Pawkets Support Desk',
+                            'Need a hand?',
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
@@ -179,7 +179,7 @@ class _ContactPageState extends State<ContactPage> {
               const SizedBox(height: 20),
 
               Text(
-                'TOPIC',
+                'Topic',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -213,7 +213,7 @@ class _ContactPageState extends State<ContactPage> {
               const SizedBox(height: 16),
 
               Text(
-                'YOUR NAME (OPTIONAL)',
+                'Name (optional)',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -239,7 +239,7 @@ class _ContactPageState extends State<ContactPage> {
               const SizedBox(height: 16),
 
               Text(
-                'EMAIL ADDRESS',
+                'Email',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -272,7 +272,7 @@ class _ContactPageState extends State<ContactPage> {
               const SizedBox(height: 16),
 
               Text(
-                'MESSAGE',
+                'Message',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,

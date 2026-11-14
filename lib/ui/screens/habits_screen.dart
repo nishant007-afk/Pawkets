@@ -77,7 +77,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     final dailyHabits = habits.where((h) => h.frequency == HabitFrequency.daily).toList();
     final selectedDone = dailyHabits.where((h) => h.isCompletedOnDate(_selectedDate)).length;
     final todayDone = dailyHabits.where((h) => h.isCompletedToday).length;
-    final subtitle = _isToday ? '$todayDone of ${dailyHabits.length} completed today' : 'Viewing ${DateFormat('EEE, MMM d').format(_selectedDate)}';
+    final subtitle = _isToday ? '$todayDone of ${dailyHabits.length} done today' : DateFormat('EEE, MMM d').format(_selectedDate);
 
     final showFilters = !_searchMode;
     final showCalendarCard = _showCalendar && !_searchMode;
@@ -115,7 +115,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                 onChanged: (v) => setState(() => _query = v),
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.search),
-                  hintText: 'Search habits',
+                  hintText: 'Search',
                   isDense: true,
                   suffixIcon: IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() { _search.clear(); _query = ''; _searchMode = false; })),
                 ),
@@ -213,10 +213,10 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
       child: Column(children: [
         Icon(hasQueryOrFilter ? Icons.search_off_rounded : Icons.eco_outlined, size: 34, color: textSecondary),
         const SizedBox(height: 10),
-        Text(hasQueryOrFilter ? 'No habits found' : 'No habits here yet', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textPrimary)),
+        Text(hasQueryOrFilter ? 'Nothing found' : 'No habits yet', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textPrimary)),
         const SizedBox(height: 6),
         Text(
-          hasQueryOrFilter ? 'Try adjusting your search or filters to see more routines.' : 'Create a habit to start building your routine.',
+          hasQueryOrFilter ? 'Try a different search or filter.' : 'Add a habit when you\'re ready.',
           textAlign: TextAlign.center,
           style: TextStyle(color: textSecondary),
         ),
@@ -224,7 +224,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
         if (hasQueryOrFilter)
           OutlinedButton(onPressed: _clearFilters, child: const Text('Clear filters'))
         else
-          ElevatedButton.icon(onPressed: _openNewHabit, icon: const Icon(Icons.add), label: const Text('Create habit')),
+          ElevatedButton.icon(onPressed: _openNewHabit, icon: const Icon(Icons.add), label: const Text('Add habit')),
       ]),
     );
   }

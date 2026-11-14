@@ -72,12 +72,12 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     final confirm = _confirmPasswordController.text;
 
     setState(() {
-      _nameError = (_isSignUp && name.isEmpty) ? 'Adventurer name is required' : null;
-      _emailError = email.isEmpty ? 'Email address is required' : null;
+      _nameError = (_isSignUp && name.isEmpty) ? 'Enter a name' : null;
+      _emailError = email.isEmpty ? 'Enter your email' : null;
       if (email.isNotEmpty && AuthNotifier.isDisposableEmail(email)) {
-        _emailError = 'Disposable or temporary email addresses are not allowed';
+        _emailError = 'Please use a regular email address';
       }
-      _passwordError = password.isEmpty ? 'Password is required' : null;
+      _passwordError = password.isEmpty ? 'Enter a password' : null;
       if (_isSignUp && password.isNotEmpty) {
         final complexityErr = AuthNotifier.validatePasswordComplexity(password);
         if (complexityErr != null) {
@@ -86,9 +86,9 @@ class _AuthPageState extends ConsumerState<AuthPage> {
       }
       if (_isSignUp) {
         if (confirm.isEmpty) {
-          _confirmPasswordError = 'Please confirm your password';
+          _confirmPasswordError = 'Confirm your password';
         } else if (confirm != password) {
-          _confirmPasswordError = 'Passwords do not match';
+          _confirmPasswordError = 'Passwords don\'t match';
         } else {
           _confirmPasswordError = null;
         }
@@ -131,7 +131,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   Future<void> _verifyOtp() async {
     final code = _otpController.text.trim();
     if (code.length != 6) {
-      setState(() => _otpError = 'Enter the 6-digit verification code');
+      setState(() => _otpError = 'Enter the 6-digit code');
       return;
     }
 
@@ -167,7 +167,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Google Sign In is only supported on Android, iOS, and Web.'),
+          content: Text('Google sign-in isn\'t available on this device.'),
           backgroundColor: GameTheme.accentGold,
         ),
       );
@@ -184,7 +184,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
           ScaffoldMessenger.of(context).hideCurrentSnackBar();
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Interactive Google Sign In is not supported on this platform configuration.'),
+              content: Text('Google sign-in isn\'t available right now.'),
               backgroundColor: GameTheme.accentGold,
             ),
           );
@@ -195,7 +195,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
       final account = await GoogleSignIn.instance.authenticate();
       final success = await ref.read(authProvider.notifier).signInWithGoogle(
         googleEmail: account.email,
-        googleDisplayName: account.displayName ?? 'Google Adventurer',
+        googleDisplayName: account.displayName ?? 'Pawkets user',
       );
 
       if (success && mounted) {
@@ -210,9 +210,9 @@ class _AuthPageState extends ConsumerState<AuthPage> {
         return;
       }
 
-      String message = 'Google sign in was not completed. Please try again.';
+      String message = 'Couldn\'t sign in with Google. Try again.';
       if (e.code == GoogleSignInExceptionCode.clientConfigurationError) {
-        message = 'Google OAuth setup mismatch. Ensure your SHA-1 and package name match in Google Cloud Console.';
+        message = 'Google sign-in isn\'t set up correctly yet.';
       } else if (e.description != null && e.description!.isNotEmpty) {
         message = 'Google sign in error: ${e.description}';
       }
@@ -231,7 +231,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Google sign in encountered an issue: $e'),
+          content: Text('Couldn\'t sign in with Google. Please try again.'),
           backgroundColor: GameTheme.accentRuby,
           duration: const Duration(seconds: 4),
         ),
@@ -301,7 +301,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                   TextButton(
                     onPressed: _continueAsGuest,
                     child: const Text(
-                      'Continue as Guest',
+                      'Continue as guest',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -322,7 +322,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
 
               // Title
               Text(
-                _isSignUp ? 'Create Account' : 'Welcome Back',
+                _isSignUp ? 'Create an account' : 'Welcome back',
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.w900,
@@ -376,7 +376,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: Text(
-                      'OR WITH EMAIL',
+                      'or',
                       style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w800,
@@ -396,7 +396,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Email Verification Code',
+                      'Check your email',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
@@ -405,7 +405,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Enter the 6-digit code sent to ${_emailController.text.trim()}.',
+                      'We sent a 6-digit code to ${_emailController.text.trim()}.',
                       style: TextStyle(fontSize: 13, color: textSecondary),
                     ),
                     if (_currentOtpCode != null) ...[
@@ -428,7 +428,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                               const Icon(Icons.touch_app_outlined, size: 14, color: GameTheme.accentCyan),
                               const SizedBox(width: 6),
                               Text(
-                                'Email delayed? Tap to fill code: $_currentOtpCode',
+                                'Use code $_currentOtpCode',
                                 style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
@@ -453,7 +453,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                       ),
                       textAlign: TextAlign.center,
                       decoration: InputDecoration(
-                        labelText: 'Verification code',
+                        labelText: 'Code',
                         hintText: '123456',
                         floatingLabelBehavior: FloatingLabelBehavior.auto,
                         hintStyle: const TextStyle(letterSpacing: 6, color: GameTheme.textMuted),
@@ -476,14 +476,14 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                                 height: 20,
                                 child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                               )
-                            : const Text('Verify & Create Account'),
+                            : const Text('Verify and continue'),
                       ),
                     ),
                     const SizedBox(height: 8),
                     Center(
                       child: TextButton(
                         onPressed: () => setState(() => _awaitingOtp = false),
-                        child: const Text('Edit Registration Details', style: TextStyle(fontSize: 12)),
+                        child: const Text('Go back', style: TextStyle(fontSize: 12)),
                       ),
                     ),
                   ],
@@ -525,7 +525,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                             ),
                             alignment: Alignment.center,
                             child: Text(
-                              'Log In',
+                              'Log in',
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -561,7 +561,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                             ),
                             alignment: Alignment.center,
                             child: Text(
-                              'Create Account',
+                              'Sign up',
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -687,7 +687,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                   style: TextStyle(color: textPrimary),
                   decoration: InputDecoration(
                     labelText: 'Password',
-                    hintText: 'Enter your password',
+                    hintText: 'Password',
                     floatingLabelBehavior: FloatingLabelBehavior.auto,
                     hintStyle: const TextStyle(color: GameTheme.textMuted),
                     errorText: _passwordError,
@@ -734,7 +734,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                     style: TextStyle(color: textPrimary),
                     decoration: InputDecoration(
                       labelText: 'Confirm password',
-                      hintText: 'Re-enter your password',
+                      hintText: 'Password again',
                       floatingLabelBehavior: FloatingLabelBehavior.auto,
                       hintStyle: const TextStyle(color: GameTheme.textMuted),
                       errorText: _confirmPasswordError,
@@ -858,7 +858,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                             height: 20,
                             child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                           )
-                        : Text(_isSignUp ? 'Create Account' : 'Log In'),
+                        : Text(_isSignUp ? 'Create account' : 'Log in'),
                   ),
                 ),
               ],
