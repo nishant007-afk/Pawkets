@@ -651,8 +651,9 @@ void main() {
         await tester.tap(submitFinder);
         await tester.pumpAndSettle();
 
-        // Expect required error to be displayed (as TextField errorText)
-        expect(find.text('Habit title is required', skipOffstage: false), findsOneWidget);
+        // Expect required error to be displayed on the TextField
+        final titleField = tester.widget<TextField>(find.byType(TextField).first);
+        expect(titleField.decoration?.errorText, 'Habit title is required');
       },
     );
 
