@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../models/habit.dart';
 import '../../core/theme/game_theme.dart';
 import '../../core/constants/game_constants.dart';
@@ -48,18 +49,22 @@ class _HabitCardState extends State<HabitCard> {
 
     final baseBg = isDark
         ? (isEffectiveDone
-            ? GameTheme.darkSurface.withValues(alpha: 0.35)
-            : GameTheme.darkSurfaceCard)
+              ? GameTheme.darkSurface.withValues(alpha: 0.35)
+              : GameTheme.darkSurfaceCard)
         : (isEffectiveDone ? const Color(0xFFF1F5F9) : Colors.white);
 
     final borderColor = isDark
         ? (isEffectiveDone
-            ? Colors.transparent
-            : GameTheme.darkSurfaceBorderSubtle)
+              ? Colors.transparent
+              : GameTheme.darkSurfaceBorderSubtle)
         : (isEffectiveDone ? Colors.transparent : GameTheme.lightSurfaceBorder);
 
-    final textPrimary = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
-    final textSecondary = isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary;
+    final textPrimary = isDark
+        ? GameTheme.darkTextPrimary
+        : GameTheme.lightTextPrimary;
+    final textSecondary = isDark
+        ? GameTheme.darkTextSecondary
+        : GameTheme.lightTextSecondary;
 
     return RepaintBoundary(
       child: AnimatedScale(
@@ -71,7 +76,9 @@ class _HabitCardState extends State<HabitCard> {
           curve: Curves.easeInOut,
           opacity: widget.isFadingOut
               ? 0.35
-              : (!widget.canToggle ? (isDone ? 0.75 : 0.9) : (isDone ? 0.65 : 1.0)),
+              : (!widget.canToggle
+                    ? (isDone ? 0.75 : 0.9)
+                    : (isDone ? 0.65 : 1.0)),
           child: Container(
             margin: const EdgeInsets.only(bottom: 8),
             decoration: BoxDecoration(
@@ -92,12 +99,21 @@ class _HabitCardState extends State<HabitCard> {
               color: Colors.transparent,
               child: InkWell(
                 borderRadius: BorderRadius.circular(12),
-                onTapDown: widget.canToggle ? (_) => setState(() => _isPressed = true) : null,
-                onTapUp: widget.canToggle ? (_) => setState(() => _isPressed = false) : null,
-                onTapCancel: widget.canToggle ? () => setState(() => _isPressed = false) : null,
+                onTapDown: widget.canToggle
+                    ? (_) => setState(() => _isPressed = true)
+                    : null,
+                onTapUp: widget.canToggle
+                    ? (_) => setState(() => _isPressed = false)
+                    : null,
+                onTapCancel: widget.canToggle
+                    ? () => setState(() => _isPressed = false)
+                    : null,
                 onTap: widget.canToggle ? widget.onToggle : null,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
                   child: Row(
                     children: [
                       // Tactile 3D Checkbox
@@ -106,16 +122,22 @@ class _HabitCardState extends State<HabitCard> {
                         width: 26,
                         height: 26,
                         decoration: BoxDecoration(
-                          color: isEffectiveDone ? GameTheme.accentEmerald : Colors.transparent,
+                          color: isEffectiveDone
+                              ? GameTheme.accentEmerald
+                              : Colors.transparent,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: isEffectiveDone ? GameTheme.accentEmerald : GameTheme.darkSurfaceBorder,
+                            color: isEffectiveDone
+                                ? GameTheme.accentEmerald
+                                : GameTheme.darkSurfaceBorder,
                             width: 1.8,
                           ),
                           boxShadow: isEffectiveDone
                               ? [
                                   BoxShadow(
-                                    color: GameTheme.accentEmerald.withValues(alpha: 0.35),
+                                    color: GameTheme.accentEmerald.withValues(
+                                      alpha: 0.35,
+                                    ),
                                     blurRadius: 8,
                                     offset: const Offset(0, 2),
                                   ),
@@ -145,8 +167,12 @@ class _HabitCardState extends State<HabitCard> {
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: -0.2,
-                                color: isEffectiveDone ? GameTheme.textMuted : textPrimary,
-                                decoration: isEffectiveDone ? TextDecoration.lineThrough : null,
+                                color: isEffectiveDone
+                                    ? GameTheme.textMuted
+                                    : textPrimary,
+                                decoration: isEffectiveDone
+                                    ? TextDecoration.lineThrough
+                                    : null,
                                 decorationColor: GameTheme.textMuted,
                               ),
                             ),
@@ -155,9 +181,14 @@ class _HabitCardState extends State<HabitCard> {
                               children: [
                                 // Category Tag
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: habit.category.color.withValues(alpha: 0.14),
+                                    color: habit.category.color.withValues(
+                                      alpha: 0.14,
+                                    ),
                                     borderRadius: BorderRadius.circular(5),
                                   ),
                                   child: Text(
@@ -215,7 +246,10 @@ class _HabitCardState extends State<HabitCard> {
 
                       // XP Reward Badge
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: isDone
                               ? GameTheme.accentEmerald.withValues(alpha: 0.10)
@@ -235,7 +269,9 @@ class _HabitCardState extends State<HabitCard> {
                             fontWeight: FontWeight.w800,
                             color: isDone
                                 ? GameTheme.accentEmerald
-                                : (isDark ? GameTheme.primaryLight : GameTheme.primary),
+                                : (isDark
+                                      ? GameTheme.primaryLight
+                                      : GameTheme.primary),
                           ),
                         ),
                       ),
@@ -248,7 +284,10 @@ class _HabitCardState extends State<HabitCard> {
                           color: GameTheme.textMuted,
                           onPressed: widget.onEdit,
                           padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                          constraints: const BoxConstraints(
+                            minWidth: 36,
+                            minHeight: 36,
+                          ),
                         ),
                       ],
 
@@ -256,14 +295,21 @@ class _HabitCardState extends State<HabitCard> {
                         const SizedBox(width: 4),
                         IconButton(
                           icon: Icon(
-                            habit.isArchived ? Icons.unarchive_outlined : Icons.archive_outlined,
+                            habit.isArchived
+                                ? Icons.unarchive_outlined
+                                : Icons.archive_outlined,
                             size: 16,
                           ),
-                          tooltip: habit.isArchived ? 'Unarchive habit' : 'Archive habit',
+                          tooltip: habit.isArchived
+                              ? 'Unarchive habit'
+                              : 'Archive habit',
                           color: GameTheme.textMuted,
                           onPressed: widget.onArchive,
                           padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                          constraints: const BoxConstraints(
+                            minWidth: 36,
+                            minHeight: 36,
+                          ),
                         ),
                       ],
 
@@ -275,7 +321,10 @@ class _HabitCardState extends State<HabitCard> {
                           color: GameTheme.textMuted,
                           onPressed: widget.onDelete,
                           padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                          constraints: const BoxConstraints(
+                            minWidth: 36,
+                            minHeight: 36,
+                          ),
                         ),
                       ],
                     ],

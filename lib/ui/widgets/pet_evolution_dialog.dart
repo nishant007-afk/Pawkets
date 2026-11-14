@@ -1,5 +1,7 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
 import '../../models/pet.dart';
 import '../../core/theme/game_theme.dart';
 import 'pet_canvas.dart';
@@ -8,11 +10,7 @@ class PetEvolutionDialog extends StatefulWidget {
   final Pet pet;
   final LevelUpEvent event;
 
-  const PetEvolutionDialog({
-    super.key,
-    required this.pet,
-    required this.event,
-  });
+  const PetEvolutionDialog({super.key, required this.pet, required this.event});
 
   static Future<void> show(
     BuildContext context, {
@@ -25,12 +23,13 @@ class PetEvolutionDialog extends StatefulWidget {
       barrierLabel: 'Pet Evolution',
       barrierColor: Colors.black87,
       transitionDuration: const Duration(milliseconds: 350),
-      pageBuilder: (ctx, anim1, anim2) => PetEvolutionDialog(
-        pet: pet,
-        event: event,
-      ),
+      pageBuilder: (ctx, anim1, anim2) =>
+          PetEvolutionDialog(pet: pet, event: event),
       transitionBuilder: (ctx, anim1, anim2, child) {
-        final curved = CurvedAnimation(parent: anim1, curve: Curves.easeOutCubic);
+        final curved = CurvedAnimation(
+          parent: anim1,
+          curve: Curves.easeOutCubic,
+        );
         return ScaleTransition(
           scale: curved,
           child: FadeTransition(opacity: anim1, child: child),
@@ -116,9 +115,15 @@ class _PetEvolutionDialogState extends State<PetEvolutionDialog>
   Widget build(BuildContext context) {
     final isEvolution = widget.event.isStageEvolution;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
-    final surfaceColor = isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard;
-    final borderColor = isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder;
+    final textPrimary = isDark
+        ? GameTheme.darkTextPrimary
+        : GameTheme.lightTextPrimary;
+    final surfaceColor = isDark
+        ? GameTheme.darkSurfaceCard
+        : GameTheme.lightSurfaceCard;
+    final borderColor = isDark
+        ? GameTheme.darkSurfaceBorder
+        : GameTheme.lightSurfaceBorder;
     final accentColor = isEvolution ? GameTheme.accentGold : GameTheme.primary;
 
     return Center(
@@ -148,7 +153,10 @@ class _PetEvolutionDialogState extends State<PetEvolutionDialog>
             children: [
               // Badge Header
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: accentColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(6),
@@ -219,13 +227,14 @@ class _PetEvolutionDialogState extends State<PetEvolutionDialog>
 
                     // Pet scale reveal
                     AnimatedBuilder(
-                      animation: isEvolution ? _revealScaleAnim : const AlwaysStoppedAnimation(1.0),
+                      animation: isEvolution
+                          ? _revealScaleAnim
+                          : const AlwaysStoppedAnimation(1.0),
                       builder: (context, child) {
-                        final scale = isEvolution && !_hasFlashed ? 1.0 : _revealScaleAnim.value;
-                        return Transform.scale(
-                          scale: scale,
-                          child: child,
-                        );
+                        final scale = isEvolution && !_hasFlashed
+                            ? 1.0
+                            : _revealScaleAnim.value;
+                        return Transform.scale(scale: scale, child: child);
                       },
                       child: PetCanvas(
                         pet: (isEvolution && !_hasFlashed)
@@ -265,9 +274,14 @@ class _PetEvolutionDialogState extends State<PetEvolutionDialog>
               // Rewards Card
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
-                  color: isDark ? GameTheme.darkSurface : GameTheme.lightBackground,
+                  color: isDark
+                      ? GameTheme.darkSurface
+                      : GameTheme.lightBackground,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: borderColor),
                 ),
@@ -373,10 +387,7 @@ class _RuneRingPainter extends CustomPainter {
   final double rotation;
   final Color color;
 
-  _RuneRingPainter({
-    required this.rotation,
-    required this.color,
-  });
+  _RuneRingPainter({required this.rotation, required this.color});
 
   @override
   void paint(Canvas canvas, Size size) {

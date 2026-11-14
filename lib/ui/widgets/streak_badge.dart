@@ -1,23 +1,28 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/game_theme.dart';
 
 class StreakBadge extends StatelessWidget {
   final int streakDays;
   final int shields;
 
-  const StreakBadge({
-    super.key,
-    required this.streakDays,
-    this.shields = 0,
-  });
+  const StreakBadge({super.key, required this.streakDays, this.shields = 0});
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surfaceColor = isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard;
-    final borderColor = isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder;
-    final textPrimary = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
-    final textSecondary = isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary;
+    final surfaceColor = isDark
+        ? GameTheme.darkSurfaceCard
+        : GameTheme.lightSurfaceCard;
+    final borderColor = isDark
+        ? GameTheme.darkSurfaceBorder
+        : GameTheme.lightSurfaceBorder;
+    final textPrimary = isDark
+        ? GameTheme.darkTextPrimary
+        : GameTheme.lightTextPrimary;
+    final textSecondary = isDark
+        ? GameTheme.darkTextSecondary
+        : GameTheme.lightTextSecondary;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -48,11 +53,7 @@ class StreakBadge extends StatelessWidget {
           ),
           if (shields > 0) ...[
             const SizedBox(width: 8),
-            Container(
-              width: 1,
-              height: 12,
-              color: borderColor,
-            ),
+            Container(width: 1, height: 12, color: borderColor),
             const SizedBox(width: 8),
             const Icon(
               Icons.shield_rounded,

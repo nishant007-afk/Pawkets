@@ -1,15 +1,12 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+
 import '../../core/theme/game_theme.dart';
 
 class GameLoader extends StatefulWidget {
   final double size;
   final String? message;
 
-  const GameLoader({
-    super.key,
-    this.size = 32.0,
-    this.message,
-  });
+  const GameLoader({super.key, this.size = 32.0, this.message});
 
   @override
   State<GameLoader> createState() => _GameLoaderState();
@@ -37,8 +34,9 @@ class _GameLoaderState extends State<GameLoader>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor =
-        isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary;
+    final textColor = isDark
+        ? GameTheme.darkTextSecondary
+        : GameTheme.lightTextSecondary;
 
     return Center(
       child: Column(

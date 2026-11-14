@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
 import 'main_navigation_screen.dart';
@@ -35,9 +37,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           ? const MainNavigationScreen()
           : const OnboardingFlowScreen();
 
-      Navigator.of(context).pushReplacement(
-        AppPageRoute(page: destination),
-      );
+      Navigator.of(context).pushReplacement(AppPageRoute(page: destination));
     });
   }
 

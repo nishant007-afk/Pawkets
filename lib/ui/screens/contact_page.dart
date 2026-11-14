@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/constants/game_constants.dart';
 import '../../core/theme/game_theme.dart';
 import '../widgets/pawkets_brand_logo.dart';
@@ -71,20 +72,33 @@ class _ContactPageState extends State<ContactPage> {
         builder: (ctx) {
           final isDark = Theme.of(ctx).brightness == Brightness.dark;
           return AlertDialog(
-            backgroundColor: isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            backgroundColor: isDark
+                ? GameTheme.darkSurfaceCard
+                : GameTheme.lightSurfaceCard,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
             title: Row(
               children: const [
-                Icon(Icons.mark_email_read_rounded, color: GameTheme.accentEmerald, size: 24),
+                Icon(
+                  Icons.mark_email_read_rounded,
+                  color: GameTheme.accentEmerald,
+                  size: 24,
+                ),
                 SizedBox(width: 8),
-                Text('Message sent', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                Text(
+                  'Message sent',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                ),
               ],
             ),
             content: Text(
               'Thanks for reaching out. We\'ll get back to you at $email soon.',
               style: TextStyle(
                 fontSize: 13,
-                color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
+                color: isDark
+                    ? GameTheme.darkTextSecondary
+                    : GameTheme.lightTextSecondary,
                 height: 1.4,
               ),
             ),
@@ -107,10 +121,18 @@ class _ContactPageState extends State<ContactPage> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark ? GameTheme.darkBackground : GameTheme.lightBackground;
-    final surfaceColor = isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard;
-    final borderColor = isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder;
-    final textPrimary = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
-    final textSecondary = isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary;
+    final surfaceColor = isDark
+        ? GameTheme.darkSurfaceCard
+        : GameTheme.lightSurfaceCard;
+    final borderColor = isDark
+        ? GameTheme.darkSurfaceBorder
+        : GameTheme.lightSurfaceBorder;
+    final textPrimary = isDark
+        ? GameTheme.darkTextPrimary
+        : GameTheme.lightTextPrimary;
+    final textSecondary = isDark
+        ? GameTheme.darkTextSecondary
+        : GameTheme.lightTextSecondary;
 
     return Scaffold(
       backgroundColor: bg,
@@ -147,7 +169,11 @@ class _ContactPageState extends State<ContactPage> {
                 ),
                 child: Row(
                   children: [
-                    const PawketsBrandLogo(size: 40, borderRadius: 8, showShadow: false),
+                    const PawketsBrandLogo(
+                      size: 40,
+                      borderRadius: 8,
+                      showShadow: false,
+                    ),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -200,7 +226,11 @@ class _ContactPageState extends State<ContactPage> {
                     value: _selectedTopic,
                     isExpanded: true,
                     dropdownColor: surfaceColor,
-                    style: TextStyle(color: textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      color: textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
                     items: _topics.map((t) {
                       return DropdownMenuItem(value: t, child: Text(t));
                     }).toList(),
@@ -230,10 +260,25 @@ class _ContactPageState extends State<ContactPage> {
                   hintStyle: const TextStyle(color: GameTheme.textMuted),
                   filled: true,
                   fillColor: surfaceColor,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: GameTheme.primary, width: 1.5)),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: borderColor),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: borderColor),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(
+                      color: GameTheme.primary,
+                      width: 1.5,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -263,10 +308,31 @@ class _ContactPageState extends State<ContactPage> {
                   errorText: _emailError,
                   filled: true,
                   fillColor: surfaceColor,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: _emailError != null ? GameTheme.accentRuby : borderColor)),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: _emailError != null ? GameTheme.accentRuby : GameTheme.primary, width: 1.5)),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: borderColor),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(
+                      color: _emailError != null
+                          ? GameTheme.accentRuby
+                          : borderColor,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(
+                      color: _emailError != null
+                          ? GameTheme.accentRuby
+                          : GameTheme.primary,
+                      width: 1.5,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -296,10 +362,31 @@ class _ContactPageState extends State<ContactPage> {
                   errorText: _messageError,
                   filled: true,
                   fillColor: surfaceColor,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: _messageError != null ? GameTheme.accentRuby : borderColor)),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: _messageError != null ? GameTheme.accentRuby : GameTheme.primary, width: 1.5)),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 14,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: borderColor),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(
+                      color: _messageError != null
+                          ? GameTheme.accentRuby
+                          : borderColor,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(
+                      color: _messageError != null
+                          ? GameTheme.accentRuby
+                          : GameTheme.primary,
+                      width: 1.5,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 24),
@@ -311,17 +398,25 @@ class _ContactPageState extends State<ContactPage> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: GameTheme.primary,
                     padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                   child: _isSending
                       ? const SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
                         )
                       : const Text(
                           'SEND MESSAGE',
-                          style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 0.5),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.5,
+                          ),
                         ),
                 ),
               ),

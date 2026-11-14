@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+
 import '../../core/theme/game_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/app_providers.dart';
@@ -16,10 +17,7 @@ import '../widgets/google_logo.dart';
 class AuthPage extends ConsumerStatefulWidget {
   final bool isInitialAuth;
 
-  const AuthPage({
-    super.key,
-    this.isInitialAuth = false,
-  });
+  const AuthPage({super.key, this.isInitialAuth = false});
 
   @override
   ConsumerState<AuthPage> createState() => _AuthPageState();
@@ -97,7 +95,10 @@ class _AuthPageState extends ConsumerState<AuthPage> {
       }
     });
 
-    if (_nameError != null || _emailError != null || _passwordError != null || _confirmPasswordError != null) {
+    if (_nameError != null ||
+        _emailError != null ||
+        _passwordError != null ||
+        _confirmPasswordError != null) {
       return;
     }
 
@@ -146,7 +147,9 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     if (!_isGoogleSignInInitialized) {
       try {
         await GoogleSignIn.instance.initialize(
-          clientId: kIsWeb ? '560859214879-2nfs8s8bbk24v668v10b4npijbuf5ol2.apps.googleusercontent.com' : null,
+          clientId: kIsWeb
+              ? '560859214879-2nfs8s8bbk24v668v10b4npijbuf5ol2.apps.googleusercontent.com'
+              : null,
           serverClientId: '560859214879-2nfs8s8bbk24v668v10b4npijbuf5ol2.apps.googleusercontent.com',
         );
         _isGoogleSignInInitialized = true;
@@ -159,7 +162,8 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   Future<void> _handleGoogleSignIn() async {
     if (_isGoogleSigningIn) return;
 
-    final isSupported = kIsWeb ||
+    final isSupported =
+        kIsWeb ||
         defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS;
 
@@ -193,16 +197,20 @@ class _AuthPageState extends ConsumerState<AuthPage> {
       }
 
       final account = await GoogleSignIn.instance.authenticate();
-      final success = await ref.read(authProvider.notifier).signInWithGoogle(
-        googleEmail: account.email,
-        googleDisplayName: account.displayName ?? 'Pawkets user',
-      );
+      final success = await ref
+          .read(authProvider.notifier)
+          .signInWithGoogle(
+            googleEmail: account.email,
+            googleDisplayName: account.displayName ?? 'Pawkets user',
+          );
 
       if (success && mounted) {
         _navigateToApp();
       }
     } on GoogleSignInException catch (e) {
-      debugPrint('GoogleSignInException code: ${e.code}, description: ${e.description}');
+      debugPrint(
+        'GoogleSignInException code: ${e.code}, description: ${e.description}',
+      );
       if (!mounted) return;
 
       // When the user intentionally dismisses the prompt, do not show an error banner
@@ -253,9 +261,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
       } else {
         destination = const MainNavigationScreen();
       }
-      Navigator.of(context).pushReplacement(
-        AppPageRoute(page: destination),
-      );
+      Navigator.of(context).pushReplacement(AppPageRoute(page: destination));
     } else {
       Navigator.pop(context);
     }
@@ -272,10 +278,18 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surfaceColor = isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard;
-    final borderColor = isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder;
-    final textPrimary = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
-    final textSecondary = isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary;
+    final surfaceColor = isDark
+        ? GameTheme.darkSurfaceCard
+        : GameTheme.lightSurfaceCard;
+    final borderColor = isDark
+        ? GameTheme.darkSurfaceBorder
+        : GameTheme.lightSurfaceBorder;
+    final textPrimary = isDark
+        ? GameTheme.darkTextPrimary
+        : GameTheme.lightTextPrimary;
+    final textSecondary = isDark
+        ? GameTheme.darkTextSecondary
+        : GameTheme.lightTextSecondary;
 
     return Scaffold(
       body: SafeArea(
@@ -293,7 +307,10 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                     IconButton(
                       icon: const Icon(Icons.arrow_back_rounded),
                       padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                      constraints: const BoxConstraints(
+                        minWidth: 32,
+                        minHeight: 32,
+                      ),
                       onPressed: () => Navigator.pop(context),
                     )
                   else
@@ -312,12 +329,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                 ],
               ),
               const SizedBox(height: 12),
-              const Center(
-                child: PawketsBrandLogo(
-                  size: 64,
-                  showShadow: true,
-                ),
-              ),
+              const Center(child: PawketsBrandLogo(size: 64, showShadow: true)),
               const SizedBox(height: 18),
 
               // Title
@@ -336,11 +348,15 @@ class _AuthPageState extends ConsumerState<AuthPage> {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
-                  onPressed: (authState.isLoading || _isGoogleSigningIn) ? null : _handleGoogleSignIn,
+                  onPressed: (authState.isLoading || _isGoogleSigningIn)
+                      ? null
+                      : _handleGoogleSignIn,
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     side: BorderSide(color: borderColor),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                   child: _isGoogleSigningIn
                       ? const SizedBox(
@@ -416,16 +432,27 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                           setState(() => _otpError = null);
                         },
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             color: GameTheme.accentCyan.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: GameTheme.accentCyan.withValues(alpha: 0.3)),
+                            border: Border.all(
+                              color: GameTheme.accentCyan.withValues(
+                                alpha: 0.3,
+                              ),
+                            ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.touch_app_outlined, size: 14, color: GameTheme.accentCyan),
+                              const Icon(
+                                Icons.touch_app_outlined,
+                                size: 14,
+                                color: GameTheme.accentCyan,
+                              ),
                               const SizedBox(width: 6),
                               Text(
                                 'Use code $_currentOtpCode',
@@ -456,13 +483,21 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                         labelText: 'Code',
                         hintText: '123456',
                         floatingLabelBehavior: FloatingLabelBehavior.auto,
-                        hintStyle: const TextStyle(letterSpacing: 6, color: GameTheme.textMuted),
+                        hintStyle: const TextStyle(
+                          letterSpacing: 6,
+                          color: GameTheme.textMuted,
+                        ),
                         errorText: _otpError,
                         counterText: '',
                         filled: true,
                         fillColor: surfaceColor,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 16,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -474,7 +509,10 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                             ? const SizedBox(
                                 width: 20,
                                 height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
                               )
                             : const Text('Verify and continue'),
                       ),
@@ -483,7 +521,10 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                     Center(
                       child: TextButton(
                         onPressed: () => setState(() => _awaitingOtp = false),
-                        child: const Text('Go back', style: TextStyle(fontSize: 12)),
+                        child: const Text(
+                          'Go back',
+                          style: TextStyle(fontSize: 12),
+                        ),
                       ),
                     ),
                   ],
@@ -520,7 +561,9 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 10),
                             decoration: BoxDecoration(
-                              color: !_isSignUp ? GameTheme.primary : Colors.transparent,
+                              color: !_isSignUp
+                                  ? GameTheme.primary
+                                  : Colors.transparent,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             alignment: Alignment.center,
@@ -529,7 +572,9 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: !_isSignUp ? Colors.white : textSecondary,
+                                color: !_isSignUp
+                                    ? Colors.white
+                                    : textSecondary,
                               ),
                             ),
                           ),
@@ -556,7 +601,9 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 10),
                             decoration: BoxDecoration(
-                              color: _isSignUp ? GameTheme.primary : Colors.transparent,
+                              color: _isSignUp
+                                  ? GameTheme.primary
+                                  : Colors.transparent,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             alignment: Alignment.center,
@@ -619,18 +666,30 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                       errorText: _nameError,
                       filled: true,
                       fillColor: surfaceColor,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 16,
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                         borderSide: BorderSide(color: borderColor),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: _nameError != null ? GameTheme.accentRuby : borderColor),
+                        borderSide: BorderSide(
+                          color: _nameError != null
+                              ? GameTheme.accentRuby
+                              : borderColor,
+                        ),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: _nameError != null ? GameTheme.accentRuby : GameTheme.primary, width: 1.5),
+                        borderSide: BorderSide(
+                          color: _nameError != null
+                              ? GameTheme.accentRuby
+                              : GameTheme.primary,
+                          width: 1.5,
+                        ),
                       ),
                     ),
                   ),
@@ -655,18 +714,30 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                     errorText: _emailError,
                     filled: true,
                     fillColor: surfaceColor,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 16,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                       borderSide: BorderSide(color: borderColor),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: _emailError != null ? GameTheme.accentRuby : borderColor),
+                      borderSide: BorderSide(
+                        color: _emailError != null
+                            ? GameTheme.accentRuby
+                            : borderColor,
+                      ),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: _emailError != null ? GameTheme.accentRuby : GameTheme.primary, width: 1.5),
+                      borderSide: BorderSide(
+                        color: _emailError != null
+                            ? GameTheme.accentRuby
+                            : GameTheme.primary,
+                        width: 1.5,
+                      ),
                     ),
                   ),
                 ),
@@ -675,7 +746,9 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                 TextField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
-                  textInputAction: _isSignUp ? TextInputAction.next : TextInputAction.done,
+                  textInputAction: _isSignUp
+                      ? TextInputAction.next
+                      : TextInputAction.done,
                   onSubmitted: (_) {
                     if (!_isSignUp) _submit();
                   },
@@ -693,10 +766,15 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                     errorText: _passwordError,
                     filled: true,
                     fillColor: surfaceColor,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 16,
+                    ),
                     suffixIcon: IconButton(
                       icon: Icon(
-                        _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                        _obscurePassword
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
                         color: GameTheme.textMuted,
                         size: 20,
                       ),
@@ -710,11 +788,20 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: _passwordError != null ? GameTheme.accentRuby : borderColor),
+                      borderSide: BorderSide(
+                        color: _passwordError != null
+                            ? GameTheme.accentRuby
+                            : borderColor,
+                      ),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: _passwordError != null ? GameTheme.accentRuby : GameTheme.primary, width: 1.5),
+                      borderSide: BorderSide(
+                        color: _passwordError != null
+                            ? GameTheme.accentRuby
+                            : GameTheme.primary,
+                        width: 1.5,
+                      ),
                     ),
                   ),
                 ),
@@ -740,10 +827,15 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                       errorText: _confirmPasswordError,
                       filled: true,
                       fillColor: surfaceColor,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 16,
+                      ),
                       suffixIcon: IconButton(
                         icon: Icon(
-                          _obscureConfirm ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                          _obscureConfirm
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
                           color: GameTheme.textMuted,
                           size: 20,
                         ),
@@ -757,11 +849,20 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: _confirmPasswordError != null ? GameTheme.accentRuby : borderColor),
+                        borderSide: BorderSide(
+                          color: _confirmPasswordError != null
+                              ? GameTheme.accentRuby
+                              : borderColor,
+                        ),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: _confirmPasswordError != null ? GameTheme.accentRuby : GameTheme.primary, width: 1.5),
+                        borderSide: BorderSide(
+                          color: _confirmPasswordError != null
+                              ? GameTheme.accentRuby
+                              : GameTheme.primary,
+                          width: 1.5,
+                        ),
                       ),
                     ),
                   ),
@@ -778,7 +879,9 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                         child: Checkbox(
                           value: _acceptedPolicy,
                           activeColor: GameTheme.primary,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(4),
+                          ),
                           onChanged: (val) {
                             setState(() {
                               _acceptedPolicy = val ?? false;
@@ -802,7 +905,9 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                               onTap: () {
                                 Navigator.push(
                                   context,
-                                  AppPageRoute(page: const TermsOfServicePage()),
+                                  AppPageRoute(
+                                    page: const TermsOfServicePage(),
+                                  ),
                                 );
                               },
                               child: const Text(
@@ -856,7 +961,10 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                         ? const SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
                           )
                         : Text(_isSignUp ? 'Create account' : 'Log in'),
                   ),

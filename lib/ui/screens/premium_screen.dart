@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../providers/app_providers.dart';
 import '../../core/constants/game_constants.dart';
 import '../../core/theme/game_theme.dart';
@@ -27,8 +28,12 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
       builder: (ctx) {
         final isDark = Theme.of(ctx).brightness == Brightness.dark;
         return AlertDialog(
-          backgroundColor: isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          backgroundColor: isDark
+              ? GameTheme.darkSurfaceCard
+              : GameTheme.lightSurfaceCard,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           title: const Text(
             'Pro is on',
             style: TextStyle(
@@ -41,7 +46,9 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
           content: Text(
             'Pro is on. You\'ve got unlimited habits, streak shields, and all companions.',
             style: TextStyle(
-              color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
+              color: isDark
+                  ? GameTheme.darkTextSecondary
+                  : GameTheme.lightTextSecondary,
               fontSize: 13,
             ),
           ),
@@ -61,14 +68,26 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
     final profile = ref.watch(profileProvider);
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
-    final textSecondary = isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary;
-    final surfaceColor = isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard;
-    final borderColor = isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder;
+    final textPrimary = isDark
+        ? GameTheme.darkTextPrimary
+        : GameTheme.lightTextPrimary;
+    final textSecondary = isDark
+        ? GameTheme.darkTextSecondary
+        : GameTheme.lightTextSecondary;
+    final surfaceColor = isDark
+        ? GameTheme.darkSurfaceCard
+        : GameTheme.lightSurfaceCard;
+    final borderColor = isDark
+        ? GameTheme.darkSurfaceBorder
+        : GameTheme.lightSurfaceBorder;
 
     final priceLabel = _isNpr
-        ? (_isLifetime ? 'Rs. ${GameConstants.priceNprLifetime}' : 'Rs. ${GameConstants.priceNprMonthly} / mo')
-        : (_isLifetime ? '\$${GameConstants.priceUsdLifetime}' : '\$${GameConstants.priceUsdMonthly} / mo');
+        ? (_isLifetime
+              ? 'Rs. ${GameConstants.priceNprLifetime}'
+              : 'Rs. ${GameConstants.priceNprMonthly} / mo')
+        : (_isLifetime
+              ? '\$${GameConstants.priceUsdLifetime}'
+              : '\$${GameConstants.priceUsdMonthly} / mo');
 
     return Scaffold(
       body: SafeArea(
@@ -106,7 +125,11 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                   color: surfaceColor,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: (isDark ? GameTheme.accentGold : const Color(0xFFD97706)).withValues(alpha: 0.5),
+                    color:
+                        (isDark
+                                ? GameTheme.accentGold
+                                : const Color(0xFFD97706))
+                            .withValues(alpha: 0.5),
                     width: 1.2,
                   ),
                 ),
@@ -115,7 +138,9 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                     Icon(
                       Icons.workspace_premium_rounded,
                       size: 36,
-                      color: isDark ? GameTheme.accentGold : const Color(0xFFD97706),
+                      color: isDark
+                          ? GameTheme.accentGold
+                          : const Color(0xFFD97706),
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -123,7 +148,9 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w900,
-                        color: isDark ? GameTheme.accentGold : const Color(0xFF92400E),
+                        color: isDark
+                            ? GameTheme.accentGold
+                            : const Color(0xFF92400E),
                         letterSpacing: 0.8,
                       ),
                       textAlign: TextAlign.center,
@@ -131,10 +158,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                     const SizedBox(height: 4),
                     Text(
                       'Unlimited habits, streak shields, and all companions.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: textSecondary,
-                      ),
+                      style: TextStyle(fontSize: 12, color: textSecondary),
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -187,7 +211,9 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                   Expanded(
                     child: _buildPlanCard(
                       title: 'Monthly',
-                      price: _isNpr ? 'Rs. ${GameConstants.priceNprMonthly}' : '\$${GameConstants.priceUsdMonthly}',
+                      price: _isNpr
+                          ? 'Rs. ${GameConstants.priceNprMonthly}'
+                          : '\$${GameConstants.priceUsdMonthly}',
                       subtitle: 'Pay monthly',
                       isSelected: !_isLifetime,
                       surfaceColor: surfaceColor,
@@ -201,7 +227,9 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                   Expanded(
                     child: _buildPlanCard(
                       title: 'Lifetime',
-                      price: _isNpr ? 'Rs. ${GameConstants.priceNprLifetime}' : '\$${GameConstants.priceUsdLifetime}',
+                      price: _isNpr
+                          ? 'Rs. ${GameConstants.priceNprLifetime}'
+                          : '\$${GameConstants.priceUsdLifetime}',
                       subtitle: 'One-time payment',
                       badge: 'Best value',
                       isSelected: _isLifetime,
@@ -309,12 +337,18 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: profile.isPro
                         ? surfaceColor
-                        : (isDark ? GameTheme.accentGold : const Color(0xFFD97706)),
-                    foregroundColor: profile.isPro ? GameTheme.accentEmerald : Colors.white,
+                        : (isDark
+                              ? GameTheme.accentGold
+                              : const Color(0xFFD97706)),
+                    foregroundColor: profile.isPro
+                        ? GameTheme.accentEmerald
+                        : Colors.white,
                     side: BorderSide(
                       color: profile.isPro
                           ? GameTheme.accentEmerald
-                          : (isDark ? GameTheme.accentGold : const Color(0xFFD97706)),
+                          : (isDark
+                                ? GameTheme.accentGold
+                                : const Color(0xFFD97706)),
                       width: 1.5,
                     ),
                     padding: const EdgeInsets.symmetric(vertical: 16),
@@ -335,10 +369,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
               const Center(
                 child: Text(
                   'Supports eSewa, Khalti, Fonepay (Nepal) & Google Play Billing',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: GameTheme.textMuted,
-                  ),
+                  style: TextStyle(fontSize: 11, color: GameTheme.textMuted),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -355,8 +386,12 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           behavior: SnackBarBehavior.floating,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          content: const Text('Checking purchase receipts... No previous subscriptions found for this account.'),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          content: const Text(
+                            'Checking purchase receipts... No previous subscriptions found for this account.',
+                          ),
                           duration: const Duration(seconds: 3),
                         ),
                       );
@@ -366,12 +401,17 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
+                        color: isDark
+                            ? GameTheme.darkTextSecondary
+                            : GameTheme.lightTextSecondary,
                         decoration: TextDecoration.underline,
                       ),
                     ),
                   ),
-                  const Text(' • ', style: TextStyle(color: GameTheme.textMuted)),
+                  const Text(
+                    ' • ',
+                    style: TextStyle(color: GameTheme.textMuted),
+                  ),
                   TextButton(
                     onPressed: () {
                       Navigator.push(
@@ -384,12 +424,17 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
+                        color: isDark
+                            ? GameTheme.darkTextSecondary
+                            : GameTheme.lightTextSecondary,
                         decoration: TextDecoration.underline,
                       ),
                     ),
                   ),
-                  const Text(' • ', style: TextStyle(color: GameTheme.textMuted)),
+                  const Text(
+                    ' • ',
+                    style: TextStyle(color: GameTheme.textMuted),
+                  ),
                   TextButton(
                     onPressed: () {
                       Navigator.push(
@@ -402,7 +447,9 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
+                        color: isDark
+                            ? GameTheme.darkTextSecondary
+                            : GameTheme.lightTextSecondary,
                         decoration: TextDecoration.underline,
                       ),
                     ),
@@ -461,7 +508,9 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: isSelected ? GameTheme.accentGold.withValues(alpha: 0.1) : surfaceColor,
+          color: isSelected
+              ? GameTheme.accentGold.withValues(alpha: 0.1)
+              : surfaceColor,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: isSelected ? GameTheme.accentGold : borderColor,
@@ -474,7 +523,10 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
             if (badge != null)
               Container(
                 margin: const EdgeInsets.only(bottom: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 7,
+                  vertical: 2.5,
+                ),
                 decoration: BoxDecoration(
                   color: GameTheme.accentGold.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(6),
@@ -513,10 +565,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
             const SizedBox(height: 2),
             Text(
               subtitle,
-              style: const TextStyle(
-                fontSize: 12,
-                color: GameTheme.textMuted,
-              ),
+              style: const TextStyle(fontSize: 12, color: GameTheme.textMuted),
             ),
           ],
         ),
@@ -568,10 +617,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                 const SizedBox(height: 3),
                 Text(
                   description,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: textSecondary,
-                  ),
+                  style: TextStyle(fontSize: 11, color: textSecondary),
                 ),
               ],
             ),

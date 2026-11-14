@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/constants/game_constants.dart';
 import '../../core/theme/game_theme.dart';
 
@@ -6,11 +7,7 @@ class RankBadge extends StatelessWidget {
   final RankTier rank;
   final bool compact;
 
-  const RankBadge({
-    super.key,
-    required this.rank,
-    this.compact = false,
-  });
+  const RankBadge({super.key, required this.rank, this.compact = false});
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +32,9 @@ class RankBadge extends StatelessWidget {
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surfaceColor = isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard;
+    final surfaceColor = isDark
+        ? GameTheme.darkSurfaceCard
+        : GameTheme.lightSurfaceCard;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -47,11 +46,7 @@ class RankBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.military_tech_rounded,
-            size: 16,
-            color: rank.accentColor,
-          ),
+          Icon(Icons.military_tech_rounded, size: 16, color: rank.accentColor),
           const SizedBox(width: 5),
           Text(
             rank.displayName.toUpperCase(),

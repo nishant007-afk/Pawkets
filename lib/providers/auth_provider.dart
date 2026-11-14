@@ -1,7 +1,9 @@
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
+
 import '../core/constants/game_constants.dart';
 import '../models/auth_user.dart';
 import '../services/email_service.dart';
@@ -12,11 +14,7 @@ class AuthState {
   final bool isLoading;
   final String? errorMessage;
 
-  const AuthState({
-    this.user,
-    this.isLoading = false,
-    this.errorMessage,
-  });
+  const AuthState({this.user, this.isLoading = false, this.errorMessage});
 
   bool get isAuthenticated => user != null;
   bool get isGuest => user?.isGuest ?? true;
@@ -147,11 +145,16 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<bool> signInWithEmail(String email, String password) async {
     final trimmedEmail = email.trim().toLowerCase();
     if (trimmedEmail.isEmpty || !trimmedEmail.contains('@')) {
-      state = state.copyWith(errorMessage: 'Please enter a valid email address');
+      state = state.copyWith(
+        errorMessage: 'Please enter a valid email address',
+      );
       return false;
     }
     if (isDisposableEmail(trimmedEmail)) {
-      state = state.copyWith(errorMessage: 'Temporary or disposable email addresses are not permitted');
+      state = state.copyWith(
+        errorMessage:
+            'Temporary or disposable email addresses are not permitted',
+      );
       return false;
     }
     if (password.isEmpty) {
@@ -179,7 +182,8 @@ class AuthNotifier extends Notifier<AuthState> {
     if (targetUser.authProvider == 'google') {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'This account was created with Google. Please use Google Sign In.',
+        errorMessage:
+            'This account was created with Google. Please use Google Sign In.',
       );
       return false;
     }
@@ -219,11 +223,16 @@ class AuthNotifier extends Notifier<AuthState> {
     final trimmedName = name.trim().isNotEmpty ? name.trim() : 'Pawkets user';
 
     if (trimmedEmail.isEmpty || !trimmedEmail.contains('@')) {
-      state = state.copyWith(errorMessage: 'Please provide a valid email address');
+      state = state.copyWith(
+        errorMessage: 'Please provide a valid email address',
+      );
       return null;
     }
     if (isDisposableEmail(trimmedEmail)) {
-      state = state.copyWith(errorMessage: 'Temporary or disposable email addresses are not permitted');
+      state = state.copyWith(
+        errorMessage:
+            'Temporary or disposable email addresses are not permitted',
+      );
       return null;
     }
     final complexityError = validatePasswordComplexity(password);
@@ -232,7 +241,9 @@ class AuthNotifier extends Notifier<AuthState> {
       return null;
     }
     if (!acceptedPrivacyPolicy) {
-      state = state.copyWith(errorMessage: 'Please accept the Terms of Service & Privacy Policy');
+      state = state.copyWith(
+        errorMessage: 'Please accept the Terms of Service & Privacy Policy',
+      );
       return null;
     }
 
@@ -241,13 +252,15 @@ class AuthNotifier extends Notifier<AuthState> {
 
     if (db.containsKey(trimmedEmail)) {
       state = state.copyWith(
-        errorMessage: 'An account with this email already exists. Please sign in.',
+        errorMessage:
+            'An account with this email already exists. Please sign in.',
       );
       return null;
     }
 
     // Generate deterministic 6-digit OTP based on email and time slot
-    final code = (100000 + (DateTime.now().millisecondsSinceEpoch % 900000)).toString();
+    final code = (100000 + (DateTime.now().millisecondsSinceEpoch % 900000))
+        .toString();
     final expiresAt = DateTime.now().add(const Duration(minutes: 10));
 
     await storage.savePendingOtp({
@@ -280,14 +293,17 @@ class AuthNotifier extends Notifier<AuthState> {
     if (pending == null) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'No pending registration found. Please submit registration again.',
+        errorMessage:
+            'No pending registration found. Please submit registration again.',
       );
       return false;
     }
 
     final correctCode = pending['code'] as String?;
     final expiresAtStr = pending['expiresAt'] as String?;
-    final expiresAt = expiresAtStr != null ? DateTime.parse(expiresAtStr) : DateTime.now();
+    final expiresAt = expiresAtStr != null
+        ? DateTime.parse(expiresAtStr)
+        : DateTime.now();
 
     if (DateTime.now().isAfter(expiresAt)) {
       state = state.copyWith(
@@ -351,10 +367,14 @@ class AuthNotifier extends Notifier<AuthState> {
     required String googleDisplayName,
   }) async {
     final cleanEmail = googleEmail.trim().toLowerCase();
-    final cleanName = googleDisplayName.trim().isNotEmpty ? googleDisplayName.trim() : 'Pawkets user';
+    final cleanName = googleDisplayName.trim().isNotEmpty
+        ? googleDisplayName.trim()
+        : 'Pawkets user';
 
     if (isDisposableEmail(cleanEmail)) {
-      state = state.copyWith(errorMessage: 'Temporary or disposable emails are not permitted');
+      state = state.copyWith(
+        errorMessage: 'Temporary or disposable emails are not permitted',
+      );
       return false;
     }
 
@@ -368,10 +388,8 @@ class AuthNotifier extends Notifier<AuthState> {
     final isExisting = db.containsKey(cleanEmail);
 
     if (isExisting) {
-      targetUser = AuthUser.fromJson(db[cleanEmail]!).copyWith(
-        lastLoginAt: DateTime.now(),
-        displayName: cleanName,
-      );
+      targetUser = AuthUser.fromJson(db[cleanEmail]!)
+          .copyWith(lastLoginAt: DateTime.now(), displayName: cleanName);
     } else {
       targetUser = AuthUser(
         id: const Uuid().v4(),
@@ -426,11 +444,15 @@ class AuthNotifier extends Notifier<AuthState> {
   }) async {
     final currentUser = state.user;
     if (currentUser == null || currentUser.isGuest) {
-      state = state.copyWith(errorMessage: 'Sign in to an account to change password');
+      state = state.copyWith(
+        errorMessage: 'Sign in to an account to change password',
+      );
       return null;
     }
     if (currentUser.authProvider == 'google') {
-      state = state.copyWith(errorMessage: 'Google accounts cannot change password directly');
+      state = state.copyWith(
+        errorMessage: 'Google accounts cannot change password directly',
+      );
       return null;
     }
     final complexityError = validatePasswordComplexity(newPassword);
@@ -444,7 +466,9 @@ class AuthNotifier extends Notifier<AuthState> {
     final userRecord = db[currentUser.email.toLowerCase()];
 
     if (userRecord == null) {
-      state = state.copyWith(errorMessage: 'Account record not found in database');
+      state = state.copyWith(
+        errorMessage: 'Account record not found in database',
+      );
       return null;
     }
 
@@ -457,7 +481,8 @@ class AuthNotifier extends Notifier<AuthState> {
     }
 
     // Generate deterministic 6-digit OTP code for password change
-    final code = (100000 + (DateTime.now().millisecondsSinceEpoch % 900000)).toString();
+    final code = (100000 + (DateTime.now().millisecondsSinceEpoch % 900000))
+        .toString();
     final expiresAt = DateTime.now().add(const Duration(minutes: 10));
 
     await storage.savePendingOtp({
@@ -497,7 +522,9 @@ class AuthNotifier extends Notifier<AuthState> {
 
     final correctCode = pending['code'] as String?;
     final expiresAtStr = pending['expiresAt'] as String?;
-    final expiresAt = expiresAtStr != null ? DateTime.parse(expiresAtStr) : DateTime.now();
+    final expiresAt = expiresAtStr != null
+        ? DateTime.parse(expiresAtStr)
+        : DateTime.now();
 
     if (DateTime.now().isAfter(expiresAt)) {
       state = state.copyWith(
@@ -521,7 +548,10 @@ class AuthNotifier extends Notifier<AuthState> {
     final db = storage.loadUsersDatabase();
     final userRecord = db[email.toLowerCase()];
     if (userRecord == null) {
-      state = state.copyWith(isLoading: false, errorMessage: 'Account not found');
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Account not found',
+      );
       return false;
     }
 
@@ -539,7 +569,11 @@ class AuthNotifier extends Notifier<AuthState> {
     await storage.saveUsersDatabase(db);
     await storage.savePendingOtp(null);
 
-    state = state.copyWith(user: updatedUser, isLoading: false, clearError: true);
+    state = state.copyWith(
+      user: updatedUser,
+      isLoading: false,
+      clearError: true,
+    );
     return true;
   }
 
@@ -547,13 +581,16 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<String?> generateDeleteAccountOtp() async {
     final currentUser = state.user;
     if (currentUser == null || currentUser.isGuest) {
-      state = state.copyWith(errorMessage: 'Sign in to an account to delete it');
+      state = state.copyWith(
+        errorMessage: 'Sign in to an account to delete it',
+      );
       return null;
     }
 
     final storage = ref.read(storageServiceProvider);
 
-    final code = (100000 + (DateTime.now().millisecondsSinceEpoch % 900000)).toString();
+    final code = (100000 + (DateTime.now().millisecondsSinceEpoch % 900000))
+        .toString();
     final expiresAt = DateTime.now().add(const Duration(minutes: 10));
 
     await storage.savePendingOtp({
@@ -592,7 +629,9 @@ class AuthNotifier extends Notifier<AuthState> {
 
     final correctCode = pending['code'] as String?;
     final expiresAtStr = pending['expiresAt'] as String?;
-    final expiresAt = expiresAtStr != null ? DateTime.parse(expiresAtStr) : DateTime.now();
+    final expiresAt = expiresAtStr != null
+        ? DateTime.parse(expiresAtStr)
+        : DateTime.now();
 
     if (DateTime.now().isAfter(expiresAt)) {
       state = state.copyWith(
@@ -691,5 +730,6 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 }
 
-final authProvider = NotifierProvider<AuthNotifier, AuthState>(AuthNotifier.new);
-
+final authProvider = NotifierProvider<AuthNotifier, AuthState>(
+  AuthNotifier.new,
+);

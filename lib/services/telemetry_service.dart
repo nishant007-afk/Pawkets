@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
+
 import '../core/constants/supabase_config.dart';
 
 class TelemetryService {
@@ -39,11 +41,15 @@ class TelemetryService {
       });
 
       request.write(payload);
-      final response = await request.close().timeout(const Duration(seconds: 4));
+      final response = await request.close().timeout(
+        const Duration(seconds: 4),
+      );
       client.close();
 
       if (response.statusCode >= 300) {
-        debugPrint('Telemetry notice: failed to report with status ${response.statusCode}');
+        debugPrint(
+          'Telemetry notice: failed to report with status ${response.statusCode}',
+        );
       }
     } catch (_) {
       // Telemetry must never crash the app or interrupt user experience

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/game_theme.dart';
 
 class TermsOfServicePage extends StatelessWidget {
@@ -7,9 +8,15 @@ class TermsOfServicePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
-    final textSecondary = isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary;
-    final dividerColor = isDark ? GameTheme.darkSurfaceBorder : GameTheme.lightSurfaceBorder;
+    final textPrimary = isDark
+        ? GameTheme.darkTextPrimary
+        : GameTheme.lightTextPrimary;
+    final textSecondary = isDark
+        ? GameTheme.darkTextSecondary
+        : GameTheme.lightTextSecondary;
+    final dividerColor = isDark
+        ? GameTheme.darkSurfaceBorder
+        : GameTheme.lightSurfaceBorder;
 
     return Scaffold(
       body: SafeArea(
@@ -24,7 +31,10 @@ class TermsOfServicePage extends StatelessWidget {
                   IconButton(
                     icon: const Icon(Icons.arrow_back_rounded),
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
                     onPressed: () => Navigator.pop(context),
                   ),
                   const SizedBox(width: 8),
@@ -47,40 +57,35 @@ class TermsOfServicePage extends StatelessWidget {
               const SizedBox(height: 24),
               _buildTextSection(
                 title: '1. Acceptance of Terms',
-                content:
-                    'By using Pawkets, you agree to these terms. If you don\'t agree, please don\'t use the app.',
+                content: 'By using Pawkets, you agree to these terms. If you don\'t agree, please don\'t use the app.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 dividerColor: dividerColor,
               ),
               _buildTextSection(
                 title: '2. Habit Tracking and Fair Play',
-                content:
-                    'Pawkets is here to help you build routines. Please don\'t tamper with device time or use scripts to fake progress or rankings.',
+                content: 'Pawkets is here to help you build routines. Please don\'t tamper with device time or use scripts to fake progress or rankings.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 dividerColor: dividerColor,
               ),
               _buildTextSection(
                 title: '3. Pro Subscriptions and Lifetime Passes',
-                content:
-                    'Free accounts can track up to 10 habits. Pro removes limits and unlocks extra companions and streak shields. Subscriptions renew unless canceled at least 24 hours before renewal.',
+                content: 'Free accounts can track up to 10 habits. Pro removes limits and unlocks extra companions and streak shields. Subscriptions renew unless canceled at least 24 hours before renewal.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 dividerColor: dividerColor,
               ),
               _buildTextSection(
                 title: '4. Service Availability and Modifications',
-                content:
-                    'We\'re always improving Pawkets. Features may change over time, and we\'ll let active users know about important changes.',
+                content: 'We\'re always improving Pawkets. Features may change over time, and we\'ll let active users know about important changes.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 dividerColor: dividerColor,
               ),
               _buildTextSection(
                 title: '5. Limitation of Liability',
-                content:
-                    'Pawkets is a habit and motivation app, not medical advice.',
+                content: 'Pawkets is a habit and motivation app, not medical advice.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 dividerColor: dividerColor,
@@ -118,11 +123,7 @@ class TermsOfServicePage extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             content,
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.6,
-              color: textSecondary,
-            ),
+            style: TextStyle(fontSize: 13, height: 1.6, color: textSecondary),
           ),
           if (!isLast) ...[
             const SizedBox(height: 20),

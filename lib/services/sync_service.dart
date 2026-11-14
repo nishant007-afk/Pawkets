@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
+
 import '../core/constants/game_constants.dart';
 import '../core/constants/supabase_config.dart';
 import '../models/habit.dart';
@@ -10,11 +12,7 @@ import '../models/pet.dart';
 import '../models/user_profile.dart';
 import 'storage_service.dart';
 
-enum SyncStatus {
-  onlineLive,
-  offlineCached,
-  syncing,
-}
+enum SyncStatus { onlineLive, offlineCached, syncing }
 
 class SyncService {
   final StorageService _storage;
@@ -28,7 +26,10 @@ class SyncService {
     _checkConnectivity();
     // In production, check connectivity periodically every 30 seconds
     if (!Platform.environment.containsKey('FLUTTER_TEST')) {
-      _periodicCheckTimer = Timer.periodic(const Duration(seconds: 30), (_) => _checkConnectivity());
+      _periodicCheckTimer = Timer.periodic(
+        const Duration(seconds: 30),
+        (_) => _checkConnectivity(),
+      );
     }
   }
 
@@ -76,7 +77,9 @@ class SyncService {
 
       // Perform cloud sync payload (HTTP REST to Supabase PostgREST endpoint)
       final client = HttpClient();
-      final uri = Uri.parse('${SupabaseConfig.url}/rest/v1/leaderboard_entries');
+      final uri = Uri.parse(
+        '${SupabaseConfig.url}/rest/v1/leaderboard_entries',
+      );
       final request = await client.postUrl(uri);
       request.headers.set('apikey', SupabaseConfig.anonKey);
       request.headers.set('Authorization', 'Bearer ${SupabaseConfig.anonKey}');
@@ -96,7 +99,9 @@ class SyncService {
       });
 
       request.write(payload);
-      final response = await request.close().timeout(const Duration(seconds: 5));
+      final response = await request.close().timeout(
+        const Duration(seconds: 5),
+      );
       client.close();
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -127,9 +132,14 @@ class SyncService {
         );
         final request = await client.getUrl(uri);
         request.headers.set('apikey', SupabaseConfig.anonKey);
-        request.headers.set('Authorization', 'Bearer ${SupabaseConfig.anonKey}');
+        request.headers.set(
+          'Authorization',
+          'Bearer ${SupabaseConfig.anonKey}',
+        );
 
-        final response = await request.close().timeout(const Duration(seconds: 4));
+        final response = await request.close().timeout(
+          const Duration(seconds: 4),
+        );
         if (response.statusCode == 200) {
           final body = await response.transform(utf8.decoder).join();
           final list = jsonDecode(body) as List<dynamic>;
@@ -190,7 +200,9 @@ class SyncService {
       try {
         final decoded = jsonDecode(raw) as List<dynamic>;
         final cached = decoded
-            .map((item) => LeaderboardEntry.fromJson(item as Map<String, dynamic>))
+            .map(
+              (item) => LeaderboardEntry.fromJson(item as Map<String, dynamic>),
+            )
             .toList();
         if (cached.isNotEmpty) {
           // Merge or update current user's entry
@@ -266,7 +278,9 @@ class SyncService {
       });
 
       request.write(payload);
-      final response = await request.close().timeout(const Duration(seconds: 6));
+      final response = await request.close().timeout(
+        const Duration(seconds: 6),
+      );
       final success = response.statusCode >= 200 && response.statusCode < 300;
       client.close();
       return success;
@@ -289,12 +303,16 @@ class SyncService {
 
     try {
       final client = HttpClient();
-      final uri = Uri.parse('${SupabaseConfig.url}/rest/v1/user_backups?user_id=eq.$userId&select=*');
+      final uri = Uri.parse(
+        '${SupabaseConfig.url}/rest/v1/user_backups?user_id=eq.$userId&select=*',
+      );
       final request = await client.getUrl(uri);
       request.headers.set('apikey', SupabaseConfig.anonKey);
       request.headers.set('Authorization', 'Bearer ${SupabaseConfig.anonKey}');
 
-      final response = await request.close().timeout(const Duration(seconds: 6));
+      final response = await request.close().timeout(
+        const Duration(seconds: 6),
+      );
       if (response.statusCode == 200) {
         final body = await response.transform(utf8.decoder).join();
         final list = jsonDecode(body) as List<dynamic>;

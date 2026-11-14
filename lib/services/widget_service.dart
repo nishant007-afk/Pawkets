@@ -1,6 +1,8 @@
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/pet.dart';
 import '../models/habit.dart';
 
@@ -28,30 +30,30 @@ class WidgetSyncData {
   });
 
   Map<String, dynamic> toJson() => {
-        'petName': petName,
-        'petSpecies': petSpecies,
-        'petLevel': petLevel,
-        'petStage': petStage,
-        'happiness': happiness,
-        'remainingHabitsToday': remainingHabitsToday,
-        'completedHabitsToday': completedHabitsToday,
-        'streak': streak,
-        'lastUpdated': lastUpdated.toIso8601String(),
-      };
+    'petName': petName,
+    'petSpecies': petSpecies,
+    'petLevel': petLevel,
+    'petStage': petStage,
+    'happiness': happiness,
+    'remainingHabitsToday': remainingHabitsToday,
+    'completedHabitsToday': completedHabitsToday,
+    'streak': streak,
+    'lastUpdated': lastUpdated.toIso8601String(),
+  };
 
   factory WidgetSyncData.fromJson(Map<String, dynamic> json) => WidgetSyncData(
-        petName: json['petName'] as String? ?? 'Rinzo',
-        petSpecies: json['petSpecies'] as String? ?? 'Red Panda',
-        petLevel: (json['petLevel'] as num?)?.toInt() ?? 1,
-        petStage: (json['petStage'] as num?)?.toInt() ?? 1,
-        happiness: (json['happiness'] as num?)?.toDouble() ?? 1.0,
-        remainingHabitsToday: (json['remainingHabitsToday'] as num?)?.toInt() ?? 0,
-        completedHabitsToday: (json['completedHabitsToday'] as num?)?.toInt() ?? 0,
-        streak: (json['streak'] as num?)?.toInt() ?? 0,
-        lastUpdated: json['lastUpdated'] != null
-            ? DateTime.parse(json['lastUpdated'] as String)
-            : DateTime.now(),
-      );
+    petName: json['petName'] as String? ?? 'Rinzo',
+    petSpecies: json['petSpecies'] as String? ?? 'Red Panda',
+    petLevel: (json['petLevel'] as num?)?.toInt() ?? 1,
+    petStage: (json['petStage'] as num?)?.toInt() ?? 1,
+    happiness: (json['happiness'] as num?)?.toDouble() ?? 1.0,
+    remainingHabitsToday: (json['remainingHabitsToday'] as num?)?.toInt() ?? 0,
+    completedHabitsToday: (json['completedHabitsToday'] as num?)?.toInt() ?? 0,
+    streak: (json['streak'] as num?)?.toInt() ?? 0,
+    lastUpdated: json['lastUpdated'] != null
+        ? DateTime.parse(json['lastUpdated'] as String)
+        : DateTime.now(),
+  );
 }
 
 class WidgetService {
@@ -66,11 +68,18 @@ class WidgetService {
   }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final activeTodayHabits = habits.where((h) => !h.isArchived && h.frequency == HabitFrequency.daily).toList();
-      final completedToday = activeTodayHabits.where((h) => h.isCompletedToday).length;
+      final activeTodayHabits = habits
+          .where((h) => !h.isArchived && h.frequency == HabitFrequency.daily)
+          .toList();
+      final completedToday = activeTodayHabits
+          .where((h) => h.isCompletedToday)
+          .length;
       final remainingToday = activeTodayHabits.length - completedToday;
 
-      final highestStreak = habits.fold<int>(0, (prev, h) => h.currentStreak > prev ? h.currentStreak : prev);
+      final highestStreak = habits.fold<int>(
+        0,
+        (prev, h) => h.currentStreak > prev ? h.currentStreak : prev,
+      );
 
       final payload = WidgetSyncData(
         petName: pet.name,
