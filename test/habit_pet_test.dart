@@ -76,38 +76,36 @@ void main() {
         availableFoodXp: 100,
       );
 
+      expect(pet.petStage, PetStage.egg);
       expect(pet.stageTitle, 'Egg');
       expect(pet.requiredXpForNextLevel, GameConstants.xpForLevel(1));
     });
 
     test('PetStage resolves correctly across levels and evolution', () {
-      // Level 1-2: Egg
+      // Level 1: Egg (0-99 XP)
       expect(PetStage.fromLevel(1), PetStage.egg);
-      expect(PetStage.fromLevel(2), PetStage.egg);
-      // Level 3-6: Hatchling (Egg hatches at level 3!)
-      expect(PetStage.fromLevel(3), PetStage.hatchling);
-      expect(PetStage.fromLevel(6), PetStage.hatchling);
-      // Level 7-14: Baby (Becomes baby after level 6 completes!)
-      expect(PetStage.fromLevel(7), PetStage.baby);
-      expect(PetStage.fromLevel(14), PetStage.baby);
-      // Level 15-24: Adult (After level 14 completes!)
-      expect(PetStage.fromLevel(15), PetStage.adult);
-      expect(PetStage.fromLevel(24), PetStage.adult);
-      // Level 25+: Ascended
-      expect(PetStage.fromLevel(25), PetStage.ascended);
-      expect(PetStage.fromLevel(50), PetStage.ascended);
+      // Level 2: Hatchling (100-249 XP)
+      expect(PetStage.fromLevel(2), PetStage.hatchling);
+      // Levels 3-4: Juvenile (250-599 XP)
+      expect(PetStage.fromLevel(3), PetStage.juvenile);
+      expect(PetStage.fromLevel(4), PetStage.juvenile);
+      // Level 5+: Awakened (600+ XP)
+      expect(PetStage.fromLevel(5), PetStage.awakened);
+      expect(PetStage.fromLevel(10), PetStage.awakened);
     });
 
-    test('XP requirement scales with higher levels making leveling harder', () {
+    test('XP requirement scales across evolution stages', () {
       final lvl1 = GameConstants.xpForLevel(1);
       final lvl2 = GameConstants.xpForLevel(2);
       final lvl3 = GameConstants.xpForLevel(3);
-      final lvl10 = GameConstants.xpForLevel(10);
-      final lvl20 = GameConstants.xpForLevel(20);
+      final lvl4 = GameConstants.xpForLevel(4);
+      final lvl5 = GameConstants.xpForLevel(5);
 
-      expect(lvl1, 200);
-      expect(lvl2, 285);
-      expect(lvl3, 420);
+      expect(lvl1, 100);
+      expect(lvl2, 150);
+      expect(lvl3, 150);
+      expect(lvl4, 200);
+      expect(lvl5, 200);
       expect(lvl10 > lvl3 * 4, isTrue);
       expect(lvl20 > lvl10 * 3, isTrue);
     });
@@ -391,10 +389,9 @@ void main() {
       expect(find.text('Continue as Guest'), findsOneWidget);
     });
 
-    testWidgets('App renders tutorial once auth gate is completed', (tester) async {
+    testWidgets('App renders onboarding once auth gate is completed', (tester) async {
       SharedPreferences.setMockInitialValues({
         'hp_completed_auth_gate_v1': true,
-        'hp_seen_tutorial_v1': false,
       });
       final prefs = await SharedPreferences.getInstance();
       final storageService = StorageService(prefs);
@@ -413,9 +410,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
 
       expect(find.text('Choose your companion'), findsWidgets);
-      expect(find.text('Your Companion Arena'), findsOneWidget);
-      expect(find.text('PAGE 1: HOME & COMPANION ARENA'), findsOneWidget);
-      expect(find.text('CONTINUE'), findsOneWidget);
     });
 
     testWidgets('App renders main navigation directly once auth and tutorial are completed', (tester) async {
