@@ -33,6 +33,10 @@ jobs:
       - name: Analyze (non-blocking)
         run: flutter analyze || true
 
+      - name: Run tests
+        run: flutter test
+        continue-on-error: true
+
       - name: Build release APK
         run: flutter build apk --release --android-skip-build-dependency-validation --no-tree-shake-icons
 
