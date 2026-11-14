@@ -250,7 +250,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
             child: Row(children: [
               Icon(_showCompleted ? Icons.expand_less : Icons.expand_more, color: textSecondary),
               const SizedBox(width: 4),
-              Text('Completed today (${done.length})', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: textSecondary)),
+              Text('Done today (${done.length})', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: textSecondary)),
             ]),
           ),
         ),
@@ -276,13 +276,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)),
           child: Column(children: [
-            Text(total == 0 && habits.isEmpty ? 'No habits yet' : 'No daily habits yet', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textPrimary)),
+            Text(total == 0 && habits.isEmpty ? 'Nothing here yet' : 'No daily habits today', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textPrimary)),
             const SizedBox(height: 8),
-            Text('Build your routine with a few small habits to start earning XP for your companion.', textAlign: TextAlign.center, style: TextStyle(color: textSecondary)),
+            Text('Add a few small habits to get started.', textAlign: TextAlign.center, style: TextStyle(color: textSecondary)),
             const SizedBox(height: 12),
-            ElevatedButton.icon(onPressed: () { ScaffoldMessenger.of(context).removeCurrentSnackBar(); Navigator.push(context, AppPageRoute(page: const CreateHabitPage())); }, icon: const Icon(Icons.add), label: const Text('Add a new habit')),
+            ElevatedButton.icon(onPressed: () { ScaffoldMessenger.of(context).removeCurrentSnackBar(); Navigator.push(context, AppPageRoute(page: const CreateHabitPage())); }, icon: const Icon(Icons.add), label: const Text('Add a habit')),
             const SizedBox(height: 6),
-            TextButton(onPressed: widget.onNavigateToHabits, child: const Text('Go to Routines')),
+            TextButton(onPressed: widget.onNavigateToHabits, child: const Text('Open Routines')),
           ]),
         ),
     ];
@@ -337,10 +337,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
     final mq = MediaQuery.of(context);
     final size = mq.size;
     final steps = const [
-      _TutStep('Meet your companion', 'Complete daily habits to earn XP treats and evolve your companion through 4 stages.'),
-      _TutStep('Complete a habit', 'Tap the circle to check off a habit and earn XP treats, or tap the card to edit or schedule it.'),
-      _TutStep('Feed to grow', 'Stored treats appear here. Tap Feed to give all treats to your companion and fill the XP ring.'),
-      _TutStep('Explore & track', 'Visit Pet Garden to preview evolution stages, or use Routines for your calendar and streaks.'),
+      _TutStep('Your companion', 'Finish habits to earn treats and help them grow.'),
+      _TutStep('Check things off', 'Tap the circle to finish a habit, or tap the card to edit it.'),
+      _TutStep('Feed to grow', 'Treats you earn show up here. Tap Feed to give them all at once.'),
+      _TutStep('Look around', 'Pet Garden shows growth stages. Routines keeps your calendar and streaks.'),
     ];
     final step = steps[_tutorialStep.clamp(0, steps.length - 1)];
     Rect? target;

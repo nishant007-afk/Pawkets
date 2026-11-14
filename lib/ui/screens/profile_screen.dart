@@ -46,8 +46,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Replay onboarding?'),
-        content: const Text('You can choose your companion and starter setup again. Your current habits and progress will remain on this device.'),
+        title: const Text('Redo setup?'),
+        content: const Text('You\'ll pick a companion and starter habits again. What\'s on this device stays as it is.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Continue')),
@@ -71,7 +71,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     await Clipboard.setData(ClipboardData(text: text));
     if (mounted) {
       ScaffoldMessenger.of(context).removeCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(behavior: SnackBarBehavior.floating, duration: Duration(milliseconds: 2200), content: Text('Local data copied to clipboard')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(behavior: SnackBarBehavior.floating, duration: Duration(milliseconds: 2200), content: Text('Copied to clipboard')));
     }
   }
 
@@ -79,8 +79,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Reset local data?'),
-        content: const Text('This will clear habits, pet progress, and local settings on this device.'),
+        title: const Text('Reset this device?'),
+        content: const Text('This clears habits, progress, and settings on this device.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Reset', style: TextStyle(color: GameTheme.accentRuby))),
@@ -184,15 +184,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               mainAxisSpacing: 10,
               childAspectRatio: 1.55,
               children: [
-                _statCard('🔥 Current streak', '$streak day${streak == 1 ? '' : 's'}', surface, border, textPrimary, textSecondary),
-                _statCard('🏆 Total XP', '${pet.totalXpFed} XP', surface, border, textPrimary, textSecondary),
-                _statCard('✅ Active habits', '${habits.length} routines', surface, border, textPrimary, textSecondary),
-                _statCard('📈 Completion', '$completionRate% today', surface, border, textPrimary, textSecondary),
+                _statCard('Current streak', '$streak day${streak == 1 ? '' : 's'}', surface, border, textPrimary, textSecondary),
+                _statCard('Total XP', '${pet.totalXpFed}', surface, border, textPrimary, textSecondary),
+                _statCard('Active habits', '${habits.length}', surface, border, textPrimary, textSecondary),
+                _statCard('Done today', '$completionRate%', surface, border, textPrimary, textSecondary),
               ],
             ),
 
             const SizedBox(height: 18),
-            _section('Preferences & app settings', textSecondary),
+            _section('Settings', textSecondary),
             const SizedBox(height: 8),
             Container(
               decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)),
@@ -233,35 +233,35 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   if (v != null) { await storage.saveStartOfWeek(v); if (mounted) setState((){}); }
                 }, trailing: Icon(Icons.chevron_right_rounded, color: textSecondary)),
                 Divider(color: border, height: 1, indent: 52),
-                _tile(icon: Icons.beach_access_outlined, title: 'Streak freeze / Vacation mode', subtitle: streakFreeze ? 'On — streak penalties paused' : 'Off', textPrimary: textPrimary, textSecondary: textSecondary, trailing: Switch(value: streakFreeze, onChanged: (v) async { await storage.saveStreakFreeze(v); setState((){}); })),
+                _tile(icon: Icons.beach_access_outlined, title: 'Vacation mode', subtitle: streakFreeze ? 'On' : 'Off', textPrimary: textPrimary, textSecondary: textSecondary, trailing: Switch(value: streakFreeze, onChanged: (v) async { await storage.saveStreakFreeze(v); setState((){}); })),
               ]),
             ),
 
             const SizedBox(height: 18),
-            _section('Help, data & account', textSecondary),
+            _section('Help & account', textSecondary),
             const SizedBox(height: 8),
             Container(
               decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)),
               child: Column(children: [
                 if (auth.isGuest)
-                  _tile(icon: Icons.person_outline_rounded, title: 'Sign in or create account', subtitle: 'Sync progress across devices', textPrimary: textPrimary, textSecondary: textSecondary, onTap: _openAuth, trailing: Icon(Icons.chevron_right_rounded, color: textSecondary))
+                  _tile(icon: Icons.person_outline_rounded, title: 'Sign in', subtitle: 'Back up and sync across devices', textPrimary: textPrimary, textSecondary: textSecondary, onTap: _openAuth, trailing: Icon(Icons.chevron_right_rounded, color: textSecondary))
                 else
                   _tile(icon: Icons.cloud_done_outlined, title: 'Account synced', subtitle: auth.user?.email ?? 'Signed in', textPrimary: textPrimary, textSecondary: textSecondary),
                 Divider(color: border, height: 1, indent: 52),
-                _tile(icon: Icons.help_outline_rounded, title: 'Replay interactive tutorial', subtitle: '4-step tour on the Home screen', textPrimary: textPrimary, textSecondary: textSecondary, onTap: () async {
+                _tile(icon: Icons.help_outline_rounded, title: 'Show tutorial again', subtitle: 'Quick tour on Home', textPrimary: textPrimary, textSecondary: textSecondary, onTap: () async {
                   await storage.saveHomeTutorialSeen(false);
                   if (!mounted) return;
                   ScaffoldMessenger.of(context).removeCurrentSnackBar();
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(behavior: SnackBarBehavior.floating, duration: Duration(milliseconds: 2200), content: Text('Tutorial will show on Home')));
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(behavior: SnackBarBehavior.floating, duration: Duration(milliseconds: 2200), content: Text('You\'ll see it on Home')));
                   // switch to home by popping to root/main if possible
                   Navigator.of(context).popUntil((r) => r.isFirst);
                 }, trailing: Icon(Icons.chevron_right_rounded, color: textSecondary)),
                 Divider(color: border, height: 1, indent: 52),
-                _tile(icon: Icons.replay_rounded, title: 'Replay onboarding', subtitle: 'Choose companion and starter setup again', textPrimary: textPrimary, textSecondary: textSecondary, onTap: _replayOnboarding, trailing: Icon(Icons.chevron_right_rounded, color: textSecondary)),
+                _tile(icon: Icons.replay_rounded, title: 'Redo setup', subtitle: 'Pick your companion again', textPrimary: textPrimary, textSecondary: textSecondary, onTap: _replayOnboarding, trailing: Icon(Icons.chevron_right_rounded, color: textSecondary)),
                 Divider(color: border, height: 1, indent: 52),
-                _tile(icon: Icons.ios_share_outlined, title: 'Export local data', subtitle: 'Copy JSON snapshot to clipboard', textPrimary: textPrimary, textSecondary: textSecondary, onTap: _exportData, trailing: Icon(Icons.chevron_right_rounded, color: textSecondary)),
+                _tile(icon: Icons.ios_share_outlined, title: 'Export data', subtitle: 'Copy a snapshot to clipboard', textPrimary: textPrimary, textSecondary: textSecondary, onTap: _exportData, trailing: Icon(Icons.chevron_right_rounded, color: textSecondary)),
                 Divider(color: border, height: 1, indent: 52),
-                _tile(icon: Icons.delete_outline_rounded, title: 'Reset local data', subtitle: 'Clear habits and progress on this device', textPrimary: textPrimary, textSecondary: textSecondary, onTap: _resetData, trailing: Icon(Icons.chevron_right_rounded, color: textSecondary)),
+                _tile(icon: Icons.delete_outline_rounded, title: 'Reset this device', subtitle: 'Clear habits and progress', textPrimary: textPrimary, textSecondary: textSecondary, onTap: _resetData, trailing: Icon(Icons.chevron_right_rounded, color: textSecondary)),
               ]),
             ),
 

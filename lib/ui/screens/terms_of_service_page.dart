@@ -48,7 +48,7 @@ class TermsOfServicePage extends StatelessWidget {
               _buildTextSection(
                 title: '1. Acceptance of Terms',
                 content:
-                    'By downloading, accessing, or using Pawkets, you agree to be bound by these Terms of Service. If you do not agree to these terms, do not use the application.',
+                    'By using Pawkets, you agree to these terms. If you don\'t agree, please don\'t use the app.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 dividerColor: dividerColor,
@@ -56,7 +56,7 @@ class TermsOfServicePage extends StatelessWidget {
               _buildTextSection(
                 title: '2. Habit Tracking and Fair Play',
                 content:
-                    'Pawkets is engineered to promote healthy personal routines. Any unauthorized tampering with device system time or automated scripts to falsify leaderboard standings is strictly prohibited.',
+                    'Pawkets is here to help you build routines. Please don\'t tamper with device time or use scripts to fake progress or rankings.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 dividerColor: dividerColor,
@@ -64,7 +64,7 @@ class TermsOfServicePage extends StatelessWidget {
               _buildTextSection(
                 title: '3. Pro Subscriptions and Lifetime Passes',
                 content:
-                    'The free tier permits tracking up to 10 active habits. Pro access removes habit limits, unlocks exclusive pet species, and provides streak shields. Subscriptions renew automatically unless canceled at least 24 hours before the end of the billing period.',
+                    'Free accounts can track up to 10 habits. Pro removes limits and unlocks extra companions and streak shields. Subscriptions renew unless canceled at least 24 hours before renewal.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 dividerColor: dividerColor,
@@ -72,7 +72,7 @@ class TermsOfServicePage extends StatelessWidget {
               _buildTextSection(
                 title: '4. Service Availability and Modifications',
                 content:
-                    'We continuously refine Pawkets. We reserve the right to modify, update, or discontinue features with appropriate notification to active users.',
+                    'We\'re always improving Pawkets. Features may change over time, and we\'ll let active users know about important changes.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 dividerColor: dividerColor,
@@ -80,7 +80,7 @@ class TermsOfServicePage extends StatelessWidget {
               _buildTextSection(
                 title: '5. Limitation of Liability',
                 content:
-                    'Pawkets is provided as a productivity utility and motivational tool. The app does not provide clinical or medical health advice.',
+                    'Pawkets is a habit and motivation app, not medical advice.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 dividerColor: dividerColor,

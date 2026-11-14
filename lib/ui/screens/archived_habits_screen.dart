@@ -18,7 +18,7 @@ class ArchivedHabitsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context)),
-        title: Text('Archived Habits', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: textPrimary)),
+        title: Text('Archived', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: textPrimary)),
       ),
       body: habits.isEmpty
           ? Center(
@@ -36,14 +36,14 @@ class ArchivedHabitsScreen extends ConsumerWidget {
                       child: Icon(Icons.inventory_2_outlined, color: isDark ? const Color(0xFF58B37C) : const Color(0xFF1B4332), size: 30),
                     ),
                     const SizedBox(height: 14),
-                    Text('No archived habits', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: textPrimary)),
+                    Text('Nothing archived', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: textPrimary)),
                     const SizedBox(height: 6),
-                    Text('Habits you archive will appear here. You can restore them anytime.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: textSecondary, height: 1.4)),
+                    Text('Archived habits show up here. You can bring them back anytime.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: textSecondary, height: 1.4)),
                     const SizedBox(height: 16),
                     OutlinedButton(
                       onPressed: () => Navigator.pop(context),
                       style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
-                      child: const Text('Back to Routines'),
+                      child: const Text('Back'),
                     ),
                   ],
                 ),

@@ -48,7 +48,7 @@ class PrivacyPolicyPage extends StatelessWidget {
               _buildTextSection(
                 title: '1. Overview and Core Philosophy',
                 content:
-                    'Pawkets is built on the principle of privacy by design. We believe personal habits, daily routines, and self-improvement data belong exclusively to you. Your habit logs are stored locally on your device.',
+                    'Your habits and progress belong to you. By default, Pawkets keeps your data on your device.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 dividerColor: dividerColor,
@@ -56,7 +56,7 @@ class PrivacyPolicyPage extends StatelessWidget {
               _buildTextSection(
                 title: '2. Information We Store',
                 content:
-                    'All habit titles, completion timestamps, streaks, and pet progression stats are saved directly inside local device storage using SharedPreferences. This data remains on your physical hardware unless you choose to reset or export it.',
+                    'Habit names, check-ins, streaks, and companion progress are stored locally on your device unless you choose to export or reset them.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 dividerColor: dividerColor,
@@ -64,7 +64,7 @@ class PrivacyPolicyPage extends StatelessWidget {
               _buildTextSection(
                 title: '3. Online Leaderboards and Public Data',
                 content:
-                    'If you participate in weekly expedition ranks, only non-sensitive public metadata is broadcast: your display username, selected pet species, companion level, and weekly habit XP total. Your specific habit names and private routines are never transmitted.',
+                    'If you join weekly rankings, we only share basic public info like your display name, companion, level, and weekly XP. Your habit names stay private.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 dividerColor: dividerColor,
@@ -72,7 +72,7 @@ class PrivacyPolicyPage extends StatelessWidget {
               _buildTextSection(
                 title: '4. In-App Payments and Billing',
                 content:
-                    'Subscription transactions and lifetime passes are handled via certified payment platforms including Google Play Billing, Apple In-App Purchases, and local gateways (eSewa, Khalti, Fonepay). We do not collect or store financial credentials.',
+                    'Payments are handled by Google Play, Apple, or supported local payment providers. We don\'t collect or store your card details.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 dividerColor: dividerColor,
@@ -80,7 +80,7 @@ class PrivacyPolicyPage extends StatelessWidget {
               _buildTextSection(
                 title: '5. Contact and Data Management',
                 content:
-                    'You can wipe your local app data instantly at any time via the Settings menu. For questions or support, contact privacy@pawkets.app.',
+                    'You can clear local data anytime from Settings. Questions? Email privacy@pawkets.app.',
                 textPrimary: textPrimary,
                 textSecondary: textSecondary,
                 dividerColor: dividerColor,

@@ -25,10 +25,10 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
   final Set<int> _starter = {0, 1, 2};
 
   final List<_Comp> _companions = const [
-    _Comp(PetSpecies.redPanda, 'Gentle & observant\ncalm rhythm'),
-    _Comp(PetSpecies.forestFox, 'Quick & curious\nmorning energy'),
-    _Comp(PetSpecies.snowLeopard, 'Quiet & steady\ndeep focus'),
-    _Comp(PetSpecies.ironBear, 'Resilient & grounded\nunwavering'),
+    _Comp(PetSpecies.redPanda, 'Calm and steady'),
+    _Comp(PetSpecies.forestFox, 'Curious and quick'),
+    _Comp(PetSpecies.snowLeopard, 'Quiet and focused'),
+    _Comp(PetSpecies.ironBear, 'Grounded and tough'),
   ];
 
   static String _defaultNameFor(PetSpecies s) {
@@ -198,7 +198,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Choose your companion', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: textPrimary, letterSpacing: -0.5)),
         const SizedBox(height: 6),
-        Text('Pick a companion to grow with you as you build better habits.', style: TextStyle(fontSize: 14, color: textSecondary, height: 1.4)),
+        Text('Pick who you\'d like by your side.', style: TextStyle(fontSize: 14, color: textSecondary, height: 1.4)),
         const SizedBox(height: 14),
         Expanded(
           child: GridView.builder(
@@ -279,9 +279,9 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Name your companion', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: textPrimary, letterSpacing: -0.5)),
+        Text('Give them a name', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: textPrimary, letterSpacing: -0.5)),
         const SizedBox(height: 6),
-        Text('Give your ${_selected.name} a name you will enjoy seeing every day.', style: TextStyle(fontSize: 14, color: textSecondary)),
+        Text('Something you\'ll like seeing every day.', style: TextStyle(fontSize: 14, color: textSecondary)),
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.all(14),
@@ -303,7 +303,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
           controller: _name,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            labelText: 'Companion name',
+            labelText: 'Name',
             floatingLabelBehavior: FloatingLabelBehavior.auto,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             suffixIcon: _name.text.isEmpty
@@ -349,9 +349,9 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Choose starter habits', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: textPrimary, letterSpacing: -0.5)),
+        Text('Start small', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: textPrimary, letterSpacing: -0.5)),
         const SizedBox(height: 6),
-        Text('Start with a few simple habits. You can edit, pause, or add more anytime.', style: TextStyle(fontSize: 14, color: textSecondary, height: 1.4)),
+        Text('Pick a few habits to begin with. You can change them later.', style: TextStyle(fontSize: 14, color: textSecondary, height: 1.4)),
         const SizedBox(height: 14),
         Expanded(
           child: ListView(children: [
@@ -422,7 +422,8 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
             ),
           ]),
         ),
-        ElevatedButton(onPressed: _finish, child: const Text('Begin')),
+        ElevatedButton(onPressed: _finish, child: const Text('Let\'s go')),
+
       ]),
     );
   }

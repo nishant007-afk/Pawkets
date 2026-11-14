@@ -30,7 +30,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
           backgroundColor: isDark ? GameTheme.darkSurfaceCard : GameTheme.lightSurfaceCard,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           title: const Text(
-            'PRO STATUS ACTIVATED',
+            'Pro is on',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w900,
@@ -39,7 +39,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
             ),
           ),
           content: Text(
-            'Pawkets Pro is active. Unlimited habits, streak shields, and extra companion species are now available.',
+            'Pro is on. You\'ve got unlimited habits, streak shields, and all companions.',
             style: TextStyle(
               color: isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary,
               fontSize: 13,
@@ -48,7 +48,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
           actions: [
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('CONTINUE'),
+              child: const Text('Continue'),
             ),
           ],
         );
@@ -119,7 +119,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'PRO GUARDIAN MEMBERSHIP',
+                      'Pawkets Pro',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w900,
@@ -130,7 +130,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '2x Quest XP, celestial aura, all 9 legendary companion species, and streak shields.',
+                      'Unlimited habits, streak shields, and all companions.',
                       style: TextStyle(
                         fontSize: 12,
                         color: textSecondary,
@@ -147,7 +147,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'SELECT PLAN',
+                    'Plan',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w900,
@@ -186,9 +186,9 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                 children: [
                   Expanded(
                     child: _buildPlanCard(
-                      title: 'MONTHLY',
+                      title: 'Monthly',
                       price: _isNpr ? 'Rs. ${GameConstants.priceNprMonthly}' : '\$${GameConstants.priceUsdMonthly}',
-                      subtitle: 'Billed monthly',
+                      subtitle: 'Pay monthly',
                       isSelected: !_isLifetime,
                       surfaceColor: surfaceColor,
                       borderColor: borderColor,
@@ -200,10 +200,10 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: _buildPlanCard(
-                      title: 'LIFETIME ACCESS',
+                      title: 'Lifetime',
                       price: _isNpr ? 'Rs. ${GameConstants.priceNprLifetime}' : '\$${GameConstants.priceUsdLifetime}',
-                      subtitle: 'Pay once, own forever',
-                      badge: 'RECOMMENDED',
+                      subtitle: 'One-time payment',
+                      badge: 'Best value',
                       isSelected: _isLifetime,
                       surfaceColor: surfaceColor,
                       borderColor: borderColor,

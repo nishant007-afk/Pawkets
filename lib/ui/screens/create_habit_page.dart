@@ -119,7 +119,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       behavior: SnackBarBehavior.floating,
       duration: const Duration(milliseconds: 2200),
-      content: Text(edit!=null ? 'Habit saved' : 'Habit created'),
+      content: Text(edit!=null ? 'Saved' : 'Added'),
     ));
     Navigator.pop(context);
   }
@@ -151,8 +151,8 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
               maxLength: 80,
               onChanged: (_)=>setState(()=>_changed=true),
               decoration: InputDecoration(
-                labelText: 'Habit name',
-                hintText: 'e.g. Hydration',
+                labelText: 'Name',
+                hintText: 'Drink water',
                 floatingLabelBehavior: FloatingLabelBehavior.auto,
                 border: inputBorder(),
                 enabledBorder: inputBorder(),
@@ -167,8 +167,8 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
               maxLines: 3,
               onChanged: (_)=>setState(()=>_changed=true),
               decoration: InputDecoration(
-                labelText: 'Description (optional)',
-                hintText: 'Why does this habit matter to you?',
+                labelText: 'Note (optional)',
+                hintText: 'A short note, if you want',
                 alignLabelWithHint: true,
                 floatingLabelBehavior: FloatingLabelBehavior.auto,
                 border: inputBorder(),
@@ -178,7 +178,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
               ),
             ),
             const SizedBox(height: 12),
-            Text('Category & icon', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textSecondary)),
+            Text('Category', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textSecondary)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: _categories.map((c){
               final sel = _categoryId == c.$1;

@@ -41,7 +41,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Leaderboard', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: -0.5, color: textPrimary)),
                   const SizedBox(height: 2),
-                  Text('Weekly XP rankings', style: TextStyle(fontSize: 13, color: textSecondary)),
+                  Text('This week', style: TextStyle(fontSize: 13, color: textSecondary)),
                 ])),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -85,7 +85,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                       Expanded(child: Text('Cloud League', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textPrimary))),
                     ]),
                     const SizedBox(height: 10),
-                    Text('Connect an account to join the weekly Pathfinder League and compete with friends.', style: TextStyle(fontSize: 13, color: textSecondary, height: 1.4)),
+                    Text('Sign in to see how you stack up with others.', style: TextStyle(fontSize: 13, color: textSecondary, height: 1.4)),
                     const SizedBox(height: 14),
                     SizedBox(
                       width: double.infinity,

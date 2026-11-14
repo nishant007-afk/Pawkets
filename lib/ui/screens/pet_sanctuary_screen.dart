@@ -36,13 +36,13 @@ class _PetSanctuaryScreenState extends ConsumerState<PetSanctuaryScreen> {
   String _traitFor(PetSpecies sp) {
     switch (sp) {
       case PetSpecies.redPanda:
-        return 'Gentle & observant — steady progress with calm, consistent routines.';
+        return 'Calm and steady. Does well with simple routines.';
       case PetSpecies.forestFox:
-        return 'Quick & curious — thrives on morning momentum and playful variety.';
+        return 'Quick and curious. Likes a bit of variety.';
       case PetSpecies.snowLeopard:
-        return 'Quiet & steady — built for deep focus and patient streaks.';
+        return 'Quiet and focused. Built for long streaks.';
       case PetSpecies.ironBear:
-        return 'Resilient & grounded — unwavering strength through daily habits.';
+        return 'Grounded and tough. Keeps going day after day.';
     }
   }
 
@@ -74,8 +74,8 @@ class _PetSanctuaryScreenState extends ConsumerState<PetSanctuaryScreen> {
             Expanded(
               child: Text(
                 widget.isStarterSelection
-                    ? '$speciesName chosen as your companion.'
-                    : 'Active companion set to $speciesName.',
+                    ? '$speciesName is with you.'
+                    : 'Now with $speciesName.',
               ),
             ),
           ],
@@ -107,7 +107,7 @@ class _PetSanctuaryScreenState extends ConsumerState<PetSanctuaryScreen> {
       backgroundColor: bg,
       appBar: AppBar(
         title: Text(
-          widget.isStarterSelection ? 'Choose your companion' : 'Companion Sanctuary',
+          widget.isStarterSelection ? 'Choose a companion' : 'Pet Garden',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: textPrimary),
         ),
         centerTitle: false,
@@ -292,12 +292,12 @@ class _PetSanctuaryScreenState extends ConsumerState<PetSanctuaryScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Evolution roadmap & traits
+                    // Growth
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(color: cardColor, borderRadius: BorderRadius.circular(12), border: Border.all(color: borderColor)),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('Evolution roadmap & traits', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: textPrimary)),
+                        Text('Growth', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: textPrimary)),
                         const SizedBox(height: 10),
                         _roadmapRow('Egg', 'Lv 1 · 0–99 XP', PetStage.egg, _previewStage, textPrimary, textSecondary, speciesColor),
                         _roadmapRow('Hatchling', 'Lv 2–3 · 100–249 XP', PetStage.hatchling, _previewStage, textPrimary, textSecondary, speciesColor),
