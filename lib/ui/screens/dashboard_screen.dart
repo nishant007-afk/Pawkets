@@ -226,7 +226,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
         bottom: false,
         child: Stack(children: [
           ListView(
-            padding: const EdgeInsets.fromLTRB(16, 72, 16, 100),
+            padding: const EdgeInsets.fromLTRB(16, 72, 16, 24),
             children: [
               _habitatCard(pet, isDark, textPrimary, textSecondary, surface, border, petQuote),
               const SizedBox(height: 12),
@@ -309,7 +309,22 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
         Row(children: [
           Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: isDark ? const Color(0xFF1E3528) : const Color(0xFFDDE7E0), borderRadius: BorderRadius.circular(20)), child: Text('🌿 Sunlit meadow', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: isDark ? GameTheme.accentMintText : GameTheme.lightPrimary))),
           const Spacer(),
-          InkWell(borderRadius: BorderRadius.circular(20), onTap: () => Navigator.push(context, AppPageRoute(page: const PetSanctuaryScreen())), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), child: Text('Pet Garden →', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textSecondary)))),
+          InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: () => Navigator.of(context).push(PageRouteBuilder(
+              transitionDuration: const Duration(milliseconds: 420),
+              reverseTransitionDuration: const Duration(milliseconds: 320),
+              pageBuilder: (_, __, ___) => const PetSanctuaryScreen(),
+              transitionsBuilder: (_, anim, secondary, child) {
+                final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+                return FadeTransition(
+                  opacity: curved,
+                  child: ScaleTransition(scale: Tween<double>(begin: 0.92, end: 1.0).animate(curved), child: child),
+                );
+              },
+            )),
+            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), child: Text('Pet Garden →', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textSecondary))),
+          ),
         ]),
         const SizedBox(height: 8),
         SizedBox(
@@ -443,14 +458,23 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
   Widget _dailyProgressCard(int done, int total, bool isDark, Color textPrimary, Color textSecondary, Color surface, Color border) {
     final remaining = (total - done).clamp(0, 999);
     final earned = done * 30;
-    final segments = total <= 0 ? 1 : total;
+    final progress = total <= 0 ? 0.0 : (done / total).clamp(0.0, 1.0);
+    final accent = isDark ? GameTheme.primary : GameTheme.lightPrimary;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [Text('Daily progress', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: textPrimary)), const Spacer(), Text('$done of $total', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: textPrimary))]),
         const SizedBox(height: 10),
-        Row(children: List.generate(segments, (i) => Expanded(child: Container(height: 8, margin: EdgeInsets.only(right: i == segments - 1 ? 0 : 6), decoration: BoxDecoration(color: i < done ? (isDark ? GameTheme.primary : GameTheme.lightPrimary) : border, borderRadius: BorderRadius.circular(8)))))),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: progress),
+            duration: const Duration(milliseconds: 450),
+            curve: Curves.easeOutCubic,
+            builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: 10, backgroundColor: border, color: accent),
+          ),
+        ),
         const SizedBox(height: 8),
         Text(done == 0 ? '$remaining habits remaining' : '$remaining habits remaining · +$earned XP earned', style: TextStyle(fontSize: 12, color: textSecondary)),
       ]),
@@ -477,79 +501,91 @@ class _HabitCardRow extends StatefulWidget {
 class _HabitCardRowState extends State<_HabitCardRow> with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
   bool _showXp = false;
+  bool _pendingComplete = false;
 
   @override
   void initState() { super.initState(); _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 700)); }
   @override
   void dispose() { _ctrl.dispose(); super.dispose(); }
 
-  void _handleToggle() {
-    final wasDone = widget.habit.isCompletedToday;
-    widget.onToggle();
+  Future<void> _handleToggle() async {
+    final wasDone = widget.habit.isCompletedToday || _pendingComplete;
     if (!wasDone) {
+      if (_pendingComplete) return;
+      setState(() => _pendingComplete = true);
       _ctrl.forward(from: 0);
       setState(() => _showXp = true);
-      Future.delayed(const Duration(milliseconds: 650), () { if (mounted) setState(() => _showXp = false); });
+      await Future.delayed(const Duration(milliseconds: 420));
+      if (!mounted) return;
+      widget.onToggle(); // commit -> moves to completed
+      if (mounted) setState(() { _pendingComplete = false; _showXp = false; });
+    } else {
+      widget.onToggle();
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final h = widget.habit;
-    final done = h.isCompletedToday;
+    final done = h.isCompletedToday || _pendingComplete;
     final iconBg = h.category.color.withValues(alpha: widget.isDark ? 0.18 : 0.14);
     final accent = widget.isDark ? GameTheme.primary : GameTheme.lightPrimary;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(color: widget.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: widget.border)),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: widget.onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(children: [
-            Container(width: 44, height: 44, decoration: BoxDecoration(color: iconBg, borderRadius: BorderRadius.circular(12)), child: Icon(h.iconData, color: h.category.color, size: 22)),
-            const SizedBox(width: 10),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(h.title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: done || widget.completedStyle ? widget.textSecondary : widget.textPrimary, decoration: done ? TextDecoration.lineThrough : null)),
-              const SizedBox(height: 2),
-              Text('${h.category.name} · ${h.routinePlacement.label}', style: TextStyle(fontSize: 12, color: widget.textSecondary)),
-            ])),
-            Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: widget.isDark ? const Color(0xFF1E3528) : const Color(0xFFDDE7E0), borderRadius: BorderRadius.circular(12)), child: Text('+${h.xpReward} XP', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: widget.isDark ? const Color(0xFF6FD095) : GameTheme.lightPrimary))),
-            const SizedBox(width: 8),
-            SizedBox(
-              width: 36, height: 40,
-              child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-                if (_showXp)
-                  AnimatedBuilder(
-                    animation: _ctrl,
-                    builder: (_, __) {
-                      final t = _ctrl.value;
-                      return Positioned(
-                        top: -8 - 18 * Curves.easeOut.transform(t),
-                        child: Opacity(opacity: (1 - t).clamp(0.0, 1.0), child: Text('+${h.xpReward} XP', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: accent))),
-                      );
-                    },
-                  ),
-                GestureDetector(
-                  onTap: _handleToggle,
-                  child: AnimatedBuilder(
-                    animation: _ctrl,
-                    builder: (_, child) {
-                      final t = _ctrl.value;
-                      final scale = t == 0 ? 1.0 : (t < 0.5 ? 1.0 + 0.25 * (t / 0.5) : 1.25 - 0.25 * ((t - 0.5) / 0.5));
-                      return Transform.scale(scale: scale, child: child);
-                    },
-                    child: Container(
-                      width: 28, height: 28,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: done ? accent : Colors.transparent, border: Border.all(color: done ? accent : const Color(0xFF3A4D42), width: 1.5)),
-                      child: done ? Icon(Icons.check, size: 16, color: widget.isDark ? const Color(0xFF0E1511) : Colors.white) : null,
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 220),
+      opacity: _pendingComplete ? 0.72 : 1.0,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(color: widget.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: widget.border)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: widget.onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(children: [
+              Container(width: 44, height: 44, decoration: BoxDecoration(color: iconBg, borderRadius: BorderRadius.circular(12)), child: Icon(h.iconData, color: h.category.color, size: 22)),
+              const SizedBox(width: 10),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(h.title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: done || widget.completedStyle ? widget.textSecondary : widget.textPrimary, decoration: done ? TextDecoration.lineThrough : null)),
+                const SizedBox(height: 2),
+                Text('${h.category.name} · ${h.routinePlacement.label}', style: TextStyle(fontSize: 12, color: widget.textSecondary)),
+              ])),
+              Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: widget.isDark ? const Color(0xFF1E3528) : const Color(0xFFDDE7E0), borderRadius: BorderRadius.circular(12)), child: Text('+${h.xpReward} XP', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: widget.isDark ? const Color(0xFF6FD095) : GameTheme.lightPrimary))),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 36, height: 40,
+                child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                  if (_showXp)
+                    AnimatedBuilder(
+                      animation: _ctrl,
+                      builder: (_, __) {
+                        final t = _ctrl.value;
+                        return Positioned(
+                          top: -8 - 18 * Curves.easeOut.transform(t),
+                          child: Opacity(opacity: (1 - t).clamp(0.0, 1.0), child: Text('+${h.xpReward} XP', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: accent))),
+                        );
+                      },
+                    ),
+                  GestureDetector(
+                    onTap: _handleToggle,
+                    child: AnimatedBuilder(
+                      animation: _ctrl,
+                      builder: (_, child) {
+                        final t = _ctrl.value;
+                        final scale = t == 0 ? 1.0 : (t < 0.5 ? 1.0 + 0.25 * (t / 0.5) : 1.25 - 0.25 * ((t - 0.5) / 0.5));
+                        return Transform.scale(scale: scale, child: child);
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: 28, height: 28,
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: done ? accent : Colors.transparent, border: Border.all(color: done ? accent : const Color(0xFF3A4D42), width: 1.5)),
+                        child: done ? Icon(Icons.check, size: 16, color: widget.isDark ? const Color(0xFF0E1511) : Colors.white) : null,
+                      ),
                     ),
                   ),
-                ),
-              ]),
-            ),
-          ]),
+                ]),
+              ),
+            ]),
+          ),
         ),
       ),
     );

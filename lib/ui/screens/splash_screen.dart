@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
-import 'auth_page.dart';
 import 'main_navigation_screen.dart';
 import 'onboarding_flow_screen.dart';
 import '../widgets/app_page_route.dart';
@@ -30,17 +29,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       if (!mounted) return;
 
       final storage = ref.read(storageServiceProvider);
-      final hasCompletedAuthGate = storage.loadHasCompletedAuthGate();
       final hasSelectedStarterPet = storage.loadHasSelectedStarterPet();
 
-      Widget destination;
-      if (!hasCompletedAuthGate) {
-        destination = const AuthPage(isInitialAuth: true);
-      } else if (!hasSelectedStarterPet) {
-        destination = const OnboardingFlowScreen();
-      } else {
-        destination = const MainNavigationScreen();
-      }
+      final Widget destination = hasSelectedStarterPet
+          ? const MainNavigationScreen()
+          : const OnboardingFlowScreen();
 
       Navigator.of(context).pushReplacement(
         AppPageRoute(page: destination),

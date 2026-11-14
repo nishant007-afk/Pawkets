@@ -82,15 +82,16 @@ void main() {
     });
 
     test('PetStage resolves correctly across levels and evolution', () {
-      // Level 1: Egg (0-99 XP)
+      // Levels 1-2: Egg
       expect(PetStage.fromLevel(1), PetStage.egg);
-      // Level 2: Hatchling (100-249 XP)
-      expect(PetStage.fromLevel(2), PetStage.hatchling);
-      // Levels 3-4: Juvenile (250-599 XP)
-      expect(PetStage.fromLevel(3), PetStage.juvenile);
+      expect(PetStage.fromLevel(2), PetStage.egg);
+      // Level 3: Hatchling
+      expect(PetStage.fromLevel(3), PetStage.hatchling);
+      // Levels 4-5: Juvenile
       expect(PetStage.fromLevel(4), PetStage.juvenile);
-      // Level 5+: Awakened (600+ XP)
-      expect(PetStage.fromLevel(5), PetStage.awakened);
+      expect(PetStage.fromLevel(5), PetStage.juvenile);
+      // Level 6+: Awakened
+      expect(PetStage.fromLevel(6), PetStage.awakened);
       expect(PetStage.fromLevel(10), PetStage.awakened);
     });
 
