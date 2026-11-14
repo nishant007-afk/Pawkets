@@ -26,6 +26,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   TimeOfDay _time = const TimeOfDay(hour: 20, minute: 0);
   bool _changed = false;
   bool _showIconPicker = false;
+  bool _userSetCategory = false;
 
   final _categories = const [
     ('health', 'Health', Icons.favorite_border),
@@ -60,8 +61,26 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   }
 
   void _onChanged() {
+    _autoSuggestFromText();
     if (widget.habitToEdit != null && !_changed) setState(() => _changed = true);
     else setState(() {});
+  }
+
+  void _autoSuggestFromText() {
+    if (widget.habitToEdit != null) return; // don't override edits unexpectedly
+    final text = '${_name.text} ${_desc.text}'.toLowerCase();
+    String? cat;
+    int? icon;
+    if (RegExp(r'water|drink|hydrat|tea').hasMatch(text)) { cat = 'health'; icon = Icons.water_drop_outlined.codePoint; }
+    else if (RegExp(r'walk|run|jog|gym|workout|exercise|push.?up|stretch|fitness|yoga').hasMatch(text)) { cat = 'fitness'; icon = Icons.directions_run_outlined.codePoint; }
+    else if (RegExp(r'read|book|study|learn|course|class|homework').hasMatch(text)) { cat = 'learning'; icon = Icons.menu_book_outlined.codePoint; }
+    else if (RegExp(r'meditat|breath|mindful|calm|pray|gratitude|journal').hasMatch(text)) { cat = 'mindfulness'; icon = Icons.self_improvement.codePoint; }
+    else if (RegExp(r'focus|deep work|plan|write|code|work').hasMatch(text)) { cat = 'focus'; icon = Icons.center_focus_strong_outlined.codePoint; }
+    else if (RegExp(r'sleep|bed|rest').hasMatch(text)) { cat = 'health'; icon = Icons.bedtime_outlined.codePoint; }
+    if (cat != null && !_userSetCategory) {
+      _categoryId = cat;
+      if (icon != null) _iconCode = icon;
+    }
   }
   @override
   void dispose(){ _name.dispose(); _desc.dispose(); super.dispose(); }
@@ -76,7 +95,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
 
   void _setCategory(String id) {
     final meta = _categories.firstWhere((c)=>c.$1==id, orElse: ()=>_categories.first);
-    setState(() { _categoryId = id; _iconCode = meta.$3.codePoint; _changed = true; });
+    setState(() { _categoryId = id; _iconCode = meta.$3.codePoint; _changed = true; _userSetCategory = true; });
   }
 
   void _save() {
@@ -165,10 +184,11 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 label: Text(c.$2),
                 avatar: Icon(c.$3, size: 16, color: sel ? accent : textSecondary),
                 selected: sel,
+                showCheckmark: false,
                 onSelected: (_)=>_setCategory(c.$1),
                 selectedColor: accent.withValues(alpha: 0.16),
                 backgroundColor: elevated,
-                side: BorderSide(color: sel ? accent : border),
+                side: BorderSide(color: sel ? accent : border, width: sel ? 1.5 : 1),
                 labelStyle: TextStyle(color: sel ? accent : textPrimary, fontWeight: FontWeight.w600),
               );
             }).toList()),
@@ -193,7 +213,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
               GridView.builder(
                 shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: _icons.length,
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 6, crossAxisSpacing: 8, mainAxisSpacing: 8),
-                itemBuilder: (_,i){ final ic=_icons[i]; final sel=_iconCode==ic.codePoint; return InkWell(borderRadius: BorderRadius.circular(12), onTap: ()=>setState((){_iconCode=ic.codePoint; _changed=true;}), child: Container(decoration: BoxDecoration(color: sel?accent.withValues(alpha:0.16):elevated, borderRadius: BorderRadius.circular(12), border: Border.all(color: sel?accent:border)), child: Icon(ic, color: sel?accent:textSecondary))); },
+                itemBuilder: (_,i){ final ic=_icons[i]; final sel=_iconCode==ic.codePoint; return InkWell(borderRadius: BorderRadius.circular(12), onTap: ()=>setState((){_iconCode=ic.codePoint; _changed=true; _userSetCategory=true;}), child: Container(decoration: BoxDecoration(color: sel?accent.withValues(alpha:0.16):elevated, borderRadius: BorderRadius.circular(12), border: Border.all(color: sel?accent:border)), child: Icon(ic, color: sel?accent:textSecondary))); },
               ),
             ],
           ])),
@@ -243,7 +263,8 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   Widget _stepper(int v, ValueChanged<int> onChanged, Color border, Color textPrimary)=>Row(children:[_miniBtn(Icons.remove, ()=>onChanged(v>1?v-1:1), border), Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('$v', style: TextStyle(fontWeight: FontWeight.w700, color: textPrimary))), _miniBtn(Icons.add, ()=>onChanged(v+1), border)]);
   Widget _miniBtn(IconData ic, VoidCallback onTap, Color border)=>InkWell(onTap: onTap, borderRadius: BorderRadius.circular(10), child: Container(width: 34, height: 34, decoration: BoxDecoration(border: Border.all(color: border), borderRadius: BorderRadius.circular(10)), child: Icon(ic, size: 18)));
   Widget _diff(String label, int xp){
-    final sel=_xp==xp; final isDark=Theme.of(context).brightness==Brightness.dark; final border=isDark?GameTheme.darkSurfaceBorder:GameTheme.lightSurfaceBorder; final accent=isDark?GameTheme.primary:GameTheme.lightPrimary;
-    return Expanded(child: InkWell(onTap: ()=>setState((){_xp=xp; _changed=true;}), borderRadius: BorderRadius.circular(14), child: Container(padding: const EdgeInsets.symmetric(vertical: 12), decoration: BoxDecoration(color: sel?accent.withValues(alpha:0.14):Colors.transparent, borderRadius: BorderRadius.circular(14), border: Border.all(color: sel?accent:border)), child: Column(children:[Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: sel?accent:(isDark?GameTheme.darkTextPrimary:GameTheme.lightTextPrimary))), const SizedBox(height: 2), Text('+$xp XP', style: TextStyle(fontSize: 12, color: isDark?GameTheme.darkTextSecondary:GameTheme.lightTextSecondary))]))));
+    final sel=_xp==xp; final isDark=Theme.of(context).brightness==Brightness.dark; final border=isDark?GameTheme.darkSurfaceBorder:GameTheme.lightSurfaceBorder; final textPrimary=isDark?GameTheme.darkTextPrimary:GameTheme.lightTextPrimary; final textSecondary=isDark?GameTheme.darkTextSecondary:GameTheme.lightTextSecondary;
+    final Color diffColor = xp <= 15 ? const Color(0xFF58B37C) : (xp <= 30 ? const Color(0xFFE09F3E) : const Color(0xFFE25555));
+    return Expanded(child: InkWell(onTap: ()=>setState((){_xp=xp; _changed=true;}), borderRadius: BorderRadius.circular(14), child: Container(padding: const EdgeInsets.symmetric(vertical: 12), decoration: BoxDecoration(color: sel?diffColor.withValues(alpha:0.16):Colors.transparent, borderRadius: BorderRadius.circular(14), border: Border.all(color: sel?diffColor:border, width: sel?1.5:1)), child: Column(children:[Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: sel?diffColor:textPrimary)), const SizedBox(height: 2), Text('+$xp XP', style: TextStyle(fontSize: 12, color: sel?diffColor.withValues(alpha:0.95):textSecondary, fontWeight: FontWeight.w600))]))));
   }
 }

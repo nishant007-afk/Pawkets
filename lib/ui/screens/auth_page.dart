@@ -453,14 +453,16 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                       ),
                       textAlign: TextAlign.center,
                       decoration: InputDecoration(
+                        labelText: 'Verification code',
                         hintText: '123456',
+                        floatingLabelBehavior: FloatingLabelBehavior.auto,
                         hintStyle: const TextStyle(letterSpacing: 6, color: GameTheme.textMuted),
                         errorText: _otpError,
                         counterText: '',
                         filled: true,
                         fillColor: surfaceColor,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -600,15 +602,6 @@ class _AuthPageState extends ConsumerState<AuthPage> {
 
                 // Form fields
                 if (_isSignUp) ...[
-                  Text(
-                    'Name',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
                   TextField(
                     controller: _nameController,
                     textInputAction: TextInputAction.next,
@@ -619,12 +612,14 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                     },
                     style: TextStyle(color: textPrimary),
                     decoration: InputDecoration(
+                      labelText: 'Name',
                       hintText: 'Your name',
+                      floatingLabelBehavior: FloatingLabelBehavior.auto,
                       hintStyle: const TextStyle(color: GameTheme.textMuted),
                       errorText: _nameError,
                       filled: true,
                       fillColor: surfaceColor,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                         borderSide: BorderSide(color: borderColor),
@@ -642,16 +637,6 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                   const SizedBox(height: 16),
                 ],
 
-                // Email Address
-                Text(
-                  'Email',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 6),
                 TextField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
@@ -663,12 +648,14 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                   },
                   style: TextStyle(color: textPrimary),
                   decoration: InputDecoration(
+                    labelText: 'Email',
                     hintText: 'name@example.com',
+                    floatingLabelBehavior: FloatingLabelBehavior.auto,
                     hintStyle: const TextStyle(color: GameTheme.textMuted),
                     errorText: _emailError,
                     filled: true,
                     fillColor: surfaceColor,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                       borderSide: BorderSide(color: borderColor),
@@ -685,16 +672,6 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                 ),
                 const SizedBox(height: 16),
 
-                // Password
-                Text(
-                  'Password',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 6),
                 TextField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
@@ -709,12 +686,14 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                   },
                   style: TextStyle(color: textPrimary),
                   decoration: InputDecoration(
-                    hintText: 'Password',
+                    labelText: 'Password',
+                    hintText: 'Enter your password',
+                    floatingLabelBehavior: FloatingLabelBehavior.auto,
                     hintStyle: const TextStyle(color: GameTheme.textMuted),
                     errorText: _passwordError,
                     filled: true,
                     fillColor: surfaceColor,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
                     suffixIcon: IconButton(
                       icon: Icon(
                         _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
@@ -740,18 +719,8 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                   ),
                 ),
 
-                // Confirm Password for Sign Up
                 if (_isSignUp) ...[
                   const SizedBox(height: 16),
-                  Text(
-                    'Confirm Password',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
                   TextField(
                     controller: _confirmPasswordController,
                     obscureText: _obscureConfirm,
@@ -764,12 +733,14 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                     },
                     style: TextStyle(color: textPrimary),
                     decoration: InputDecoration(
-                      hintText: 'Confirm password',
+                      labelText: 'Confirm password',
+                      hintText: 'Re-enter your password',
+                      floatingLabelBehavior: FloatingLabelBehavior.auto,
                       hintStyle: const TextStyle(color: GameTheme.textMuted),
                       errorText: _confirmPasswordError,
                       filled: true,
                       fillColor: surfaceColor,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
                       suffixIcon: IconButton(
                         icon: Icon(
                           _obscureConfirm ? Icons.visibility_off_outlined : Icons.visibility_outlined,

@@ -1,10 +1,10 @@
 import '../core/constants/game_constants.dart';
 
 enum PetStage {
-  egg(stageNumber: 1, title: 'Egg', minLevel: 1, maxLevel: 1, description: 'A patterned shell nestled in a cozy woodland nest, waiting for your first habits.'),
-  hatchling(stageNumber: 2, title: 'Hatchling', minLevel: 2, maxLevel: 2, description: 'Freshly emerged from a cracked shell, bright-eyed and eager to grow.'),
-  juvenile(stageNumber: 3, title: 'Juvenile', minLevel: 3, maxLevel: 4, description: 'Playful and curious, learning the rhythm of your routines.'),
-  awakened(stageNumber: 4, title: 'Awakened', minLevel: 5, maxLevel: 999, description: 'A guardian companion, radiant with the strength of your consistency.');
+  egg(stageNumber: 1, title: 'Egg', minLevel: 1, maxLevel: 2, description: 'A cozy patterned egg in its nest, gathering warmth from your habits.'),
+  hatchling(stageNumber: 2, title: 'Hatchling', minLevel: 3, maxLevel: 3, description: 'Freshly emerged from a cracked shell, bright-eyed and eager to grow.'),
+  juvenile(stageNumber: 3, title: 'Juvenile', minLevel: 4, maxLevel: 5, description: 'Playful and curious, learning the rhythm of your routines.'),
+  awakened(stageNumber: 4, title: 'Awakened', minLevel: 6, maxLevel: 999, description: 'A guardian companion, radiant with the strength of your consistency.');
 
   const PetStage({
     required this.stageNumber,
@@ -21,9 +21,9 @@ enum PetStage {
   final String description;
 
   static PetStage fromLevel(int level) {
-    if (level <= 1) return PetStage.egg;
-    if (level == 2) return PetStage.hatchling;
-    if (level <= 4) return PetStage.juvenile;
+    if (level <= 2) return PetStage.egg;
+    if (level == 3) return PetStage.hatchling;
+    if (level <= 5) return PetStage.juvenile;
     return PetStage.awakened;
   }
 }

@@ -198,7 +198,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Choose your companion', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: textPrimary, letterSpacing: -0.5)),
         const SizedBox(height: 6),
-        Text('Every habit you complete helps them grow.', style: TextStyle(fontSize: 14, color: textSecondary)),
+        Text('Pick a companion to grow with you as you build better habits.', style: TextStyle(fontSize: 14, color: textSecondary, height: 1.4)),
         const SizedBox(height: 14),
         Expanded(
           child: GridView.builder(
@@ -351,7 +351,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Choose starter habits', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: textPrimary, letterSpacing: -0.5)),
         const SizedBox(height: 6),
-        Text('Pick a few to begin. You can edit or add more anytime.', style: TextStyle(fontSize: 14, color: textSecondary)),
+        Text('Start with a few simple habits. You can edit, pause, or add more anytime.', style: TextStyle(fontSize: 14, color: textSecondary, height: 1.4)),
         const SizedBox(height: 14),
         Expanded(
           child: ListView(children: [
@@ -408,7 +408,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
                   child: Icon(Icons.notifications_none, color: accent),
                 ),
                 title: Text('Daily reminder', style: TextStyle(fontWeight: FontWeight.w600, color: textPrimary)),
-                subtitle: Text(_timeStr(), style: TextStyle(color: textSecondary)),
+                subtitle: Text(_reminder ? 'Every day at ${_timeStr()}' : 'Off', style: TextStyle(color: textSecondary)),
                 trailing: Switch(value: _reminder, onChanged: (v) => setState(() => _reminder = v)),
                 onTap: () async {
                   final picked = await showTimePicker(

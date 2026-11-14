@@ -120,7 +120,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               slivers: [
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(16, 0, 16, keyboardOpen ? 16 : 96),
+                  padding: EdgeInsets.fromLTRB(16, 0, 16, keyboardOpen ? 16 : 24),
                   sliver: SliverList.list(children: [
                     if (showCalendarCard) _calendarCard(dailyHabits, selectedDone, isDark, textPrimary, textSecondary, surface, border, accent),
                     if (showCalendarCard) const SizedBox(height: 10),
@@ -129,7 +129,6 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                       const SizedBox(height: 10),
                       _chipRow([
                         _ChipOpt('All (${freqHabits.length})', null),
-                        _ChipOpt('Anytime', RoutinePlacement.anytime),
                         _ChipOpt('Morning', RoutinePlacement.morning),
                         _ChipOpt('Afternoon', RoutinePlacement.afternoon),
                         _ChipOpt('Evening', RoutinePlacement.evening),
@@ -332,46 +331,66 @@ class _HabitRow extends StatefulWidget {
 }
 class _HabitRowState extends State<_HabitRow> with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
+  bool _pendingComplete = false;
   @override void initState(){ super.initState(); _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 380)); }
   @override void dispose(){ _ctrl.dispose(); super.dispose(); }
-  void _tap(){
-    final was = widget.habit.isCompletedOnDate(widget.selectedDate);
-    if (widget.isToday) widget.onToggle();
-    if (!was && widget.isToday) _ctrl.forward(from: 0);
+  Future<void> _tap() async {
+    final was = widget.habit.isCompletedOnDate(widget.selectedDate) || _pendingComplete;
+    if (!widget.isToday) return;
+    if (!was) {
+      if (_pendingComplete) return;
+      setState(() => _pendingComplete = true);
+      _ctrl.forward(from: 0);
+      await Future.delayed(const Duration(milliseconds: 350));
+      if (!mounted) return;
+      widget.onToggle();
+      if (mounted) setState(() => _pendingComplete = false);
+    } else {
+      widget.onToggle();
+    }
   }
   @override
   Widget build(BuildContext context) {
-    final h = widget.habit; final done = h.isCompletedOnDate(widget.selectedDate);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(color: widget.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: widget.border)),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: widget.onOpen,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(children: [
-            Container(width: 44, height: 44, decoration: BoxDecoration(color: h.category.color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)), child: Icon(h.iconData, color: h.category.color)),
-            const SizedBox(width: 10),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(h.title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: done ? widget.textSecondary : widget.textPrimary, decoration: done ? TextDecoration.lineThrough : null)),
-              const SizedBox(height: 2),
-              Text('${h.category.name} · ${h.routinePlacement.label}', style: TextStyle(fontSize: 12, color: widget.textSecondary)),
-            ])),
-            Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: widget.isDark ? const Color(0xFF1E3528) : const Color(0xFFDDE7E0), borderRadius: BorderRadius.circular(12)), child: Text('+${h.xpReward} XP', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: widget.isDark ? const Color(0xFF6FD095) : GameTheme.lightPrimary))),
-            const SizedBox(width: 8),
-            GestureDetector(
-              onTap: widget.isToday ? _tap : null,
-              child: AnimatedBuilder(
-                animation: _ctrl,
-                builder: (_, child){
-                  final t = _ctrl.value; final scale = t==0?1.0:(t<0.5?1.0+0.25*(t/0.5):1.25-0.25*((t-0.5)/0.5));
-                  return Transform.scale(scale: scale, child: child);
-                },
-                child: Container(width: 28, height: 28, decoration: BoxDecoration(shape: BoxShape.circle, color: done ? widget.accent : Colors.transparent, border: Border.all(color: done ? widget.accent : widget.border, width: 1.5)), child: done ? Icon(Icons.check, size: 16, color: widget.isDark ? const Color(0xFF0E1511) : Colors.white) : null),
+    final h = widget.habit; final done = h.isCompletedOnDate(widget.selectedDate) || _pendingComplete;
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 200),
+      opacity: _pendingComplete ? 0.75 : 1.0,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(color: widget.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: widget.border)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: widget.onOpen,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(children: [
+              Container(width: 44, height: 44, decoration: BoxDecoration(color: h.category.color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)), child: Icon(h.iconData, color: h.category.color)),
+              const SizedBox(width: 10),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(h.title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: done ? widget.textSecondary : widget.textPrimary, decoration: done ? TextDecoration.lineThrough : null)),
+                const SizedBox(height: 2),
+                Text('${h.category.name} · ${h.routinePlacement.label}', style: TextStyle(fontSize: 12, color: widget.textSecondary)),
+              ])),
+              Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: widget.isDark ? const Color(0xFF1E3528) : const Color(0xFFDDE7E0), borderRadius: BorderRadius.circular(12)), child: Text('+${h.xpReward} XP', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: widget.isDark ? const Color(0xFF6FD095) : GameTheme.lightPrimary))),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: widget.isToday ? _tap : null,
+                child: AnimatedBuilder(
+                  animation: _ctrl,
+                  builder: (_, child){
+                    final t = _ctrl.value; final scale = t==0?1.0:(t<0.5?1.0+0.25*(t/0.5):1.25-0.25*((t-0.5)/0.5));
+                    return Transform.scale(scale: scale, child: child);
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    width: 28, height: 28,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: done ? widget.accent : Colors.transparent, border: Border.all(color: done ? widget.accent : widget.border, width: 1.5)),
+                    child: done ? Icon(Icons.check, size: 16, color: widget.isDark ? const Color(0xFF0E1511) : Colors.white) : null,
+                  ),
+                ),
               ),
-            ),
-          ]),
+            ]),
+          ),
         ),
       ),
     );

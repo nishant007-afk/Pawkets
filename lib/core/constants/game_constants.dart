@@ -108,8 +108,8 @@ class GameConstants {
   static const String supportEmail = 'support@pawkets.app';
 
   /// XP required to complete each level and advance to the next.
-  /// L1: 0-99 (needs 100) egg, L2: 100-249 (needs 150) hatchling,
-  /// L3: 250-399 (needs 150) juvenile, L4: 400-599 (needs 200) juvenile, L5+: 600+ awakened.
+  /// L1-L2: egg stage progression, L3: hatchling, L4-L5: juvenile, L6+: awakened.
+
   static int xpForLevel(int level) {
     switch (level) {
       case 1:
