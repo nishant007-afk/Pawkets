@@ -245,8 +245,9 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
   Widget _calendarCard(List<Habit> dailyHabits, int selectedDone, bool isDark, Color textPrimary, Color textSecondary, Color surface, Color border, Color accent) {
     final total = dailyHabits.length;
     final pct = total == 0 ? 0 : ((selectedDone / total) * 100).round();
-    final days = _monthGrid();
-    const labels = ['M','T','W','T','F','S','S'];
+    final startOfWeek = ref.read(storageServiceProvider).loadStartOfWeek();
+    final days = _monthGrid(startOfWeek);
+    final labels = startOfWeek == DateTime.sunday ? const ['S','M','T','W','T','F','S'] : const ['M','T','W','T','F','S','S'];
     final now = DateTime.now(); final today = DateTime(now.year, now.month, now.day);
     return Container(
       padding: const EdgeInsets.all(12),
@@ -287,10 +288,10 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     );
   }
 
-  List<DateTime> _monthGrid() {
+  List<DateTime> _monthGrid(int startOfWeek) {
     final first = DateTime(_visibleMonth.year, _visibleMonth.month, 1);
     final daysInMonth = DateTime(_visibleMonth.year, _visibleMonth.month + 1, 0).day;
-    int lead = (first.weekday - DateTime.monday) % 7; if (lead < 0) lead += 7;
+    int lead = (first.weekday - startOfWeek) % 7; if (lead < 0) lead += 7;
     final total = (lead + daysInMonth) <= 35 ? 35 : 42;
     final start = first.subtract(Duration(days: lead));
     return List.generate(total, (i) => DateTime(start.year, start.month, start.day + i));

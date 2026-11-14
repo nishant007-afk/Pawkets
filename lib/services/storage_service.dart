@@ -13,6 +13,9 @@ class StorageService {
   static const String _customCategoriesKey = 'hp_custom_categories_v1';
   static const String _seenTutorialKey = 'hp_seen_tutorial_v1';
   static const String _seenHomeWalkthroughKey = 'hp_seen_home_walkthrough_v1';
+  static const String _homeTutorialSeenKey = 'hp_home_tutorial_seen_v1';
+  static const String _startOfWeekKey = 'hp_start_of_week_v1'; // 1=Mon,7=Sun
+  static const String _streakFreezeKey = 'hp_streak_freeze_v1';
   static const String _usersDatabaseKey = 'hp_users_db_v1';
   static const String _activeUserSessionKey = 'hp_active_session_v1';
   static const String _hasCompletedAuthGateKey = 'hp_completed_auth_gate_v1';
@@ -278,12 +281,30 @@ class StorageService {
     await _prefs.setString(_currentProfileKey, encoded);
   }
 
+  String loadThemeMode() {
+    final raw = _prefs.getString('${_darkModeKey}_mode');
+    if (raw != null && raw.isNotEmpty) return raw;
+    if (_prefs.containsKey(_darkModeKey)) {
+      return (_prefs.getBool(_darkModeKey) ?? false) ? 'dark' : 'light';
+    }
+    return 'system';
+  }
+
+  Future<void> saveThemeMode(String mode) async {
+    await _prefs.setString('${_darkModeKey}_mode', mode);
+    if (mode == 'dark') await _prefs.setBool(_darkModeKey, true);
+    if (mode == 'light') await _prefs.setBool(_darkModeKey, false);
+  }
+
   bool loadDarkMode() {
-    return _prefs.getBool(_darkModeKey) ?? false;
+    final m = loadThemeMode();
+    if (m == 'dark') return true;
+    if (m == 'light') return false;
+    return false; // resolved by ThemeMode.system in app
   }
 
   Future<void> saveDarkMode(bool isDark) async {
-    await _prefs.setBool(_darkModeKey, isDark);
+    await saveThemeMode(isDark ? 'dark' : 'light');
   }
 
   bool loadDailyReminders() {
@@ -363,6 +384,30 @@ class StorageService {
 
   Future<void> saveHasSeenTutorial(bool seen) async {
     await _prefs.setBool(_seenTutorialKey, seen);
+  }
+
+  bool loadHomeTutorialSeen() {
+    return _prefs.getBool(_homeTutorialSeenKey) ?? false;
+  }
+
+  Future<void> saveHomeTutorialSeen(bool seen) async {
+    await _prefs.setBool(_homeTutorialSeenKey, seen);
+  }
+
+  int loadStartOfWeek() {
+    return _prefs.getInt(_startOfWeekKey) ?? DateTime.monday;
+  }
+
+  Future<void> saveStartOfWeek(int weekday) async {
+    await _prefs.setInt(_startOfWeekKey, weekday);
+  }
+
+  bool loadStreakFreeze() {
+    return _prefs.getBool(_streakFreezeKey) ?? false;
+  }
+
+  Future<void> saveStreakFreeze(bool enabled) async {
+    await _prefs.setBool(_streakFreezeKey, enabled);
   }
 
   bool loadHasSeenHomeWalkthrough() {
