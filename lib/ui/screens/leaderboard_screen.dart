@@ -64,7 +64,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                   const SizedBox(width: 10),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('You · ${pet.name}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: accent)),
-                    Text('Lv ${pet.level} · 🔥 ${streak}d streak', style: TextStyle(fontSize: 12, color: textSecondary)),
+                    Text('Lv ${pet.level} · ${streak} day streak', style: TextStyle(fontSize: 12, color: textSecondary)),
                   ])),
                   Text('$xp XP', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: accent)),
                 ]),

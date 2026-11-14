@@ -184,18 +184,14 @@ class _PetSanctuaryScreenState extends ConsumerState<PetSanctuaryScreen> {
                       child: Stack(
                         alignment: Alignment.center,
                         children: [
-                          // Ambient Elemental Ring
+                          // Subtle stage ring
                           Container(
                             width: 190,
                             height: 190,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              gradient: RadialGradient(
-                                colors: [
-                                  speciesColor.withValues(alpha: isDark ? 0.30 : 0.18),
-                                  Colors.transparent,
-                                ],
-                              ),
+                              color: (isDark ? Colors.white : Colors.black).withValues(alpha: isDark ? 0.04 : 0.03),
+                              border: Border.all(color: borderColor),
                             ),
                           ),
 
@@ -262,11 +258,10 @@ class _PetSanctuaryScreenState extends ConsumerState<PetSanctuaryScreen> {
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
-                                    _selectedSpecies.isPremium ? 'MYTHIC PRO' : 'FREE STARTER',
+                                    _selectedSpecies.isPremium ? 'Pro' : 'Starter',
                                     style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 0.4,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
                                       color: _selectedSpecies.isPremium
                                           ? GameTheme.accentGold
                                           : GameTheme.accentEmerald,
@@ -391,11 +386,10 @@ class _PetSanctuaryScreenState extends ConsumerState<PetSanctuaryScreen> {
 
                     // Species Horizontal Carousel
                     Text(
-                      'ALL COMPANIONS',
+                      'All companions',
                       style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
                         color: textSecondary,
                       ),
                     ),
