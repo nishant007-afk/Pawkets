@@ -846,7 +846,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   _buildCleanTile(
                     title: 'Companion Garden',
                     subtitle:
-                        '${pet.name} (${pet.stage.displayName}, Level ${pet.level})',
+                        '${pet.name} (${pet.stageTitle}, Level ${pet.level})',
                     tp: tp,
                     ts: ts,
                     onTap: () => Navigator.push(
@@ -1018,7 +1018,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       const Icon(
                         Icons.verified_rounded,
                         size: 13,
-                        color: GameTheme.accentGreen,
+                        color: GameTheme.primary,
                       ),
                       const SizedBox(width: 4),
                       Flexible(
