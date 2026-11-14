@@ -8,7 +8,12 @@ class AppPageRoute<T> extends PageRouteBuilder<T> {
           settings: settings,
           transitionDuration: const Duration(milliseconds: 220),
           reverseTransitionDuration: const Duration(milliseconds: 180),
-          pageBuilder: (context, animation, secondaryAnimation) => page,
+          pageBuilder: (context, animation, secondaryAnimation) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              ScaffoldMessenger.maybeOf(context)?.removeCurrentSnackBar();
+            });
+            return page;
+          },
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
             final curved = CurvedAnimation(
               parent: animation,
