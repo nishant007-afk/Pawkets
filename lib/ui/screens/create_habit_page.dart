@@ -115,8 +115,12 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
         routinePlacement: _placement, iconCodePoint: _iconCode, dailyTarget: _target, reminderEnabled: _reminder, reminderTime: _timeStr(), xpReward: _xp,
       );
     }
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(edit!=null ? 'Habit saved' : 'Habit created')));
+    ScaffoldMessenger.of(context).removeCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      duration: const Duration(milliseconds: 2200),
+      content: Text(edit!=null ? 'Habit saved' : 'Habit created'),
+    ));
     Navigator.pop(context);
   }
 
@@ -142,8 +146,6 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
         padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + MediaQuery.of(context).viewPadding.bottom),
         children: [
           _card(surface, border, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Identity', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: textSecondary)),
-            const SizedBox(height: 10),
             TextField(
               controller: _name,
               maxLength: 80,
@@ -208,14 +210,19 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 ]),
               ),
             ),
-            if (_showIconPicker) ...[
-              const SizedBox(height: 10),
-              GridView.builder(
-                shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: _icons.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 6, crossAxisSpacing: 8, mainAxisSpacing: 8),
-                itemBuilder: (_,i){ final ic=_icons[i]; final sel=_iconCode==ic.codePoint; return InkWell(borderRadius: BorderRadius.circular(12), onTap: ()=>setState((){_iconCode=ic.codePoint; _changed=true; _userSetCategory=true;}), child: Container(decoration: BoxDecoration(color: sel?accent.withValues(alpha:0.16):elevated, borderRadius: BorderRadius.circular(12), border: Border.all(color: sel?accent:border)), child: Icon(ic, color: sel?accent:textSecondary))); },
+            AnimatedCrossFade(
+              duration: const Duration(milliseconds: 220),
+              crossFadeState: _showIconPicker ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+              firstChild: const SizedBox.shrink(),
+              secondChild: Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: GridView.builder(
+                  shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: _icons.length,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 6, crossAxisSpacing: 8, mainAxisSpacing: 8),
+                  itemBuilder: (_,i){ final ic=_icons[i]; final sel=_iconCode==ic.codePoint; return InkWell(borderRadius: BorderRadius.circular(12), onTap: ()=>setState((){_iconCode=ic.codePoint; _changed=true; _userSetCategory=true;}), child: Container(decoration: BoxDecoration(color: sel?accent.withValues(alpha:0.16):elevated, borderRadius: BorderRadius.circular(12), border: Border.all(color: sel?accent:border)), child: Icon(ic, color: sel?accent:textSecondary))); },
+                ),
               ),
-            ],
+            ),
           ])),
           const SizedBox(height: 12),
           _card(surface, border, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -249,9 +256,46 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
           ])),
           const SizedBox(height: 18),
           ElevatedButton(onPressed: _canSave ? _save : null, child: Text(isEdit ? (_changed ? 'Save changes' : 'No changes to save') : 'Save habit')),
+          if (isEdit) ...[
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(child: OutlinedButton.icon(onPressed: _archiveHabit, icon: const Icon(Icons.archive_outlined), label: const Text('Archive habit'))),
+              const SizedBox(width: 10),
+              Expanded(child: OutlinedButton.icon(
+                onPressed: _deleteHabit,
+                style: OutlinedButton.styleFrom(foregroundColor: GameTheme.accentRuby, side: const BorderSide(color: GameTheme.accentRuby)),
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Delete habit'),
+              )),
+            ]),
+          ],
         ],
       ),
     );
+  }
+
+  void _archiveHabit() {
+    final h = widget.habitToEdit; if (h == null) return;
+    ScaffoldMessenger.of(context).removeCurrentSnackBar();
+    ref.read(habitsProvider.notifier).toggleArchiveHabit(h.id);
+    Navigator.pop(context);
+  }
+
+  Future<void> _deleteHabit() async {
+    final h = widget.habitToEdit; if (h == null) return;
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Delete habit?'),
+      content: const Text('This habit and its history will be removed.'),
+      actions: [
+        TextButton(onPressed: ()=>Navigator.pop(ctx,false), child: const Text('Cancel')),
+        TextButton(onPressed: ()=>Navigator.pop(ctx,true), child: const Text('Delete', style: TextStyle(color: GameTheme.accentRuby))),
+      ],
+    ));
+    if (ok == true) {
+      ScaffoldMessenger.of(context).removeCurrentSnackBar();
+      ref.read(habitsProvider.notifier).deleteHabit(h.id);
+      if (mounted) Navigator.pop(context);
+    }
   }
 
   Widget _card(Color surface, Color border, {required Widget child}) => Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: border)), child: child);

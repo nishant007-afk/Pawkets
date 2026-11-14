@@ -46,8 +46,14 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     });
   }
 
+  bool get _isFutureDate {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return _selectedDate.isAfter(today);
+  }
+
   void _toggleHabit(Habit h) {
-    if (!_isToday) return;
+    if (!_isToday || _isFutureDate) return;
     ref.read(habitsProvider.notifier).toggleHabit(h.id);
   }
 
@@ -97,7 +103,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               const SizedBox(width: 8),
               _iconBtn(Icons.search, () => setState(() { _searchMode = !_searchMode; if (!_searchMode) _clearFilters(); }), isDark, border, active: _searchMode),
               const SizedBox(width: 8),
-              _iconBtn(Icons.inventory_2_outlined, () { FocusScope.of(context).unfocus(); Navigator.push(context, AppPageRoute(page: const ArchivedHabitsScreen())); }, isDark, border),
+              _iconBtn(Icons.inventory_2_outlined, () { FocusScope.of(context).unfocus(); ScaffoldMessenger.of(context).removeCurrentSnackBar(); Navigator.push(context, AppPageRoute(page: const ArchivedHabitsScreen())); }, isDark, border),
             ]),
           ),
           if (_searchMode)
@@ -306,11 +312,17 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
 
   Widget _categoryChipRow(List<Habit> freqHabits, bool isDark, Color surface, Color border, Color accent, Color textPrimary, Color textSecondary) {
     final cats = {for (final h in freqHabits) h.category.id: h.category}.values.toList();
-    return SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: cats.map((c){
-      final count = freqHabits.where((h)=>h.category.id==c.id).length;
-      final sel = _categoryId == c.id;
-      return Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text('${c.name} ($count)'), selected: sel, onSelected: (_)=>setState(()=>_categoryId = sel?null:c.id), selectedColor: c.color.withValues(alpha: 0.2), labelStyle: TextStyle(color: sel?c.color:textPrimary, fontSize: 12, fontWeight: FontWeight.w600), backgroundColor: surface, side: BorderSide(color: sel?c.color:border), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))));
-    }).toList()));
+    if (cats.isEmpty) return const SizedBox.shrink();
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Row(children: cats.map((c){
+        final count = freqHabits.where((h)=>h.category.id==c.id).length;
+        final sel = _categoryId == c.id;
+        return Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(label: Text('${c.name} ($count)'), selected: sel, onSelected: (_)=>setState(()=>_categoryId = sel?null:c.id), selectedColor: c.color.withValues(alpha: 0.2), labelStyle: TextStyle(color: sel?c.color:textPrimary, fontSize: 12, fontWeight: FontWeight.w600), backgroundColor: surface, side: BorderSide(color: sel?c.color:border), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))));
+      }).toList()),
+    );
   }
 }
 
@@ -335,8 +347,11 @@ class _HabitRowState extends State<_HabitRow> with SingleTickerProviderStateMixi
   @override void initState(){ super.initState(); _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 380)); }
   @override void dispose(){ _ctrl.dispose(); super.dispose(); }
   Future<void> _tap() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final isFuture = widget.selectedDate.isAfter(today);
+    if (!widget.isToday || isFuture) return;
     final was = widget.habit.isCompletedOnDate(widget.selectedDate) || _pendingComplete;
-    if (!widget.isToday) return;
     if (!was) {
       if (_pendingComplete) return;
       setState(() => _pendingComplete = true);
@@ -351,7 +366,11 @@ class _HabitRowState extends State<_HabitRow> with SingleTickerProviderStateMixi
   }
   @override
   Widget build(BuildContext context) {
-    final h = widget.habit; final done = h.isCompletedOnDate(widget.selectedDate) || _pendingComplete;
+    final h = widget.habit;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final isFuture = widget.selectedDate.isAfter(today);
+    final done = h.isCompletedOnDate(widget.selectedDate) || _pendingComplete;
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 200),
       opacity: _pendingComplete ? 0.75 : 1.0,
@@ -371,24 +390,28 @@ class _HabitRowState extends State<_HabitRow> with SingleTickerProviderStateMixi
                 const SizedBox(height: 2),
                 Text('${h.category.name} · ${h.routinePlacement.label}', style: TextStyle(fontSize: 12, color: widget.textSecondary)),
               ])),
-              Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: widget.isDark ? const Color(0xFF1E3528) : const Color(0xFFDDE7E0), borderRadius: BorderRadius.circular(12)), child: Text('+${h.xpReward} XP', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: widget.isDark ? const Color(0xFF6FD095) : GameTheme.lightPrimary))),
-              const SizedBox(width: 8),
-              GestureDetector(
-                onTap: widget.isToday ? _tap : null,
-                child: AnimatedBuilder(
-                  animation: _ctrl,
-                  builder: (_, child){
-                    final t = _ctrl.value; final scale = t==0?1.0:(t<0.5?1.0+0.25*(t/0.5):1.25-0.25*((t-0.5)/0.5));
-                    return Transform.scale(scale: scale, child: child);
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    width: 28, height: 28,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: done ? widget.accent : Colors.transparent, border: Border.all(color: done ? widget.accent : widget.border, width: 1.5)),
-                    child: done ? Icon(Icons.check, size: 16, color: widget.isDark ? const Color(0xFF0E1511) : Colors.white) : null,
+              if (isFuture)
+                Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: widget.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: widget.border)), child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.schedule, size: 13, color: widget.textSecondary), const SizedBox(width: 4), Text('Scheduled', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: widget.textSecondary))]))
+              else ...[
+                Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: widget.isDark ? const Color(0xFF1E3528) : const Color(0xFFDDE7E0), borderRadius: BorderRadius.circular(12)), child: Text('+${h.xpReward} XP', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: widget.isDark ? const Color(0xFF6FD095) : GameTheme.lightPrimary))),
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: widget.isToday ? _tap : null,
+                  child: AnimatedBuilder(
+                    animation: _ctrl,
+                    builder: (_, child){
+                      final t = _ctrl.value; final scale = t==0?1.0:(t<0.5?1.0+0.25*(t/0.5):1.25-0.25*((t-0.5)/0.5));
+                      return Transform.scale(scale: scale, child: child);
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: 28, height: 28,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: done ? widget.accent : Colors.transparent, border: Border.all(color: done ? widget.accent : widget.border, width: 1.5)),
+                      child: done ? Icon(Icons.check, size: 16, color: widget.isDark ? const Color(0xFF0E1511) : Colors.white) : null,
+                    ),
                   ),
                 ),
-              ),
+              ],
             ]),
           ),
         ),
