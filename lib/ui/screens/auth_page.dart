@@ -479,6 +479,14 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   // ── Form Section ───────────────────────────────────────────────────────
 
   Widget _buildForm(AuthState authState) {
+    final bool canSubmit = _isSignUp
+        ? (_nameCtl.text.trim().isNotEmpty &&
+            _emailCtl.text.trim().isNotEmpty &&
+            _passwordCtl.text.isNotEmpty &&
+            _confirmCtl.text.isNotEmpty &&
+            _acceptedPolicy)
+        : (_emailCtl.text.trim().isNotEmpty && _passwordCtl.text.isNotEmpty);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -487,9 +495,11 @@ class _AuthPageState extends ConsumerState<AuthPage> {
             controller: _nameCtl,
             textInputAction: TextInputAction.next,
             onChanged: (v) {
-              if (_nameError != null && v.trim().isNotEmpty) {
-                setState(() => _nameError = null);
-              }
+              setState(() {
+                if (_nameError != null && v.trim().isNotEmpty) {
+                  _nameError = null;
+                }
+              });
             },
             decoration: _fieldDeco(label: 'Full Name', error: _nameError),
           ),
@@ -501,9 +511,11 @@ class _AuthPageState extends ConsumerState<AuthPage> {
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
           onChanged: (v) {
-            if (_emailError != null && v.trim().isNotEmpty) {
-              setState(() => _emailError = null);
-            }
+            setState(() {
+              if (_emailError != null && v.trim().isNotEmpty) {
+                _emailError = null;
+              }
+            });
           },
           decoration: _fieldDeco(label: 'Email Address', error: _emailError),
         ),
@@ -516,7 +528,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
               ? TextInputAction.next
               : TextInputAction.done,
           onSubmitted: (_) {
-            if (!_isSignUp) _submit();
+            if (!_isSignUp && canSubmit) _submit();
           },
           onChanged: (v) {
             setState(() {
@@ -551,11 +563,15 @@ decoration: _fieldDeco(
               controller: _confirmCtl,
               obscureText: _obscureConfirm,
               textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _submit(),
+              onSubmitted: (_) {
+                if (canSubmit) _submit();
+              },
               onChanged: (v) {
-                if (_confirmError != null && v.isNotEmpty) {
-                  setState(() => _confirmError = null);
-                }
+                setState(() {
+                  if (_confirmError != null && v.isNotEmpty) {
+                    _confirmError = null;
+                  }
+                });
               },
               decoration: _fieldDeco(
                 label: 'Confirm Password',
@@ -587,7 +603,7 @@ decoration: _fieldDeco(
           child: PawketsButton(
             text: _isSignUp ? 'Create Account' : 'Log In',
             loading: authState.isLoading,
-            onTap: _submit,
+            onTap: canSubmit ? _submit : null,
           ),
         ),
       ],

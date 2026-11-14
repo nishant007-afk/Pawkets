@@ -7,6 +7,7 @@ import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
 import 'main_navigation_screen.dart';
 import 'onboarding_flow.dart';
+import 'tutorial_screen.dart';
 import '../widgets/pawkets_brand_logo.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -48,11 +49,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
       if (!mounted) return;
 
       final storage = ref.read(storageServiceProvider);
+      final hasCompletedOnboarding = storage.loadHasSelectedStarterPet();
       final hasSeenTutorial = storage.loadHasSeenTutorial();
 
       Widget destination;
-      if (!hasSeenTutorial) {
+      if (!hasCompletedOnboarding) {
         destination = const OnboardingFlow();
+      } else if (!hasSeenTutorial) {
+        destination = const TutorialScreen();
       } else {
         destination = const MainNavigationScreen();
       }

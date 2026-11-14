@@ -92,6 +92,9 @@ class _PawketsButtonState extends State<PawketsButton> {
               disabledBackgroundColor: isDark
                   ? GameTheme.darkSurfaceBorderSubtle
                   : GameTheme.surfaceBorderSubtle,
+              disabledForegroundColor: isDark
+                  ? GameTheme.darkTextMuted
+                  : GameTheme.lightTextMuted,
             ),
             child: widget.loading
                 ? SizedBox.square(

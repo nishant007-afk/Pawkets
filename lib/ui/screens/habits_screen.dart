@@ -26,10 +26,15 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
   bool _showArchived = false;
   bool _isSearchOpen = false;
   String _searchQuery = '';
+  DateTime _selectedDate = DateTime.now();
+  late DateTime _calendarMonth;
+  bool _isCalendarExpanded = false;
 
   @override
   void initState() {
     super.initState();
+    final now = DateTime.now();
+    _calendarMonth = DateTime(now.year, now.month, 1);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       setState(() => _isLoading = false);
@@ -48,7 +53,13 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
 
   void _handleHabitToggle(Habit habit) {
     FeedbackService.habitCompleted();
-    final result = ref.read(habitsProvider.notifier).toggleHabit(habit.id);
+    final isToday =
+        Habit.formatDate(_selectedDate) == Habit.formatDate(DateTime.now());
+    final result = isToday
+        ? ref.read(habitsProvider.notifier).toggleHabit(habit.id)
+        : ref
+            .read(habitsProvider.notifier)
+            .toggleHabitForDate(habit.id, _selectedDate);
     HabitToggleFeedback.afterToggle(
       context,
       ref,
@@ -123,8 +134,11 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
         .where((h) => h.timeOfDay == HabitTimeOfDay.anytime)
         .toList();
 
-    final completedTodayCount = activeHabits
-        .where((h) => h.isCompletedToday)
+    final selectedDateKey = Habit.formatDate(_selectedDate);
+    final isSelectedToday =
+        selectedDateKey == Habit.formatDate(DateTime.now());
+    final completedForDateCount = activeHabits
+        .where((h) => h.completedDates.contains(selectedDateKey))
         .length;
 
     return Scaffold(
@@ -180,13 +194,72 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '$completedTodayCount of ${activeHabits.length} habits completed today',
+                                isSelectedToday
+                                    ? '$completedForDateCount of ${activeHabits.length} habits completed today'
+                                    : '$completedForDateCount of ${activeHabits.length} completed on ${DateFormat('EEE, MMM d').format(_selectedDate)}',
                                 style: TextStyle(
                                   fontFamily: GameTextStyles.bodyFamily,
                                   fontSize: 12.5,
                                   color: textSecondary,
                                 ),
                               ),
+                              if (!isSelectedToday) ...[
+                                const SizedBox(height: 6),
+                                GestureDetector(
+                                  onTap: () {
+                                    FeedbackService.lightTap();
+                                    setState(() {
+                                      _selectedDate = DateTime.now();
+                                      _calendarMonth = DateTime(
+                                        _selectedDate.year,
+                                        _selectedDate.month,
+                                        1,
+                                      );
+                                    });
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 3.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: GameTheme.primary.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      borderRadius: BorderRadius.circular(
+                                        GameRadius.full,
+                                      ),
+                                      border: Border.all(
+                                        color: GameTheme.primary.withValues(
+                                          alpha: 0.25,
+                                        ),
+                                        width: 0.8,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.today_rounded,
+                                          size: 13,
+                                          color: GameTheme.primary,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          'Jump to Today',
+                                          style: TextStyle(
+                                            fontFamily:
+                                                GameTextStyles.bodyFamily,
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: GameTheme.primary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                           Row(
@@ -311,13 +384,16 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
 
                       const SizedBox(height: 18),
 
-                      // ── 7-Day Matrix Weekly Strip ─────────────────────────
-                      _buildRollingWeekStrip(
-                        isDark,
-                        surfaceCard,
-                        borderSubtle,
-                        textPrimary,
-                        textSecondary,
+                      // ── Full Interactive Calendar ─────────────────────────
+                      _buildFullCalendar(
+                        isDark: isDark,
+                        surfaceCard: surfaceCard,
+                        surfaceRaised: surfaceRaised,
+                        borderSubtle: borderSubtle,
+                        textPrimary: textPrimary,
+                        textSecondary: textSecondary,
+                        textMuted: textMuted,
+                        allHabits: allHabits,
                       ),
 
                       const SizedBox(height: 18),
@@ -559,11 +635,16 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
       },
       child: Semantics(
         label:
-            '${h.title}${h.isCompletedToday ? ', completed' : ''}, ${h.currentStreak} day streak',
+            '${h.title}${h.completedDates.contains(Habit.formatDate(_selectedDate)) ? ', completed' : ''}, ${h.currentStreak} day streak',
         button: true,
         child: GestureDetector(
           onLongPress: () => _handleQuickAction(h),
-          child: HabitCard(habit: h, onToggle: () => _handleHabitToggle(h)),
+          child: HabitCard(
+            habit: h,
+            targetDate: _selectedDate,
+            onToggle: () => _handleHabitToggle(h),
+            onQuickAction: () => _handleQuickAction(h),
+          ),
         ),
       ),
     );
@@ -575,7 +656,9 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     Color textPrimary,
     Color textMuted,
   ) {
-    final completedCount = habits.where((h) => h.isCompletedToday).length;
+    final selectedDateKey = Habit.formatDate(_selectedDate);
+    final completedCount =
+        habits.where((h) => h.completedDates.contains(selectedDateKey)).length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -613,74 +696,446 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     );
   }
 
-  Widget _buildRollingWeekStrip(
-    bool isDark,
-    Color surfaceCard,
-    Color borderSubtle,
-    Color textPrimary,
-    Color textSecondary,
-  ) {
+  Widget _buildFullCalendar({
+    required bool isDark,
+    required Color surfaceCard,
+    required Color surfaceRaised,
+    required Color borderSubtle,
+    required Color textPrimary,
+    required Color textSecondary,
+    required Color textMuted,
+    required List<Habit> allHabits,
+  }) {
     final now = DateTime.now();
-    final days = List.generate(7, (i) => now.subtract(Duration(days: 6 - i)));
+    final today = DateTime(now.year, now.month, now.day);
+    final activeHabits = allHabits.where((h) => !h.isArchived).toList();
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: days.map((date) {
-          final isToday =
-              date.year == now.year &&
-              date.month == now.month &&
-              date.day == now.day;
-          final isPast = date.isBefore(DateTime(now.year, now.month, now.day));
-          final dayStr = DateFormat('E').format(date).substring(0, 1);
-          final dateStr = DateFormat('d').format(date);
-
-          return Column(
+    return Container(
+      decoration: BoxDecoration(
+        color: surfaceCard,
+        borderRadius: BorderRadius.circular(GameRadius.xl),
+        border: Border.all(color: borderSubtle, width: 0.8),
+      ),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ── Header: Month Title & View Switcher ──
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                dayStr,
-                style: TextStyle(
-                  fontFamily: GameTextStyles.bodyFamily,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  color: isToday ? GameTheme.primary : textSecondary,
-                ),
+              Row(
+                children: [
+                  Text(
+                    DateFormat('MMMM yyyy').format(
+                      _isCalendarExpanded ? _calendarMonth : _selectedDate,
+                    ),
+                    style: TextStyle(
+                      fontFamily: GameTextStyles.displayFamily,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      color: textPrimary,
+                    ),
+                  ),
+                  if (_isCalendarExpanded) ...[
+                    const SizedBox(width: 4),
+                    IconButton(
+                      icon: const Icon(Icons.chevron_left_rounded, size: 20),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 28,
+                        minHeight: 28,
+                      ),
+                      color: textSecondary,
+                      tooltip: 'Previous month',
+                      onPressed: () {
+                        FeedbackService.lightTap();
+                        setState(() {
+                          _calendarMonth = DateTime(
+                            _calendarMonth.year,
+                            _calendarMonth.month - 1,
+                            1,
+                          );
+                        });
+                      },
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.chevron_right_rounded, size: 20),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 28,
+                        minHeight: 28,
+                      ),
+                      color: textSecondary,
+                      tooltip: 'Next month',
+                      onPressed: () {
+                        FeedbackService.lightTap();
+                        setState(() {
+                          _calendarMonth = DateTime(
+                            _calendarMonth.year,
+                            _calendarMonth.month + 1,
+                            1,
+                          );
+                        });
+                      },
+                    ),
+                  ],
+                ],
               ),
-              const SizedBox(height: 6),
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: isToday ? GameTheme.primary : Colors.transparent,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  dateStr,
-                  style: TextStyle(
-                    fontFamily: GameTextStyles.bodyFamily,
-                    fontSize: 13,
-                    fontWeight: isToday ? FontWeight.w600 : FontWeight.w400,
-                    color: isToday ? Colors.white : textPrimary,
+              GestureDetector(
+                onTap: () {
+                  FeedbackService.lightTap();
+                  setState(() {
+                    _isCalendarExpanded = !_isCalendarExpanded;
+                    if (_isCalendarExpanded) {
+                      _calendarMonth = DateTime(
+                        _selectedDate.year,
+                        _selectedDate.month,
+                        1,
+                      );
+                    }
+                  });
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: surfaceRaised,
+                    borderRadius: BorderRadius.circular(GameRadius.pill),
+                    border: Border.all(color: borderSubtle, width: 0.8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _isCalendarExpanded
+                            ? Icons.calendar_view_week_rounded
+                            : Icons.calendar_month_rounded,
+                        size: 14,
+                        color: GameTheme.primary,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        _isCalendarExpanded ? 'Week' : 'Month',
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.bodyFamily,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: textPrimary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(height: 4),
-              Container(
-                width: 4,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: (isPast || isToday)
-                      ? (isToday ? GameTheme.primary : (isDark ? Colors.white38 : const Color(0xFFC0BCB0)))
-                      : Colors.transparent,
-                  shape: BoxShape.circle,
-                ),
-              ),
             ],
-          );
-        }).toList(),
+          ),
+
+          const SizedBox(height: 12),
+
+          // ── Weekday Labels Header ──
+          Row(
+            children: const ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day) {
+              return Expanded(
+                child: Center(
+                  child: Text(
+                    day,
+                    style: TextStyle(
+                      fontFamily: GameTextStyles.bodyFamily,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: textSecondary,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+
+          const SizedBox(height: 8),
+
+          // ── Calendar Body: Month Grid or Week Strip ──
+          if (_isCalendarExpanded)
+            _buildMonthCalendarGrid(
+              today: today,
+              isDark: isDark,
+              surfaceRaised: surfaceRaised,
+              textPrimary: textPrimary,
+              textMuted: textMuted,
+              activeHabits: activeHabits,
+            )
+          else
+            _buildCompactWeekStrip(
+              today: today,
+              isDark: isDark,
+              surfaceRaised: surfaceRaised,
+              textPrimary: textPrimary,
+              textSecondary: textSecondary,
+              textMuted: textMuted,
+              activeHabits: activeHabits,
+            ),
+        ],
       ),
+    );
+  }
+
+  Widget _buildMonthCalendarGrid({
+    required DateTime today,
+    required bool isDark,
+    required Color surfaceRaised,
+    required Color textPrimary,
+    required Color textMuted,
+    required List<Habit> activeHabits,
+  }) {
+    final firstDay = DateTime(_calendarMonth.year, _calendarMonth.month, 1);
+    final daysInMonth =
+        DateTime(_calendarMonth.year, _calendarMonth.month + 1, 0).day;
+    final leadingEmpty = firstDay.weekday - 1; // 1 = Mon -> 0 empty
+
+    final List<DateTime?> allCells = List.generate(leadingEmpty, (_) => null);
+    for (int d = 1; d <= daysInMonth; d++) {
+      allCells.add(DateTime(_calendarMonth.year, _calendarMonth.month, d));
+    }
+    while (allCells.length % 7 != 0) {
+      allCells.add(null);
+    }
+
+    final weeksCount = allCells.length ~/ 7;
+
+    return Column(
+      children: List.generate(weeksCount, (weekIdx) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(
+            children: List.generate(7, (dayIdx) {
+              final date = allCells[weekIdx * 7 + dayIdx];
+              if (date == null) {
+                return const Expanded(child: SizedBox(height: 38));
+              }
+
+              final isSelected = date.year == _selectedDate.year &&
+                  date.month == _selectedDate.month &&
+                  date.day == _selectedDate.day;
+              final isToday = date.year == today.year &&
+                  date.month == today.month &&
+                  date.day == today.day;
+              final dateKey = Habit.formatDate(date);
+              final completedCount = activeHabits
+                  .where((h) => h.completedDates.contains(dateKey))
+                  .length;
+              final hasCompleted = completedCount > 0;
+              final allCompleted = activeHabits.isNotEmpty &&
+                  completedCount >= activeHabits.length;
+
+              return Expanded(
+                child: GestureDetector(
+                  onTap: () {
+                    FeedbackService.lightTap();
+                    setState(() => _selectedDate = date);
+                  },
+                  behavior: HitTestBehavior.opaque,
+                  child: Container(
+                    height: 38,
+                    alignment: Alignment.center,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: isSelected
+                                ? GameTheme.primary
+                                : (isToday
+                                    ? GameTheme.primary.withValues(alpha: 0.15)
+                                    : Colors.transparent),
+                            border: isToday && !isSelected
+                                ? Border.all(
+                                    color: GameTheme.primary,
+                                    width: 1.2,
+                                  )
+                                : null,
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            '${date.day}',
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.bodyFamily,
+                              fontSize: 12,
+                              fontWeight: isSelected || isToday
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: isSelected
+                                  ? Colors.white
+                                  : (isToday
+                                      ? GameTheme.primary
+                                      : textPrimary),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Container(
+                          width: 4,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: hasCompleted
+                                ? (allCompleted
+                                    ? GameTheme.accentGreen
+                                    : (isSelected
+                                        ? GameTheme.primary
+                                        : GameTheme.accentGold))
+                                : Colors.transparent,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _buildCompactWeekStrip({
+    required DateTime today,
+    required bool isDark,
+    required Color surfaceRaised,
+    required Color textPrimary,
+    required Color textSecondary,
+    required Color textMuted,
+    required List<Habit> activeHabits,
+  }) {
+    // Week anchored on _selectedDate (Mon..Sun)
+    final startOfWeek =
+        _selectedDate.subtract(Duration(days: _selectedDate.weekday - 1));
+    final weekDays = List.generate(
+      7,
+      (i) => DateTime(
+        startOfWeek.year,
+        startOfWeek.month,
+        startOfWeek.day + i,
+      ),
+    );
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        IconButton(
+          icon: const Icon(Icons.chevron_left_rounded, size: 20),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 24, minHeight: 32),
+          color: textSecondary,
+          tooltip: 'Previous week',
+          onPressed: () {
+            FeedbackService.lightTap();
+            setState(() {
+              _selectedDate = _selectedDate.subtract(const Duration(days: 7));
+              _calendarMonth =
+                  DateTime(_selectedDate.year, _selectedDate.month, 1);
+            });
+          },
+        ),
+        ...weekDays.map((date) {
+          final isSelected = date.year == _selectedDate.year &&
+              date.month == _selectedDate.month &&
+              date.day == _selectedDate.day;
+          final isToday = date.year == today.year &&
+              date.month == today.month &&
+              date.day == today.day;
+          final dateKey = Habit.formatDate(date);
+          final completedCount = activeHabits
+              .where((h) => h.completedDates.contains(dateKey))
+              .length;
+          final hasCompleted = completedCount > 0;
+          final allCompleted = activeHabits.isNotEmpty &&
+              completedCount >= activeHabits.length;
+
+          return GestureDetector(
+            onTap: () {
+              FeedbackService.lightTap();
+              setState(() {
+                _selectedDate = date;
+                _calendarMonth = DateTime(date.year, date.month, 1);
+              });
+            },
+            behavior: HitTestBehavior.opaque,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isSelected
+                        ? GameTheme.primary
+                        : (isToday
+                            ? GameTheme.primary.withValues(alpha: 0.15)
+                            : Colors.transparent),
+                    border: isToday && !isSelected
+                        ? Border.all(
+                            color: GameTheme.primary,
+                            width: 1.2,
+                          )
+                        : null,
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    '${date.day}',
+                    style: TextStyle(
+                      fontFamily: GameTextStyles.bodyFamily,
+                      fontSize: 12.5,
+                      fontWeight: isSelected || isToday
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      color: isSelected
+                          ? Colors.white
+                          : (isToday ? GameTheme.primary : textPrimary),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Container(
+                  width: 4,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: hasCompleted
+                        ? (allCompleted
+                            ? GameTheme.accentGreen
+                            : (isSelected
+                                ? GameTheme.primary
+                                : GameTheme.accentGold))
+                        : Colors.transparent,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
+        IconButton(
+          icon: const Icon(Icons.chevron_right_rounded, size: 20),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 24, minHeight: 32),
+          color: textSecondary,
+          tooltip: 'Next week',
+          onPressed: () {
+            FeedbackService.lightTap();
+            setState(() {
+              _selectedDate = _selectedDate.add(const Duration(days: 7));
+              _calendarMonth =
+                  DateTime(_selectedDate.year, _selectedDate.month, 1);
+            });
+          },
+        ),
+      ],
     );
   }
 

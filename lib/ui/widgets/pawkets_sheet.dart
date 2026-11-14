@@ -4,8 +4,8 @@ import '../../core/theme/game_theme.dart';
 
 /// Themed bottom-sheet helper.
 ///
-/// Resolves the sheet background from the active theme and keeps keyboard
-/// avoidance.
+/// Features a top grab pill, top-right close cross, keyboard avoidance,
+/// and theme contrast for dark and light modes.
 Future<T?> showPawketsSheet<T>(
   BuildContext context, {
   String? title,
@@ -13,40 +13,67 @@ Future<T?> showPawketsSheet<T>(
 }) {
   FocusScope.of(context).unfocus();
   final isDark = Theme.of(context).brightness == Brightness.dark;
-  final background = isDark
-      ? GameTheme.darkSurfaceCard
-      : GameTheme.surfaceRaised;
+  final background = isDark ? GameTheme.darkSurfaceCard : Colors.white;
   final textPrimary = isDark
       ? GameTheme.darkTextPrimary
       : GameTheme.lightTextPrimary;
+  final textSecondary = isDark
+      ? GameTheme.darkTextSecondary
+      : GameTheme.lightTextSecondary;
 
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
-    showDragHandle: true,
+    showDragHandle: false,
     backgroundColor: background,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.only(
-        topLeft: Radius.circular(15),
-        topRight: Radius.circular(15),
-      ),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
     builder: (sheetContext) => SingleChildScrollView(
       child: Padding(
         padding: EdgeInsets.only(
           left: 20,
           right: 20,
-          top: title == null ? 8 : 4,
-          bottom: MediaQuery.viewInsetsOf(sheetContext).bottom + 24,
+          top: 12,
+          bottom: MediaQuery.viewInsetsOf(sheetContext).bottom + 20,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
             if (title != null) ...[
-              Text(
-                title,
-                style: GameTextStyles.h4.copyWith(color: textPrimary),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontFamily: GameTextStyles.displayFamily,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: textPrimary,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                    tooltip: 'Close',
+                    color: textSecondary,
+                    onPressed: () => Navigator.pop(sheetContext),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
             ],

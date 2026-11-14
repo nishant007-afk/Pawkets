@@ -87,10 +87,6 @@ Future<void> main() async {
 }
 
 Future<void> _seedDemoData(StorageService storage) async {
-  await storage.saveHasSelectedStarterPet(true);
-  await storage.saveHasSeenTutorial(true);
-  await storage.saveHasCompletedAuthGate(true);
-
   final habits = storage.loadHabits();
   if (habits.isEmpty) {
     final now = DateTime.now();

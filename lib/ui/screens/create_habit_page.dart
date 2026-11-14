@@ -133,9 +133,11 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   }
 
   void _onTitleChanged(String val) {
-    if (_titleError != null && val.trim().isNotEmpty) {
-      setState(() => _titleError = null);
-    }
+    setState(() {
+      if (_titleError != null && val.trim().isNotEmpty) {
+        _titleError = null;
+      }
+    });
 
     final parsed = HabitParser.parse(val);
     final categories = ref.read(categoriesProvider);
@@ -919,6 +921,18 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 ),
                 const SizedBox(height: 20),
 
+                Text(
+                  'HABIT NAME',
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
+                    color: textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+
                 // Single clean input line for habit name (18pt, autofocus)
                 TextField(
                   controller: _titleController,
@@ -930,7 +944,6 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                     color: textPrimary,
                   ),
                   decoration: InputDecoration(
-                    labelText: 'Habit Name',
                     hintText: 'e.g. Morning meditation, Read 10 pages',
                     hintStyle: TextStyle(
                       fontFamily: GameTextStyles.bodyFamily,
@@ -1123,12 +1136,14 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                   width: double.infinity,
                   height: 54,
                   child: ElevatedButton(
-                    onPressed: activeHabitCount >= GameConstants.maxHabits
-                        ? null
-                        : _submit,
+                    onPressed: (_titleController.text.trim().isNotEmpty && activeHabitCount < GameConstants.maxHabits)
+                        ? _submit
+                        : null,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: GameTheme.primary,
                       foregroundColor: Colors.white,
+                      disabledBackgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                      disabledForegroundColor: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(GameRadius.pill),

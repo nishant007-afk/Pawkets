@@ -20,6 +20,7 @@ import 'contact_page.dart';
 import 'pet_garden_screen.dart';
 import 'privacy_policy_page.dart';
 import 'terms_of_service_page.dart';
+import 'tutorial_screen.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -319,6 +320,146 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
+  void _showEditProfileDialog(UserProfile profile) {
+    FeedbackService.lightTap();
+    final nameController = TextEditingController(text: profile.username);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (dCtx, setDialogState) {
+            final isValid = nameController.text.trim().isNotEmpty;
+
+            return AlertDialog(
+              backgroundColor:
+                  isDark ? GameTheme.darkSurfaceCard : GameTheme.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(GameRadius.xl),
+              ),
+              title: Text(
+                'Edit Profile Name',
+                style: TextStyle(
+                  fontFamily: GameTextStyles.displayFamily,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: isDark
+                      ? GameTheme.darkTextPrimary
+                      : GameTheme.lightTextPrimary,
+                ),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Choose a name visible on your companion profile and leaderboard.',
+                    style: TextStyle(
+                      fontFamily: GameTextStyles.bodyFamily,
+                      fontSize: 12.5,
+                      color: isDark
+                          ? GameTheme.darkTextSecondary
+                          : GameTheme.lightTextSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: nameController,
+                    autofocus: true,
+                    maxLength: 24,
+                    decoration: InputDecoration(
+                      labelText: 'Display Name',
+                      hintText: 'e.g. ZenTraveler',
+                      filled: true,
+                      fillColor: isDark
+                          ? GameTheme.darkSurfaceElevated
+                          : GameTheme.surfaceRaised,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(GameRadius.md),
+                        borderSide: BorderSide(
+                          color: isDark
+                              ? GameTheme.darkSurfaceBorder
+                              : GameTheme.surfaceBorder,
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(GameRadius.md),
+                        borderSide: BorderSide(
+                          color: isDark
+                              ? GameTheme.darkSurfaceBorder
+                              : GameTheme.surfaceBorder,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(GameRadius.md),
+                        borderSide: const BorderSide(
+                          color: GameTheme.primary,
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                    onChanged: (_) => setDialogState(() {}),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(
+                    'Cancel',
+                    style: TextStyle(
+                      fontFamily: GameTextStyles.bodyFamily,
+                      fontWeight: FontWeight.w600,
+                      color: isDark
+                          ? GameTheme.darkTextSecondary
+                          : GameTheme.lightTextSecondary,
+                    ),
+                  ),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor:
+                        isValid ? GameTheme.primary : const Color(0xFF9E9E9E),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(GameRadius.md),
+                    ),
+                  ),
+                  onPressed: isValid
+                      ? () {
+                          final newName = nameController.text.trim();
+                          ref
+                              .read(profileProvider.notifier)
+                              .updateUsername(newName);
+                          Navigator.pop(ctx);
+                          FeedbackService.lightTap();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              behavior: SnackBarBehavior.floating,
+                              content: Text('Profile name updated to "$newName"'),
+                              duration: const Duration(seconds: 2),
+                            ),
+                          );
+                        }
+                      : null,
+                  child: const Text(
+                    'Save',
+                    style: TextStyle(
+                      fontFamily: GameTextStyles.bodyFamily,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
   void _handleSignOut() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     showDialog(
@@ -405,7 +546,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             children: [
               // ── Header Title ──────────────────────────────────────────
               Text(
-                'Settings & Profile',
+                'Profile',
                 style: TextStyle(
                   fontFamily: GameTextStyles.displayFamily,
                   fontSize: 24,
@@ -429,6 +570,99 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 tm: tm,
                 isDark: isDark,
               ),
+
+              if (isGuest) ...[
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? GameTheme.primary.withValues(alpha: 0.12)
+                        : GameTheme.primary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(GameRadius.lg),
+                    border: Border.all(
+                      color: GameTheme.primary.withValues(alpha: 0.25),
+                      width: 1,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: GameTheme.primary.withValues(alpha: 0.15),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.cloud_upload_outlined,
+                          color: GameTheme.primary,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Guest Account',
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.displayFamily,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: tp,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Sign in to sync your habits, pets, and streaks.',
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
+                                fontSize: 11.5,
+                                color: ts,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: () {
+                          FeedbackService.lightTap();
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  const AuthPage(isInitialAuth: false),
+                            ),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: GameTheme.primary,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(GameRadius.md),
+                          ),
+                        ),
+                        child: const Text(
+                          'Sign In',
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.bodyFamily,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
 
               const SizedBox(height: 28),
 
@@ -585,12 +819,49 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
               const SizedBox(height: 24),
 
-              // ── 4. ABOUT ───────────────────────────────────────────────
-              _buildSectionHeader('ABOUT', tm),
+              // ── 4. ABOUT & RESOURCES ──────────────────────────────────
+              _buildSectionHeader('ABOUT & RESOURCES', tm),
               const SizedBox(height: 8),
               _buildInsetContainer(
                 isDark: isDark,
                 children: [
+                  _buildCleanTile(
+                    title: 'App Guide & Tutorial',
+                    subtitle: 'Walkthrough of daily habits & companion care',
+                    tp: tp,
+                    ts: ts,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const TutorialScreen(),
+                      ),
+                    ),
+                    trailing: const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: Color(0xFF9CA3AF),
+                    ),
+                  ),
+                  _buildHairlineDivider(isDark),
+                  _buildCleanTile(
+                    title: 'Companion Garden',
+                    subtitle:
+                        '${pet.name} (${pet.stage.displayName}, Level ${pet.level})',
+                    tp: tp,
+                    ts: ts,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const PetGardenScreen(),
+                      ),
+                    ),
+                    trailing: const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: Color(0xFF9CA3AF),
+                    ),
+                  ),
+                  _buildHairlineDivider(isDark),
                   _buildCleanTile(
                     title: 'Terms of Service',
                     tp: tp,
@@ -711,21 +982,66 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  profile.username,
-                  style: TextStyle(
-                    fontFamily: GameTextStyles.displayFamily,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: tp,
-                  ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        profile.username,
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.displayFamily,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: tp,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    IconButton(
+                      icon: const Icon(Icons.edit_outlined, size: 16),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 24,
+                        minHeight: 24,
+                      ),
+                      color: ts,
+                      tooltip: 'Edit name',
+                      onPressed: () => _showEditProfileDialog(profile),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
+                if (!isGuest && email != null) ...[
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.verified_rounded,
+                        size: 13,
+                        color: GameTheme.accentGreen,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          email,
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.monoFamily,
+                            fontSize: 12,
+                            color: ts,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                ],
                 Text(
-                  'Joined Sept 2026 · $maxStreak Days Active',
+                  '$maxStreak Days Streak · Level ${pet.level} ${pet.name}',
                   style: TextStyle(
                     fontFamily: GameTextStyles.bodyFamily,
-                    fontSize: 13,
+                    fontSize: 12.5,
                     color: ts,
                   ),
                 ),

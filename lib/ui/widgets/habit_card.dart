@@ -10,6 +10,9 @@ class HabitCard extends StatefulWidget {
   final VoidCallback? onDelete;
   final VoidCallback? onArchive;
   final VoidCallback? onTapDetails;
+  final VoidCallback? onLongPress;
+  final VoidCallback? onQuickAction;
+  final DateTime? targetDate;
   final bool isFadingOut;
 
   const HabitCard({
@@ -19,6 +22,9 @@ class HabitCard extends StatefulWidget {
     this.onDelete,
     this.onArchive,
     this.onTapDetails,
+    this.onLongPress,
+    this.onQuickAction,
+    this.targetDate,
     this.isFadingOut = false,
   });
 
@@ -32,7 +38,9 @@ class _HabitCardState extends State<HabitCard> {
   @override
   Widget build(BuildContext context) {
     final habit = widget.habit;
-    final isDone = habit.isCompletedToday;
+    final isDone = widget.targetDate == null
+        ? habit.isCompletedToday
+        : habit.completedDates.contains(Habit.formatDate(widget.targetDate!));
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isEffectiveDone = isDone || widget.isFadingOut;
 
@@ -90,6 +98,7 @@ class _HabitCardState extends State<HabitCard> {
               onTapUp: (_) => setState(() => _isPressed = false),
               onTapCancel: () => setState(() => _isPressed = false),
               onTap: widget.onTapDetails ?? widget.onToggle,
+              onLongPress: widget.onLongPress ?? widget.onQuickAction,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
                 child: Row(
@@ -224,12 +233,17 @@ class _HabitCardState extends State<HabitCard> {
                           ],
                         ),
                       )
-                    else
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 20,
-                        color: textMuted.withValues(alpha: 0.5),
+                    if (widget.onQuickAction != null) ...[
+                      const SizedBox(width: 4),
+                      IconButton(
+                        icon: const Icon(Icons.more_vert_rounded, size: 18),
+                        color: textMuted,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                        tooltip: 'Quick adjust',
+                        onPressed: widget.onQuickAction,
                       ),
+                    ],
                   ],
                 ),
               ),

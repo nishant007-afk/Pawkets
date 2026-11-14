@@ -7,8 +7,10 @@ import '../../models/habit.dart';
 import '../../providers/app_providers.dart';
 import '../../services/feedback_service.dart';
 import '../widgets/pet_face_avatar.dart';
+import '../widgets/duo_progress_bar.dart';
 import 'auth_page.dart';
 import 'main_navigation_screen.dart';
+import 'tutorial_screen.dart';
 
 class OnboardingFlow extends ConsumerStatefulWidget {
   const OnboardingFlow({super.key});
@@ -140,7 +142,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       }
     }
 
-    storage.saveHasSeenTutorial(true);
+    storage.saveHasSelectedStarterPet(true);
     storage.saveHasCompletedAuthGate(true);
 
     Navigator.of(context).pushReplacement(
@@ -148,7 +150,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         transitionDuration: const Duration(milliseconds: 300),
         pageBuilder: (_, animation, _) => FadeTransition(
           opacity: animation,
-          child: const MainNavigationScreen(),
+          child: const TutorialScreen(),
         ),
       ),
     );
@@ -169,29 +171,27 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Top Bar with optional Back and Step Indicator
+              // Top Bar: Duolingo-style Progress Bar & Auth escape
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   if (_currentStep > 0)
                     IconButton(
                       icon: const Icon(Icons.arrow_back_rounded, size: 22),
                       color: textPrimary,
                       padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
+                      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                       onPressed: _onBack,
                     )
                   else
-                    const SizedBox(width: 22, height: 22),
-                  Text(
-                    'Step ${_currentStep + 1} of 3',
-                    style: TextStyle(
-                      fontFamily: GameTextStyles.bodyFamily,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: textSecondary,
+                    const SizedBox(width: 36, height: 36),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: DuoProgressBar(
+                      value: (_currentStep + 1) / 3,
+                      height: 12,
                     ),
                   ),
+                  const SizedBox(width: 12),
                   TextButton(
                     onPressed: () {
                       Navigator.push(
@@ -202,8 +202,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                       );
                     },
                     style: TextButton.styleFrom(
-                      padding: EdgeInsets.zero,
-                      minimumSize: const Size(50, 30),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                     child: Text(
@@ -211,14 +211,14 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                       style: TextStyle(
                         fontFamily: GameTextStyles.bodyFamily,
                         fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: textSecondary,
+                        fontWeight: FontWeight.w700,
+                        color: GameTheme.primary,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
 
               // Step Content
               Expanded(
@@ -231,11 +231,21 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                 ),
               ),
 
-              // Bottom Continue Button
+              // Bottom Continue Button (Duolingo 3D tactile button style)
               const SizedBox(height: 16),
-              SizedBox(
+              Container(
                 width: double.infinity,
-                height: 54,
+                height: 52,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(GameRadius.pill),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF047857),
+                      offset: const Offset(0, 4),
+                      blurRadius: 0,
+                    ),
+                  ],
+                ),
                 child: ElevatedButton(
                   onPressed: _onNext,
                   style: ElevatedButton.styleFrom(
@@ -247,12 +257,12 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                     ),
                   ),
                   child: Text(
-                    _currentStep == 2 ? "Let's Begin" : 'Continue',
+                    _currentStep == 2 ? "LET'S BEGIN" : 'CONTINUE',
                     style: const TextStyle(
                       fontFamily: GameTextStyles.bodyFamily,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.1,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
                     ),
                   ),
                 ),
@@ -277,32 +287,93 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     }
   }
 
+  Widget _buildMascotSpeechBubble({
+    required String speech,
+    required PetSpecies species,
+    required Color textPrimary,
+    required Color textSecondary,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 20),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          PetFaceAvatar(species: species, size: 52),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: _isDark ? GameTheme.darkSurfaceCard : Colors.white,
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(4),
+                  topRight: Radius.circular(16),
+                  bottomLeft: Radius.circular(16),
+                  bottomRight: Radius.circular(16),
+                ),
+                border: Border.all(
+                  color: _isDark
+                      ? GameTheme.darkSurfaceBorder
+                      : const Color(0xFFE2E8F0),
+                  width: 1.2,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: _isDark ? 0.2 : 0.04),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Text(
+                speech,
+                style: TextStyle(
+                  fontFamily: GameTextStyles.bodyFamily,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  height: 1.35,
+                  color: textPrimary,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   // ── Step 1: Companion ────────────────────────────────────────────────
   Widget _buildStep1Companion(Color textPrimary, Color textSecondary, Color borderSubtle) {
     return Column(
       key: const ValueKey('step_1'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        _buildMascotSpeechBubble(
+          speech: "Hi there! I'm your pocket buddy. Pick who you'd like to join your daily journey!",
+          species: _selectedSpecies,
+          textPrimary: textPrimary,
+          textSecondary: textSecondary,
+        ),
         Text(
           'Choose your companion',
           style: TextStyle(
             fontFamily: GameTextStyles.displayFamily,
-            fontSize: 24,
+            fontSize: 22,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.4,
             color: textPrimary,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         Text(
-          'Your companion grows as you complete your daily habits.',
+          'Your companion grows and evolves as you finish daily rituals.',
           style: TextStyle(
             fontFamily: GameTextStyles.bodyFamily,
-            fontSize: 14,
+            fontSize: 13.5,
             color: textSecondary,
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 18),
         for (final item in _companionList) ...[
           _buildCompanionItem(item, textPrimary, textSecondary, borderSubtle),
           const SizedBox(height: 12),
@@ -342,9 +413,11 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: _isDark ? 0.2 : 0.03),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
+              color: isSelected
+                  ? const Color(0xFF047857)
+                  : (_isDark ? Colors.black45 : const Color(0xFFCBD5E1)),
+              offset: const Offset(0, 3.5),
+              blurRadius: 0,
             ),
           ],
         ),
@@ -401,30 +474,36 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       key: const ValueKey('step_2'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        _buildMascotSpeechBubble(
+          speech: "Great choice! What should we call your companion? Pick a name that motivates you!",
+          species: _selectedSpecies,
+          textPrimary: textPrimary,
+          textSecondary: textSecondary,
+        ),
         Text(
           'Give them a name',
           style: TextStyle(
             fontFamily: GameTextStyles.displayFamily,
-            fontSize: 24,
+            fontSize: 22,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.4,
             color: textPrimary,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         Text(
-          'What would you like to call your companion?',
+          'Your companion will celebrate your habits by this name.',
           style: TextStyle(
             fontFamily: GameTextStyles.bodyFamily,
-            fontSize: 14,
+            fontSize: 13.5,
             color: textSecondary,
           ),
         ),
-        const SizedBox(height: 36),
+        const SizedBox(height: 28),
         Center(
-          child: PetFaceAvatar(species: _selectedSpecies, size: 84),
+          child: PetFaceAvatar(species: _selectedSpecies, size: 90),
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: 28),
         TextField(
           controller: _petNameCtl,
           autofocus: true,
@@ -473,29 +552,35 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       key: const ValueKey('step_3'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        _buildMascotSpeechBubble(
+          speech: "Almost ready! Pick 2 or 3 starter rituals. Small daily habits create unstoppable momentum!",
+          species: _selectedSpecies,
+          textPrimary: textPrimary,
+          textSecondary: textSecondary,
+        ),
         Text(
           'Pick your starter habits',
           style: TextStyle(
             fontFamily: GameTextStyles.displayFamily,
-            fontSize: 24,
+            fontSize: 22,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.4,
             color: textPrimary,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         Text(
           'Start with 2 or 3 daily habits. You can add or change them anytime.',
           style: TextStyle(
             fontFamily: GameTextStyles.bodyFamily,
-            fontSize: 14,
+            fontSize: 13.5,
             color: textSecondary,
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 18),
         for (final def in _habitDefaults) ...[
           _buildHabitRow(def, textPrimary, textSecondary, borderSubtle),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
         ],
       ],
     );
@@ -535,9 +620,11 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: _isDark ? 0.2 : 0.03),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
+              color: isSelected
+                  ? const Color(0xFF047857)
+                  : (_isDark ? Colors.black45 : const Color(0xFFCBD5E1)),
+              offset: const Offset(0, 3.5),
+              blurRadius: 0,
             ),
           ],
         ),
