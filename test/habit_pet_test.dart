@@ -627,7 +627,7 @@ void main() {
     });
 
     testWidgets(
-      'CreateHabitPage shows required error when quest title is empty on submit',
+      'CreateHabitPage disables submit when title is empty',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
         final prefs = await SharedPreferences.getInstance();
@@ -642,18 +642,19 @@ void main() {
           ),
         );
 
-        await tester.pump();
-
-        // Attempt to tap Create Ritual with empty title
-        final submitFinder = find.text('Create Ritual');
-        expect(submitFinder, findsOneWidget);
-        await tester.ensureVisible(submitFinder);
-        await tester.tap(submitFinder);
         await tester.pumpAndSettle();
 
-        // Expect required error to be displayed on the TextField
+        // Title field is empty by default
         final titleField = tester.widget<TextField>(find.byType(TextField).first);
-        expect(titleField.decoration?.errorText, 'Habit title is required');
+        expect(titleField.controller?.text, isEmpty);
+
+        // Submit button should be disabled when title is empty
+        final submitFinder = find.text('Create Ritual');
+        expect(submitFinder, findsOneWidget);
+        final submitButton = tester.widget<ElevatedButton>(
+          find.ancestor(of: submitFinder, matching: find.byType(ElevatedButton)),
+        );
+        expect(submitButton.onPressed, isNull);
       },
     );
 
