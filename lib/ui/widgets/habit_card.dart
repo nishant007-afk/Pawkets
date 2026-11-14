@@ -176,7 +176,7 @@ class _HabitCardState extends State<HabitCard> {
                                   style: TextStyle(color: textMuted, fontSize: 12),
                                 ),
                                 Text(
-                                  habit.category!,
+                                  habit.category!.name,
                                   style: TextStyle(
                                     fontFamily: GameTextStyles.bodyFamily,
                                     fontSize: 12,
