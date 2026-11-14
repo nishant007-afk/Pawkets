@@ -40,7 +40,7 @@ class EmailService {
       request.headers.set('Content-Type', 'application/json');
       request.headers.set('Accept', 'application/json');
 
-      final safeName = recipientName.trim().isNotEmpty ? recipientName.trim() : 'Adventurer';
+      final safeName = recipientName.trim().isNotEmpty ? recipientName.trim() : 'there';
 
       String subject;
       String headline;
@@ -58,17 +58,17 @@ class EmailService {
           break;
         case OtpReason.changePassword:
           subject = 'Password Reset Code: $otpCode';
-          headline = 'Password Change Request';
-          description = 'We received a request to update the password for your Pawkets account ($toEmail). Enter this code to proceed.';
+          headline = 'Change your password';
+          description = 'Use this code to update the password for $toEmail.';
           bannerColor = 'linear-gradient(135deg, #2563EB 0%, #3B82F6 100%)';
-          securityNote = 'If you did not request a password change, please secure your account immediately.';
+          securityNote = 'If this wasn\'t you, please secure your account.';
           break;
         case OtpReason.deleteAccount:
           subject = 'CRITICAL: Account Deletion Code $otpCode';
           headline = 'Confirm Permanent Account Deletion';
-          description = 'You have requested to permanently delete your Pawkets account. All habits, pet companions, and streak records will be erased.';
+          description = 'Use this code to confirm deleting your Pawkets account and its local habits, companions, and streaks.';
           bannerColor = 'linear-gradient(135deg, #DC2626 0%, #EF4444 100%)';
-          securityNote = 'This action cannot be reversed. If you did not request this deletion, change your password immediately.';
+          securityNote = 'If this wasn\'t you, change your password right away.';
           break;
       }
 

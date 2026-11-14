@@ -6,7 +6,7 @@ import '../widgets/pet_canvas.dart';
 
 enum ScreenPreviewType {
   companionHud,
-  questsPage,
+  habitsPage,
   createHabit,
   ranksLeaderboard,
   profileSettings,
@@ -161,7 +161,7 @@ class ScreenPreviewMockup extends StatelessWidget {
     switch (type) {
       case ScreenPreviewType.companionHud:
         return 'HOME ARENA';
-      case ScreenPreviewType.questsPage:
+      case ScreenPreviewType.habitsPage:
         return 'DAILY QUESTS';
       case ScreenPreviewType.createHabit:
         return 'HABIT CRAFTING';
@@ -288,7 +288,7 @@ class ScreenPreviewMockup extends StatelessWidget {
           ],
         );
 
-      case ScreenPreviewType.questsPage:
+      case ScreenPreviewType.habitsPage:
         return Column(
           children: [
             // Mini filter tabs

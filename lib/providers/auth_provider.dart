@@ -82,7 +82,7 @@ class AuthNotifier extends Notifier<AuthState> {
           final defaultGuest = AuthUser(
             id: 'guest_default',
             email: '',
-            displayName: 'Adventurer',
+            displayName: 'Pawkets user',
             isGuest: true,
             createdAt: DateTime.now(),
           );
@@ -111,7 +111,7 @@ class AuthNotifier extends Notifier<AuthState> {
     final defaultGuest = AuthUser(
       id: 'guest_default',
       email: '',
-      displayName: 'Adventurer',
+      displayName: 'Pawkets user',
       isGuest: true,
       createdAt: DateTime.now(),
     );
@@ -216,7 +216,7 @@ class AuthNotifier extends Notifier<AuthState> {
     required bool acceptedPrivacyPolicy,
   }) async {
     final trimmedEmail = email.trim().toLowerCase();
-    final trimmedName = name.trim().isNotEmpty ? name.trim() : 'Adventurer';
+    final trimmedName = name.trim().isNotEmpty ? name.trim() : 'Pawkets user';
 
     if (trimmedEmail.isEmpty || !trimmedEmail.contains('@')) {
       state = state.copyWith(errorMessage: 'Please provide a valid email address');
@@ -351,7 +351,7 @@ class AuthNotifier extends Notifier<AuthState> {
     required String googleDisplayName,
   }) async {
     final cleanEmail = googleEmail.trim().toLowerCase();
-    final cleanName = googleDisplayName.trim().isNotEmpty ? googleDisplayName.trim() : 'Google Adventurer';
+    final cleanName = googleDisplayName.trim().isNotEmpty ? googleDisplayName.trim() : 'Pawkets user';
 
     if (isDisposableEmail(cleanEmail)) {
       state = state.copyWith(errorMessage: 'Temporary or disposable emails are not permitted');
@@ -626,7 +626,7 @@ class AuthNotifier extends Notifier<AuthState> {
     final guestUser = AuthUser(
       id: 'guest_default',
       email: '',
-      displayName: 'Adventurer',
+      displayName: 'Pawkets user',
       isGuest: true,
       createdAt: DateTime.now(),
     );
@@ -663,7 +663,7 @@ class AuthNotifier extends Notifier<AuthState> {
     final guestUser = AuthUser(
       id: 'guest_default',
       email: '',
-      displayName: 'Adventurer',
+      displayName: 'Pawkets user',
       isGuest: true,
       createdAt: DateTime.now(),
     );
@@ -683,7 +683,7 @@ class AuthNotifier extends Notifier<AuthState> {
     final guestUser = AuthUser(
       id: 'guest_default',
       email: '',
-      displayName: 'Adventurer',
+      displayName: 'Pawkets user',
       isGuest: true,
       createdAt: DateTime.now(),
     );

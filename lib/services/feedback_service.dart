@@ -6,8 +6,8 @@ class FeedbackService {
   static bool isHapticsEnabled = true;
   static bool isAudioEnabled = true;
 
-  /// Haptic and retro chime feedback triggered when a habit quest is marked complete
-  static void questComplete() {
+  /// Haptic and chime feedback when a habit is completed
+  static void habitComplete() {
     if (isHapticsEnabled) {
       HapticFeedback.mediumImpact();
     }

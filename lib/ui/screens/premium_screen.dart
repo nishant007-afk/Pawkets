@@ -231,7 +231,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
               _buildBenefitRow(
                 icon: Icons.palette_outlined,
                 title: 'Custom Categories & Colors',
-                description: 'Personalize your quest log with custom category icons, names, and color tags tailored to your lifestyle.',
+                description: 'Customize categories with your own icons, names, and colors.',
                 surfaceColor: surfaceColor,
                 borderColor: borderColor,
                 textPrimary: textPrimary,
@@ -249,7 +249,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
               _buildBenefitRow(
                 icon: Icons.file_download_outlined,
                 title: 'Companion Data Export',
-                description: 'Export all your habits, completed quests, and companion statistics anytime into clean JSON packages.',
+                description: 'Export your habits and progress as JSON anytime.',
                 surfaceColor: surfaceColor,
                 borderColor: borderColor,
                 textPrimary: textPrimary,
@@ -275,7 +275,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
               ),
               _buildBenefitRow(
                 icon: Icons.all_inclusive_rounded,
-                title: 'Unlimited Habit Quests',
+                title: 'Unlimited habits',
                 description: 'Track as many habits as you need without the 10-habit free limit.',
                 surfaceColor: surfaceColor,
                 borderColor: borderColor,
