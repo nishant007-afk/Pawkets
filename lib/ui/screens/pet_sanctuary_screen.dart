@@ -23,7 +23,7 @@ class PetSanctuaryScreen extends ConsumerStatefulWidget {
 
 class _PetSanctuaryScreenState extends ConsumerState<PetSanctuaryScreen> {
   late PetSpecies _selectedSpecies;
-  PetStage _previewStage = PetStage.adult;
+  PetStage _previewStage = PetStage.awakened;
   int _filterIndex = 0; // 0: All, 1: Free, 2: Mythic Pro
 
   @override

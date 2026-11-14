@@ -98,6 +98,10 @@ class GameConstants {
   static const int maxDailyCompletionsCap = 15;
   static const int sessionInactivityDaysLimit = 30;
   static const String supportEmail = 'support@pawkets.app';
+  static const int priceNprMonthly = 299;
+  static const int priceNprLifetime = 2999;
+  static const int priceUsdMonthly = 3;
+  static const int priceUsdLifetime = 29;
 
   /// XP required to complete each level and advance to the next.
   /// L1: 0-99 (needs 100) egg, L2: 100-249 (needs 150) hatchling,
