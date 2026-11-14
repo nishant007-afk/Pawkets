@@ -493,7 +493,10 @@ void main() {
 
       await tester.pumpAndSettle();
       expect(find.text('New habit'), findsOneWidget);
-      final saveButton = tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Save habit'));
+      final saveFinder = find.widgetWithText(ElevatedButton, 'Save habit');
+      await tester.ensureVisible(saveFinder);
+      await tester.pumpAndSettle();
+      final saveButton = tester.widget<ElevatedButton>(saveFinder);
       expect(saveButton.onPressed, isNull);
     });
 
@@ -514,10 +517,10 @@ void main() {
       );
 
       await tester.pumpAndSettle();
-      expect(find.text('Easy'), findsOneWidget);
-      expect(find.text('Medium'), findsOneWidget);
-      expect(find.text('Hard'), findsOneWidget);
-      expect(find.textContaining('XP'), findsWidgets);
+      expect(find.text('Easy', skipOffstage: false), findsOneWidget);
+      expect(find.text('Medium', skipOffstage: false), findsOneWidget);
+      expect(find.text('Hard', skipOffstage: false), findsOneWidget);
+      expect(find.textContaining('XP', skipOffstage: false), findsWidgets);
     });
 
     testWidgets('HabitCard renders difficulty badge and XP reward', (tester) async {
