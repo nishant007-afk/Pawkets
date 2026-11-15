@@ -98,14 +98,12 @@ class _HabitCardState extends State<HabitCard>
     final Color titleColor;
 
     if (isEffectiveDone) {
-      cardBg = isDark ? GameTheme.selectedFillDark : GameTheme.selectedFillLight;
-      cardBorder = isDark ? GameTheme.selectedBorderDark : GameTheme.selectedBorderLight;
-      bottomLip = isDark ? const Color(0xFF3B7A56) : const Color(0xFF1B4332);
+      cardBg = isDark ? const Color(0xFF14241C) : const Color(0xFFF2F8F4);
+      cardBorder = isDark ? const Color(0xFF263D31) : const Color(0xFFD6E8DC);
       titleColor = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
     } else {
       cardBg = isDark ? GameTheme.darkSurfaceCard : Colors.white;
       cardBorder = isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder;
-      bottomLip = isDark ? GameTheme.darkSurfaceBorderBottom : GameTheme.surfaceBorderBottom;
       titleColor = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
     }
 
@@ -121,8 +119,7 @@ class _HabitCardState extends State<HabitCard>
         ? habit.timeOfDay.label
         : '${habit.frequency.displayName} · ${habit.timeOfDay.label}';
 
-    final double translateY = _isPressed ? 2.5 : 0.0;
-    final double currentBottomBorder = _isPressed ? 1.0 : (isEffectiveDone ? 3.0 : 3.5);
+    final double translateY = _isPressed ? 1.5 : 0.0;
 
     return Semantics(
       label: 'Habit: ${habit.title}',
@@ -145,11 +142,9 @@ class _HabitCardState extends State<HabitCard>
             decoration: BoxDecoration(
               color: cardBg,
               borderRadius: BorderRadius.circular(GameRadius.lg),
-              border: Border(
-                top: BorderSide(color: cardBorder, width: isEffectiveDone ? 2.0 : 1.5),
-                left: BorderSide(color: cardBorder, width: isEffectiveDone ? 2.0 : 1.5),
-                right: BorderSide(color: cardBorder, width: isEffectiveDone ? 2.0 : 1.5),
-                bottom: BorderSide(color: bottomLip, width: currentBottomBorder),
+              border: Border.all(
+                color: cardBorder,
+                width: 1.0,
               ),
             ),
             child: Padding(
@@ -328,18 +323,6 @@ class _HabitCardState extends State<HabitCard>
                         ],
                       ),
                     ),
-                  if (widget.onQuickAction != null) ...[
-                    const SizedBox(width: 4),
-                    IconButton(
-                      icon: const Icon(Icons.more_vert_rounded, size: 18),
-                      color: textMuted,
-                      padding: EdgeInsets.zero,
-                      constraints:
-                          const BoxConstraints(minWidth: 28, minHeight: 28),
-                      tooltip: 'Quick adjust',
-                      onPressed: widget.onQuickAction,
-                    ),
-                  ],
                 ],
               ),
             ),

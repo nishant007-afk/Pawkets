@@ -56,48 +56,46 @@ class _SpotlightTutorialOverlayState extends ConsumerState<SpotlightTutorialOver
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _ensureTargetVisible(_steps[_currentStep].target);
+      _ensureTargetVisible(_steps[_currentStep].target, onDone: () {
+        if (mounted) setState(() {});
+      });
     });
   }
 
-  void _ensureTargetVisible(_SpotlightTarget target) {
-    GlobalKey key;
+  GlobalKey _getKey(_SpotlightTarget target) {
     switch (target) {
       case _SpotlightTarget.pet:
-        key = widget.petKey;
-        break;
+        return widget.petKey;
       case _SpotlightTarget.habit:
-        key = widget.habitKey;
-        break;
+        return widget.habitKey;
       case _SpotlightTarget.feed:
-        key = widget.feedKey;
-        break;
+        return widget.feedKey;
     }
+  }
+
+  void _ensureTargetVisible(_SpotlightTarget target, {VoidCallback? onDone}) {
+    final key = _getKey(target);
     final ctx = key.currentContext;
     if (ctx != null) {
       Scrollable.ensureVisible(
         ctx,
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOutCubic,
-        alignment: 0.25,
-      );
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOutCubic,
+        alignment: 0.35,
+      ).then((_) {
+        Future.delayed(const Duration(milliseconds: 60), () {
+          if (mounted) {
+            onDone?.call();
+          }
+        });
+      });
+    } else {
+      onDone?.call();
     }
   }
 
   Rect? _getTargetRect(_SpotlightTarget target) {
-    GlobalKey key;
-    switch (target) {
-      case _SpotlightTarget.pet:
-        key = widget.petKey;
-        break;
-      case _SpotlightTarget.habit:
-        key = widget.habitKey;
-        break;
-      case _SpotlightTarget.feed:
-        key = widget.feedKey;
-        break;
-    }
-
+    final key = _getKey(target);
     final renderBox = key.currentContext?.findRenderObject() as RenderBox?;
     if (renderBox == null || !renderBox.hasSize) return null;
 
@@ -110,7 +108,9 @@ class _SpotlightTutorialOverlayState extends ConsumerState<SpotlightTutorialOver
     if (_currentStep < _steps.length - 1) {
       setState(() => _currentStep++);
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _ensureTargetVisible(_steps[_currentStep].target);
+        _ensureTargetVisible(_steps[_currentStep].target, onDone: () {
+          if (mounted) setState(() {});
+        });
       });
     } else {
       _finish();
@@ -122,7 +122,9 @@ class _SpotlightTutorialOverlayState extends ConsumerState<SpotlightTutorialOver
       FeedbackService.lightTap();
       setState(() => _currentStep--);
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _ensureTargetVisible(_steps[_currentStep].target);
+        _ensureTargetVisible(_steps[_currentStep].target, onDone: () {
+          if (mounted) setState(() {});
+        });
       });
     }
   }
@@ -186,7 +188,7 @@ class _SpotlightTutorialOverlayState extends ConsumerState<SpotlightTutorialOver
           ),
         ),
 
-        // Tooltip Card positioned above or below target
+        // Tooltip Card positioned above or below target without obstructing
         _buildTooltipCard(context, targetRect, stepData, isDark),
       ],
     );
@@ -204,19 +206,17 @@ class _SpotlightTutorialOverlayState extends ConsumerState<SpotlightTutorialOver
     final textPri = isDark ? const Color(0xFFF1F5F2) : const Color(0xFF16241C);
     final textSec = isDark ? const Color(0xFF98AAA0) : const Color(0xFF5A6B60);
 
-    double top;
-    if (targetRect == null) {
-      top = screenSize.height * 0.35;
-    } else if (targetRect.bottom + 220 < screenSize.height) {
-      top = targetRect.bottom + 16;
-    } else {
-      top = (targetRect.top - 200).clamp(60.0, screenSize.height - 220);
-    }
+    final bool placeBelow = (targetRect == null) || (targetRect.center.dy < screenSize.height * 0.50);
 
     return Positioned(
       left: 20,
       right: 20,
-      top: top,
+      top: placeBelow
+          ? ((targetRect?.bottom ?? screenSize.height * 0.35) + 16).clamp(60.0, screenSize.height - 230)
+          : null,
+      bottom: !placeBelow
+          ? (screenSize.height - targetRect!.top + 16).clamp(20.0, screenSize.height - 220)
+          : null,
       child: Material(
         color: Colors.transparent,
         child: Container(

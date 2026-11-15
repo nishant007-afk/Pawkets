@@ -8,7 +8,6 @@ import '../../models/pet.dart';
 import '../../providers/app_providers.dart';
 import '../../services/feedback_service.dart';
 import '../widgets/pet_face_avatar.dart';
-import '../widgets/duo_progress_bar.dart';
 import '../widgets/tactile_widgets.dart';
 import 'auth_page.dart';
 import 'main_navigation_screen.dart';
@@ -24,6 +23,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   int _currentStep = 0; // 0: Companion, 1: Name, 2: Habits
   PetSpecies _selectedSpecies = PetSpecies.redPanda;
   late final TextEditingController _petNameCtl;
+  late final PageController _pageController;
 
   final Set<String> _selectedHabits = {
     'Hydration',
@@ -99,11 +99,13 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   void initState() {
     super.initState();
     _petNameCtl = TextEditingController(text: 'Luna');
+    _pageController = PageController();
   }
 
   @override
   void dispose() {
     _petNameCtl.dispose();
+    _pageController.dispose();
     super.dispose();
   }
 
@@ -113,6 +115,11 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     FeedbackService.lightTap();
     if (_currentStep < 2) {
       setState(() => _currentStep++);
+      _pageController.animateToPage(
+        _currentStep,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+      );
     } else {
       _finishOnboarding();
     }
@@ -122,6 +129,11 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     if (_currentStep > 0) {
       FeedbackService.lightTap();
       setState(() => _currentStep--);
+      _pageController.animateToPage(
+        _currentStep,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+      );
     }
   }
 
@@ -213,8 +225,6 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         ? GameTheme.darkSurfaceBorder
         : GameTheme.surfaceBorder;
 
-    final stepProgress = (_currentStep + 1) / 3.0;
-
     return Scaffold(
       backgroundColor: bg,
       body: SafeArea(
@@ -223,7 +233,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Top Bar: Back button, Duolingo Progress Bar
+              // Top Bar: Back button, dynamic step counter
               Row(
                 children: [
                   if (_currentStep > 0)
@@ -236,26 +246,68 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                     )
                   else
                     const SizedBox(width: 40),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: DuoProgressBar(
-                      value: stepProgress,
-                      height: 12,
-                    ),
+                  const Spacer(),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Step ${_currentStep + 1} of 3',
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.bodyFamily,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: textSecondary,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: List.generate(3, (i) {
+                          final isActive = i == _currentStep;
+                          final isPast = i < _currentStep;
+                          return AnimatedContainer(
+                            duration: const Duration(milliseconds: 250),
+                            curve: Curves.easeInOut,
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            width: isActive ? 24 : 8,
+                            height: 4.5,
+                            decoration: BoxDecoration(
+                              color: (isActive || isPast)
+                                  ? (_isDark ? GameTheme.primaryLight : GameTheme.primary)
+                                  : (_isDark ? Colors.white24 : const Color(0xFFE2E8F0)),
+                              borderRadius: BorderRadius.circular(GameRadius.pill),
+                            ),
+                          );
+                        }),
+                      ),
+                    ],
                   ),
+                  const Spacer(),
                   const SizedBox(width: 40),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
 
-              // Step Content
+              // Step Content PageView (Clamping physics, zero excessive scroll into empty whitespace)
               Expanded(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 250),
-                    child: _buildCurrentStep(textPrimary, textSecondary, borderSubtle),
-                  ),
+                child: PageView(
+                  controller: _pageController,
+                  physics: const NeverScrollableScrollPhysics(),
+                  children: [
+                    SingleChildScrollView(
+                      physics: const ClampingScrollPhysics(),
+                      child: _buildStep1Companion(textPrimary, textSecondary, borderSubtle),
+                    ),
+                    SingleChildScrollView(
+                      physics: const ClampingScrollPhysics(),
+                      child: _buildStep2Name(textPrimary, textSecondary, borderSubtle),
+                    ),
+                    SingleChildScrollView(
+                      physics: const ClampingScrollPhysics(),
+                      child: _buildStep3Habits(textPrimary, textSecondary, borderSubtle),
+                    ),
+                  ],
                 ),
               ),
 
@@ -321,18 +373,6 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         ),
       ),
     );
-  }
-
-  Widget _buildCurrentStep(Color textPrimary, Color textSecondary, Color borderSubtle) {
-    switch (_currentStep) {
-      case 0:
-        return _buildStep1Companion(textPrimary, textSecondary, borderSubtle);
-      case 1:
-        return _buildStep2Name(textPrimary, textSecondary, borderSubtle);
-      case 2:
-      default:
-        return _buildStep3Habits(textPrimary, textSecondary, borderSubtle);
-    }
   }
 
   Widget _buildMascotSpeechBubble({

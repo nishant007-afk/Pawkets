@@ -172,16 +172,6 @@ class _PetCanvasState extends State<PetCanvas> with TickerProviderStateMixin {
                   // Ambient circadian atmosphere
                   PetAmbientBackground(colors: circadian),
 
-                  // ── Hero Pet Mood Ring (Living Paper Growth Halo) ──
-                  CustomPaint(
-                    size: Size(widget.size * 1.05, widget.size * 1.05),
-                    painter: _PetMoodRingPainter(
-                      progress: widget.dailyCompletionRate,
-                      isDark: isDark,
-                      animValue: _controller.value,
-                    ),
-                  ),
-
                   // ── Tactile Animated Pet Creature ──
                   Transform.translate(
                     offset: Offset(0, -tapBounce - happyBounce),
@@ -248,101 +238,5 @@ class _PetCanvasState extends State<PetCanvas> with TickerProviderStateMixin {
         ),
       ),
     );
-  }
-}
-
-/// Paints the Living Paper Mood Ring around the pet.
-/// Shifts organically from Coral Ruby (0-35%) -> Honey Gold (35-75%) -> Emerald Mint (75-100%).
-class _PetMoodRingPainter extends CustomPainter {
-  final double progress;
-  final bool isDark;
-  final double animValue;
-
-  const _PetMoodRingPainter({
-    required this.progress,
-    required this.isDark,
-    required this.animValue,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width * 0.46;
-    const strokeWidth = 3.0;
-
-    // 1. Subtle Paper Track
-    final trackPaint = Paint()
-      ..color = (isDark ? Colors.white : const Color(0xFF0F172A)).withValues(
-        alpha: isDark ? 0.08 : 0.06,
-      )
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth;
-
-    canvas.drawCircle(center, radius, trackPaint);
-
-    if (progress <= 0.0) return;
-
-    // 2. Resolve Mood Ring Color Palette
-    final clampedProgress = progress.clamp(0.0, 1.0);
-    Color ringColor;
-    if (clampedProgress < 0.35) {
-      ringColor = GameTheme.accentRuby; // Restful Coral Ruby
-    } else if (clampedProgress < 0.75) {
-      ringColor = GameTheme.accentGold; // Warm Honey Gold
-    } else {
-      ringColor = GameTheme.primary; // Flourishing Emerald Mint
-    }
-
-    // 3. Ethereal Aura at 100%
-    if (clampedProgress >= 1.0) {
-      final pulseAlpha = (0.20 + math.sin(animValue * math.pi) * 0.12).clamp(
-        0.0,
-        1.0,
-      );
-      final auraPaint = Paint()
-        ..color = GameTheme.primary.withValues(alpha: pulseAlpha)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 6.0
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0);
-      canvas.drawCircle(center, radius, auraPaint);
-    }
-
-    // 4. Swept Progress Arc
-    final sweepAngle = clampedProgress * 2 * math.pi;
-    final arcPaint = Paint()
-      ..color = ringColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
-
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      -math.pi / 2,
-      sweepAngle,
-      false,
-      arcPaint,
-    );
-
-    // 5. Living Leaf Tip Node
-    final tipAngle = -math.pi / 2 + sweepAngle;
-    final tipX = center.dx + radius * math.cos(tipAngle);
-    final tipY = center.dy + radius * math.sin(tipAngle);
-
-    final tipDotPaint = Paint()
-      ..color = ringColor
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(Offset(tipX, tipY), strokeWidth + 1.2, tipDotPaint);
-
-    final centerDotPaint = Paint()
-      ..color = isDark ? const Color(0xFF1E293B) : Colors.white
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(Offset(tipX, tipY), 1.6, centerDotPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _PetMoodRingPainter oldDelegate) {
-    return oldDelegate.progress != progress ||
-        oldDelegate.isDark != isDark ||
-        oldDelegate.animValue != animValue;
   }
 }

@@ -68,9 +68,6 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     final textSecondary = isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary;
     final dividerColor = isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder;
 
-    final userIndex = entries.indexWhere((e) => e.isCurrentUser);
-    final userEntry = userIndex >= 0 ? entries[userIndex] : null;
-    final userRank = userIndex >= 0 ? userIndex + 1 : null;
     final isOffline = syncStatus == SyncStatus.offlineCached;
 
     return Scaffold(
@@ -159,81 +156,6 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                       ),
               ),
             ),
-
-            // ── Current User Pin (Subtle bottom bar) ──────────────────────
-            if (userEntry != null && userRank != null)
-              Container(
-                decoration: BoxDecoration(
-                  color: isDark ? GameTheme.darkSurfaceCard : Colors.white,
-                  border: Border(
-                    top: BorderSide(color: dividerColor, width: 0.5),
-                  ),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                child: SafeArea(
-                  top: false,
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          color: GameTheme.primary,
-                          shape: BoxShape.circle,
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          '$userRank',
-                          style: const TextStyle(
-                            fontFamily: GameTextStyles.bodyFamily,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      PetFaceAvatar(species: userEntry.petSpecies, size: 36),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              '${userEntry.username} (You)',
-                              style: TextStyle(
-                                fontFamily: GameTextStyles.bodyFamily,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${userEntry.petName} · Level ${userEntry.petLevel}',
-                              style: TextStyle(
-                                fontFamily: GameTextStyles.bodyFamily,
-                                fontSize: 12,
-                                color: textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Text(
-                        '${userEntry.weeklyXp} XP',
-                        style: TextStyle(
-                          fontFamily: GameTextStyles.bodyFamily,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
           ],
         ),
       ),

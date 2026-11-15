@@ -106,13 +106,13 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
         index: _currentIndex,
         items: [
           const PawketsNavItem(
-            icon: Icons.calendar_today_outlined,
-            activeIcon: Icons.calendar_today_rounded,
-            label: 'Today',
-          ),
-          PawketsNavItem(
             icon: Icons.check_circle_outline_rounded,
             activeIcon: Icons.check_circle_rounded,
+            label: 'Home',
+          ),
+          PawketsNavItem(
+            icon: Icons.calendar_today_outlined,
+            activeIcon: Icons.calendar_today_rounded,
             label: 'Routines',
             badge: habitsBadge,
           ),
