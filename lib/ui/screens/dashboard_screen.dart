@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../models/habit.dart';
 import '../../models/pet.dart';
+import '../../models/user_profile.dart';
 import '../../providers/app_providers.dart';
 import '../../core/theme/game_theme.dart';
 import '../widgets/pet_canvas.dart';
@@ -760,13 +761,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     TactileButton(
                       key: _feedKey,
                       text: 'Feed ${pet.name} (+${pet.availableFoodXp} XP)',
-                      leading: const Icon(
+                      icon: const Icon(
                         Icons.restaurant_rounded,
                         size: 18,
                         color: Colors.white,
                       ),
                       height: 48,
-                      borderRadius: GameRadius.lg,
                       color: isDark ? GameTheme.primaryLight : GameTheme.primary,
                       textColor: isDark ? const Color(0xFF0E1712) : Colors.white,
                       bottomLipColor: isDark ? const Color(0xFF3B7A56) : const Color(0xFF1B4332),
