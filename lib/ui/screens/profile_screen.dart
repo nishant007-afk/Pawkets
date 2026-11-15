@@ -764,7 +764,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ts: ts,
                     onTap: () {
                       FeedbackService.lightTap();
-                      ref.read(storageServiceProvider).setHasSeenTutorial(false);
+                      ref.read(storageServiceProvider).saveHasSeenTutorial(false);
                       ref.read(tutorialTriggerProvider.notifier).state = true;
                       Navigator.of(context).pushAndRemoveUntil(
                         MaterialPageRoute(
