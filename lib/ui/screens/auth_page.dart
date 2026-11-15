@@ -397,7 +397,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     }
   }
 
-  // ── Theme helpers (Warm Terracotta & Oat system) ───────────────────────
+  // ── Theme helpers (Warm Terracotta & Oat System) ───────────────────────
 
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
   Color get _canvasBg =>
@@ -415,33 +415,19 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   Color get _textMut =>
       _isDark ? const Color(0xFF695F59) : const Color(0xFF8C7F77);
 
-  InputDecoration _fieldDeco({
-    required String label,
-    String? hint,
+  // Clean InputDecoration with NO floating label clipping bugs
+  InputDecoration _cleanFieldDeco({
+    required String hint,
     Widget? prefix,
     Widget? suffix,
     String? error,
   }) {
     final hasError = error != null;
     return InputDecoration(
-      labelText: label,
-      labelStyle: TextStyle(
-        fontFamily: GameTextStyles.bodyFamily,
-        fontSize: 13,
-        color: hasError ? GameTheme.accentRuby : _textMut,
-      ),
-      floatingLabelStyle: TextStyle(
-        fontFamily: GameTextStyles.bodyFamily,
-        color: hasError ? GameTheme.accentRuby : GameTheme.primary,
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-        height: 1.1,
-      ),
-      floatingLabelBehavior: FloatingLabelBehavior.auto,
       hintText: hint,
       hintStyle: TextStyle(
         fontFamily: GameTextStyles.bodyFamily,
-        fontSize: 13,
+        fontSize: 13.5,
         color: _textMut,
       ),
       prefixIcon: prefix,
@@ -450,7 +436,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
       errorMaxLines: 2,
       filled: true,
       fillColor: _fieldFill,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: _border, width: 0.8),
@@ -479,15 +465,15 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     final authState = ref.watch(authProvider);
     final size = MediaQuery.of(context).size;
     final screenHeight = size.height;
-    // Balanced header height to showcase the Terracotta art while keeping the card compact
-    final headerHeight = (screenHeight * 0.28).clamp(190.0, 240.0);
+    // Header occupies ~37% of screen height to give rich space to the horizon art
+    final headerHeight = (screenHeight * 0.37).clamp(240.0, 310.0);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Scaffold(
       backgroundColor: _canvasBg,
       body: Stack(
         children: [
-          // 1. Warm Terracotta & Oat Horizon Art
+          // 1. Warm Terracotta Horizon Art Header
           Positioned(
             top: 0,
             left: 0,
@@ -496,19 +482,21 @@ class _AuthPageState extends ConsumerState<AuthPage> {
             child: _buildHeader(context, headerHeight),
           ),
 
-          // 2. Compact Scrollable Sheet Container
+          // 2. Sheet Container starting from header curve down with NO empty gap
           Positioned.fill(
             child: SingleChildScrollView(
               physics: const ClampingScrollPhysics(),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Overlap: lets top curve of sheet overlap the art cleanly
-                  SizedBox(height: headerHeight - 24),
+                  // Space for the artwork minus the 26px overlap curve
+                  SizedBox(height: headerHeight - 26),
 
+                  // Sheet starts at the top of its box (NO Center widget causing huge top voids!)
                   ConstrainedBox(
                     constraints: BoxConstraints(
-                      minHeight: (screenHeight - (headerHeight - 24) - bottomInset)
+                      minHeight: (screenHeight - (headerHeight - 26) - bottomInset)
                           .clamp(0.0, double.infinity),
                     ),
                     child: _buildSheetContainer(authState),
@@ -528,14 +516,14 @@ class _AuthPageState extends ConsumerState<AuthPage> {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // 1. Warm Terracotta Hills & Mesa Horizon Art
+          // 1. Custom Horizon Art Painter
           Positioned.fill(
             child: CustomPaint(
               painter: _AuthWoodlandHillsPainter(isDark: _isDark),
             ),
           ),
 
-          // 2. Back Arrow cleanly positioned on the top-left
+          // 2. Clean High-Contrast Back Button
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.only(left: 16, top: 8),
@@ -555,22 +543,22 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                         Navigator.pop(context);
                       }
                     },
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(22),
                     child: Container(
-                      width: 38,
-                      height: 38,
+                      width: 40,
+                      height: 40,
                       decoration: BoxDecoration(
-                        color: (_isDark ? Colors.black : Colors.white)
-                            .withValues(alpha: 0.65),
+                        color: (_isDark ? const Color(0xFF241E1C) : Colors.white)
+                            .withValues(alpha: 0.90),
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: (_isDark ? Colors.white24 : Colors.black12),
+                          color: _border,
                           width: 0.8,
                         ),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.08),
-                            blurRadius: 6,
+                            blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
                         ],
@@ -578,7 +566,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                       child: Center(
                         child: Icon(
                           Icons.arrow_back_rounded,
-                          size: 19,
+                          size: 20,
                           color: _textPri,
                         ),
                       ),
@@ -611,8 +599,10 @@ class _AuthPageState extends ConsumerState<AuthPage> {
           ),
         ),
       ),
-      padding: EdgeInsets.fromLTRB(20, 10, 20, 14 + bottomPadding),
-      child: Center(
+      // Clean padding with NO vertical centering void
+      padding: EdgeInsets.fromLTRB(22, 12, 22, 16 + bottomPadding),
+      child: Align(
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),
           child: _awaitingOtp
@@ -621,7 +611,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Subtle Compact Handle Bar
+                    // Subtle Handle Bar right at the top
                     Center(
                       child: Container(
                         width: 32,
@@ -632,11 +622,11 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
 
-                    // Title & Subtitle with smooth cross-fade
+                    // Title & Subtitle
                     AnimatedCrossFade(
-                      duration: const Duration(milliseconds: 260),
+                      duration: const Duration(milliseconds: 250),
                       firstCurve: Curves.easeInOutCubic,
                       secondCurve: Curves.easeInOutCubic,
                       sizeCurve: Curves.easeInOutCubic,
@@ -650,7 +640,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                             'Welcome Back',
                             style: TextStyle(
                               fontFamily: GameTextStyles.displayFamily,
-                              fontSize: 22,
+                              fontSize: 23,
                               fontWeight: FontWeight.w700,
                               letterSpacing: -0.4,
                               color: _textPri,
@@ -674,7 +664,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                             'Create Account',
                             style: TextStyle(
                               fontFamily: GameTextStyles.displayFamily,
-                              fontSize: 22,
+                              fontSize: 23,
                               fontWeight: FontWeight.w700,
                               letterSpacing: -0.4,
                               color: _textPri,
@@ -693,7 +683,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                       ),
                     ),
 
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 14),
 
                     // Smooth Animated Transition between Login and Signup Forms
                     AnimatedCrossFade(
@@ -708,14 +698,14 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                       secondChild: _buildSignUpForm(authState),
                     ),
 
-                    // Clean single horizontal line divider with NO text
-                    const SizedBox(height: 10),
+                    // Clean horizontal divider line with NO text
+                    const SizedBox(height: 12),
                     _buildDivider(),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     _buildGoogleBtn(authState),
 
-                    // Dynamic switch link
-                    const SizedBox(height: 10),
+                    // Switch tab link
+                    const SizedBox(height: 12),
                     Center(
                       child: GestureDetector(
                         onTap: () => _switchTab(!_isSignUp),
@@ -755,7 +745,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                     ),
 
                     if (widget.isInitialAuth) ...[
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 4),
                       _buildGuestBtn(),
                     ],
                   ],
@@ -840,22 +830,52 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                   ),
                 ),
                 const SizedBox(height: 14),
+                Text(
+                  'Account Email',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: GameTextStyles.bodyFamily,
+                    color: _textPri,
+                  ),
+                ),
+                const SizedBox(height: 5),
                 TextField(
                   controller: resetEmailCtl,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: _fieldDeco(label: 'Account Email'),
+                  decoration: _cleanFieldDeco(hint: 'name@example.com'),
                 ),
                 const SizedBox(height: 10),
+                Text(
+                  'New Password (min 8 chars)',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: GameTextStyles.bodyFamily,
+                    color: _textPri,
+                  ),
+                ),
+                const SizedBox(height: 5),
                 TextField(
                   controller: newPassCtl,
                   obscureText: true,
-                  decoration: _fieldDeco(label: 'New Password (min 8 chars)'),
+                  decoration: _cleanFieldDeco(hint: 'Enter new password'),
                 ),
                 const SizedBox(height: 10),
+                Text(
+                  'Confirm New Password',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: GameTextStyles.bodyFamily,
+                    color: _textPri,
+                  ),
+                ),
+                const SizedBox(height: 5),
                 TextField(
                   controller: confirmPassCtl,
                   obscureText: true,
-                  decoration: _fieldDeco(label: 'Confirm New Password'),
+                  decoration: _cleanFieldDeco(hint: 'Re-enter new password'),
                 ),
                 if (localError != null) ...[
                   const SizedBox(height: 6),
@@ -967,135 +987,158 @@ class _AuthPageState extends ConsumerState<AuthPage> {
         _loginEmailCtl.text.trim().isNotEmpty && _loginPasswordCtl.text.isNotEmpty;
     final bool isLoading = _isSubmitting || authState.isLoading;
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 2),
-      child: Column(
-        key: const ValueKey('login_form'),
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextField(
-            controller: _loginEmailCtl,
-            focusNode: _loginEmailFocus,
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.next,
-            onChanged: (v) {
-              setState(() {
-                if (_emailError != null && v.trim().isNotEmpty) {
-                  _emailError = null;
-                }
-              });
-            },
-            decoration: _fieldDeco(
-              label: 'Email Address',
-              hint: 'name@example.com',
-              prefix: Icon(
-                Icons.mail_outline_rounded,
-                size: 19,
+    return Column(
+      key: const ValueKey('login_form'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Email Label & Input
+        Text(
+          'Email Address',
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            fontFamily: GameTextStyles.bodyFamily,
+            color: _emailError != null ? GameTheme.accentRuby : _textPri,
+          ),
+        ),
+        const SizedBox(height: 5),
+        TextField(
+          controller: _loginEmailCtl,
+          focusNode: _loginEmailFocus,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+          onChanged: (v) {
+            setState(() {
+              if (_emailError != null && v.trim().isNotEmpty) {
+                _emailError = null;
+              }
+            });
+          },
+          decoration: _cleanFieldDeco(
+            hint: 'name@example.com',
+            prefix: Icon(
+              Icons.mail_outline_rounded,
+              size: 19,
+              color: _textMut,
+            ),
+            error: _emailError,
+          ),
+        ),
+
+        const SizedBox(height: 10),
+
+        // Password Label & Input
+        Text(
+          'Password',
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            fontFamily: GameTextStyles.bodyFamily,
+            color: _passwordError != null ? GameTheme.accentRuby : _textPri,
+          ),
+        ),
+        const SizedBox(height: 5),
+        TextField(
+          controller: _loginPasswordCtl,
+          focusNode: _loginPasswordFocus,
+          obscureText: _obscureLoginPassword,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) {
+            if (canSubmit && !isLoading) _submit();
+          },
+          onChanged: (v) {
+            setState(() {
+              if (_passwordError != null && v.isNotEmpty) _passwordError = null;
+            });
+          },
+          decoration: _cleanFieldDeco(
+            hint: 'Enter your password',
+            prefix: Icon(
+              Icons.lock_outline_rounded,
+              size: 19,
+              color: _textMut,
+            ),
+            error: _passwordError,
+            suffix: IconButton(
+              icon: Icon(
+                _obscureLoginPassword
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
                 color: _textMut,
+                size: 19,
               ),
-              error: _emailError,
+              onPressed: () =>
+                  setState(() => _obscureLoginPassword = !_obscureLoginPassword),
+              tooltip: 'Toggle password visibility',
             ),
           ),
-          const SizedBox(height: 9),
-          TextField(
-            controller: _loginPasswordCtl,
-            focusNode: _loginPasswordFocus,
-            obscureText: _obscureLoginPassword,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) {
-              if (canSubmit && !isLoading) _submit();
-            },
-            onChanged: (v) {
-              setState(() {
-                if (_passwordError != null && v.isNotEmpty) _passwordError = null;
-              });
-            },
-            decoration: _fieldDeco(
-              label: 'Password',
-              hint: 'Enter your password',
-              prefix: Icon(
-                Icons.lock_outline_rounded,
-                size: 19,
-                color: _textMut,
-              ),
-              error: _passwordError,
-              suffix: IconButton(
-                icon: Icon(
-                  _obscureLoginPassword
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                  color: _textMut,
-                  size: 19,
-                ),
-                onPressed: () =>
-                    setState(() => _obscureLoginPassword = !_obscureLoginPassword),
-                tooltip: 'Toggle password visibility',
-              ),
-            ),
-          ),
-          const SizedBox(height: 7),
-          // Options row: Keep me signed in (left) + Forgot Password? (right)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              GestureDetector(
-                onTap: () => setState(() => _keepSignedIn = !_keepSignedIn),
-                behavior: HitTestBehavior.opaque,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      _keepSignedIn
-                          ? Icons.check_circle_rounded
-                          : Icons.radio_button_unchecked_rounded,
-                      size: 18,
-                      color: _keepSignedIn ? GameTheme.primary : _textMut,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Keep me signed in',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontFamily: GameTextStyles.bodyFamily,
-                        fontWeight: FontWeight.w500,
-                        color: _textSec,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              TextButton(
-                onPressed: () => _showForgotPasswordSheet(context),
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: Text(
-                  'Forgot Password?',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontFamily: GameTextStyles.bodyFamily,
-                    fontWeight: FontWeight.w600,
-                    color: _isDark ? GameTheme.primaryLight : GameTheme.primary,
+        ),
+
+        const SizedBox(height: 8),
+
+        // Options row: Keep me signed in (left) + Forgot Password? (right)
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            GestureDetector(
+              onTap: () => setState(() => _keepSignedIn = !_keepSignedIn),
+              behavior: HitTestBehavior.opaque,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    _keepSignedIn
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    size: 18,
+                    color: _keepSignedIn ? GameTheme.primary : _textMut,
                   ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Keep me signed in',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontFamily: GameTextStyles.bodyFamily,
+                      fontWeight: FontWeight.w500,
+                      color: _textSec,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: () => _showForgotPasswordSheet(context),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                'Forgot Password?',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontFamily: GameTextStyles.bodyFamily,
+                  fontWeight: FontWeight.w600,
+                  color: _isDark ? GameTheme.primaryLight : GameTheme.primary,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Semantics(
-            label: 'Log in',
-            button: true,
-            child: PawketsButton(
-              text: 'Log In',
-              height: 46,
-              loading: isLoading,
-              onTap: (canSubmit && !isLoading) ? _submit : null,
             ),
+          ],
+        ),
+
+        const SizedBox(height: 12),
+
+        Semantics(
+          label: 'Log in',
+          button: true,
+          child: PawketsButton(
+            text: 'Log In',
+            height: 46,
+            loading: isLoading,
+            onTap: (canSubmit && !isLoading) ? _submit : null,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -1107,149 +1150,197 @@ class _AuthPageState extends ConsumerState<AuthPage> {
         _acceptedPolicy;
     final bool isLoading = _isSubmitting || authState.isLoading;
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 2),
-      child: Column(
-        key: const ValueKey('signup_form'),
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextField(
-            controller: _signupNameCtl,
-            focusNode: _signupNameFocus,
-            keyboardType: TextInputType.name,
-            textInputAction: TextInputAction.next,
-            onChanged: (v) {
-              setState(() {
-                if (_nameError != null && v.trim().isNotEmpty) {
-                  _nameError = null;
-                }
-              });
-            },
-            decoration: _fieldDeco(
-              label: 'Full Name',
-              hint: 'e.g. Pathfinder Alex',
-              prefix: Icon(
-                Icons.person_outline_rounded,
-                size: 19,
+    return Column(
+      key: const ValueKey('signup_form'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Full Name
+        Text(
+          'Full Name',
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            fontFamily: GameTextStyles.bodyFamily,
+            color: _nameError != null ? GameTheme.accentRuby : _textPri,
+          ),
+        ),
+        const SizedBox(height: 5),
+        TextField(
+          controller: _signupNameCtl,
+          focusNode: _signupNameFocus,
+          keyboardType: TextInputType.name,
+          textInputAction: TextInputAction.next,
+          onChanged: (v) {
+            setState(() {
+              if (_nameError != null && v.trim().isNotEmpty) {
+                _nameError = null;
+              }
+            });
+          },
+          decoration: _cleanFieldDeco(
+            hint: 'e.g. Pathfinder Alex',
+            prefix: Icon(
+              Icons.person_outline_rounded,
+              size: 19,
+              color: _textMut,
+            ),
+            error: _nameError,
+          ),
+        ),
+
+        const SizedBox(height: 10),
+
+        // Email Address
+        Text(
+          'Email Address',
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            fontFamily: GameTextStyles.bodyFamily,
+            color: _emailError != null ? GameTheme.accentRuby : _textPri,
+          ),
+        ),
+        const SizedBox(height: 5),
+        TextField(
+          controller: _signupEmailCtl,
+          focusNode: _signupEmailFocus,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+          onChanged: (v) {
+            setState(() {
+              if (_emailError != null && v.trim().isNotEmpty) {
+                _emailError = null;
+              }
+            });
+          },
+          decoration: _cleanFieldDeco(
+            hint: 'name@example.com',
+            prefix: Icon(
+              Icons.mail_outline_rounded,
+              size: 19,
+              color: _textMut,
+            ),
+            error: _emailError,
+          ),
+        ),
+
+        const SizedBox(height: 10),
+
+        // Password
+        Text(
+          'Password',
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            fontFamily: GameTextStyles.bodyFamily,
+            color: _passwordError != null ? GameTheme.accentRuby : _textPri,
+          ),
+        ),
+        const SizedBox(height: 5),
+        TextField(
+          controller: _signupPasswordCtl,
+          focusNode: _signupPasswordFocus,
+          obscureText: _obscureSignupPassword,
+          textInputAction: TextInputAction.next,
+          onChanged: (v) {
+            setState(() {
+              if (_passwordError != null && v.isNotEmpty) _passwordError = null;
+            });
+          },
+          decoration: _cleanFieldDeco(
+            hint: 'Create password',
+            prefix: Icon(
+              Icons.lock_outline_rounded,
+              size: 19,
+              color: _textMut,
+            ),
+            error: _passwordError,
+            suffix: IconButton(
+              icon: Icon(
+                _obscureSignupPassword
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
                 color: _textMut,
-              ),
-              error: _nameError,
-            ),
-          ),
-          const SizedBox(height: 9),
-          TextField(
-            controller: _signupEmailCtl,
-            focusNode: _signupEmailFocus,
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.next,
-            onChanged: (v) {
-              setState(() {
-                if (_emailError != null && v.trim().isNotEmpty) {
-                  _emailError = null;
-                }
-              });
-            },
-            decoration: _fieldDeco(
-              label: 'Email Address',
-              hint: 'name@example.com',
-              prefix: Icon(
-                Icons.mail_outline_rounded,
                 size: 19,
-                color: _textMut,
               ),
-              error: _emailError,
+              onPressed: () =>
+                  setState(() => _obscureSignupPassword = !_obscureSignupPassword),
+              tooltip: 'Toggle password visibility',
             ),
           ),
-          const SizedBox(height: 9),
-          TextField(
-            controller: _signupPasswordCtl,
-            focusNode: _signupPasswordFocus,
-            obscureText: _obscureSignupPassword,
-            textInputAction: TextInputAction.next,
-            onChanged: (v) {
-              setState(() {
-                if (_passwordError != null && v.isNotEmpty) _passwordError = null;
-              });
-            },
-            decoration: _fieldDeco(
-              label: 'Password',
-              hint: 'Create password',
-              prefix: Icon(
-                Icons.lock_outline_rounded,
+        ),
+
+        // Single-Line Password Strength Meter
+        _buildPasswordStrengthMeter(),
+
+        const SizedBox(height: 8),
+
+        // Confirm Password
+        Text(
+          'Confirm Password',
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            fontFamily: GameTextStyles.bodyFamily,
+            color: _confirmError != null ? GameTheme.accentRuby : _textPri,
+          ),
+        ),
+        const SizedBox(height: 5),
+        TextField(
+          controller: _signupConfirmCtl,
+          focusNode: _signupConfirmFocus,
+          obscureText: _obscureSignupConfirm,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) {
+            if (canSubmit && !isLoading) _submit();
+          },
+          onChanged: (v) {
+            setState(() {
+              if (_confirmError != null && v.isNotEmpty) {
+                _confirmError = null;
+              }
+            });
+          },
+          decoration: _cleanFieldDeco(
+            hint: 'Re-enter password',
+            prefix: Icon(
+              Icons.lock_outline_rounded,
+              size: 19,
+              color: _textMut,
+            ),
+            error: _confirmError,
+            suffix: IconButton(
+              icon: Icon(
+                _obscureSignupConfirm
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                color: _textMut,
                 size: 19,
-                color: _textMut,
               ),
-              error: _passwordError,
-              suffix: IconButton(
-                icon: Icon(
-                  _obscureSignupPassword
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                  color: _textMut,
-                  size: 19,
-                ),
-                onPressed: () =>
-                    setState(() => _obscureSignupPassword = !_obscureSignupPassword),
-                tooltip: 'Toggle password visibility',
-              ),
+              onPressed: () =>
+                  setState(() => _obscureSignupConfirm = !_obscureSignupConfirm),
+              tooltip: 'Toggle password visibility',
             ),
           ),
-          // Compact Single-Line Password Strength Meter
-          _buildPasswordStrengthMeter(),
-          const SizedBox(height: 6),
-          TextField(
-            controller: _signupConfirmCtl,
-            focusNode: _signupConfirmFocus,
-            obscureText: _obscureSignupConfirm,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) {
-              if (canSubmit && !isLoading) _submit();
-            },
-            onChanged: (v) {
-              setState(() {
-                if (_confirmError != null && v.isNotEmpty) {
-                  _confirmError = null;
-                }
-              });
-            },
-            decoration: _fieldDeco(
-              label: 'Confirm Password',
-              hint: 'Re-enter password',
-              prefix: Icon(
-                Icons.lock_outline_rounded,
-                size: 19,
-                color: _textMut,
-              ),
-              error: _confirmError,
-              suffix: IconButton(
-                icon: Icon(
-                  _obscureSignupConfirm
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                  color: _textMut,
-                  size: 19,
-                ),
-                onPressed: () =>
-                    setState(() => _obscureSignupConfirm = !_obscureSignupConfirm),
-                tooltip: 'Toggle password visibility',
-              ),
-            ),
+        ),
+
+        const SizedBox(height: 8),
+
+        _buildPolicyRow(),
+
+        const SizedBox(height: 12),
+
+        Semantics(
+          label: 'Create account',
+          button: true,
+          child: PawketsButton(
+            text: 'Create Account',
+            height: 46,
+            loading: isLoading,
+            onTap: (canSubmit && !isLoading) ? _submit : null,
           ),
-          const SizedBox(height: 8),
-          _buildPolicyRow(),
-          const SizedBox(height: 12),
-          Semantics(
-            label: 'Create account',
-            button: true,
-            child: PawketsButton(
-              text: 'Create Account',
-              height: 46,
-              loading: isLoading,
-              onTap: (canSubmit && !isLoading) ? _submit : null,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -1258,7 +1349,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   Widget _buildPasswordStrengthMeter() {
     final pass = _signupPasswordCtl.text;
     if (pass.isEmpty) {
-      return const SizedBox(height: 3);
+      return const SizedBox(height: 2);
     }
 
     final hasMinLength = pass.length >= 8;
@@ -1660,7 +1751,7 @@ class _AuthWoodlandHillsPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    // 1. Warm Dawn / Roasted Cacao Atmosphere Gradient
+    // 1. Atmosphere Gradient: Soft Sunbaked Morning Sky / Roasted Cacao Night
     final skyPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
@@ -1682,8 +1773,8 @@ class _AuthWoodlandHillsPainter extends CustomPainter {
       ).createShader(Rect.fromLTWH(0, 0, w, h));
     canvas.drawRect(Rect.fromLTWH(0, 0, w, h), skyPaint);
 
-    // 2. Radiant Celestial Body (Honey Sun in Light / Amber Moon in Dark)
-    final celestialCenter = Offset(w * 0.78, h * 0.28);
+    // 2. Radiant Celestial Body (Placed high at h * 0.18 to shine freely with NO trees overlapping!)
+    final celestialCenter = Offset(w * 0.76, h * 0.18);
 
     if (isDark) {
       // Warm Amber Moon Halo
@@ -1694,20 +1785,20 @@ class _AuthWoodlandHillsPainter extends CustomPainter {
             Colors.transparent,
           ],
         ).createShader(
-          Rect.fromCircle(center: celestialCenter, radius: 58),
+          Rect.fromCircle(center: celestialCenter, radius: 50),
         );
-      canvas.drawCircle(celestialCenter, 58, moonHaloPaint);
+      canvas.drawCircle(celestialCenter, 50, moonHaloPaint);
 
       // Moon Disc
       final moonPaint = Paint()
         ..color = const Color(0xFFFDEBD0).withValues(alpha: 0.90)
         ..style = PaintingStyle.fill;
-      canvas.drawCircle(celestialCenter, 16, moonPaint);
+      canvas.drawCircle(celestialCenter, 15, moonPaint);
 
       // Subtle Crater Shading
       final moonShadow = Paint()
         ..color = const Color(0xFF1C1310).withValues(alpha: 0.25);
-      canvas.drawCircle(Offset(celestialCenter.dx - 4, celestialCenter.dy + 3), 4.5, moonShadow);
+      canvas.drawCircle(Offset(celestialCenter.dx - 3.5, celestialCenter.dy + 2.5), 4.0, moonShadow);
     } else {
       // Soft Honey Outer Sun Halo
       final sunOuterHalo = Paint()
@@ -1717,9 +1808,9 @@ class _AuthWoodlandHillsPainter extends CustomPainter {
             Colors.transparent,
           ],
         ).createShader(
-          Rect.fromCircle(center: celestialCenter, radius: 68),
+          Rect.fromCircle(center: celestialCenter, radius: 60),
         );
-      canvas.drawCircle(celestialCenter, 68, sunOuterHalo);
+      canvas.drawCircle(celestialCenter, 60, sunOuterHalo);
 
       // Inner Radiant Sun Halo
       final sunInnerHalo = Paint()
@@ -1729,15 +1820,15 @@ class _AuthWoodlandHillsPainter extends CustomPainter {
             Colors.transparent,
           ],
         ).createShader(
-          Rect.fromCircle(center: celestialCenter, radius: 38),
+          Rect.fromCircle(center: celestialCenter, radius: 34),
         );
-      canvas.drawCircle(celestialCenter, 38, sunInnerHalo);
+      canvas.drawCircle(celestialCenter, 34, sunInnerHalo);
 
       // Sun Disc
       final sunDisc = Paint()
         ..color = const Color(0xFFFFFBF5)
         ..style = PaintingStyle.fill;
-      canvas.drawCircle(celestialCenter, 18, sunDisc);
+      canvas.drawCircle(celestialCenter, 16, sunDisc);
     }
 
     // 3. Drifting Horizon Mist Wisps
@@ -1746,21 +1837,20 @@ class _AuthWoodlandHillsPainter extends CustomPainter {
           .withValues(alpha: isDark ? 0.20 : 0.35)
       ..style = PaintingStyle.fill;
 
-    _drawMistWisp(canvas, mistPaint, Offset(w * 0.22, h * 0.22), 52, 12);
-    _drawMistWisp(canvas, mistPaint, Offset(w * 0.56, h * 0.16), 68, 15);
-    _drawMistWisp(canvas, mistPaint, Offset(w * 0.88, h * 0.30), 42, 10);
+    _drawMistWisp(canvas, mistPaint, Offset(w * 0.20, h * 0.16), 48, 10);
+    _drawMistWisp(canvas, mistPaint, Offset(w * 0.52, h * 0.12), 62, 12);
 
-    // 4. Layer 1: Distant Mesa / Mountain Silhouettes
+    // 4. Layer 1: Distant Misty Mesa / Mountain Silhouettes
     final distMtnPaint = Paint()
       ..color = (isDark ? const Color(0xFF1C1411) : const Color(0xFFD8B8A6))
           .withValues(alpha: isDark ? 0.65 : 0.45)
       ..style = PaintingStyle.fill;
 
     final distMtnPath = Path()
-      ..moveTo(0, h * 0.54)
-      ..quadraticBezierTo(w * 0.16, h * 0.43, w * 0.34, h * 0.50)
-      ..quadraticBezierTo(w * 0.56, h * 0.39, w * 0.78, h * 0.48)
-      ..quadraticBezierTo(w * 0.90, h * 0.44, w, h * 0.52)
+      ..moveTo(0, h * 0.48)
+      ..quadraticBezierTo(w * 0.18, h * 0.38, w * 0.36, h * 0.44)
+      ..quadraticBezierTo(w * 0.58, h * 0.35, w * 0.80, h * 0.42)
+      ..quadraticBezierTo(w * 0.92, h * 0.39, w, h * 0.46)
       ..lineTo(w, h)
       ..lineTo(0, h)
       ..close();
@@ -1774,33 +1864,34 @@ class _AuthWoodlandHillsPainter extends CustomPainter {
         colors: isDark
             ? const [Color(0xFF201713), Color(0xFF17100D)]
             : const [Color(0xFFBD8B72), Color(0xFFA4725A)],
-      ).createShader(Rect.fromLTWH(0, h * 0.48, w, h * 0.52));
+      ).createShader(Rect.fromLTWH(0, h * 0.44, w, h * 0.56));
 
     final midRidgePath = Path()
-      ..moveTo(0, h * 0.62)
-      ..quadraticBezierTo(w * 0.25, h * 0.50, w * 0.55, h * 0.58)
-      ..quadraticBezierTo(w * 0.80, h * 0.64, w, h * 0.54)
+      ..moveTo(0, h * 0.56)
+      ..quadraticBezierTo(w * 0.28, h * 0.46, w * 0.58, h * 0.53)
+      ..quadraticBezierTo(w * 0.82, h * 0.58, w, h * 0.50)
       ..lineTo(w, h)
       ..lineTo(0, h)
       ..close();
     canvas.drawPath(midRidgePath, midRidgePaint);
 
-    // Olive Sage Pine Trees along Midground Ridge
+    // Natural Pine Tree Clusters (Organic groupings instead of a rigid barcode row!)
     final pinePaint = Paint()
       ..color = isDark ? const Color(0xFF1A261D) : const Color(0xFF4E6E52)
       ..style = PaintingStyle.fill;
 
-    const pinePositions = [
-      0.05, 0.13, 0.22, 0.31, 0.40, 0.50, 0.60, 0.70, 0.80, 0.89, 0.96
-    ];
-    for (int i = 0; i < pinePositions.length; i++) {
-      final ratio = pinePositions[i];
-      final px = w * ratio;
-      final py = h * (0.54 + 0.08 * math.sin(ratio * math.pi * 1.5));
-      final treeHeight = 22.0 + (i % 3) * 7.0;
-      final treeWidth = 13.0 + (i % 2) * 3.5;
-      _drawPineTree(canvas, pinePaint, px, py, treeWidth, treeHeight);
-    }
+    // Cluster 1: Left ridge slope (3 trees)
+    _drawPineTree(canvas, pinePaint, w * 0.08, h * 0.53, 13, 23);
+    _drawPineTree(canvas, pinePaint, w * 0.14, h * 0.50, 15, 27);
+    _drawPineTree(canvas, pinePaint, w * 0.20, h * 0.48, 12, 21);
+
+    // Cluster 2: Mid ridge saddle (2 trees)
+    _drawPineTree(canvas, pinePaint, w * 0.42, h * 0.49, 13, 24);
+    _drawPineTree(canvas, pinePaint, w * 0.48, h * 0.51, 16, 28);
+
+    // Cluster 3: Far right ridge (2 trees - away from the sun!)
+    _drawPineTree(canvas, pinePaint, w * 0.88, h * 0.55, 14, 25);
+    _drawPineTree(canvas, pinePaint, w * 0.94, h * 0.52, 12, 20);
 
     // 6. Layer 3: Foreground Sweeping Terracotta Hill
     final fgHillPaint = Paint()
@@ -1810,12 +1901,12 @@ class _AuthWoodlandHillsPainter extends CustomPainter {
         colors: isDark
             ? const [Color(0xFF2D1E18), Color(0xFF1C130F)]
             : const [Color(0xFFC85A32), Color(0xFFA64420)],
-      ).createShader(Rect.fromLTWH(0, h * 0.60, w, h * 0.40));
+      ).createShader(Rect.fromLTWH(0, h * 0.58, w, h * 0.42));
 
     final fgHillPath = Path()
-      ..moveTo(0, h * 0.72)
-      ..quadraticBezierTo(w * 0.32, h * 0.62, w * 0.68, h * 0.69)
-      ..quadraticBezierTo(w * 0.88, h * 0.73, w, h * 0.66)
+      ..moveTo(0, h * 0.68)
+      ..quadraticBezierTo(w * 0.30, h * 0.59, w * 0.65, h * 0.66)
+      ..quadraticBezierTo(w * 0.88, h * 0.70, w, h * 0.63)
       ..lineTo(w, h)
       ..lineTo(0, h)
       ..close();
@@ -1826,36 +1917,36 @@ class _AuthWoodlandHillsPainter extends CustomPainter {
       // Golden Amber Twinkling Stars
       final starPaint = Paint()..color = const Color(0xFFFDEBD0).withValues(alpha: 0.80);
       const stars = [
-        Offset(0.08, 0.12),
-        Offset(0.24, 0.08),
-        Offset(0.38, 0.22),
-        Offset(0.46, 0.10),
-        Offset(0.62, 0.18),
-        Offset(0.70, 0.06),
-        Offset(0.92, 0.15),
-        Offset(0.85, 0.28),
-        Offset(0.15, 0.32),
+        Offset(0.08, 0.10),
+        Offset(0.22, 0.07),
+        Offset(0.36, 0.18),
+        Offset(0.44, 0.08),
+        Offset(0.60, 0.15),
+        Offset(0.68, 0.05),
+        Offset(0.90, 0.12),
+        Offset(0.85, 0.24),
+        Offset(0.14, 0.26),
       ];
       for (final s in stars) {
         canvas.drawCircle(Offset(w * s.dx, h * s.dy), 1.5, starPaint);
       }
 
-      // Amber Fireflies hovering above the clay ridge
+      // Amber Fireflies hovering above the ridge
       final fireflyGlow = Paint()
         ..color = const Color(0xFFF5B041).withValues(alpha: 0.35);
       final fireflyCore = Paint()
         ..color = const Color(0xFFFDEBD0);
 
       const fireflies = [
-        Offset(0.18, 0.58),
-        Offset(0.35, 0.52),
-        Offset(0.50, 0.62),
-        Offset(0.72, 0.56),
-        Offset(0.86, 0.64),
+        Offset(0.16, 0.55),
+        Offset(0.32, 0.50),
+        Offset(0.55, 0.58),
+        Offset(0.70, 0.53),
+        Offset(0.82, 0.60),
       ];
       for (final f in fireflies) {
         final pt = Offset(w * f.dx, h * f.dy);
-        canvas.drawCircle(pt, 4.5, fireflyGlow);
+        canvas.drawCircle(pt, 4.0, fireflyGlow);
         canvas.drawCircle(pt, 1.8, fireflyCore);
       }
     } else {
@@ -1865,15 +1956,15 @@ class _AuthWoodlandHillsPainter extends CustomPainter {
       final flowerCream = Paint()..color = Colors.white.withValues(alpha: 0.90);
 
       const flowers = [
-        Offset(0.08, 0.74),
-        Offset(0.16, 0.76),
-        Offset(0.26, 0.69),
-        Offset(0.38, 0.68),
-        Offset(0.48, 0.71),
-        Offset(0.60, 0.70),
-        Offset(0.74, 0.73),
-        Offset(0.84, 0.71),
-        Offset(0.92, 0.74),
+        Offset(0.08, 0.71),
+        Offset(0.18, 0.69),
+        Offset(0.28, 0.65),
+        Offset(0.38, 0.64),
+        Offset(0.50, 0.67),
+        Offset(0.62, 0.66),
+        Offset(0.74, 0.69),
+        Offset(0.85, 0.68),
+        Offset(0.93, 0.70),
       ];
       for (int i = 0; i < flowers.length; i++) {
         final fl = flowers[i];
