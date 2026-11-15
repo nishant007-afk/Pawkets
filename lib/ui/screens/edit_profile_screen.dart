@@ -135,7 +135,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final bg = _isDark ? GameTheme.darkBackground : GameTheme.canvas;
-    final surfaceCard = _isDark ? const Color(0xFF1E2822) : const Color(0xFFF4F6F8);
+    final surfaceCard = _isDark ? const Color(0xFF241E1C) : const Color(0xFFF3ECE3);
     final textPrimary = _isDark
         ? GameTheme.darkTextPrimary
         : GameTheme.lightTextPrimary;
@@ -143,8 +143,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         ? GameTheme.darkTextSecondary
         : GameTheme.lightTextSecondary;
     final borderSubtle = _isDark
-        ? const Color(0xFF26382E)
-        : const Color(0xFFE5E7EB);
+        ? const Color(0xFF2C2522)
+        : const Color(0xFFEAE3D9);
 
     return Scaffold(
       backgroundColor: bg,

@@ -772,7 +772,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           ),
           border: Border(
             top: BorderSide(
-              color: isDark ? const Color(0xFF26382E) : const Color(0xFFE5E7EB),
+              color: isDark ? const Color(0xFF2C2522) : const Color(0xFFEAE3D9),
               width: 0.8,
             ),
           ),
@@ -1276,11 +1276,11 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
           : GameTheme.lightTextPrimary;
     } else {
       cardBg = widget.isDark
-          ? const Color(0xFF1E2822)
-          : const Color(0xFFF4F6F8);
+          ? const Color(0xFF241E1C)
+          : const Color(0xFFF3ECE3);
       cardBorder = widget.isDark
-          ? const Color(0xFF26382E)
-          : const Color(0xFFE5E7EB);
+          ? const Color(0xFF2C2522)
+          : const Color(0xFFEAE3D9);
       titleColor = widget.textPrimary;
     }
 

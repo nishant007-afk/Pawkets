@@ -906,10 +906,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E2822) : const Color(0xFFF4F6F8),
+        color: isDark ? const Color(0xFF241E1C) : const Color(0xFFF3ECE3),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? const Color(0xFF26382E) : const Color(0xFFE5E7EB),
+          color: isDark ? const Color(0xFF2C2522) : const Color(0xFFEAE3D9),
           width: 0.8,
         ),
       ),
@@ -1047,10 +1047,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E2822) : const Color(0xFFF4F6F8),
+        color: isDark ? const Color(0xFF241E1C) : const Color(0xFFF3ECE3),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? const Color(0xFF26382E) : const Color(0xFFE5E7EB),
+          color: isDark ? const Color(0xFF2C2522) : const Color(0xFFEAE3D9),
           width: 0.8,
         ),
       ),
@@ -1202,10 +1202,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E2822) : const Color(0xFFF4F6F8),
+        color: isDark ? const Color(0xFF241E1C) : const Color(0xFFF3ECE3),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? const Color(0xFF26382E) : const Color(0xFFE5E7EB),
+          color: isDark ? const Color(0xFF2C2522) : const Color(0xFFEAE3D9),
           width: 0.8,
         ),
       ),

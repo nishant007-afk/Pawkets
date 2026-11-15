@@ -86,7 +86,7 @@ class _TactileButtonState extends State<TactileButton> {
       fill = widget.color ?? (isDark ? GameTheme.primaryLight : GameTheme.primary);
       bottomLip = widget.bottomLipColor ?? (isDark ? GameTheme.darkPrimaryBottom : GameTheme.primaryBottom);
       borderColor = fill;
-      textCol = widget.textColor ?? (isDark ? const Color(0xFF0E1712) : Colors.white);
+      textCol = widget.textColor ?? (isDark ? const Color(0xFF141110) : Colors.white);
     } else {
       fill = widget.color ?? (isDark ? GameTheme.darkSurfaceCard : Colors.white);
       bottomLip = widget.bottomLipColor ?? (isDark ? GameTheme.darkSurfaceBorderBottom : GameTheme.surfaceBorderBottom);
@@ -211,7 +211,7 @@ class _TactileCardState extends State<TactileCard> {
     if (widget.isSelected) {
       fill = isDark ? GameTheme.selectedFillDark : GameTheme.selectedFillLight;
       border = isDark ? GameTheme.selectedBorderDark : GameTheme.selectedBorderLight;
-      bottomLip = isDark ? const Color(0xFF3B7A56) : const Color(0xFF1B4332);
+      bottomLip = isDark ? GameTheme.darkPrimaryBottom : GameTheme.primaryBottom;
       topSideBorderWidth = 2.0;
     } else {
       fill = widget.fillColor ?? (isDark ? GameTheme.darkSurfaceCard : Colors.white);
