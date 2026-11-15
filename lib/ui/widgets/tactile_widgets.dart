@@ -242,12 +242,7 @@ class _TactileCardState extends State<TactileCard> {
           decoration: BoxDecoration(
             color: fill,
             borderRadius: BorderRadius.circular(widget.borderRadius),
-            border: Border(
-              top: BorderSide(color: border, width: topSideBorderWidth),
-              left: BorderSide(color: border, width: topSideBorderWidth),
-              right: BorderSide(color: border, width: topSideBorderWidth),
-              bottom: BorderSide(color: bottomLip, width: currentBottomWidth),
-            ),
+            border: Border.all(color: border, width: topSideBorderWidth),
           ),
           child: widget.child,
         ),
