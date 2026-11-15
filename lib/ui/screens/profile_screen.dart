@@ -906,27 +906,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
-        color: isDark ? GameTheme.darkSurfaceCard : Colors.white,
-        borderRadius: BorderRadius.circular(GameRadius.lg),
-        border: Border(
-          top: BorderSide(
-            color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
-            width: 1.5,
-          ),
-          left: BorderSide(
-            color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
-            width: 1.5,
-          ),
-          right: BorderSide(
-            color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
-            width: 1.5,
-          ),
-          bottom: BorderSide(
-            color: isDark
-                ? GameTheme.darkSurfaceBorderBottom
-                : GameTheme.surfaceBorderBottom,
-            width: 3.5,
-          ),
+        color: isDark ? const Color(0xFF1E2822) : const Color(0xFFF4F6F8),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? const Color(0xFF26382E) : const Color(0xFFE5E7EB),
+          width: 0.8,
         ),
       ),
       child: Row(
@@ -1063,27 +1047,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
       decoration: BoxDecoration(
-        color: isDark ? GameTheme.darkSurfaceCard : Colors.white,
-        borderRadius: BorderRadius.circular(GameRadius.lg),
-        border: Border(
-          top: BorderSide(
-            color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
-            width: 1.5,
-          ),
-          left: BorderSide(
-            color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
-            width: 1.5,
-          ),
-          right: BorderSide(
-            color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
-            width: 1.5,
-          ),
-          bottom: BorderSide(
-            color: isDark
-                ? GameTheme.darkSurfaceBorderBottom
-                : GameTheme.surfaceBorderBottom,
-            width: 3.5,
-          ),
+        color: isDark ? const Color(0xFF1E2822) : const Color(0xFFF4F6F8),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? const Color(0xFF26382E) : const Color(0xFFE5E7EB),
+          width: 0.8,
         ),
       ),
       child: Row(
@@ -1234,27 +1202,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? GameTheme.darkSurfaceCard : Colors.white,
-        borderRadius: BorderRadius.circular(GameRadius.lg),
-        border: Border(
-          top: BorderSide(
-            color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
-            width: 1.5,
-          ),
-          left: BorderSide(
-            color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
-            width: 1.5,
-          ),
-          right: BorderSide(
-            color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
-            width: 1.5,
-          ),
-          bottom: BorderSide(
-            color: isDark
-                ? GameTheme.darkSurfaceBorderBottom
-                : GameTheme.surfaceBorderBottom,
-            width: 3.5,
-          ),
+        color: isDark ? const Color(0xFF1E2822) : const Color(0xFFF4F6F8),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? const Color(0xFF26382E) : const Color(0xFFE5E7EB),
+          width: 0.8,
         ),
       ),
       clipBehavior: Clip.antiAlias,

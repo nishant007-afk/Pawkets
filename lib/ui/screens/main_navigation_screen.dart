@@ -106,8 +106,8 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
         index: _currentIndex,
         items: [
           const PawketsNavItem(
-            icon: Icons.check_circle_outline_rounded,
-            activeIcon: Icons.check_circle_rounded,
+            icon: Icons.home_outlined,
+            activeIcon: Icons.home_rounded,
             label: 'Home',
           ),
           PawketsNavItem(

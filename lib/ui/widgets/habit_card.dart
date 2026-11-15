@@ -94,16 +94,15 @@ class _HabitCardState extends State<HabitCard>
 
     final Color cardBg;
     final Color cardBorder;
-    final Color bottomLip;
     final Color titleColor;
 
     if (isEffectiveDone) {
-      cardBg = isDark ? const Color(0xFF14241C) : const Color(0xFFF2F8F4);
-      cardBorder = isDark ? const Color(0xFF263D31) : const Color(0xFFD6E8DC);
+      cardBg = isDark ? const Color(0xFF16271E) : const Color(0xFFEDF7F1);
+      cardBorder = isDark ? const Color(0xFF254131) : const Color(0xFFD3E8DC);
       titleColor = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
     } else {
-      cardBg = isDark ? GameTheme.darkSurfaceCard : Colors.white;
-      cardBorder = isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder;
+      cardBg = isDark ? const Color(0xFF1E2822) : const Color(0xFFF4F6F8);
+      cardBorder = isDark ? const Color(0xFF26382E) : const Color(0xFFE5E7EB);
       titleColor = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
     }
 
@@ -119,8 +118,6 @@ class _HabitCardState extends State<HabitCard>
         ? habit.timeOfDay.label
         : '${habit.frequency.displayName} · ${habit.timeOfDay.label}';
 
-    final double translateY = _isPressed ? 1.5 : 0.0;
-
     return Semantics(
       label: 'Habit: ${habit.title}',
       button: true,
@@ -135,16 +132,13 @@ class _HabitCardState extends State<HabitCard>
           onTapCancel: () => setState(() => _isPressed = false),
           onTap: widget.onTapDetails ?? _handleToggle,
           onLongPress: widget.onLongPress ?? widget.onQuickAction,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 60),
-            curve: Curves.easeOut,
-            transform: Matrix4.translationValues(0.0, translateY, 0.0),
+          child: Container(
             decoration: BoxDecoration(
               color: cardBg,
-              borderRadius: BorderRadius.circular(GameRadius.lg),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: cardBorder,
-                width: 1.0,
+                width: 0.8,
               ),
             ),
             child: Padding(

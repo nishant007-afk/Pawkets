@@ -135,7 +135,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final bg = _isDark ? GameTheme.darkBackground : GameTheme.canvas;
-    final surfaceCard = _isDark ? GameTheme.darkSurfaceCard : Colors.white;
+    final surfaceCard = _isDark ? const Color(0xFF1E2822) : const Color(0xFFF4F6F8);
     final textPrimary = _isDark
         ? GameTheme.darkTextPrimary
         : GameTheme.lightTextPrimary;
@@ -143,8 +143,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         ? GameTheme.darkTextSecondary
         : GameTheme.lightTextSecondary;
     final borderSubtle = _isDark
-        ? GameTheme.darkSurfaceBorder
-        : GameTheme.surfaceBorder;
+        ? const Color(0xFF26382E)
+        : const Color(0xFFE5E7EB);
 
     return Scaffold(
       backgroundColor: bg,
@@ -207,8 +207,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: surfaceCard,
-                  borderRadius: BorderRadius.circular(GameRadius.lg),
-                  border: Border.all(color: borderSubtle, width: 1.0),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: borderSubtle, width: 0.8),
                 ),
                 child: Column(
                   children: [
@@ -270,8 +270,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: surfaceCard,
-                  borderRadius: BorderRadius.circular(GameRadius.lg),
-                  border: Border.all(color: borderSubtle, width: 1.0),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: borderSubtle, width: 0.8),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -348,8 +348,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: surfaceCard,
-                  borderRadius: BorderRadius.circular(GameRadius.lg),
-                  border: Border.all(color: borderSubtle, width: 1.0),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: borderSubtle, width: 0.8),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -426,8 +426,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: surfaceCard,
-                  borderRadius: BorderRadius.circular(GameRadius.lg),
-                  border: Border.all(color: borderSubtle, width: 1.0),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: borderSubtle, width: 0.8),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
