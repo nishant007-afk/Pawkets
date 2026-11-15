@@ -490,7 +490,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Good day, ${profile.displayName.isNotEmpty ? profile.displayName : profile.username}!',
+                            'Good day, ${profile.effectiveDisplayName}!',
                             style: TextStyle(
                               fontFamily: GameTextStyles.displayFamily,
                               fontSize: 22,
