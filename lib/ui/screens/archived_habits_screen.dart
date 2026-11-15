@@ -146,7 +146,7 @@ class ArchivedHabitsScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '${h.category.name} · ${h.frequency.label}',
+                              '${h.category.name} · ${h.frequency.displayName}',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: textSecondary,
