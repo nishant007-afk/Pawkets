@@ -14,6 +14,7 @@ import '../../providers/auth_provider.dart';
 import '../../services/backup_codec.dart';
 import '../../services/feedback_service.dart';
 import '../../services/notification_service.dart';
+import '../widgets/pet_face_avatar.dart';
 import 'auth_page.dart';
 import 'main_navigation_screen.dart';
 import 'pet_garden_screen.dart';
@@ -151,14 +152,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           borderRadius: BorderRadius.circular(GameRadius.xl),
         ),
         title: const Text(
-          'Reset Demo Data?',
+          'Reset all progress and restore default habits?',
           style: TextStyle(
             fontFamily: GameTextStyles.displayFamily,
             fontWeight: FontWeight.w700,
+            fontSize: 18,
           ),
         ),
         content: const Text(
-          'This will reset habits, streaks, and companion progress back to the default demo state.',
+          'This will reset habits, streaks, and companion progress back to the default starter state.',
           style: TextStyle(
             fontFamily: GameTextStyles.bodyFamily,
             fontSize: 13.5,
@@ -182,11 +184,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               Navigator.pop(ctx);
               final storage = ref.read(storageServiceProvider);
               final now = DateTime.now();
-              final today = Habit.formatDate(now);
-              final yesterday = Habit.formatDate(now.subtract(const Duration(days: 1)));
-              final dayBefore = Habit.formatDate(now.subtract(const Duration(days: 2)));
 
-              final sampleHabits = [
+              final starterHabits = [
                 Habit(
                   id: 'seed_water',
                   title: 'Drink 500ml water',
@@ -199,10 +198,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   frequency: HabitFrequency.daily,
                   timeOfDay: HabitTimeOfDay.morning,
                   xpReward: 15,
-                  currentStreak: 5,
-                  bestStreak: 12,
-                  completedDates: [today, yesterday, dayBefore],
-                  createdAt: now.subtract(const Duration(days: 10)),
+                  currentStreak: 0,
+                  bestStreak: 0,
+                  completedDates: const [],
+                  createdAt: now,
                 ),
                 Habit(
                   id: 'seed_walk',
@@ -216,10 +215,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   frequency: HabitFrequency.daily,
                   timeOfDay: HabitTimeOfDay.afternoon,
                   xpReward: 20,
-                  currentStreak: 3,
-                  bestStreak: 8,
-                  completedDates: [today, yesterday],
-                  createdAt: now.subtract(const Duration(days: 6)),
+                  currentStreak: 0,
+                  bestStreak: 0,
+                  completedDates: const [],
+                  createdAt: now,
                 ),
                 Habit(
                   id: 'seed_read',
@@ -233,10 +232,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   frequency: HabitFrequency.daily,
                   timeOfDay: HabitTimeOfDay.evening,
                   xpReward: 25,
-                  currentStreak: 7,
-                  bestStreak: 14,
-                  completedDates: [yesterday],
-                  createdAt: now.subtract(const Duration(days: 14)),
+                  currentStreak: 0,
+                  bestStreak: 0,
+                  completedDates: const [],
+                  createdAt: now,
                 ),
                 Habit(
                   id: 'seed_meditate',
@@ -250,24 +249,24 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   frequency: HabitFrequency.daily,
                   timeOfDay: HabitTimeOfDay.morning,
                   xpReward: 15,
-                  currentStreak: 4,
-                  bestStreak: 6,
-                  completedDates: [today, yesterday],
-                  createdAt: now.subtract(const Duration(days: 8)),
+                  currentStreak: 0,
+                  bestStreak: 0,
+                  completedDates: const [],
+                  createdAt: now,
                 ),
               ];
-              await storage.saveHabits(sampleHabits);
-              ref.read(habitsProvider.notifier).reload(sampleHabits);
+              await storage.saveHabits(starterHabits);
+              ref.read(habitsProvider.notifier).reload(starterHabits);
 
               final resetPet = Pet(
-                id: 'pet_default',
-                name: 'Luna',
+                id: 'pet_starter',
+                name: 'Bruno',
                 species: PetSpecies.redPanda,
-                level: 4,
-                currentXp: 160,
+                level: 1,
+                currentXp: 0,
                 availableFoodXp: 40,
-                happiness: 0.95,
-                stage: 3,
+                happiness: 1.0,
+                stage: 1,
               );
               await storage.savePet(resetPet);
               ref.read(petProvider.notifier).reload(resetPet);
@@ -275,20 +274,26 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               final resetProfile = UserProfile(
                 id: 'user_local_1',
                 username: 'Pathfinder',
+                displayName: 'Pathfinder',
+                handle: '@pathfinder',
+                woodlandTitle: 'Mindful Pathfinder',
+                avatarPreset: 'panda',
+                dailyRitualGoal: 5,
                 countryCode: 'NP',
-                totalLifetimeXp: 520,
-                weekXp: 520,
+                totalLifetimeXp: 0,
+                weekXp: 0,
                 weekStartKey: Habit.formatDate(Habit.weekStart(now)),
               );
               await storage.saveProfile(resetProfile);
               ref.read(profileProvider.notifier).reload(resetProfile);
+              ref.invalidate(liveLeaderboardProvider);
 
               FeedbackService.levelUp();
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     behavior: SnackBarBehavior.floating,
-                    content: Text('Demo data restored successfully!'),
+                    content: Text('All progress reset to starter data successfully!'),
                     duration: Duration(seconds: 2),
                   ),
                 );
@@ -301,57 +306,301 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  void _showEditProfileDialog(UserProfile profile) {
+  Widget _buildProfileAvatar(UserProfile profile, bool isDark, {double size = 48}) {
+    final preset = profile.avatarPreset;
+    switch (preset) {
+      case 'fox':
+        return PetFaceAvatar(species: PetSpecies.forestFox, size: size);
+      case 'panda':
+        return PetFaceAvatar(species: PetSpecies.redPanda, size: size);
+      case 'leopard':
+        return PetFaceAvatar(species: PetSpecies.snowLeopard, size: size);
+      case 'bear':
+        return PetFaceAvatar(species: PetSpecies.ironBear, size: size);
+      case 'amber':
+        return Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF3D6),
+            shape: BoxShape.circle,
+            border: Border.all(color: const Color(0xFFF59E0B), width: 1.5),
+          ),
+          alignment: Alignment.center,
+          child: Icon(
+            Icons.local_fire_department_rounded,
+            color: const Color(0xFFD97706),
+            size: size * 0.55,
+          ),
+        );
+      case 'emerald':
+        return Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: const Color(0xFFD1FAE5),
+            shape: BoxShape.circle,
+            border: Border.all(color: const Color(0xFF10B981), width: 1.5),
+          ),
+          alignment: Alignment.center,
+          child: Icon(
+            Icons.park_rounded,
+            color: const Color(0xFF059669),
+            size: size * 0.55,
+          ),
+        );
+      case 'violet':
+        return Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: const Color(0xFFEDE9FE),
+            shape: BoxShape.circle,
+            border: Border.all(color: const Color(0xFF8B5CF6), width: 1.5),
+          ),
+          alignment: Alignment.center,
+          child: Icon(
+            Icons.auto_awesome_rounded,
+            color: const Color(0xFF7C3AED),
+            size: size * 0.55,
+          ),
+        );
+      case 'ocean':
+        return Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: const Color(0xFFE0F2FE),
+            shape: BoxShape.circle,
+            border: Border.all(color: const Color(0xFF0EA5E9), width: 1.5),
+          ),
+          alignment: Alignment.center,
+          child: Icon(
+            Icons.water_drop_rounded,
+            color: const Color(0xFF0284C7),
+            size: size * 0.55,
+          ),
+        );
+      default:
+        final letter = (profile.displayName.isNotEmpty
+            ? profile.displayName
+            : profile.username);
+        return CircleAvatar(
+          radius: size / 2,
+          backgroundColor: GameTheme.primary.withValues(alpha: 0.15),
+          child: Text(
+            letter.isNotEmpty ? letter[0].toUpperCase() : 'P',
+            style: TextStyle(
+              fontFamily: GameTextStyles.displayFamily,
+              fontSize: size * 0.42,
+              fontWeight: FontWeight.w700,
+              color: isDark ? GameTheme.primaryLight : GameTheme.primaryDark,
+            ),
+          ),
+        );
+    }
+  }
+
+  void _showEditProfileSheet(UserProfile profile, Pet pet) {
     FeedbackService.lightTap();
-    final nameController = TextEditingController(text: profile.username);
+    final nameCtl = TextEditingController(
+      text: profile.displayName.isNotEmpty
+          ? profile.displayName
+          : profile.username,
+    );
+    final handleCtl = TextEditingController(text: profile.handle);
+    final titleCtl = TextEditingController(text: profile.woodlandTitle);
+    final petNameCtl = TextEditingController(text: pet.name);
+    String selectedAvatar = profile.avatarPreset;
+    int ritualGoal = profile.dailyRitualGoal;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (dCtx, setDialogState) {
-            final isValid = nameController.text.trim().isNotEmpty;
+    const avatarPresets = [
+      ('fox', 'Forest Fox'),
+      ('panda', 'Red Panda'),
+      ('leopard', 'Snow Leopard'),
+      ('bear', 'Iron Bear'),
+      ('emerald', 'Emerald'),
+      ('amber', 'Amber'),
+      ('violet', 'Violet'),
+      ('ocean', 'Ocean'),
+    ];
 
-            return AlertDialog(
-              backgroundColor:
-                  isDark ? GameTheme.darkSurfaceCard : GameTheme.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(GameRadius.xl),
-              ),
-              title: Text(
-                'Edit Profile Name',
-                style: TextStyle(
-                  fontFamily: GameTextStyles.displayFamily,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: isDark
-                      ? GameTheme.darkTextPrimary
-                      : GameTheme.lightTextPrimary,
-                ),
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+    const titleSuggestions = [
+      'Mindful Pathfinder',
+      'Early Bird',
+      'Habit Wanderer',
+      'Forest Guardian',
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: isDark ? GameTheme.darkSurfaceCard : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (bCtx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
+          return DraggableScrollableSheet(
+            initialChildSize: 0.88,
+            minChildSize: 0.5,
+            maxChildSize: 0.95,
+            expand: false,
+            builder: (_, scrollCtl) => Padding(
+              padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + bottomInset),
+              child: ListView(
+                controller: scrollCtl,
+                physics: const BouncingScrollPhysics(),
                 children: [
-                  Text(
-                    'Choose a name visible on your companion profile and leaderboard.',
-                    style: TextStyle(
-                      fontFamily: GameTextStyles.bodyFamily,
-                      fontSize: 12.5,
-                      color: isDark
-                          ? GameTheme.darkTextSecondary
-                          : GameTheme.lightTextSecondary,
+                  Center(
+                    child: Container(
+                      width: 38,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: isDark ? Colors.white24 : Colors.black12,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                   ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Edit Profile',
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.displayFamily,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: isDark
+                              ? GameTheme.darkTextPrimary
+                              : GameTheme.lightTextPrimary,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        child: Text(
+                          'Cancel',
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.bodyFamily,
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? GameTheme.darkTextSecondary
+                                : GameTheme.lightTextSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 14),
+
+                  // Avatar Selection Preview & Preset Badges
+                  Center(
+                    child: Column(
+                      children: [
+                        _buildProfileAvatar(
+                          profile.copyWith(avatarPreset: selectedAvatar),
+                          isDark,
+                          size: 72,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Choose Avatar Badge',
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.bodyFamily,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? GameTheme.darkTextMuted
+                                : GameTheme.lightTextMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 56,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: avatarPresets.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      itemBuilder: (_, idx) {
+                        final (presetKey, label) = avatarPresets[idx];
+                        final isSel = selectedAvatar == presetKey;
+                        return GestureDetector(
+                          onTap: () {
+                            FeedbackService.lightTap();
+                            setSheetState(() => selectedAvatar = presetKey);
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isSel
+                                  ? GameTheme.primary.withValues(alpha: 0.15)
+                                  : (isDark
+                                      ? GameTheme.darkSurfaceElevated
+                                      : GameTheme.surfaceRaised),
+                              borderRadius:
+                                  BorderRadius.circular(GameRadius.pill),
+                              border: Border.all(
+                                color: isSel
+                                    ? GameTheme.primary
+                                    : (isDark
+                                        ? GameTheme.darkSurfaceBorder
+                                        : GameTheme.surfaceBorder),
+                                width: isSel ? 2 : 1,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                _buildProfileAvatar(
+                                  profile.copyWith(avatarPreset: presetKey),
+                                  isDark,
+                                  size: 26,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  label,
+                                  style: TextStyle(
+                                    fontFamily: GameTextStyles.bodyFamily,
+                                    fontSize: 12,
+                                    fontWeight: isSel
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    color: isSel
+                                        ? GameTheme.primary
+                                        : (isDark
+                                            ? GameTheme.darkTextPrimary
+                                            : GameTheme.lightTextPrimary),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // Display Name
                   TextField(
-                    controller: nameController,
-                    autofocus: true,
+                    controller: nameCtl,
                     maxLength: 24,
                     decoration: InputDecoration(
                       labelText: 'Display Name',
-                      hintText: 'e.g. ZenTraveler',
+                      helperText:
+                          'Visible on leaderboard and sanctuary greeting.',
+                      counterText: '${nameCtl.text.length}/24',
                       filled: true,
                       fillColor: isDark
                           ? GameTheme.darkSurfaceElevated
@@ -380,64 +629,307 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ),
                       ),
                     ),
-                    onChanged: (_) => setDialogState(() {}),
+                    onChanged: (_) => setSheetState(() {}),
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  // Handle
+                  TextField(
+                    controller: handleCtl,
+                    maxLength: 20,
+                    decoration: InputDecoration(
+                      labelText: 'Handle (@username)',
+                      counterText: '${handleCtl.text.length}/20',
+                      filled: true,
+                      fillColor: isDark
+                          ? GameTheme.darkSurfaceElevated
+                          : GameTheme.surfaceRaised,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(GameRadius.md),
+                        borderSide: BorderSide(
+                          color: isDark
+                              ? GameTheme.darkSurfaceBorder
+                              : GameTheme.surfaceBorder,
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(GameRadius.md),
+                        borderSide: BorderSide(
+                          color: isDark
+                              ? GameTheme.darkSurfaceBorder
+                              : GameTheme.surfaceBorder,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(GameRadius.md),
+                        borderSide: const BorderSide(
+                          color: GameTheme.primary,
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                    onChanged: (_) => setSheetState(() {}),
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  // Bio / Woodland Title
+                  TextField(
+                    controller: titleCtl,
+                    maxLength: 32,
+                    decoration: InputDecoration(
+                      labelText: 'Bio / Woodland Title',
+                      counterText: '${titleCtl.text.length}/32',
+                      filled: true,
+                      fillColor: isDark
+                          ? GameTheme.darkSurfaceElevated
+                          : GameTheme.surfaceRaised,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(GameRadius.md),
+                        borderSide: BorderSide(
+                          color: isDark
+                              ? GameTheme.darkSurfaceBorder
+                              : GameTheme.surfaceBorder,
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(GameRadius.md),
+                        borderSide: BorderSide(
+                          color: isDark
+                              ? GameTheme.darkSurfaceBorder
+                              : GameTheme.surfaceBorder,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(GameRadius.md),
+                        borderSide: const BorderSide(
+                          color: GameTheme.primary,
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                    onChanged: (_) => setSheetState(() {}),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: titleSuggestions.map((t) {
+                      return GestureDetector(
+                        onTap: () {
+                          FeedbackService.lightTap();
+                          setSheetState(() => titleCtl.text = t);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? GameTheme.darkSurfaceElevated
+                                : GameTheme.surfaceRaised,
+                            borderRadius:
+                                BorderRadius.circular(GameRadius.pill),
+                            border: Border.all(
+                              color: isDark
+                                  ? GameTheme.darkSurfaceBorder
+                                  : GameTheme.surfaceBorder,
+                            ),
+                          ),
+                          child: Text(
+                            t,
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.bodyFamily,
+                              fontSize: 11,
+                              color: isDark
+                                  ? GameTheme.darkTextSecondary
+                                  : GameTheme.lightTextSecondary,
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Companion Name
+                  TextField(
+                    controller: petNameCtl,
+                    maxLength: 20,
+                    decoration: InputDecoration(
+                      labelText: 'Companion Name',
+                      helperText: 'Rename your woodland companion anytime.',
+                      counterText: '${petNameCtl.text.length}/20',
+                      filled: true,
+                      fillColor: isDark
+                          ? GameTheme.darkSurfaceElevated
+                          : GameTheme.surfaceRaised,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(GameRadius.md),
+                        borderSide: BorderSide(
+                          color: isDark
+                              ? GameTheme.darkSurfaceBorder
+                              : GameTheme.surfaceBorder,
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(GameRadius.md),
+                        borderSide: BorderSide(
+                          color: isDark
+                              ? GameTheme.darkSurfaceBorder
+                              : GameTheme.surfaceBorder,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(GameRadius.md),
+                        borderSide: const BorderSide(
+                          color: GameTheme.primary,
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                    onChanged: (_) => setSheetState(() {}),
+                  ),
+
+                  const SizedBox(height: 14),
+
+                  // Daily Ritual Goal Target
+                  Text(
+                    'Daily Ritual Goal',
+                    style: TextStyle(
+                      fontFamily: GameTextStyles.bodyFamily,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: isDark
+                          ? GameTheme.darkTextPrimary
+                          : GameTheme.lightTextPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [3, 5, 7, 10].map((goal) {
+                      final isSel = ritualGoal == goal;
+                      return Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: GestureDetector(
+                            onTap: () {
+                              FeedbackService.lightTap();
+                              setSheetState(() => ritualGoal = goal);
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: isSel
+                                    ? GameTheme.primary
+                                    : (isDark
+                                        ? GameTheme.darkSurfaceElevated
+                                        : GameTheme.surfaceRaised),
+                                borderRadius:
+                                    BorderRadius.circular(GameRadius.md),
+                                border: Border.all(
+                                  color: isSel
+                                      ? GameTheme.primary
+                                      : (isDark
+                                          ? GameTheme.darkSurfaceBorder
+                                          : GameTheme.surfaceBorder),
+                                ),
+                              ),
+                              child: Text(
+                                '$goal',
+                                style: TextStyle(
+                                  fontFamily: GameTextStyles.monoFamily,
+                                  fontSize: 14,
+                                  fontWeight: isSel
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                  color: isSel
+                                      ? Colors.white
+                                      : (isDark
+                                          ? GameTheme.darkTextPrimary
+                                          : GameTheme.lightTextPrimary),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  // Save Action
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        final newDisplay = nameCtl.text.trim();
+                        final newHandle = handleCtl.text.trim();
+                        final newTitle = titleCtl.text.trim();
+                        final newPetName = petNameCtl.text.trim();
+                        if (newDisplay.isEmpty) return;
+
+                        ref.read(profileProvider.notifier).updateProfileDetails(
+                              username: newDisplay,
+                              displayName: newDisplay,
+                              handle: newHandle.isNotEmpty
+                                  ? (newHandle.startsWith('@')
+                                      ? newHandle
+                                      : '@$newHandle')
+                                  : null,
+                              woodlandTitle:
+                                  newTitle.isNotEmpty ? newTitle : null,
+                              avatarPreset: selectedAvatar,
+                              dailyRitualGoal: ritualGoal,
+                            );
+
+                        if (newPetName.isNotEmpty && newPetName != pet.name) {
+                          ref.read(petProvider.notifier).rename(newPetName);
+                        }
+
+                        ref.invalidate(liveLeaderboardProvider);
+                        FeedbackService.levelUp();
+                        Navigator.pop(ctx);
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            behavior: SnackBarBehavior.floating,
+                            content: Text('Profile updated for $newDisplay!'),
+                            duration: const Duration(seconds: 2),
+                          ),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: GameTheme.primary,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(GameRadius.pill),
+                        ),
+                      ),
+                      child: const Text(
+                        'Save Changes',
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.bodyFamily,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: Text(
-                    'Cancel',
-                    style: TextStyle(
-                      fontFamily: GameTextStyles.bodyFamily,
-                      fontWeight: FontWeight.w600,
-                      color: isDark
-                          ? GameTheme.darkTextSecondary
-                          : GameTheme.lightTextSecondary,
-                    ),
-                  ),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                        isValid ? GameTheme.primary : const Color(0xFF9E9E9E),
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(GameRadius.md),
-                    ),
-                  ),
-                  onPressed: isValid
-                      ? () {
-                          final newName = nameController.text.trim();
-                          ref
-                              .read(profileProvider.notifier)
-                              .updateUsername(newName);
-                          Navigator.pop(ctx);
-                          FeedbackService.lightTap();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              behavior: SnackBarBehavior.floating,
-                              content: Text('Profile name updated to "$newName"'),
-                              duration: const Duration(seconds: 2),
-                            ),
-                          );
-                        }
-                      : null,
-                  child: const Text(
-                    'Save',
-                    style: TextStyle(
-                      fontFamily: GameTextStyles.bodyFamily,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        );
-      },
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -958,17 +1450,36 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 24,
-            backgroundColor: GameTheme.primary.withValues(alpha: 0.15),
-            child: Text(
-              profile.username.isNotEmpty ? profile.username[0].toUpperCase() : 'P',
-              style: TextStyle(
-                fontFamily: GameTextStyles.displayFamily,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: isDark ? GameTheme.primaryLight : GameTheme.primaryDark,
-              ),
+          GestureDetector(
+            onTap: () => _showEditProfileSheet(profile, pet),
+            behavior: HitTestBehavior.opaque,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                _buildProfileAvatar(profile, isDark, size: 48),
+                Positioned(
+                  bottom: -2,
+                  right: -2,
+                  child: Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: GameTheme.primary,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: isDark
+                            ? GameTheme.darkSurfaceCard
+                            : Colors.white,
+                        width: 1.5,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.edit_rounded,
+                      size: 9,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(width: 14),
@@ -980,7 +1491,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   children: [
                     Flexible(
                       child: Text(
-                        profile.username,
+                        profile.displayName.isNotEmpty
+                            ? profile.displayName
+                            : profile.username,
                         style: TextStyle(
                           fontFamily: GameTextStyles.displayFamily,
                           fontSize: 17,
@@ -1000,10 +1513,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         minHeight: 24,
                       ),
                       color: ts,
-                      tooltip: 'Edit name',
-                      onPressed: () => _showEditProfileDialog(profile),
+                      tooltip: 'Edit Profile',
+                      onPressed: () => _showEditProfileSheet(profile, pet),
                     ),
                   ],
+                ),
+                Text(
+                  '${profile.handle} · ${profile.woodlandTitle}',
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: ts,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 2),
                 if (!isGuest && email != null) ...[

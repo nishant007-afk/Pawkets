@@ -183,7 +183,7 @@ class HabitsNotifier extends Notifier<List<Habit>> {
           .addAdventureEnergy(AdventureService.energyPerHabit);
       ref.read(profileProvider.notifier).addLifetimeXp(granted);
     } else if (granted < 0) {
-      ref.read(petProvider.notifier).deductTreats(-granted);
+      ref.read(petProvider.notifier).revertHabitCompletion(-granted);
       ref
           .read(petProvider.notifier)
           .deductAdventureEnergy(AdventureService.energyPerHabit);
@@ -238,7 +238,7 @@ class HabitsNotifier extends Notifier<List<Habit>> {
       ref.read(petProvider.notifier).earnTreats(granted);
       ref.read(profileProvider.notifier).addLifetimeXp(granted);
     } else if (granted < 0) {
-      ref.read(petProvider.notifier).deductTreats(-granted);
+      ref.read(petProvider.notifier).revertHabitCompletion(-granted);
       ref.read(profileProvider.notifier).addLifetimeXp(granted);
     }
 

@@ -227,19 +227,37 @@ class SyncService {
             final isCurrent = map['id'] == currentUserProfile.id;
             return LeaderboardEntry(
               id: map['id'] as String,
-              username: map['username'] as String,
-              country: map['country'] as String? ?? 'NP',
-              petName: map['pet_name'] as String? ?? 'Pet',
-              petSpecies: PetSpecies.values.firstWhere(
-                (s) => s.name == map['pet_species'],
-                orElse: () => PetSpecies.redPanda,
-              ),
-              petLevel: (map['pet_level'] as num?)?.toInt() ?? 1,
-              weeklyXp: (map['weekly_xp'] as num?)?.toInt() ?? 0,
-              rankTier: RankTier.values.firstWhere(
-                (r) => r.name == map['rank_tier'],
-                orElse: () => RankTier.bronze,
-              ),
+              username: isCurrent
+                  ? (currentUserProfile.displayName.isNotEmpty
+                      ? currentUserProfile.displayName
+                      : currentUserProfile.username)
+                  : (map['username'] as String),
+              country: isCurrent
+                  ? currentUserProfile.countryCode
+                  : (map['country'] as String? ?? 'NP'),
+              petName: isCurrent
+                  ? currentPet.name
+                  : (map['pet_name'] as String? ?? 'Pet'),
+              petSpecies: isCurrent
+                  ? currentPet.species
+                  : PetSpecies.values.firstWhere(
+                      (s) => s.name == map['pet_species'],
+                      orElse: () => PetSpecies.redPanda,
+                    ),
+              petLevel: isCurrent
+                  ? currentPet.level
+                  : ((map['pet_level'] as num?)?.toInt() ?? 1),
+              weeklyXp: isCurrent
+                  ? (currentUserProfile.weekXpAsOf(DateTime.now()) > 0
+                      ? currentUserProfile.weekXpAsOf(DateTime.now())
+                      : ((map['weekly_xp'] as num?)?.toInt() ?? 0))
+                  : ((map['weekly_xp'] as num?)?.toInt() ?? 0),
+              rankTier: isCurrent
+                  ? currentUserProfile.rankTier
+                  : RankTier.values.firstWhere(
+                      (r) => r.name == map['rank_tier'],
+                      orElse: () => RankTier.bronze,
+                    ),
               isCurrentUser: isCurrent,
             );
           }).toList();
@@ -272,7 +290,9 @@ class SyncService {
   ) {
     LeaderboardEntry localEntry() => LeaderboardEntry(
       id: userProfile.id,
-      username: userProfile.username,
+      username: userProfile.displayName.isNotEmpty
+          ? userProfile.displayName
+          : userProfile.username,
       country: userProfile.countryCode,
       petName: pet.name,
       petSpecies: pet.species,

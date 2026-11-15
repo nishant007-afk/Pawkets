@@ -98,10 +98,19 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
         ? GameTheme.darkSurfaceBorder
         : GameTheme.surfaceBorderSubtle;
 
-    // Filter by frequency
-    final freqHabits = allHabits
-        .where((h) => h.frequency == _selectedFrequency)
-        .toList();
+    // Filter by frequency / schedule view
+    final freqHabits = allHabits.where((h) {
+      if (_selectedFrequency == HabitFrequency.daily) {
+        return h.frequency == HabitFrequency.daily;
+      } else if (_selectedFrequency == HabitFrequency.weekly) {
+        // Habits active on a weekly cycle: weekly habits + daily habits
+        return h.frequency == HabitFrequency.weekly ||
+            h.frequency == HabitFrequency.daily;
+      } else {
+        // Monthly view: all active routine habits apply to monthly consistency
+        return true;
+      }
+    }).toList();
 
     // Filter by category
     final categoryFiltered = _selectedCategory == null
@@ -460,6 +469,47 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
 
                       const SizedBox(height: 14),
 
+                      if (_selectedFrequency != HabitFrequency.daily) ...[
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF14241C) : const Color(0xFFE8F5E9),
+                            borderRadius: BorderRadius.circular(GameRadius.md),
+                            border: Border.all(
+                              color: isDark ? const Color(0xFF2D6A4F) : const Color(0xFFA3D9B8),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                _selectedFrequency == HabitFrequency.weekly
+                                    ? Icons.date_range_rounded
+                                    : Icons.calendar_month_rounded,
+                                size: 16,
+                                color: const Color(0xFF2D6A4F),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _selectedFrequency == HabitFrequency.weekly
+                                      ? 'Weekly Schedule · Showing 7-day consistency rituals'
+                                      : 'Monthly Schedule · Showing 30-day consistency rituals',
+                                  style: TextStyle(
+                                    fontFamily: GameTextStyles.bodyFamily,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+
                       // ── Category Filter Chips ─────────────────────────────
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
@@ -473,7 +523,6 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                               onTap: () =>
                                   setState(() => _selectedCategory = null),
                             ),
-                            const SizedBox(width: 8),
                             for (final cat in allCategories) ...[
                               const SizedBox(width: 8),
                               _buildCategoryChip(
