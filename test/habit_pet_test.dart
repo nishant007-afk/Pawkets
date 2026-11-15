@@ -3059,4 +3059,73 @@ void main() {
       expect(storage.loadHabits().first.title, 'Journal');
     });
   });
+
+  group('XP Exploit Prevention & Revert Tests', () {
+    test('revertHabitCompletion deducts un-fed treats from food bowl first', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService(prefs);
+      final container = ProviderContainer(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+      );
+
+      final notifier = container.read(petProvider.notifier);
+      notifier.earnTreats(30);
+      expect(container.read(petProvider).availableFoodXp, 30);
+      expect(container.read(petProvider).currentXp, 0);
+
+      // Revert 30 XP before feeding
+      notifier.revertHabitCompletion(30);
+      expect(container.read(petProvider).availableFoodXp, 0);
+      expect(container.read(petProvider).currentXp, 0);
+      expect(container.read(petProvider).level, 1);
+    });
+
+    test('revertHabitCompletion deducts from companion XP if already fed', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService(prefs);
+      final container = ProviderContainer(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+      );
+
+      final notifier = container.read(petProvider.notifier);
+      notifier.earnTreats(30);
+      notifier.feedPet(30);
+      expect(container.read(petProvider).availableFoodXp, 0);
+      expect(container.read(petProvider).currentXp, 30);
+
+      // Habit undone after feeding: deducts from companion XP, bowl stays 0
+      notifier.revertHabitCompletion(30);
+      expect(container.read(petProvider).availableFoodXp, 0);
+      expect(container.read(petProvider).currentXp, 0);
+      expect(container.read(petProvider).level, 1);
+    });
+
+    test('UserProfile serializes expanded profile fields correctly', () {
+      const profile = UserProfile(
+        id: 'u1',
+        username: 'Pathfinder',
+        displayName: 'ForestWalker',
+        handle: '@forestwalker',
+        woodlandTitle: 'Early Bird',
+        avatarPreset: 'fox',
+        dailyRitualGoal: 7,
+      );
+
+      final json = profile.toJson();
+      expect(json['displayName'], 'ForestWalker');
+      expect(json['handle'], '@forestwalker');
+      expect(json['woodlandTitle'], 'Early Bird');
+      expect(json['avatarPreset'], 'fox');
+      expect(json['dailyRitualGoal'], 7);
+
+      final deserialized = UserProfile.fromJson(json);
+      expect(deserialized.displayName, 'ForestWalker');
+      expect(deserialized.handle, '@forestwalker');
+      expect(deserialized.woodlandTitle, 'Early Bird');
+      expect(deserialized.avatarPreset, 'fox');
+      expect(deserialized.dailyRitualGoal, 7);
+    });
+  });
 }

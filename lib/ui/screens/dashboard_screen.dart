@@ -38,6 +38,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     with TickerProviderStateMixin {
   bool _isLoading = false;
   bool _isFeeding = false;
+  int _lastFedAmount = 0;
   bool _isCompletedExpanded = true;
   bool _showTutorial = false;
   final GlobalKey _petKey = GlobalKey();
@@ -265,8 +266,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       return;
     }
 
+    final actualAmount =
+        amount > pet.availableFoodXp ? pet.availableFoodXp : amount;
     FeedbackService.habitCompleted();
-    setState(() => _isFeeding = true);
+    setState(() {
+      _lastFedAmount = actualAmount;
+      _isFeeding = true;
+    });
     _feedAnimCtl.forward(from: 0.0);
     Future.delayed(const Duration(milliseconds: 650), () {
       if (mounted) setState(() => _isFeeding = false);
@@ -484,7 +490,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Good day!',
+                            'Good day, ${profile.displayName.isNotEmpty ? profile.displayName : profile.username}!',
                             style: TextStyle(
                               fontFamily: GameTextStyles.displayFamily,
                               fontSize: 22,
@@ -646,7 +652,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                       ],
                                     ),
                                     child: Text(
-                                      '+${pet.availableFoodXp > 0 ? pet.availableFoodXp : 40} XP',
+                                      '+${_lastFedAmount > 0 ? _lastFedAmount : (pet.availableFoodXp > 0 ? pet.availableFoodXp : 30)} XP',
                                       style: const TextStyle(
                                         fontFamily: GameTextStyles.monoFamily,
                                         fontSize: 12,

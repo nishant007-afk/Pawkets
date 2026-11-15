@@ -510,7 +510,7 @@ class PetPainter extends CustomPainter {
         ..strokeWidth = 2.4
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round;
-      // Gentle downward curved happy-eye arc (⌒)
+      // Gentle downward curved happy-eye arc
       final arcPath = Path()
         ..moveTo(eye.dx - eyeUnit * 1.2, eye.dy + eyeUnit * 0.2)
         ..quadraticBezierTo(

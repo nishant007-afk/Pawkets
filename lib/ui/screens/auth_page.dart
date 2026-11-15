@@ -310,68 +310,100 @@ class _AuthPageState extends ConsumerState<AuthPage> {
 
     return Scaffold(
       backgroundColor: _isDark ? GameTheme.darkBackground : GameTheme.canvas,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildTopBar(),
-              const SizedBox(height: 20),
-
-              // Hero Identity — larger, more breathing room
-              Center(
-                child: Column(
-                  children: [
-                    const PawketsBrandLogo(size: 64),
-                    const SizedBox(height: 20),
-                    Text(
-                      _isSignUp ? 'Create Account' : 'Welcome Back',
-                      style: GameTextStyles.h1.copyWith(
-                        color: _textPri,
-                        letterSpacing: -0.6,
-                      ),
+      body: SingleChildScrollView(
+        physics: const ClampingScrollPhysics(),
+        child: Column(
+          children: [
+            // ── Multi-Layered Woodland Hills Header ─────────────────────
+            SizedBox(
+              height: 295,
+              width: double.infinity,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _AuthWoodlandHillsPainter(isDark: _isDark),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Build habits, grow your pet',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontFamily: GameTextStyles.bodyFamily,
-                        color: _textSec,
+                  ),
+                  SafeArea(
+                    bottom: false,
+                    child: Column(
+                      children: [
+                        _buildTopBar(),
+                        const Spacer(),
+                        const PawketsBrandLogo(size: 64),
+                        const SizedBox(height: 12),
+                        Text(
+                          _isSignUp ? 'Create Account' : 'Welcome Back',
+                          style: GameTextStyles.h1.copyWith(
+                            color: _textPri,
+                            letterSpacing: -0.6,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Build habits, grow your pet',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontFamily: GameTextStyles.bodyFamily,
+                            fontWeight: FontWeight.w500,
+                            color: _textSec,
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // ── Overlapping Form Container ──────────────────────────────
+            Transform.translate(
+              offset: const Offset(0, -22),
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: _isDark ? GameTheme.darkSurfaceCard : Colors.white,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(32),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(
+                        alpha: _isDark ? 0.35 : 0.08,
                       ),
+                      blurRadius: 16,
+                      offset: const Offset(0, -4),
                     ),
                   ],
                 ),
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+                child: _awaitingOtp
+                    ? _buildOtpView(authState)
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildTypographicSwitcher(),
+                          const SizedBox(height: 16),
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 250),
+                            child: KeyedSubtree(
+                              key: ValueKey<bool>(_isSignUp),
+                              child: _buildForm(authState),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          _buildDivider(),
+                          const SizedBox(height: 14),
+                          _buildGoogleBtn(authState),
+                          const SizedBox(height: 14),
+                          _buildGuestBtn(),
+                        ],
+                      ),
               ),
-
-              const SizedBox(height: 32),
-
-              if (_awaitingOtp)
-                _buildOtpView(authState)
-              else ...[
-                // Minimal typographic switcher
-                _buildTypographicSwitcher(),
-                const SizedBox(height: 16),
-
-                // Form Fields
-                _buildForm(authState),
-                const SizedBox(height: 12),
-
-                // Sleek Divider
-                _buildDivider(),
-                const SizedBox(height: 12),
-
-                // Google Sign In Button
-                _buildGoogleBtn(authState),
-                const SizedBox(height: 14),
-
-                // Continue as Guest
-                _buildGuestBtn(),
-              ],
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -454,6 +486,177 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     );
   }
 
+  // ── Forgot Password Modal Sheet ────────────────────────────────────────
+
+  void _showForgotPasswordSheet(BuildContext context) {
+    FeedbackService.lightTap();
+    final resetEmailCtl = TextEditingController(text: _emailCtl.text);
+    final newPassCtl = TextEditingController();
+    final confirmPassCtl = TextEditingController();
+    final isDark = _isDark;
+    String? localError;
+    bool isSubmitting = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: isDark ? GameTheme.darkSurfaceCard : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (bCtx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
+          return Padding(
+            padding: EdgeInsets.fromLTRB(24, 20, 24, 24 + bottomInset),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white24 : Colors.black12,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Reset Password',
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.displayFamily,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: _textPri,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Enter your registered email and a new password.',
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontSize: 13,
+                    color: _textSec,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: resetEmailCtl,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: _fieldDeco(label: 'Account Email'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: newPassCtl,
+                  obscureText: true,
+                  decoration: _fieldDeco(label: 'New Password (min 8 chars)'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: confirmPassCtl,
+                  obscureText: true,
+                  decoration: _fieldDeco(label: 'Confirm New Password'),
+                ),
+                if (localError != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    localError!,
+                    style: const TextStyle(
+                      fontFamily: GameTextStyles.bodyFamily,
+                      fontSize: 12,
+                      color: GameTheme.accentRuby,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton(
+                    onPressed: isSubmitting
+                        ? null
+                        : () async {
+                            final email = resetEmailCtl.text.trim();
+                            final newPass = newPassCtl.text;
+                            final confirm = confirmPassCtl.text;
+                            if (email.isEmpty) {
+                              setSheetState(() => localError = 'Please enter your email.');
+                              return;
+                            }
+                            if (newPass.length < 8) {
+                              setSheetState(() => localError = 'Password must be at least 8 characters.');
+                              return;
+                            }
+                            if (newPass != confirm) {
+                              setSheetState(() => localError = 'Passwords do not match.');
+                              return;
+                            }
+                            setSheetState(() {
+                              isSubmitting = true;
+                              localError = null;
+                            });
+                            final success = await ref
+                                .read(authProvider.notifier)
+                                .resetPasswordForEmail(
+                                  email: email,
+                                  newPassword: newPass,
+                                );
+                            if (!ctx.mounted) return;
+                            if (success) {
+                              Navigator.pop(ctx);
+                              FeedbackService.levelUp();
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  behavior: SnackBarBehavior.floating,
+                                  content: Text('Password reset successfully! You can now log in.'),
+                                ),
+                              );
+                            } else {
+                              final authErr = ref.read(authProvider).errorMessage;
+                              setSheetState(() {
+                                isSubmitting = false;
+                                localError = authErr ?? 'Could not reset password.';
+                              });
+                            }
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: GameTheme.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(GameRadius.pill),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: isSubmitting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'Reset Password',
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.bodyFamily,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   // ── Form Section ───────────────────────────────────────────────────────
 
   Widget _buildForm(AuthState authState) {
@@ -531,8 +734,32 @@ decoration: _fieldDeco(
             ),
           ),
 
-          // Modern 4-segment linear password strength indicator
-          if (_isSignUp) ...[
+        if (!_isSignUp) ...[
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () => _showForgotPasswordSheet(context),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text(
+                'Forgot Password?',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontFamily: GameTextStyles.bodyFamily,
+                  fontWeight: FontWeight.w600,
+                  color: GameTheme.primary,
+                ),
+              ),
+            ),
+          ),
+        ],
+
+        // Modern 4-segment linear password strength indicator
+        if (_isSignUp) ...[
             const SizedBox(height: 8),
             _buildPasswordStrengthIndicator(),
             const SizedBox(height: 14),
@@ -849,4 +1076,123 @@ decoration: _fieldDeco(
       ],
     );
   }
+}
+
+class _AuthWoodlandHillsPainter extends CustomPainter {
+  final bool isDark;
+
+  const _AuthWoodlandHillsPainter({required this.isDark});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // 1. Woodland Sky Gradient (adapts to light and dark)
+    final skyPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: isDark
+            ? const [Color(0xFF13221B), Color(0xFF1B3328)]
+            : const [Color(0xFFE6F0EA), Color(0xFFCFE3D6)],
+      ).createShader(Rect.fromLTWH(0, 0, w, h));
+    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), skyPaint);
+
+    // 2. Soft Ambient Sun/Moon Glow
+    final glowPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          (isDark ? const Color(0xFF52B788) : const Color(0xFFFEF3C7))
+              .withValues(alpha: isDark ? 0.20 : 0.50),
+          Colors.transparent,
+        ],
+      ).createShader(
+        Rect.fromCircle(
+          center: Offset(w * 0.5, h * 0.35),
+          radius: w * 0.55,
+        ),
+      );
+    canvas.drawCircle(Offset(w * 0.5, h * 0.35), w * 0.55, glowPaint);
+
+    // 3. Layer 1: Distant Pine Silhouettes
+    final pinePaint = Paint()
+      ..color = (isDark ? const Color(0xFF0F291E) : const Color(0xFFB5D1C0))
+          .withValues(alpha: 0.55)
+      ..style = PaintingStyle.fill;
+
+    for (int i = 0; i < 9; i++) {
+      final px = (w / 8) * i;
+      final py = h * 0.58;
+      final pineTree = Path()
+        ..moveTo(px, py - 30)
+        ..lineTo(px + 16, py + 8)
+        ..lineTo(px - 16, py + 8)
+        ..close()
+        ..moveTo(px, py - 46)
+        ..lineTo(px + 12, py - 16)
+        ..lineTo(px - 12, py - 16)
+        ..close();
+      canvas.drawPath(pineTree, pinePaint);
+    }
+
+    // 4. Layer 2: Midground Rolling Hill
+    final midHillPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: isDark
+            ? const [Color(0xFF163226), Color(0xFF10251C)]
+            : const [Color(0xFFB3D4C0), Color(0xFF9DC4AC)],
+      ).createShader(Rect.fromLTWH(0, h * 0.52, w, h * 0.48));
+
+    final midHillPath = Path()
+      ..moveTo(0, h * 0.65)
+      ..quadraticBezierTo(w * 0.30, h * 0.54, w * 0.65, h * 0.62)
+      ..quadraticBezierTo(w * 0.85, h * 0.66, w, h * 0.58)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(midHillPath, midHillPaint);
+
+    // 5. Layer 3: Foreground Rolling Hill (forming the base)
+    final fgHillPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: isDark
+            ? const [Color(0xFF1C3D2E), Color(0xFF13281F)]
+            : const [Color(0xFF9EC7AE), Color(0xFF86B398)],
+      ).createShader(Rect.fromLTWH(0, h * 0.68, w, h * 0.32));
+
+    final fgHillPath = Path()
+      ..moveTo(0, h * 0.76)
+      ..quadraticBezierTo(w * 0.35, h * 0.68, w * 0.68, h * 0.74)
+      ..quadraticBezierTo(w * 0.88, h * 0.78, w, h * 0.70)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(fgHillPath, fgHillPaint);
+
+    // 6. Glowing Fireflies / Star Particles
+    final starPaint = Paint()
+      ..color = (isDark ? const Color(0xFFFDE047) : const Color(0xFF52B788))
+          .withValues(alpha: isDark ? 0.70 : 0.40);
+    const starOffsets = [
+      Offset(0.12, 0.22),
+      Offset(0.28, 0.15),
+      Offset(0.48, 0.28),
+      Offset(0.72, 0.18),
+      Offset(0.85, 0.25),
+      Offset(0.60, 0.40),
+      Offset(0.20, 0.45),
+    ];
+    for (final pt in starOffsets) {
+      canvas.drawCircle(Offset(w * pt.dx, h * pt.dy), 2.0, starPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _AuthWoodlandHillsPainter oldDelegate) =>
+      oldDelegate.isDark != isDark;
 }

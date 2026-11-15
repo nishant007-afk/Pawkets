@@ -44,7 +44,31 @@ class ProfileNotifier extends Notifier<UserProfile> {
 
   void updateUsername(String name) {
     if (name.trim().isEmpty) return;
-    state = state.copyWith(username: name.trim());
+    state = state.copyWith(
+      username: name.trim(),
+      displayName: name.trim(),
+    );
+    ref.read(storageServiceProvider).saveProfile(state);
+  }
+
+  void updateProfileDetails({
+    String? username,
+    String? displayName,
+    String? handle,
+    String? woodlandTitle,
+    String? avatarPreset,
+    String? avatarUrl,
+    int? dailyRitualGoal,
+  }) {
+    state = state.copyWith(
+      username: username?.trim().isNotEmpty == true ? username!.trim() : null,
+      displayName: displayName?.trim().isNotEmpty == true ? displayName!.trim() : null,
+      handle: handle?.trim().isNotEmpty == true ? handle!.trim() : null,
+      woodlandTitle: woodlandTitle?.trim().isNotEmpty == true ? woodlandTitle!.trim() : null,
+      avatarPreset: avatarPreset,
+      avatarUrl: avatarUrl,
+      dailyRitualGoal: dailyRitualGoal,
+    );
     ref.read(storageServiceProvider).saveProfile(state);
   }
 

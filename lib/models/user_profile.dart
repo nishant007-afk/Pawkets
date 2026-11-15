@@ -4,6 +4,12 @@ import 'habit.dart';
 class UserProfile {
   final String id;
   final String username;
+  final String displayName;
+  final String handle;
+  final String woodlandTitle;
+  final String avatarPreset;
+  final String? avatarUrl;
+  final int dailyRitualGoal;
   final String countryCode;
   final int totalLifetimeXp;
   final int streakShields;
@@ -17,13 +23,20 @@ class UserProfile {
   const UserProfile({
     required this.id,
     required this.username,
+    String? displayName,
+    String? handle,
+    this.woodlandTitle = 'Mindful Pathfinder',
+    this.avatarPreset = 'fox',
+    this.avatarUrl,
+    this.dailyRitualGoal = 5,
     this.countryCode = 'NP',
     this.totalLifetimeXp = 0,
     this.streakShields = 1,
     this.doubleXpUntil,
     this.weekXp = 0,
     this.weekStartKey = '',
-  });
+  })  : displayName = displayName ?? (username.isNotEmpty ? username : 'Pathfinder'),
+        handle = handle ?? (username.isNotEmpty ? '@${username.toLowerCase()}' : '@pathfinder');
 
   RankTier get rankTier => RankTier.fromXp(totalLifetimeXp);
 
@@ -39,6 +52,12 @@ class UserProfile {
   UserProfile copyWith({
     String? id,
     String? username,
+    String? displayName,
+    String? handle,
+    String? woodlandTitle,
+    String? avatarPreset,
+    String? avatarUrl,
+    int? dailyRitualGoal,
     String? countryCode,
     int? totalLifetimeXp,
     int? streakShields,
@@ -50,6 +69,12 @@ class UserProfile {
     return UserProfile(
       id: id ?? this.id,
       username: username ?? this.username,
+      displayName: displayName ?? this.displayName,
+      handle: handle ?? this.handle,
+      woodlandTitle: woodlandTitle ?? this.woodlandTitle,
+      avatarPreset: avatarPreset ?? this.avatarPreset,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
+      dailyRitualGoal: dailyRitualGoal ?? this.dailyRitualGoal,
       countryCode: countryCode ?? this.countryCode,
       totalLifetimeXp: totalLifetimeXp ?? this.totalLifetimeXp,
       streakShields: streakShields ?? this.streakShields,
@@ -65,6 +90,12 @@ class UserProfile {
     return {
       'id': id,
       'username': username,
+      'displayName': displayName,
+      'handle': handle,
+      'woodlandTitle': woodlandTitle,
+      'avatarPreset': avatarPreset,
+      'avatarUrl': avatarUrl,
+      'dailyRitualGoal': dailyRitualGoal,
       'countryCode': countryCode,
       'totalLifetimeXp': totalLifetimeXp,
       'streakShields': streakShields,
@@ -80,9 +111,16 @@ class UserProfile {
     if (rawDoubleXp is String && rawDoubleXp.isNotEmpty) {
       doubleXpUntil = DateTime.tryParse(rawDoubleXp);
     }
+    final rawUsername = json['username'] as String? ?? 'Pathfinder';
     return UserProfile(
-      id: json['id'] as String,
-      username: json['username'] as String,
+      id: json['id'] as String? ?? 'user_local_1',
+      username: rawUsername,
+      displayName: json['displayName'] as String? ?? rawUsername,
+      handle: json['handle'] as String? ?? '@${rawUsername.toLowerCase()}',
+      woodlandTitle: json['woodlandTitle'] as String? ?? 'Mindful Pathfinder',
+      avatarPreset: json['avatarPreset'] as String? ?? 'fox',
+      avatarUrl: json['avatarUrl'] as String?,
+      dailyRitualGoal: (json['dailyRitualGoal'] as num?)?.toInt() ?? 5,
       countryCode: json['countryCode'] as String? ?? 'NP',
       totalLifetimeXp: (json['totalLifetimeXp'] as num?)?.toInt() ?? 0,
       streakShields: (json['streakShields'] as num?)?.toInt() ?? 1,

@@ -1190,6 +1190,53 @@ class AuthNotifier extends Notifier<AuthState> {
     return true;
   }
 
+  /// Reset password for an email account
+  Future<bool> resetPasswordForEmail({
+    required String email,
+    required String newPassword,
+  }) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    final trimmedEmail = email.toLowerCase().trim();
+    final complexityError = validatePasswordComplexity(newPassword);
+    if (complexityError != null) {
+      state = state.copyWith(isLoading: false, errorMessage: complexityError);
+      return false;
+    }
+
+    final storage = ref.read(storageServiceProvider);
+    final db = storage.loadUsersDatabase();
+    if (!db.containsKey(trimmedEmail)) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Account not found for $trimmedEmail.',
+      );
+      return false;
+    }
+
+    final userRecord = db[trimmedEmail]!;
+    final targetUser = AuthUser.fromJson(userRecord);
+    if (targetUser.authProvider == 'google') {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Google accounts cannot be reset via password.',
+      );
+      return false;
+    }
+
+    final newSalt = _generateSalt();
+    final newHash = await _hashPassword(newPassword, newSalt);
+    final updated = targetUser.copyWith(
+      passwordHash: newHash,
+      salt: newSalt,
+      lastLoginAt: DateTime.now(),
+    );
+
+    db[trimmedEmail] = updated.toJson();
+    await storage.saveUsersDatabase(db);
+    state = state.copyWith(isLoading: false, clearError: true);
+    return true;
+  }
+
   Future<void> continueAsGuest() async {
     state = state.copyWith(isLoading: true, clearError: true);
     await Future.delayed(const Duration(milliseconds: 150));

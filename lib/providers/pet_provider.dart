@@ -69,6 +69,48 @@ class PetNotifier extends Notifier<Pet> {
     ref.read(storageServiceProvider).savePet(state);
   }
 
+  /// Reverts XP granted when a habit completion is undone.
+  /// 1. If un-fed food XP is available in the bowl, deducts from availableFoodXp.
+  /// 2. If already fed to the companion, deducts directly from companion XP (and de-levels if needed),
+  ///    keeping availableFoodXp at 0 to prevent infinite XP farming.
+  void revertHabitCompletion(int xpAmount) {
+    if (xpAmount <= 0) return;
+
+    if (state.availableFoodXp >= xpAmount) {
+      final next = state.availableFoodXp - xpAmount;
+      state = state.copyWith(availableFoodXp: next < 0 ? 0 : next);
+      ref.read(storageServiceProvider).savePet(state);
+      return;
+    }
+
+    final fedDeduction = xpAmount - state.availableFoodXp;
+    int newTotalFed = state.totalXpFed - fedDeduction;
+    if (newTotalFed < 0) newTotalFed = 0;
+
+    int newCurrentXp = state.currentXp - fedDeduction;
+    int newLevel = state.level;
+
+    while (newCurrentXp < 0 && newLevel > 1) {
+      newLevel -= 1;
+      newCurrentXp += GameConstants.xpForLevel(newLevel);
+    }
+    if (newCurrentXp < 0) {
+      newCurrentXp = 0;
+      newLevel = 1;
+    }
+
+    final newStage = PetStage.fromLevel(newLevel);
+
+    state = state.copyWith(
+      currentXp: newCurrentXp,
+      level: newLevel,
+      availableFoodXp: 0,
+      totalXpFed: newTotalFed,
+      stage: newStage.stageNumber,
+    );
+    ref.read(storageServiceProvider).savePet(state);
+  }
+
   LevelUpEvent? feedPet(int amount, {bool commitImmediately = true}) {
     if (amount <= 0 || state.availableFoodXp <= 0) return null;
     final actualAmount = amount > state.availableFoodXp
