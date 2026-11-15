@@ -12,6 +12,7 @@ import 'package:habit_pet/core/security/security_utils.dart';
 import 'package:habit_pet/core/theme/game_theme.dart';
 import 'package:habit_pet/models/habit.dart';
 import 'package:habit_pet/models/pet.dart';
+import 'package:habit_pet/models/user_profile.dart';
 import 'package:habit_pet/services/adventure_service.dart';
 import 'package:habit_pet/services/backup_codec.dart';
 import 'package:habit_pet/services/sync_service.dart';

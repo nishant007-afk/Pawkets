@@ -23,8 +23,8 @@ class UserProfile {
   const UserProfile({
     required this.id,
     required this.username,
-    String? displayName,
-    String? handle,
+    this.displayName = '',
+    this.handle = '@pathfinder',
     this.woodlandTitle = 'Mindful Pathfinder',
     this.avatarPreset = 'fox',
     this.avatarUrl,
@@ -35,8 +35,13 @@ class UserProfile {
     this.doubleXpUntil,
     this.weekXp = 0,
     this.weekStartKey = '',
-  })  : displayName = displayName ?? (username.isNotEmpty ? username : 'Pathfinder'),
-        handle = handle ?? (username.isNotEmpty ? '@${username.toLowerCase()}' : '@pathfinder');
+  });
+
+  String get effectiveDisplayName =>
+      displayName.isNotEmpty ? displayName : username;
+
+  String get effectiveHandle =>
+      handle.isNotEmpty ? handle : '@${username.toLowerCase()}';
 
   RankTier get rankTier => RankTier.fromXp(totalLifetimeXp);
 
@@ -90,8 +95,8 @@ class UserProfile {
     return {
       'id': id,
       'username': username,
-      'displayName': displayName,
-      'handle': handle,
+      'displayName': effectiveDisplayName,
+      'handle': effectiveHandle,
       'woodlandTitle': woodlandTitle,
       'avatarPreset': avatarPreset,
       'avatarUrl': avatarUrl,

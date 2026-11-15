@@ -1491,9 +1491,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   children: [
                     Flexible(
                       child: Text(
-                        profile.displayName.isNotEmpty
-                            ? profile.displayName
-                            : profile.username,
+                        profile.effectiveDisplayName,
                         style: TextStyle(
                           fontFamily: GameTextStyles.displayFamily,
                           fontSize: 17,
@@ -1519,7 +1517,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ],
                 ),
                 Text(
-                  '${profile.handle} · ${profile.woodlandTitle}',
+                  '${profile.effectiveHandle} · ${profile.woodlandTitle}',
                   style: TextStyle(
                     fontFamily: GameTextStyles.bodyFamily,
                     fontSize: 12,

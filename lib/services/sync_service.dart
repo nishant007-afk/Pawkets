@@ -228,9 +228,7 @@ class SyncService {
             return LeaderboardEntry(
               id: map['id'] as String,
               username: isCurrent
-                  ? (currentUserProfile.displayName.isNotEmpty
-                      ? currentUserProfile.displayName
-                      : currentUserProfile.username)
+                  ? currentUserProfile.effectiveDisplayName
                   : (map['username'] as String),
               country: isCurrent
                   ? currentUserProfile.countryCode
@@ -290,9 +288,7 @@ class SyncService {
   ) {
     LeaderboardEntry localEntry() => LeaderboardEntry(
       id: userProfile.id,
-      username: userProfile.displayName.isNotEmpty
-          ? userProfile.displayName
-          : userProfile.username,
+      username: userProfile.effectiveDisplayName,
       country: userProfile.countryCode,
       petName: pet.name,
       petSpecies: pet.species,
