@@ -296,7 +296,7 @@ class _PetEvolutionDialogState extends State<PetEvolutionDialog>
                     backgroundColor: GameTheme.primary,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(GameRadius.md),
                     ),
                     elevation: 0,
                   ),

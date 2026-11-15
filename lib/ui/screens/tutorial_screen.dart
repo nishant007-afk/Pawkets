@@ -293,7 +293,7 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(GameRadius.xxl),
         border: Border.all(color: cardBorder, width: 1.0),
         boxShadow: [
           BoxShadow(
@@ -318,7 +318,7 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: isDark ? GameTheme.darkSurfaceElevated : GameTheme.surfaceRaised,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(GameRadius.md),
               ),
               child: Row(
                 children: [
@@ -335,7 +335,7 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: isDark ? GameTheme.darkSurfaceElevated : GameTheme.surfaceRaised,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(GameRadius.md),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,

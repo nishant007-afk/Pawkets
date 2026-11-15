@@ -428,7 +428,7 @@ class _ContactPageState extends State<ContactPage> {
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(GameRadius.md),
                     ),
                   ),
                   child: _isSending

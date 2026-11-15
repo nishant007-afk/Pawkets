@@ -29,7 +29,7 @@ class CategoryItem {
   });
 
   static const List<CategoryItem> defaults = [
-    CategoryItem(id: 'health', name: 'Health', color: Color(0xFF10B981)),
+    CategoryItem(id: 'health', name: 'Health', color: Color(0xFF2D6A4F)),
     CategoryItem(id: 'focus', name: 'Focus', color: Color(0xFF6366F1)),
     CategoryItem(id: 'mind', name: 'Mind', color: Color(0xFF8B5CF6)),
     CategoryItem(
@@ -53,7 +53,7 @@ class CategoryItem {
     return CategoryItem(
       id: json['id'] as String,
       name: json['name'] as String,
-      color: Color((json['color'] as num?)?.toInt() ?? 0xFF10B981),
+      color: Color((json['color'] as num?)?.toInt() ?? 0xFF2D6A4F),
       isCustom: json['isCustom'] as bool? ?? false,
     );
   }

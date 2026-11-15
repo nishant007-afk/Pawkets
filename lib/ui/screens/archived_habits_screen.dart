@@ -49,7 +49,7 @@ class ArchivedHabitsScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
                   color: surface,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(GameRadius.xl),
                   border: Border.all(color: border),
                 ),
                 child: Column(
@@ -95,11 +95,23 @@ class ArchivedHabitsScreen extends ConsumerWidget {
                     OutlinedButton(
                       onPressed: () => Navigator.pop(context),
                       style: OutlinedButton.styleFrom(
+                        foregroundColor: GameTheme.primary,
+                        side: const BorderSide(color: GameTheme.primary),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(GameRadius.pill),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 12,
                         ),
                       ),
-                      child: const Text('Back'),
+                      child: const Text(
+                        'Back to Active Habits',
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.bodyFamily,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -115,7 +127,7 @@ class ArchivedHabitsScreen extends ConsumerWidget {
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: surface,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(GameRadius.lg),
                     border: Border.all(color: border),
                   ),
                   child: Row(

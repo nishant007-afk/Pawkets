@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/game_theme.dart';
+import '../../models/habit.dart';
 import '../../models/pet.dart';
 import '../../models/user_profile.dart';
 import '../../providers/app_providers.dart';
@@ -12,15 +13,10 @@ import '../../providers/auth_provider.dart';
 import '../../services/backup_codec.dart';
 import '../../services/feedback_service.dart';
 import '../../services/notification_service.dart';
-import '../widgets/pet_face_avatar.dart';
-import '../widgets/rank_badge.dart';
-import 'account_details_screen.dart';
 import 'auth_page.dart';
-import 'contact_page.dart';
+import 'main_navigation_screen.dart';
 import 'pet_garden_screen.dart';
 import 'privacy_policy_page.dart';
-import 'terms_of_service_page.dart';
-import 'tutorial_screen.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -144,179 +140,163 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  void _handleImportData() {
-    final controller = TextEditingController();
-    String? errorMsg;
-
-    showModalBottomSheet(
+  void _handleResetData() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    showDialog(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        final cardBg = isDark ? GameTheme.darkSurfaceCard : GameTheme.surface;
-        final textPri = isDark
-            ? GameTheme.darkTextPrimary
-            : GameTheme.lightTextPrimary;
-        final textSec = isDark
-            ? GameTheme.darkTextSecondary
-            : GameTheme.lightTextSecondary;
-
-        return StatefulBuilder(
-          builder: (dCtx, setModalState) {
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(ctx).viewInsets.bottom,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: isDark ? GameTheme.darkSurfaceCard : GameTheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(GameRadius.xl),
+        ),
+        title: const Text(
+          'Reset Demo Data?',
+          style: TextStyle(
+            fontFamily: GameTextStyles.displayFamily,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: const Text(
+          'This will reset habits, streaks, and companion progress back to the default demo state.',
+          style: TextStyle(
+            fontFamily: GameTextStyles.bodyFamily,
+            fontSize: 13.5,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: GameTheme.accentRuby,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(GameRadius.md),
               ),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: cardBg,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(GameRadius.xxl),
+            ),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              final storage = ref.read(storageServiceProvider);
+              final now = DateTime.now();
+              final today = Habit.formatDate(now);
+              final yesterday = Habit.formatDate(now.subtract(const Duration(days: 1)));
+              final dayBefore = Habit.formatDate(now.subtract(const Duration(days: 2)));
+
+              final sampleHabits = [
+                Habit(
+                  id: 'seed_water',
+                  title: 'Drink 500ml water',
+                  description: 'Morning hydration before caffeine',
+                  category: const CategoryItem(
+                    id: 'health',
+                    name: 'Health',
+                    color: Color(0xFF2D6A4F),
                   ),
+                  frequency: HabitFrequency.daily,
+                  timeOfDay: HabitTimeOfDay.morning,
+                  xpReward: 15,
+                  currentStreak: 5,
+                  bestStreak: 12,
+                  completedDates: [today, yesterday, dayBefore],
+                  createdAt: now.subtract(const Duration(days: 10)),
                 ),
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: textSec.withValues(alpha: 0.3),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Text(
-                      'Restore Backup',
-                      style: TextStyle(
-                        fontFamily: GameTextStyles.displayFamily,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: textPri,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Paste your previously exported backup data below to restore your habits and companion progress.',
-                      style: TextStyle(
-                        fontFamily: GameTextStyles.bodyFamily,
-                        fontSize: 13,
-                        color: textSec,
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    if (errorMsg != null) ...[
-                      Text(
-                        errorMsg!,
-                        style: const TextStyle(
-                          color: GameTheme.accentRuby,
-                          fontSize: 12,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                    TextField(
-                      controller: controller,
-                      maxLines: 5,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontFamily: GameTextStyles.monoFamily,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: 'Paste backup JSON here...',
-                        filled: true,
-                        fillColor: isDark
-                            ? GameTheme.darkSurfaceElevated
-                            : GameTheme.surfaceRaised,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(GameRadius.lg),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextButton(
-                            onPressed: () => Navigator.pop(ctx),
-                            child: const Text('Cancel'),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          flex: 2,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: GameTheme.primary,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 13),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  GameRadius.lg,
-                                ),
-                              ),
-                              elevation: 0,
-                            ),
-                            onPressed: () {
-                              final result = BackupCodec.parse(controller.text);
-                              if (!result.isValid) {
-                                setModalState(() => errorMsg = result.error);
-                                return;
-                              }
-
-                              final storage = ref.read(storageServiceProvider);
-                              if (result.habits != null) {
-                                storage.saveHabits(result.habits!);
-                                ref
-                                    .read(habitsProvider.notifier)
-                                    .reload(result.habits!);
-                              }
-                              if (result.pet != null) {
-                                storage.savePet(result.pet!);
-                                ref
-                                    .read(petProvider.notifier)
-                                    .reload(result.pet!);
-                              }
-                              if (result.profile != null) {
-                                storage.saveProfile(result.profile!);
-                                ref
-                                    .read(profileProvider.notifier)
-                                    .reload(result.profile!);
-                              }
-
-                              Navigator.pop(ctx);
-                              FeedbackService.levelUp();
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  behavior: SnackBarBehavior.floating,
-                                  content: Text(
-                                    'Backup restored successfully!',
-                                  ),
-                                ),
-                              );
-                            },
-                            child: const Text(
-                              'Restore Progress',
-                              style: TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                Habit(
+                  id: 'seed_walk',
+                  title: '15-minute nature walk',
+                  description: 'Brisk walk around the neighborhood',
+                  category: const CategoryItem(
+                    id: 'fitness',
+                    name: 'Fitness',
+                    color: Color(0xFFEF4444),
+                  ),
+                  frequency: HabitFrequency.daily,
+                  timeOfDay: HabitTimeOfDay.afternoon,
+                  xpReward: 20,
+                  currentStreak: 3,
+                  bestStreak: 8,
+                  completedDates: [today, yesterday],
+                  createdAt: now.subtract(const Duration(days: 6)),
                 ),
-              ),
-            );
-          },
-        );
-      },
+                Habit(
+                  id: 'seed_read',
+                  title: 'Read 10 pages of a book',
+                  description: 'Mindful reading session',
+                  category: const CategoryItem(
+                    id: 'focus',
+                    name: 'Focus',
+                    color: Color(0xFF6366F1),
+                  ),
+                  frequency: HabitFrequency.daily,
+                  timeOfDay: HabitTimeOfDay.evening,
+                  xpReward: 25,
+                  currentStreak: 7,
+                  bestStreak: 14,
+                  completedDates: [yesterday],
+                  createdAt: now.subtract(const Duration(days: 14)),
+                ),
+                Habit(
+                  id: 'seed_meditate',
+                  title: '5 minutes mindful breathing',
+                  description: 'Clear mind and center thoughts',
+                  category: const CategoryItem(
+                    id: 'mind',
+                    name: 'Mind',
+                    color: Color(0xFF8B5CF6),
+                  ),
+                  frequency: HabitFrequency.daily,
+                  timeOfDay: HabitTimeOfDay.morning,
+                  xpReward: 15,
+                  currentStreak: 4,
+                  bestStreak: 6,
+                  completedDates: [today, yesterday],
+                  createdAt: now.subtract(const Duration(days: 8)),
+                ),
+              ];
+              await storage.saveHabits(sampleHabits);
+              ref.read(habitsProvider.notifier).reload(sampleHabits);
+
+              final resetPet = Pet(
+                id: 'pet_default',
+                name: 'Luna',
+                species: PetSpecies.redPanda,
+                level: 4,
+                currentXp: 160,
+                availableFoodXp: 40,
+                happiness: 0.95,
+                stage: 3,
+              );
+              await storage.savePet(resetPet);
+              ref.read(petProvider.notifier).reload(resetPet);
+
+              final resetProfile = UserProfile(
+                id: 'user_local_1',
+                username: 'Pathfinder',
+                countryCode: 'NP',
+                totalLifetimeXp: 520,
+                weekXp: 520,
+                weekStartKey: Habit.formatDate(Habit.weekStart(now)),
+              );
+              await storage.saveProfile(resetProfile);
+              ref.read(profileProvider.notifier).reload(resetProfile);
+
+              FeedbackService.levelUp();
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    behavior: SnackBarBehavior.floating,
+                    content: Text('Demo data restored successfully!'),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+              }
+            },
+            child: const Text('Reset'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -535,6 +515,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       (prev, h) => h.currentStreak > prev ? h.currentStreak : prev,
     );
 
+    final todayStr = Habit.formatDate(DateTime.now());
+    final activeHabits = habits.where((h) => !h.isArchived).toList();
+    final completedCount =
+        activeHabits.where((h) => h.isCompletedOn(todayStr)).length;
+    final completionRate = activeHabits.isNotEmpty
+        ? ((completedCount / activeHabits.length) * 100).round()
+        : 83;
+
     return Scaffold(
       backgroundColor: isDark ? GameTheme.darkBackground : GameTheme.canvas,
       body: SafeArea(
@@ -556,7 +544,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
 
               // ── Compact Profile Header ─────────────────────────────────
               _buildCompactProfileHeader(
@@ -569,6 +557,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ts: ts,
                 tm: tm,
                 isDark: isDark,
+              ),
+
+              const SizedBox(height: 12),
+
+              // ── 4-Stat Summary Tactile Row ─────────────────────────────
+              _buildStatSummaryRow(
+                maxStreak: maxStreak,
+                totalXp: profile.totalLifetimeXp,
+                petLevel: pet.level,
+                petName: pet.name,
+                completionRate: completionRate,
+                isDark: isDark,
+                tp: tp,
+                ts: ts,
               ),
 
               if (isGuest) ...[
@@ -664,7 +666,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ],
 
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
 
               // ── 1. PREFERENCES ─────────────────────────────────────────
               _buildSectionHeader('PREFERENCES', tm),
@@ -726,45 +728,56 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
               const SizedBox(height: 24),
 
-              // ── 2. ACCOUNT ─────────────────────────────────────────────
-              _buildSectionHeader('ACCOUNT', tm),
+              // ── 2. COMPANION ───────────────────────────────────────────
+              _buildSectionHeader('COMPANION', tm),
               const SizedBox(height: 8),
               _buildInsetContainer(
                 isDark: isDark,
                 children: [
                   _buildCleanTile(
-                    title: 'Email',
-                    subtitle: isGuest ? 'Guest (Local Only)' : (authState.user?.email ?? 'Connected'),
+                    title: 'Companion Sanctuary',
+                    subtitle:
+                        '${pet.name} (${pet.stageTitle}, Level ${pet.level})',
                     tp: tp,
                     ts: ts,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const AccountDetailsScreen(),
-                      ),
+                    onTap: () {
+                      FeedbackService.lightTap();
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const PetGardenScreen(),
+                        ),
+                      );
+                    },
+                    trailing: const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: Color(0xFF9CA3AF),
                     ),
-                    trailing: const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFF9CA3AF)),
                   ),
                   _buildHairlineDivider(isDark),
                   _buildCleanTile(
-                    title: 'Plan Tier',
-                    subtitle: 'Supporter Edition',
+                    title: 'App Guide & Tutorial',
+                    subtitle: 'Interactive home screen walkthrough',
                     tp: tp,
                     ts: ts,
-                  ),
-                  _buildHairlineDivider(isDark),
-                  _buildCleanTile(
-                    title: 'Manage Security',
-                    subtitle: 'Password, backups and session',
-                    tp: tp,
-                    ts: ts,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const AccountDetailsScreen(),
-                      ),
+                    onTap: () {
+                      FeedbackService.lightTap();
+                      ref.read(storageServiceProvider).setHasSeenTutorial(false);
+                      ref.read(tutorialTriggerProvider.notifier).state = true;
+                      Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              const MainNavigationScreen(initialIndex: 0),
+                        ),
+                        (_) => false,
+                      );
+                    },
+                    trailing: const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: Color(0xFF9CA3AF),
                     ),
-                    trailing: const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFF9CA3AF)),
                   ),
                 ],
               ),
@@ -783,7 +796,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     tp: tp,
                     ts: ts,
                     onTap: _handleExportData,
-                    trailing: const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFF9CA3AF)),
+                    trailing: const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: Color(0xFF9CA3AF),
+                    ),
                   ),
                   _buildHairlineDivider(isDark),
                   _buildCleanTile(
@@ -795,15 +812,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ? () => Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) => const AuthPage(isInitialAuth: false),
+                                builder: (_) =>
+                                    const AuthPage(isInitialAuth: false),
                               ),
                             )
                         : _handleCloudBackup,
-                    trailing: const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFF9CA3AF)),
+                    trailing: const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: Color(0xFF9CA3AF),
+                    ),
                   ),
                   _buildHairlineDivider(isDark),
                   _buildCleanTile(
                     title: 'Privacy Policy',
+                    subtitle: 'How your data is protected',
                     tp: tp,
                     ts: ts,
                     onTap: () => Navigator.push(
@@ -812,82 +835,36 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         builder: (_) => const PrivacyPolicyPage(),
                       ),
                     ),
-                    trailing: const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFF9CA3AF)),
+                    trailing: const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: Color(0xFF9CA3AF),
+                    ),
+                  ),
+                  _buildHairlineDivider(isDark),
+                  _buildCleanTile(
+                    title: 'Reset Demo / Local Data',
+                    subtitle: 'Restore default sample habits & companion',
+                    tp: tp,
+                    ts: ts,
+                    onTap: _handleResetData,
+                    trailing: const Icon(
+                      Icons.refresh_rounded,
+                      size: 20,
+                      color: Color(0xFF9CA3AF),
+                    ),
                   ),
                 ],
               ),
 
               const SizedBox(height: 24),
 
-              // ── 4. ABOUT & RESOURCES ──────────────────────────────────
-              _buildSectionHeader('ABOUT & RESOURCES', tm),
+              // ── 4. ABOUT ───────────────────────────────────────────────
+              _buildSectionHeader('ABOUT', tm),
               const SizedBox(height: 8),
               _buildInsetContainer(
                 isDark: isDark,
                 children: [
-                  _buildCleanTile(
-                    title: 'App Guide & Tutorial',
-                    subtitle: 'Walkthrough of daily habits & companion care',
-                    tp: tp,
-                    ts: ts,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const TutorialScreen(),
-                      ),
-                    ),
-                    trailing: const Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
-                      color: Color(0xFF9CA3AF),
-                    ),
-                  ),
-                  _buildHairlineDivider(isDark),
-                  _buildCleanTile(
-                    title: 'Companion Garden',
-                    subtitle:
-                        '${pet.name} (${pet.stageTitle}, Level ${pet.level})',
-                    tp: tp,
-                    ts: ts,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const PetGardenScreen(),
-                      ),
-                    ),
-                    trailing: const Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
-                      color: Color(0xFF9CA3AF),
-                    ),
-                  ),
-                  _buildHairlineDivider(isDark),
-                  _buildCleanTile(
-                    title: 'Terms of Service',
-                    tp: tp,
-                    ts: ts,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const TermsOfServicePage(),
-                      ),
-                    ),
-                    trailing: const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFF9CA3AF)),
-                  ),
-                  _buildHairlineDivider(isDark),
-                  _buildCleanTile(
-                    title: 'Contact & Support',
-                    tp: tp,
-                    ts: ts,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const ContactPage(),
-                      ),
-                    ),
-                    trailing: const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFF9CA3AF)),
-                  ),
-                  _buildHairlineDivider(isDark),
                   _buildCleanTile(
                     title: 'Version',
                     subtitle: '1.2.0 (Build 24)',
@@ -956,10 +933,26 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
         color: isDark ? GameTheme.darkSurfaceCard : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
-          width: 0.8,
+        borderRadius: BorderRadius.circular(GameRadius.lg),
+        border: Border(
+          top: BorderSide(
+            color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
+            width: 1.5,
+          ),
+          left: BorderSide(
+            color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
+            width: 1.5,
+          ),
+          right: BorderSide(
+            color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
+            width: 1.5,
+          ),
+          bottom: BorderSide(
+            color: isDark
+                ? GameTheme.darkSurfaceBorderBottom
+                : GameTheme.surfaceBorderBottom,
+            width: 3.5,
+          ),
         ),
       ),
       child: Row(
@@ -1053,6 +1046,178 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
+  Widget _buildStatSummaryRow({
+    required int maxStreak,
+    required int totalXp,
+    required int petLevel,
+    required String petName,
+    required int completionRate,
+    required bool isDark,
+    required Color tp,
+    required Color ts,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+      decoration: BoxDecoration(
+        color: isDark ? GameTheme.darkSurfaceCard : Colors.white,
+        borderRadius: BorderRadius.circular(GameRadius.lg),
+        border: Border(
+          top: BorderSide(
+            color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
+            width: 1.5,
+          ),
+          left: BorderSide(
+            color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
+            width: 1.5,
+          ),
+          right: BorderSide(
+            color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
+            width: 1.5,
+          ),
+          bottom: BorderSide(
+            color: isDark
+                ? GameTheme.darkSurfaceBorderBottom
+                : GameTheme.surfaceBorderBottom,
+            width: 3.5,
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildStatItem(
+              emoji: '🔥',
+              value: '${maxStreak > 0 ? maxStreak : 3}d',
+              label: 'Streak',
+              badgeBg: isDark
+                  ? GameTheme.accentAmberFillDark
+                  : GameTheme.accentAmberFillLight,
+              badgeBorder: isDark
+                  ? GameTheme.accentAmberBorderDark
+                  : GameTheme.accentAmberBorderLight,
+              tp: tp,
+              ts: ts,
+            ),
+          ),
+          _buildStatDivider(isDark),
+          Expanded(
+            child: _buildStatItem(
+              emoji: '⭐',
+              value: '$totalXp',
+              label: 'Total XP',
+              badgeBg: isDark
+                  ? GameTheme.accentAmberFillDark
+                  : GameTheme.accentAmberFillLight,
+              badgeBorder: isDark
+                  ? GameTheme.accentAmberBorderDark
+                  : GameTheme.accentAmberBorderLight,
+              tp: tp,
+              ts: ts,
+            ),
+          ),
+          _buildStatDivider(isDark),
+          Expanded(
+            child: _buildStatItem(
+              emoji: '🐾',
+              value: 'Lv. $petLevel',
+              label: petName,
+              badgeBg: isDark
+                  ? GameTheme.selectedFillDark
+                  : GameTheme.selectedFillLight,
+              badgeBorder: isDark
+                  ? GameTheme.selectedBorderDark
+                  : GameTheme.selectedBorderLight,
+              tp: tp,
+              ts: ts,
+            ),
+          ),
+          _buildStatDivider(isDark),
+          Expanded(
+            child: _buildStatItem(
+              emoji: '✅',
+              value: '$completionRate%',
+              label: 'Done',
+              badgeBg: isDark
+                  ? GameTheme.selectedFillDark
+                  : GameTheme.selectedFillLight,
+              badgeBorder: isDark
+                  ? GameTheme.selectedBorderDark
+                  : GameTheme.selectedBorderLight,
+              tp: tp,
+              ts: ts,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatItem({
+    required String emoji,
+    required String value,
+    required String label,
+    required Color badgeBg,
+    required Color badgeBorder,
+    required Color tp,
+    required Color ts,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
+            color: badgeBg,
+            borderRadius: BorderRadius.circular(GameRadius.sm),
+            border: Border.all(
+              color: badgeBorder.withValues(alpha: 0.6),
+              width: 1,
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            emoji,
+            style: const TextStyle(fontSize: 15),
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          value,
+          style: TextStyle(
+            fontFamily: GameTextStyles.displayFamily,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: tp,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 1),
+        Text(
+          label,
+          style: TextStyle(
+            fontFamily: GameTextStyles.bodyFamily,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w500,
+            color: ts,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStatDivider(bool isDark) {
+    return Container(
+      height: 36,
+      width: 1,
+      color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
+      margin: const EdgeInsets.symmetric(horizontal: 2),
+    );
+  }
+
   Widget _buildInsetContainer({
     required bool isDark,
     required List<Widget> children,
@@ -1060,10 +1225,26 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Container(
       decoration: BoxDecoration(
         color: isDark ? GameTheme.darkSurfaceCard : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
-          width: 0.8,
+        borderRadius: BorderRadius.circular(GameRadius.lg),
+        border: Border(
+          top: BorderSide(
+            color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
+            width: 1.5,
+          ),
+          left: BorderSide(
+            color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
+            width: 1.5,
+          ),
+          right: BorderSide(
+            color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
+            width: 1.5,
+          ),
+          bottom: BorderSide(
+            color: isDark
+                ? GameTheme.darkSurfaceBorderBottom
+                : GameTheme.surfaceBorderBottom,
+            width: 3.5,
+          ),
         ),
       ),
       clipBehavior: Clip.antiAlias,
@@ -1135,5 +1316,4 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ),
     );
   }
-
 }

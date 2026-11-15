@@ -74,12 +74,16 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   ];
 
   late final TextEditingController _titleController;
+  late final TextEditingController _notesController;
   late HabitFrequency _chosenFrequency;
   HabitTimeOfDay _chosenTimeOfDay = HabitTimeOfDay.anytime;
   CategoryItem? _chosenCategory;
   bool _manuallySelectedCategory = false;
   bool _manuallySelectedFrequency = false;
   int _chosenXp = GameConstants.xpMedium;
+  List<int> _selectedDays = [1, 2, 3, 4, 5];
+  bool _hasReminder = false;
+  TimeOfDay _reminderTime = const TimeOfDay(hour: 8, minute: 0);
   String? _titleError;
   HabitParserResult? _detectedParserResult;
 
@@ -422,12 +426,14 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   void initState() {
     super.initState();
     _titleController = TextEditingController();
+    _notesController = TextEditingController();
     _chosenFrequency = widget.initialFrequency;
   }
 
   @override
   void dispose() {
     _titleController.dispose();
+    _notesController.dispose();
     super.dispose();
   }
 
@@ -817,6 +823,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     final allCategories = ref.read(categoriesProvider);
     final categoryToUse = _chosenCategory ?? allCategories.first;
     final habitId = const Uuid().v4();
+    final notes = _notesController.text.trim();
 
     final success = ref
         .read(habitsProvider.notifier)
@@ -825,10 +832,9 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
           title: text,
           category: categoryToUse,
           frequency: _chosenFrequency,
-          timeOfDay: _chosenFrequency == HabitFrequency.daily
-              ? _chosenTimeOfDay
-              : HabitTimeOfDay.anytime,
+          timeOfDay: _chosenTimeOfDay,
           xpReward: GameConstants.clampXpReward(_chosenXp),
+          description: notes.isNotEmpty ? notes : null,
         );
 
     if (!success) return;
@@ -921,33 +927,22 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 ),
                 const SizedBox(height: 20),
 
-                Text(
-                  'HABIT NAME',
-                  style: TextStyle(
-                    fontFamily: GameTextStyles.bodyFamily,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                    color: textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 8),
-
-                // Single clean input line for habit name (18pt, autofocus)
+                // Floating label input for Habit Name
                 TextField(
                   controller: _titleController,
                   autofocus: true,
                   style: TextStyle(
                     fontFamily: GameTextStyles.bodyFamily,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
                     color: textPrimary,
                   ),
                   decoration: InputDecoration(
+                    labelText: 'Habit Name',
                     hintText: 'e.g. Morning meditation, Read 10 pages',
                     hintStyle: TextStyle(
                       fontFamily: GameTextStyles.bodyFamily,
-                      fontSize: 15,
+                      fontSize: 14,
                       color: textSecondary.withValues(alpha: 0.5),
                     ),
                     errorText: _titleError,
@@ -956,23 +951,58 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(GameRadius.md),
-                      borderSide: BorderSide(color: borderColor, width: 0.8),
+                      borderSide: BorderSide(color: borderColor, width: 1.0),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(GameRadius.md),
-                      borderSide: BorderSide(color: borderColor, width: 0.8),
+                      borderSide: BorderSide(color: borderColor, width: 1.0),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(GameRadius.md),
-                      borderSide: const BorderSide(color: GameTheme.primary, width: 1.5),
+                      borderSide: const BorderSide(color: GameTheme.primary, width: 1.8),
                     ),
                   ),
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _submit(),
+                  textInputAction: TextInputAction.next,
                   onChanged: _onTitleChanged,
                 ),
 
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
+
+                // Floating label input for Notes (Optional)
+                TextField(
+                  controller: _notesController,
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontSize: 14,
+                    color: textPrimary,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: 'Notes (Optional)',
+                    hintText: 'e.g. 20 minutes before breakfast',
+                    hintStyle: TextStyle(
+                      fontFamily: GameTextStyles.bodyFamily,
+                      fontSize: 13,
+                      color: textSecondary.withValues(alpha: 0.5),
+                    ),
+                    filled: true,
+                    fillColor: isDark ? GameTheme.darkSurfaceCard : Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(GameRadius.md),
+                      borderSide: BorderSide(color: borderColor, width: 1.0),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(GameRadius.md),
+                      borderSide: BorderSide(color: borderColor, width: 1.0),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(GameRadius.md),
+                      borderSide: const BorderSide(color: GameTheme.primary, width: 1.8),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
 
                 // ── 1-Tap Popular Starters ─────────────────────────────
                 SingleChildScrollView(
@@ -1022,7 +1052,33 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                   ),
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 22),
+
+                // ── Category & Icon Selector ───────────────────────────
+                Text(
+                  'CATEGORY',
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.04,
+                    color: textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    _buildCategoryChip('health', 'Health', Icons.spa_rounded, categories, isDark),
+                    const SizedBox(width: 8),
+                    _buildCategoryChip('focus', 'Focus', Icons.menu_book_rounded, categories, isDark),
+                    const SizedBox(width: 8),
+                    _buildCategoryChip('mind', 'Mind', Icons.self_improvement_rounded, categories, isDark),
+                    const SizedBox(width: 8),
+                    _buildCategoryChip('fitness', 'Fitness', Icons.directions_run_rounded, categories, isDark),
+                  ],
+                ),
+
+                const SizedBox(height: 22),
 
                 // ── Frequency Segmented Control ─────────────────────────
                 Text(
@@ -1030,7 +1086,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                   style: TextStyle(
                     fontFamily: GameTextStyles.bodyFamily,
                     fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: 0.04,
                     color: textSecondary,
                   ),
@@ -1051,69 +1107,32 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                   ),
                 ),
 
-                const SizedBox(height: 24),
-
-                // ── Reminder Time Selector ──────────────────────────────
-                Text(
-                  'REMINDER',
-                  style: TextStyle(
-                    fontFamily: GameTextStyles.bodyFamily,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.04,
-                    color: textSecondary,
+                // Specific Days Day-Picker Circles (M T W T F S S)
+                if (_chosenFrequency == HabitFrequency.weekly) ...[
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _buildDayPickerCircle(1, 'M', isDark),
+                      _buildDayPickerCircle(2, 'T', isDark),
+                      _buildDayPickerCircle(3, 'W', isDark),
+                      _buildDayPickerCircle(4, 'T', isDark),
+                      _buildDayPickerCircle(5, 'F', isDark),
+                      _buildDayPickerCircle(6, 'S', isDark),
+                      _buildDayPickerCircle(7, 'S', isDark),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 8),
-                InkWell(
-                  onTap: () async {
-                    final picked = await showTimePicker(
-                      context: context,
-                      initialTime: const TimeOfDay(hour: 8, minute: 0),
-                    );
-                    if (picked != null) {
-                      FeedbackService.lightTap();
-                    }
-                  },
-                  borderRadius: BorderRadius.circular(GameRadius.md),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    decoration: BoxDecoration(
-                      color: isDark ? GameTheme.darkSurfaceCard : Colors.white,
-                      borderRadius: BorderRadius.circular(GameRadius.md),
-                      border: Border.all(color: borderColor, width: 0.8),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '08:00 AM',
-                          style: TextStyle(
-                            fontFamily: GameTextStyles.bodyFamily,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w500,
-                            color: textPrimary,
-                          ),
-                        ),
-                        Icon(
-                          Icons.access_time_rounded,
-                          size: 18,
-                          color: textSecondary,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                ],
 
-                const SizedBox(height: 24),
+                const SizedBox(height: 22),
 
-                // ── Routine Placement (Morning, Afternoon, Evening) ─────
+                // ── Routine Placement ──────────────────────────────────
                 Text(
                   'ROUTINE PLACEMENT',
                   style: TextStyle(
                     fontFamily: GameTextStyles.bodyFamily,
                     fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: 0.04,
                     color: textSecondary,
                   ),
@@ -1121,20 +1140,116 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 const SizedBox(height: 8),
                 Row(
                   children: [
+                    _buildRoutinePlacementTab('Anytime', HabitTimeOfDay.anytime, isDark, textPrimary, textSecondary),
+                    const SizedBox(width: 6),
                     _buildRoutinePlacementTab('Morning', HabitTimeOfDay.morning, isDark, textPrimary, textSecondary),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     _buildRoutinePlacementTab('Afternoon', HabitTimeOfDay.afternoon, isDark, textPrimary, textSecondary),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     _buildRoutinePlacementTab('Evening', HabitTimeOfDay.evening, isDark, textPrimary, textSecondary),
                   ],
                 ),
 
-                const SizedBox(height: 36),
+                const SizedBox(height: 22),
+
+                // ── Difficulty & XP ────────────────────────────────────
+                Text(
+                  'DIFFICULTY & XP',
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.04,
+                    color: textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    _buildDifficultyTab('Easy +15', GameConstants.xpEasy, isDark, textPrimary, textSecondary),
+                    const SizedBox(width: 8),
+                    _buildDifficultyTab('Medium +30', GameConstants.xpMedium, isDark, textPrimary, textSecondary),
+                    const SizedBox(width: 8),
+                    _buildDifficultyTab('Hard +50', GameConstants.xpHard, isDark, textPrimary, textSecondary),
+                  ],
+                ),
+
+                const SizedBox(height: 22),
+
+                // ── Reminder Toggle + Time Selector ────────────────────
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'DAILY REMINDER',
+                      style: TextStyle(
+                        fontFamily: GameTextStyles.bodyFamily,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.04,
+                        color: textSecondary,
+                      ),
+                    ),
+                    Switch.adaptive(
+                      value: _hasReminder,
+                      activeColor: GameTheme.primary,
+                      onChanged: (val) {
+                        FeedbackService.lightTap();
+                        setState(() => _hasReminder = val);
+                      },
+                    ),
+                  ],
+                ),
+                if (_hasReminder) ...[
+                  const SizedBox(height: 6),
+                  InkWell(
+                    onTap: () async {
+                      final picked = await showTimePicker(
+                        context: context,
+                        initialTime: _reminderTime,
+                      );
+                      if (picked != null) {
+                        FeedbackService.lightTap();
+                        setState(() => _reminderTime = picked);
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(GameRadius.md),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      decoration: BoxDecoration(
+                        color: isDark ? GameTheme.darkSurfaceCard : Colors.white,
+                        borderRadius: BorderRadius.circular(GameRadius.md),
+                        border: Border.all(color: borderColor, width: 1.0),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            _reminderTime.format(context),
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.bodyFamily,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: textPrimary,
+                            ),
+                          ),
+                          Icon(
+                            Icons.access_time_rounded,
+                            size: 18,
+                            color: textSecondary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+
+                const SizedBox(height: 32),
 
                 // Submit Button
                 SizedBox(
                   width: double.infinity,
-                  height: 54,
+                  height: 52,
                   child: ElevatedButton(
                     onPressed: (_titleController.text.trim().isNotEmpty && activeHabitCount < GameConstants.maxHabits)
                         ? _submit
@@ -1150,7 +1265,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                       ),
                     ),
                     child: const Text(
-                      'Create Ritual',
+                      'Create Habit',
                       style: TextStyle(
                         fontFamily: GameTextStyles.bodyFamily,
                         fontSize: 16,
@@ -1243,6 +1358,158 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
               fontFamily: GameTextStyles.bodyFamily,
               fontSize: 13,
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+              color: isSelected ? Colors.white : textPrimary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCategoryChip(
+    String id,
+    String name,
+    IconData icon,
+    List<CategoryItem> categories,
+    bool isDark,
+  ) {
+    final matched = categories.firstWhere(
+      (c) => c.id.toLowerCase() == id.toLowerCase(),
+      orElse: () => categories.first,
+    );
+    final isSelected = _chosenCategory?.id.toLowerCase() == id.toLowerCase() ||
+        (_chosenCategory == null && id == 'health');
+
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          FeedbackService.lightTap();
+          setState(() {
+            _chosenCategory = matched;
+            _manuallySelectedCategory = true;
+          });
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? (isDark ? GameTheme.primaryLight : GameTheme.primary)
+                : (isDark ? GameTheme.darkSurfaceCard : Colors.white),
+            borderRadius: BorderRadius.circular(GameRadius.md),
+            border: Border.all(
+              color: isSelected
+                  ? Colors.transparent
+                  : (isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder),
+              width: 1.0,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: isSelected ? Colors.white : GameTheme.primary,
+              ),
+              const SizedBox(height: 3),
+              Text(
+                name,
+                style: TextStyle(
+                  fontFamily: GameTextStyles.bodyFamily,
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: isSelected
+                      ? Colors.white
+                      : (isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDayPickerCircle(int dayIndex, String label, bool isDark) {
+    final isSelected = _selectedDays.contains(dayIndex);
+    return GestureDetector(
+      onTap: () {
+        FeedbackService.lightTap();
+        setState(() {
+          if (isSelected) {
+            if (_selectedDays.length > 1) _selectedDays.remove(dayIndex);
+          } else {
+            _selectedDays.add(dayIndex);
+          }
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: isSelected
+              ? (isDark ? GameTheme.primaryLight : GameTheme.primary)
+              : (isDark ? GameTheme.darkSurfaceCard : Colors.white),
+          border: Border.all(
+            color: isSelected
+                ? Colors.transparent
+                : (isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder),
+            width: 1.0,
+          ),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          style: TextStyle(
+            fontFamily: GameTextStyles.bodyFamily,
+            fontSize: 13,
+            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+            color: isSelected
+                ? Colors.white
+                : (isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDifficultyTab(
+    String label,
+    int xp,
+    bool isDark,
+    Color textPrimary,
+    Color textSecondary,
+  ) {
+    final isSelected = _chosenXp == xp;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          FeedbackService.lightTap();
+          setState(() => _chosenXp = xp);
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? (isDark ? GameTheme.primaryLight : GameTheme.primary)
+                : (isDark ? GameTheme.darkSurfaceCard : Colors.white),
+            borderRadius: BorderRadius.circular(GameRadius.md),
+            border: Border.all(
+              color: isSelected
+                  ? Colors.transparent
+                  : (isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder),
+              width: 1.0,
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: GameTextStyles.bodyFamily,
+              fontSize: 12.5,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               color: isSelected ? Colors.white : textPrimary,
             ),
           ),

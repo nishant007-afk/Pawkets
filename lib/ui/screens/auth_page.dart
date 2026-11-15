@@ -227,12 +227,13 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   void _navigateToApp() {
     FeedbackService.levelUp();
     if (widget.isInitialAuth) {
-      final seen = ref.read(storageServiceProvider).loadHasSeenTutorial();
-      Navigator.of(context).pushReplacement(
+      ref.read(storageServiceProvider).saveHasSelectedStarterPet(true);
+      ref.read(storageServiceProvider).saveHasSeenTutorial(true);
+      Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
-          builder: (_) =>
-              seen ? const MainNavigationScreen() : const OnboardingFlow(),
+          builder: (_) => const MainNavigationScreen(initialIndex: 0),
         ),
+        (route) => false,
       );
     } else {
       Navigator.pop(context);
@@ -400,22 +401,24 @@ class _AuthPageState extends ConsumerState<AuthPage> {
             onPressed: () async {
               FeedbackService.levelUp();
               await ref.read(authProvider.notifier).continueAsGuest();
+              ref.read(storageServiceProvider).saveHasSelectedStarterPet(true);
               ref.read(storageServiceProvider).saveHasSeenTutorial(true);
               if (mounted) {
-                Navigator.of(context).pushReplacement(
+                Navigator.of(context).pushAndRemoveUntil(
                   MaterialPageRoute(
-                    builder: (_) => const MainNavigationScreen(),
+                    builder: (_) => const MainNavigationScreen(initialIndex: 0),
                   ),
+                  (route) => false,
                 );
               }
             },
-            child: const Text(
+            child: Text(
               'Skip as Guest',
               style: TextStyle(
                 fontFamily: GameTextStyles.bodyFamily,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: GameTheme.primary,
+                color: _isDark ? GameTheme.primaryLight : GameTheme.primary,
               ),
             ),
           ),
@@ -780,10 +783,14 @@ decoration: _fieldDeco(
           onPressed: () async {
             FeedbackService.levelUp();
             await ref.read(authProvider.notifier).continueAsGuest();
+            ref.read(storageServiceProvider).saveHasSelectedStarterPet(true);
             ref.read(storageServiceProvider).saveHasSeenTutorial(true);
             if (mounted) {
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(
+                  builder: (_) => const MainNavigationScreen(initialIndex: 0),
+                ),
+                (route) => false,
               );
             }
           },

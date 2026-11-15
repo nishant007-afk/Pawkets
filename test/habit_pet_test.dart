@@ -173,16 +173,16 @@ void main() {
     });
 
     test('PetStage resolves correctly across levels and evolution', () {
-      // Level 1-2: Egg
+      // Level 1: Egg
       expect(PetStage.fromLevel(1), PetStage.egg);
-      expect(PetStage.fromLevel(2), PetStage.egg);
-      // Level 3-6: Hatchling (Egg hatches at level 3!)
+      // Level 2-3: Hatchling (Egg hatches at level 2!)
+      expect(PetStage.fromLevel(2), PetStage.hatchling);
       expect(PetStage.fromLevel(3), PetStage.hatchling);
-      expect(PetStage.fromLevel(6), PetStage.hatchling);
-      // Level 7-14: Baby (Becomes baby after level 6 completes!)
-      expect(PetStage.fromLevel(7), PetStage.baby);
-      expect(PetStage.fromLevel(14), PetStage.baby);
-      // Level 15-24: Adult (After level 14 completes!)
+      // Level 4-5: Young / Baby
+      expect(PetStage.fromLevel(4), PetStage.baby);
+      expect(PetStage.fromLevel(5), PetStage.baby);
+      // Level 6-24: Adult Guardian
+      expect(PetStage.fromLevel(6), PetStage.adult);
       expect(PetStage.fromLevel(15), PetStage.adult);
       expect(PetStage.fromLevel(24), PetStage.adult);
       // Level 25+: Ascended
