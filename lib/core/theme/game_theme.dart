@@ -8,41 +8,41 @@ class GameTheme {
   // rich pine charcoal, soft sage, and sunny honey amber. Zero radioactive neon glow!
 
   // Light Surfaces ("Warm Alabaster & Sage")
-  static const Color canvas = Color(0xFFF7F5F0); // Warm alabaster cream — never cold blue-grey
+  static const Color canvas = Color(0xFFFAF7F2); // Warm alabaster cream — never cold blue-grey
   static const Color surface = Color(0xFFFFFFFF); // Pure white card surface
-  static const Color surfaceRaised = Color(0xFFEFECE6); // Secondary surface / unselected pill fill
-  static const Color surfaceBorder = Color(0xFFE2DDD3); // Tactile subtle card border (1.5px)
-  static const Color surfaceBorderBottom = Color(0xFFD5CFC4); // Tactile 3D bottom lip (3.5px)
-  static const Color surfaceBorderSubtle = Color(0xFFE2DDD3);
+  static const Color surfaceRaised = Color(0xFFF3ECE3); // Secondary surface / unselected pill fill
+  static const Color surfaceBorder = Color(0xFFEAE3D9); // Tactile subtle card border (1.5px)
+  static const Color surfaceBorderBottom = Color(0xFFDDD4C8); // Tactile 3D bottom lip (3.5px)
+  static const Color surfaceBorderSubtle = Color(0xFFEAE3D9);
 
   // Dark Surfaces ("Deep Moss & Soft Sage" — ZERO Neon Glow)
-  static const Color darkBackground = Color(0xFF111614); // Warm deep pine charcoal — NOT cold navy #0B111A
-  static const Color darkSurface = Color(0xFF18201C); // Card / Surface Fill
-  static const Color darkSurfaceCard = Color(0xFF18201C); // Card / Surface Fill
-  static const Color darkSurfaceElevated = Color(0xFF202B25); // Secondary surface / input fill
-  static const Color darkSurfaceBorder = Color(0xFF28362F); // Card Border (1.5px)
-  static const Color darkSurfaceBorderBottom = Color(0xFF0C100E); // Tactile bottom lip on dark buttons (3.5px)
-  static const Color darkSurfaceBorderSubtle = Color(0xFF28362F);
+  static const Color darkBackground = Color(0xFF141110); // Warm deep pine charcoal — NOT cold navy #0B111A
+  static const Color darkSurface = Color(0xFF1D1816); // Card / Surface Fill
+  static const Color darkSurfaceCard = Color(0xFF1D1816); // Card / Surface Fill
+  static const Color darkSurfaceElevated = Color(0xFF241E1C); // Secondary surface / input fill
+  static const Color darkSurfaceBorder = Color(0xFF2C2522); // Card Border (1.5px)
+  static const Color darkSurfaceBorderBottom = Color(0xFF181311); // Tactile bottom lip on dark buttons (3.5px)
+  static const Color darkSurfaceBorderSubtle = Color(0xFF2C2522);
 
   // Primary: Rich Botanical Forest Green (Light) / Desaturated Soft Sage (Dark)
-  static const Color primary = Color(0xFF2D6A4F); // Rich botanical forest green
-  static const Color primaryBottom = Color(0xFF1B4332); // 3px bottom lip in Light Mode
-  static const Color primaryLight = Color(0xFF529E72); // Desaturated soft sage (No neon!)
-  static const Color darkPrimaryBottom = Color(0xFF3B7A56); // 3px bottom lip in Dark Mode
-  static const Color primaryDark = Color(0xFF1B4332);
-  static const Color primaryContainer = Color(0xFFEBF5EE); // Soft pale sage tint
-  static const Color darkPrimaryContainer = Color(0xFF1E2E26); // Subtle elevated moss tint
+  static const Color primary = Color(0xFFC85A32); // Rich botanical forest green
+  static const Color primaryBottom = Color(0xFFA64420); // 3px bottom lip in Light Mode
+  static const Color primaryLight = Color(0xFFE87A54); // Desaturated soft sage (No neon!)
+  static const Color darkPrimaryBottom = Color(0xFFB85632); // 3px bottom lip in Dark Mode
+  static const Color primaryDark = Color(0xFFA64420);
+  static const Color primaryContainer = Color(0xFFFBECE6); // Soft pale sage tint
+  static const Color darkPrimaryContainer = Color(0xFF2D1E19); // Subtle elevated moss tint
 
   // Selected Card Tokens (CRITICAL CONTRAST FIX)
-  static const Color selectedFillLight = Color(0xFFEBF5EE);
-  static const Color selectedBorderLight = Color(0xFF2D6A4F);
-  static const Color selectedTitleLight = Color(0xFF16241C);
-  static const Color selectedSubtitleLight = Color(0xFF4A6355);
+  static const Color selectedFillLight = Color(0xFFFBECE6);
+  static const Color selectedBorderLight = Color(0xFFC85A32);
+  static const Color selectedTitleLight = Color(0xFF28221F);
+  static const Color selectedSubtitleLight = Color(0xFF7A6F68);
 
-  static const Color selectedFillDark = Color(0xFF1E2E26);
-  static const Color selectedBorderDark = Color(0xFF68B684);
-  static const Color selectedTitleDark = Color(0xFFF1F5F2);
-  static const Color selectedSubtitleDark = Color(0xFF9BB0A3);
+  static const Color selectedFillDark = Color(0xFF2D1E19);
+  static const Color selectedBorderDark = Color(0xFFE87A54);
+  static const Color selectedTitleDark = Color(0xFFF6F2EC);
+  static const Color selectedSubtitleDark = Color(0xFFA0948C);
 
   // Accent: Warm Amber (for Streaks, XP, and Highlights)
   static const Color accentAmberFillLight = Color(0xFFFFF3D6);
@@ -65,19 +65,19 @@ class GameTheme {
   static const Color accentHeart = Color(0xFFE56B6F); // Soft rose coral
 
   // Semantic: Pet mood colors
-  static const Color petHappy = Color(0xFF2D6A4F);
+  static const Color petHappy = Color(0xFFC85A32);
   static const Color petNeutral = Color(0xFFD97706);
   static const Color petSad = Color(0xFFD9534F);
 
   // Text Tokens - Light Mode (High Contrast Woodland Charcoal)
-  static const Color lightTextPrimary = Color(0xFF16241C);
-  static const Color lightTextSecondary = Color(0xFF5A6B60);
-  static const Color lightTextMuted = Color(0xFF8D9B92);
+  static const Color lightTextPrimary = Color(0xFF28221F);
+  static const Color lightTextSecondary = Color(0xFF61564F);
+  static const Color lightTextMuted = Color(0xFF8C7F77);
 
   // Text Tokens - Dark Mode (Pristine Crisp Off-White)
-  static const Color darkTextPrimary = Color(0xFFF1F5F2);
-  static const Color darkTextSecondary = Color(0xFF98AAA0);
-  static const Color darkTextMuted = Color(0xFF5E7066);
+  static const Color darkTextPrimary = Color(0xFFF6F2EC);
+  static const Color darkTextSecondary = Color(0xFFA0948C);
+  static const Color darkTextMuted = Color(0xFF695F59);
 
   // ─── Helpers for theme-aware colors ──────────────────────────────────
   static Color textPrimaryOf(bool isDark) => isDark ? darkTextPrimary : lightTextPrimary;
@@ -88,7 +88,7 @@ class GameTheme {
   static Color borderOf(bool isDark) => isDark ? darkSurfaceBorder : surfaceBorder;
   static Color borderBottomOf(bool isDark) => isDark ? darkSurfaceBorderBottom : surfaceBorderBottom;
   static Color primaryOf(bool isDark) => isDark ? primaryLight : primary;
-  static Color onPrimaryOf(bool isDark) => isDark ? const Color(0xFF0E1712) : Colors.white;
+  static Color onPrimaryOf(bool isDark) => isDark ? const Color(0xFF141110) : Colors.white;
   static Color primaryBottomOf(bool isDark) => isDark ? darkPrimaryBottom : primaryBottom;
 
   static Color selectedCardFill(bool isDark) => isDark ? selectedFillDark : selectedFillLight;
@@ -257,8 +257,8 @@ class GameTheme {
         secondary: accentAmberTextDark,
         surface: darkSurfaceCard,
         error: accentRuby,
-        onPrimary: Color(0xFF0E1712),
-        onSecondary: Color(0xFF0E1712),
+        onPrimary: Color(0xFF141110),
+        onSecondary: Color(0xFF141110),
         onSurface: darkTextPrimary,
         onError: Colors.white,
       ),
@@ -288,7 +288,7 @@ class GameTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryLight,
-          foregroundColor: const Color(0xFF0E1712),
+          foregroundColor: const Color(0xFF141110),
           elevation: 0,
           minimumSize: const Size(44, 48),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),

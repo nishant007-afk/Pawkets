@@ -101,8 +101,8 @@ class _HabitCardState extends State<HabitCard>
       cardBorder = isDark ? const Color(0xFF254131) : const Color(0xFFD3E8DC);
       titleColor = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
     } else {
-      cardBg = isDark ? const Color(0xFF1E2822) : const Color(0xFFF4F6F8);
-      cardBorder = isDark ? const Color(0xFF26382E) : const Color(0xFFE5E7EB);
+      cardBg = isDark ? const Color(0xFF241E1C) : const Color(0xFFF3ECE3);
+      cardBorder = isDark ? const Color(0xFF2C2522) : const Color(0xFFEAE3D9);
       titleColor = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
     }
 
