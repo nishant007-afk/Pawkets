@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/game_constants.dart';
 import '../../core/theme/game_theme.dart';
 import '../../models/habit.dart';
+import '../../models/pet.dart';
 import '../../providers/app_providers.dart';
 import '../../services/feedback_service.dart';
 import '../widgets/pet_face_avatar.dart';
@@ -264,7 +265,6 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                 text: _currentStep == 2 ? "LET'S BEGIN" : 'CONTINUE',
                 onPressed: _onNext,
                 height: 54,
-                borderRadius: GameRadius.lg,
               ),
               if (_currentStep == 0) ...[
                 const SizedBox(height: 8),
