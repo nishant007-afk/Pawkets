@@ -449,7 +449,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     required bool isDark,
   }) {
     return Container(
-      key: _petKey,
       width: double.infinity,
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -518,92 +517,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     ],
                   ),
 
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 10),
 
-                  // Floating Habitat Pill & Sanctuary Pill
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: (isDark ? Colors.black38 : Colors.white60),
-                          borderRadius: BorderRadius.circular(GameRadius.pill),
-                          border: Border.all(
-                            color: isDark ? Colors.white12 : Colors.white70,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.park_rounded,
-                              size: 14,
-                              color: isDark ? const Color(0xFF68B684) : const Color(0xFF2D6A4F),
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              'Sunlit Meadow',
-                              style: TextStyle(
-                                fontFamily: GameTextStyles.bodyFamily,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: textPrimary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () {
-                          FeedbackService.lightTap();
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const PetGardenScreen(isStarterSelection: false),
-                            ),
-                          );
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: (isDark ? const Color(0xFF2D6A4F).withValues(alpha: 0.35) : Colors.white70),
-                            borderRadius: BorderRadius.circular(GameRadius.pill),
-                            border: Border.all(
-                              color: isDark ? const Color(0xFF52B788).withValues(alpha: 0.4) : const Color(0xFF2D6A4F).withValues(alpha: 0.2),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                'Sanctuary →',
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.bodyFamily,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: isDark ? const Color(0xFF68B684) : const Color(0xFF2D6A4F),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 14),
-
-                  // Center Stage: Circular XP Halo & Companion
+                  // Center Stage: Circular XP Halo & Companion (Spotlight Target)
                   SizedBox(
-                    width: 210,
-                    height: 210,
+                    key: _petKey,
+                    width: 175,
+                    height: 175,
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
-                        // Circular XP Progress Halo
+                        // Single Clean Circular XP Progress Halo
                         CustomPaint(
-                          size: const Size(210, 210),
+                          size: const Size(175, 175),
                           painter: _XpHaloPainter(
                             progress: pet.progressToNextLevel,
                             isDark: isDark,
@@ -617,7 +543,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                             offset: Offset(0, _jumpAnim.value),
                             child: PetCanvas(
                               pet: pet,
-                              size: 190,
+                              size: 155,
                               isFeeding: _isFeeding,
                               dailyCompletionRate: totalCount > 0
                                   ? completedCount / totalCount
@@ -633,7 +559,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                             builder: (context, child) {
                               final progress = _feedAnimCtl.value;
                               final opacity = (1.0 - (progress * 1.5)).clamp(0.0, 1.0);
-                              final floatY = -30.0 - (progress * 40.0);
+                              final floatY = -25.0 - (progress * 35.0);
                               return Transform.translate(
                                 offset: Offset(0, floatY),
                                 child: Opacity(
@@ -669,7 +595,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     ),
                   ),
 
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
 
                   // Companion Name & Level Pill
                   Row(
@@ -679,7 +605,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         pet.name,
                         style: TextStyle(
                           fontFamily: GameTextStyles.displayFamily,
-                          fontSize: 20,
+                          fontSize: 19,
                           fontWeight: FontWeight.w700,
                           color: textPrimary,
                         ),
@@ -695,7 +621,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                           'Lv. ${pet.level}',
                           style: TextStyle(
                             fontFamily: GameTextStyles.monoFamily,
-                            fontSize: 11.5,
+                            fontSize: 11,
                             fontWeight: FontWeight.w700,
                             color: isDark ? const Color(0xFF68B684) : const Color(0xFF2D6A4F),
                           ),
@@ -704,33 +630,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     ],
                   ),
 
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 10),
 
-                  // Pet Speech Bubble
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: (isDark ? Colors.black38 : Colors.white70),
-                      borderRadius: BorderRadius.circular(GameRadius.md),
-                      border: Border.all(
-                        color: isDark ? Colors.white10 : Colors.white60,
-                      ),
-                    ),
-                    child: Text(
-                      '"${_getPetSpeech(pet, completedCount, totalCount)}"',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: GameTextStyles.bodyFamily,
-                        fontSize: 12.5,
-                        fontStyle: FontStyle.italic,
-                        color: textSecondary,
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 14),
-
-                  // Full-Width Smooth XP Progress Bar
+                  // Full-Width Smooth XP Progress Bar (Clean Gray Empty Track filling left-to-right)
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -755,12 +657,38 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     ],
                   ),
                   const SizedBox(height: 6),
-                  DuoProgressBar(
-                    value: pet.progressToNextLevel,
-                    height: 9,
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(GameRadius.pill),
+                    child: Container(
+                      height: 7,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF233028) : const Color(0xFFE2E8F0),
+                        borderRadius: BorderRadius.circular(GameRadius.pill),
+                      ),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final fillWidth = constraints.maxWidth * pet.progressToNextLevel.clamp(0.0, 1.0);
+                          return Stack(
+                            children: [
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 300),
+                                curve: Curves.easeOutCubic,
+                                width: fillWidth,
+                                height: 7,
+                                decoration: BoxDecoration(
+                                  color: isDark ? GameTheme.primaryLight : GameTheme.primary,
+                                  borderRadius: BorderRadius.circular(GameRadius.pill),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
                   ),
 
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
 
                   // Feed Button
                   if (pet.availableFoodXp > 0)
@@ -890,7 +818,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      "Today's Habits",
+                      "Home Habits",
                       style: TextStyle(
                         fontFamily: GameTextStyles.displayFamily,
                         fontSize: 20,
