@@ -37,7 +37,9 @@ jobs:
         run: flutter test
 
       - name: Build release APK
-        run: flutter build apk --release --android-skip-build-dependency-validation --no-tree-shake-icons
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=256m -Dorg.gradle.workers.max=2 -Dorg.gradle.parallel=false -Dorg.gradle.daemon=false"
+        run: flutter build apk --release --android-skip-build-dependency-validation --no-tree-shake-icons --target-platform android-arm64
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
