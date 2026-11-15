@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../core/theme/game_theme.dart';
+import '../../models/pet.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/app_providers.dart';
 import 'main_navigation_screen.dart';
@@ -13,6 +14,7 @@ import 'terms_of_service_page.dart';
 import '../widgets/google_logo.dart';
 import '../widgets/pawkets_button.dart';
 import '../widgets/otp_digit_input.dart';
+import '../widgets/pet_canvas.dart';
 import '../../services/feedback_service.dart';
 
 class AuthPage extends ConsumerStatefulWidget {
@@ -33,6 +35,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   bool _acceptedPolicy = false;
   bool _awaitingOtp = false;
   bool _isGoogleSigningIn = false;
+  bool _keepSignedIn = true;
   static bool _isGoogleSignInInitialized = false;
 
   late final TextEditingController _nameCtl;
@@ -345,48 +348,62 @@ class _AuthPageState extends ConsumerState<AuthPage> {
 
   InputDecoration _fieldDeco({
     required String label,
-    String? error,
+    String? hint,
+    Widget? prefix,
     Widget? suffix,
+    String? error,
   }) {
     final hasError = error != null;
     return InputDecoration(
       labelText: label,
       labelStyle: TextStyle(
         fontFamily: GameTextStyles.bodyFamily,
-        fontSize: 14,
+        fontSize: 13.5,
         color: hasError ? GameTheme.accentRuby : _textMut,
       ),
       floatingLabelStyle: TextStyle(
         fontFamily: GameTextStyles.bodyFamily,
         color: hasError ? GameTheme.accentRuby : GameTheme.primary,
-        fontSize: 12.5,
+        fontSize: 12,
         fontWeight: FontWeight.w600,
       ),
       floatingLabelBehavior: FloatingLabelBehavior.auto,
+      hintText: hint,
+      hintStyle: TextStyle(
+        fontFamily: GameTextStyles.bodyFamily,
+        fontSize: 13.5,
+        color: _textMut,
+      ),
+      prefixIcon: prefix,
       suffixIcon: suffix,
       errorText: error,
       errorMaxLines: 2,
-    filled: true,
-    fillColor: _isDark ? GameTheme.darkSurfaceCard : Colors.white,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(GameRadius.md),
-      borderSide: BorderSide(color: _border, width: 0.8),
-    ),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(GameRadius.md),
-      borderSide: BorderSide(
-        color: hasError ? GameTheme.accent : _border,
-        width: 0.8,
+      filled: true,
+      fillColor: _isDark ? const Color(0xFF1E2822) : const Color(0xFFF4F6F8),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(
+          color: _isDark ? const Color(0xFF26382E) : const Color(0xFFE5E7EB),
+          width: 0.8,
+        ),
       ),
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(GameRadius.md),
-      borderSide: BorderSide(
-        color: hasError ? GameTheme.accent : GameTheme.primary,
-        width: 1.5,
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(
+          color: hasError
+              ? GameTheme.accentRuby
+              : (_isDark ? const Color(0xFF26382E) : const Color(0xFFE5E7EB)),
+          width: 0.8,
+        ),
       ),
-    ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(
+          color: hasError ? GameTheme.accentRuby : GameTheme.primary,
+          width: 1.5,
+        ),
+      ),
     );
   }
 
@@ -395,168 +412,116 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
+    final pet = ref.watch(petProvider);
+    final screenHeight = MediaQuery.of(context).size.height;
+    final headerHeight = (screenHeight * 0.38).clamp(220.0, 320.0);
 
     return Scaffold(
-      backgroundColor: _isDark ? GameTheme.darkBackground : GameTheme.canvas,
-      body: Stack(
+      backgroundColor: _isDark ? const Color(0xFF161E1A) : Colors.white,
+      body: CustomScrollView(
+        physics: const ClampingScrollPhysics(),
+        slivers: [
+          SliverToBoxAdapter(
+            child: _buildHeader(context, headerHeight, pet),
+          ),
+          SliverToBoxAdapter(
+            child: Transform.translate(
+              offset: const Offset(0, -24),
+              child: _buildSheetContainer(authState),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context, double headerHeight, Pet pet) {
+    return SizedBox(
+      height: headerHeight,
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          // 1. Full-screen Woodland Scenery Background
+          // 1. Woodland hills custom painter
           Positioned.fill(
             child: CustomPaint(
               painter: _AuthWoodlandHillsPainter(isDark: _isDark),
             ),
           ),
 
-          // 2. Adaptive Scenery Overlay (subtle at top, frosted gradient around form)
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.transparent,
-                    (_isDark ? GameTheme.darkBackground : GameTheme.canvas).withValues(alpha: 0.15),
-                    (_isDark ? GameTheme.darkBackground : GameTheme.canvas).withValues(alpha: 0.65),
-                    (_isDark ? GameTheme.darkBackground : GameTheme.canvas).withValues(alpha: 0.95),
-                  ],
-                  stops: const [0.0, 0.22, 0.45, 0.72],
-                ),
-              ),
-            ),
-          ),
-
-          // 3. Top Bar (Back button only - scenery shines through unobstructed)
+          // 2. Safe Area Top Branding & Back Button
           SafeArea(
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                child: IconButton(
-                  icon: const Icon(Icons.arrow_back_rounded),
-                  color: _textPri,
-                  tooltip: 'Back',
-                  onPressed: () {
-                    if (widget.isInitialAuth) {
-                      Navigator.of(context).pushReplacement(
-                        MaterialPageRoute(builder: (_) => const OnboardingFlow()),
-                      );
-                    } else {
-                      Navigator.pop(context);
-                    }
-                  },
-                ),
-              ),
-            ),
-          ),
-
-          // 4. Form Container - Clean and Compact, positioned without excessive scrolling
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                physics: const ClampingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: _isDark
-                          ? const Color(0xF218201C)
-                          : const Color(0xF7FFFFFF),
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: _isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
-                        width: 1.0,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(
-                            alpha: _isDark ? 0.35 : 0.08,
-                          ),
-                          blurRadius: 20,
-                          offset: const Offset(0, 6),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  // Brand Mark
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: GameTheme.primary.withValues(alpha: 0.15),
+                          shape: BoxShape.circle,
                         ),
-                      ],
-                    ),
-                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
-                    child: _awaitingOtp
-                        ? _buildOtpView(authState)
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                _isSignUp ? 'Create Account' : 'Welcome Back',
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.displayFamily,
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -0.4,
-                                  color: _textPri,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                _isSignUp
-                                    ? 'Build habits, grow your pet'
-                                    : 'Enter your credentials to continue your journey',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontFamily: GameTextStyles.bodyFamily,
-                                  color: _textSec,
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-
-                              _buildForm(authState),
-
-                              const SizedBox(height: 12),
-                              _buildDivider(),
-                              const SizedBox(height: 10),
-                              _buildGoogleBtn(authState),
-
-                              // Dynamic navigation link between Log In and Sign Up
-                              const SizedBox(height: 12),
-                              Center(
-                                child: GestureDetector(
-                                  onTap: () => _switchTab(!_isSignUp),
-                                  behavior: HitTestBehavior.opaque,
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-                                    child: RichText(
-                                      text: TextSpan(
-                                        style: TextStyle(
-                                          fontFamily: GameTextStyles.bodyFamily,
-                                          fontSize: 13,
-                                          color: _textSec,
-                                        ),
-                                        children: [
-                                          TextSpan(
-                                            text: _isSignUp
-                                                ? 'Already have an account? '
-                                                : 'New to Pawkets? ',
-                                          ),
-                                          TextSpan(
-                                            text: _isSignUp ? 'Log In' : 'Create Account',
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.w700,
-                                              color: _isDark ? GameTheme.primaryLight : GameTheme.primary,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-
-                              if (widget.isInitialAuth) ...[
-                                const SizedBox(height: 2),
-                                _buildGuestBtn(),
-                              ],
-                            ],
+                        child: const Center(
+                          child: Icon(
+                            Icons.pets_rounded,
+                            size: 18,
+                            color: GameTheme.primary,
                           ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Pawkets',
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.displayFamily,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: _textPri,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                    ],
                   ),
+
+                  // Back Button
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    color: _textPri,
+                    tooltip: 'Back',
+                    onPressed: () {
+                      if (widget.isInitialAuth) {
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(
+                            builder: (_) => const OnboardingFlow(),
+                          ),
+                        );
+                      } else {
+                        Navigator.pop(context);
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // 3. Center Companion Mascot
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 24,
+            child: Center(
+              child: SizedBox(
+                width: 125,
+                height: 125,
+                child: PetCanvas(
+                  pet: pet,
+                  size: 125,
                 ),
               ),
             ),
@@ -566,13 +531,178 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     );
   }
 
+  Widget _buildSheetContainer(AuthState authState) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: _isDark ? const Color(0xFF161E1A) : Colors.white,
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(32),
+          topRight: Radius.circular(32),
+        ),
+        border: Border(
+          top: BorderSide(
+            color: _isDark ? const Color(0xFF26382E) : const Color(0xFFE5E7EB),
+            width: 0.8,
+          ),
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(22, 16, 22, 36),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: _awaitingOtp
+              ? _buildOtpView(authState)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Handle Bar
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: _isDark ? Colors.white24 : Colors.black12,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Title & Subtitle with smooth cross-fade
+                    AnimatedCrossFade(
+                      duration: const Duration(milliseconds: 300),
+                      firstCurve: Curves.easeInOutCubic,
+                      secondCurve: Curves.easeInOutCubic,
+                      sizeCurve: Curves.easeInOutCubic,
+                      crossFadeState: _isSignUp
+                          ? CrossFadeState.showSecond
+                          : CrossFadeState.showFirst,
+                      firstChild: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Welcome Back',
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.displayFamily,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.4,
+                              color: _textPri,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            'Enter your credentials to continue your journey',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontFamily: GameTextStyles.bodyFamily,
+                              color: _textSec,
+                            ),
+                          ),
+                        ],
+                      ),
+                      secondChild: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Create Account',
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.displayFamily,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.4,
+                              color: _textPri,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            'Build habits, grow your companion',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontFamily: GameTextStyles.bodyFamily,
+                              color: _textSec,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    // Smooth Animated Transition between Login and Signup Forms
+                    AnimatedCrossFade(
+                      duration: const Duration(milliseconds: 320),
+                      firstCurve: Curves.easeInOutCubic,
+                      secondCurve: Curves.easeInOutCubic,
+                      sizeCurve: Curves.easeInOutCubic,
+                      crossFadeState: _isSignUp
+                          ? CrossFadeState.showSecond
+                          : CrossFadeState.showFirst,
+                      firstChild: _buildLoginForm(authState),
+                      secondChild: _buildSignUpForm(authState),
+                    ),
+
+                    const SizedBox(height: 16),
+                    _buildDivider(),
+                    const SizedBox(height: 14),
+                    _buildGoogleBtn(authState),
+
+                    // Dynamic switch link
+                    const SizedBox(height: 16),
+                    Center(
+                      child: GestureDetector(
+                        onTap: () => _switchTab(!_isSignUp),
+                        behavior: HitTestBehavior.opaque,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 4,
+                            horizontal: 8,
+                          ),
+                          child: RichText(
+                            text: TextSpan(
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
+                                fontSize: 13.5,
+                                color: _textSec,
+                              ),
+                              children: [
+                                TextSpan(
+                                  text: _isSignUp
+                                      ? 'Already have an account? '
+                                      : 'New to Pawkets? ',
+                                ),
+                                TextSpan(
+                                  text: _isSignUp ? 'Log In' : 'Sign Up',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: _isDark
+                                        ? GameTheme.primaryLight
+                                        : GameTheme.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    if (widget.isInitialAuth) ...[
+                      const SizedBox(height: 6),
+                      _buildGuestBtn(),
+                    ],
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+
   void _switchTab(bool signUp) {
     if (_isSignUp == signUp) return;
     FeedbackService.lightTap();
-    _nameCtl.clear();
-    _emailCtl.clear();
-    _passwordCtl.clear();
-    _confirmCtl.clear();
     setState(() {
       _isSignUp = signUp;
       _clearFieldErrors();
@@ -752,35 +882,14 @@ class _AuthPageState extends ConsumerState<AuthPage> {
 
   // ── Form Section ───────────────────────────────────────────────────────
 
-  Widget _buildForm(AuthState authState) {
-    final bool canSubmit = _isSignUp
-        ? (_nameCtl.text.trim().isNotEmpty &&
-            _emailCtl.text.trim().isNotEmpty &&
-            _passwordCtl.text.isNotEmpty &&
-            _confirmCtl.text.isNotEmpty &&
-            _acceptedPolicy)
-        : (_emailCtl.text.trim().isNotEmpty && _passwordCtl.text.isNotEmpty);
+  Widget _buildLoginForm(AuthState authState) {
+    final bool canSubmit =
+        _emailCtl.text.trim().isNotEmpty && _passwordCtl.text.isNotEmpty;
 
     return Column(
+      key: const ValueKey('login_form'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (_isSignUp) ...[
-          TextField(
-            controller: _nameCtl,
-            focusNode: _nameFocus,
-            textInputAction: TextInputAction.next,
-            onChanged: (v) {
-              setState(() {
-                if (_nameError != null && v.trim().isNotEmpty) {
-                  _nameError = null;
-                }
-              });
-            },
-            decoration: _fieldDeco(label: 'Full Name', error: _nameError),
-          ),
-          const SizedBox(height: 10),
-        ],
-
         TextField(
           controller: _emailCtl,
           focusNode: _emailFocus,
@@ -793,17 +902,25 @@ class _AuthPageState extends ConsumerState<AuthPage> {
               }
             });
           },
-          decoration: _fieldDeco(label: 'Email Address', error: _emailError),
+          decoration: _fieldDeco(
+            label: 'Email Address',
+            hint: 'name@example.com',
+            prefix: Icon(
+              Icons.mail_outline_rounded,
+              size: 20,
+              color: _textMut,
+            ),
+            error: _emailError,
+          ),
         ),
-        const SizedBox(height: 10),
-
+        const SizedBox(height: 12),
         TextField(
           controller: _passwordCtl,
           focusNode: _passwordFocus,
           obscureText: _obscurePassword,
-          textInputAction: _isSignUp ? TextInputAction.next : TextInputAction.done,
+          textInputAction: TextInputAction.done,
           onSubmitted: (_) {
-            if (!_isSignUp && canSubmit) _submit();
+            if (canSubmit) _submit();
           },
           onChanged: (v) {
             setState(() {
@@ -812,6 +929,12 @@ class _AuthPageState extends ConsumerState<AuthPage> {
           },
           decoration: _fieldDeco(
             label: 'Password',
+            hint: 'Enter your password',
+            prefix: Icon(
+              Icons.lock_outline_rounded,
+              size: 20,
+              color: _textMut,
+            ),
             error: _passwordError,
             suffix: IconButton(
               icon: Icon(
@@ -827,81 +950,210 @@ class _AuthPageState extends ConsumerState<AuthPage> {
             ),
           ),
         ),
-
-        if (!_isSignUp) ...[
-          const SizedBox(height: 4),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
+        const SizedBox(height: 10),
+        // Options row: Keep me signed in (left) + Forgot Password? (right)
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            GestureDetector(
+              onTap: () => setState(() => _keepSignedIn = !_keepSignedIn),
+              behavior: HitTestBehavior.opaque,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    _keepSignedIn
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    size: 19,
+                    color: _keepSignedIn ? GameTheme.primary : _textMut,
+                  ),
+                  const SizedBox(width: 7),
+                  Text(
+                    'Keep me signed in',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontFamily: GameTextStyles.bodyFamily,
+                      fontWeight: FontWeight.w500,
+                      color: _textSec,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            TextButton(
               onPressed: () => _showForgotPasswordSheet(context),
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              child: const Text(
+              child: Text(
                 'Forgot Password?',
                 style: TextStyle(
                   fontSize: 12.5,
                   fontFamily: GameTextStyles.bodyFamily,
                   fontWeight: FontWeight.w600,
-                  color: GameTheme.primary,
+                  color: _isDark ? GameTheme.primaryLight : GameTheme.primary,
                 ),
               ),
             ),
-          ),
-        ],
-
-        // Visual 4-criteria password strength checklist for Signup
-        if (_isSignUp) ...[
-          const SizedBox(height: 6),
-          _buildPasswordChecklist(),
-          const SizedBox(height: 10),
-
-          TextField(
-            controller: _confirmCtl,
-            focusNode: _confirmFocus,
-            obscureText: _obscureConfirm,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) {
-              if (canSubmit) _submit();
-            },
-            onChanged: (v) {
-              setState(() {
-                if (_confirmError != null && v.isNotEmpty) {
-                  _confirmError = null;
-                }
-              });
-            },
-            decoration: _fieldDeco(
-              label: 'Confirm Password',
-              error: _confirmError,
-              suffix: IconButton(
-                icon: Icon(
-                  _obscureConfirm
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                  color: _textMut,
-                  size: 20,
-                ),
-                onPressed: () =>
-                    setState(() => _obscureConfirm = !_obscureConfirm),
-                tooltip: 'Toggle password visibility',
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          _buildPolicyRow(),
-        ],
-
+          ],
+        ),
         const SizedBox(height: 16),
-
-        // Primary Submit Action
         Semantics(
-          label: _isSignUp ? 'Create account' : 'Log in',
+          label: 'Log in',
           button: true,
           child: PawketsButton(
-            text: _isSignUp ? 'Create Account' : 'Log In',
+            text: 'Log In',
+            loading: authState.isLoading,
+            onTap: canSubmit ? _submit : null,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSignUpForm(AuthState authState) {
+    final bool canSubmit = _nameCtl.text.trim().isNotEmpty &&
+        _emailCtl.text.trim().isNotEmpty &&
+        _passwordCtl.text.isNotEmpty &&
+        _confirmCtl.text.isNotEmpty &&
+        _acceptedPolicy;
+
+    return Column(
+      key: const ValueKey('signup_form'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          controller: _nameCtl,
+          focusNode: _nameFocus,
+          textInputAction: TextInputAction.next,
+          onChanged: (v) {
+            setState(() {
+              if (_nameError != null && v.trim().isNotEmpty) {
+                _nameError = null;
+              }
+            });
+          },
+          decoration: _fieldDeco(
+            label: 'Full Name',
+            hint: 'e.g. Pathfinder Alex',
+            prefix: Icon(
+              Icons.person_outline_rounded,
+              size: 20,
+              color: _textMut,
+            ),
+            error: _nameError,
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _emailCtl,
+          focusNode: _emailFocus,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+          onChanged: (v) {
+            setState(() {
+              if (_emailError != null && v.trim().isNotEmpty) {
+                _emailError = null;
+              }
+            });
+          },
+          decoration: _fieldDeco(
+            label: 'Email Address',
+            hint: 'name@example.com',
+            prefix: Icon(
+              Icons.mail_outline_rounded,
+              size: 20,
+              color: _textMut,
+            ),
+            error: _emailError,
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _passwordCtl,
+          focusNode: _passwordFocus,
+          obscureText: _obscurePassword,
+          textInputAction: TextInputAction.next,
+          onChanged: (v) {
+            setState(() {
+              if (_passwordError != null && v.isNotEmpty) _passwordError = null;
+            });
+          },
+          decoration: _fieldDeco(
+            label: 'Password',
+            hint: 'Create password',
+            prefix: Icon(
+              Icons.lock_outline_rounded,
+              size: 20,
+              color: _textMut,
+            ),
+            error: _passwordError,
+            suffix: IconButton(
+              icon: Icon(
+                _obscurePassword
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                color: _textMut,
+                size: 20,
+              ),
+              onPressed: () =>
+                  setState(() => _obscurePassword = !_obscurePassword),
+              tooltip: 'Toggle password visibility',
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        _buildPasswordChecklist(),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _confirmCtl,
+          focusNode: _confirmFocus,
+          obscureText: _obscureConfirm,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) {
+            if (canSubmit) _submit();
+          },
+          onChanged: (v) {
+            setState(() {
+              if (_confirmError != null && v.isNotEmpty) {
+                _confirmError = null;
+              }
+            });
+          },
+          decoration: _fieldDeco(
+            label: 'Confirm Password',
+            hint: 'Re-enter password',
+            prefix: Icon(
+              Icons.lock_outline_rounded,
+              size: 20,
+              color: _textMut,
+            ),
+            error: _confirmError,
+            suffix: IconButton(
+              icon: Icon(
+                _obscureConfirm
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                color: _textMut,
+                size: 20,
+              ),
+              onPressed: () =>
+                  setState(() => _obscureConfirm = !_obscureConfirm),
+              tooltip: 'Toggle password visibility',
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        _buildPolicyRow(),
+        const SizedBox(height: 16),
+        Semantics(
+          label: 'Create account',
+          button: true,
+          child: PawketsButton(
+            text: 'Create Account',
             loading: authState.isLoading,
             onTap: canSubmit ? _submit : null,
           ),
@@ -1055,20 +1307,20 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   Widget _buildDivider() {
     return Row(
       children: [
-        Expanded(child: Divider(color: _border, thickness: 1)),
+        Expanded(child: Divider(color: _border, thickness: 0.8)),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
-            'OR',
+            'Or Continue With',
             style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.8,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              fontFamily: GameTextStyles.bodyFamily,
               color: _textMut,
             ),
           ),
         ),
-        Expanded(child: Divider(color: _border, thickness: 1)),
+        Expanded(child: Divider(color: _border, thickness: 0.8)),
       ],
     );
   }
@@ -1076,7 +1328,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   Widget _buildGoogleBtn(AuthState authState) {
     return SizedBox(
       width: double.infinity,
-      height: 52,
+      height: 50,
       child: Semantics(
         label: 'Continue with Google',
         button: true,
@@ -1085,10 +1337,14 @@ class _AuthPageState extends ConsumerState<AuthPage> {
               ? null
               : _handleGoogleSignIn,
           style: OutlinedButton.styleFrom(
-            backgroundColor: _surface,
-            side: BorderSide(color: _border),
+            backgroundColor:
+                _isDark ? const Color(0xFF1E2822) : const Color(0xFFF4F6F8),
+            side: BorderSide(
+              color: _isDark ? const Color(0xFF26382E) : const Color(0xFFE5E7EB),
+              width: 0.8,
+            ),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(GameRadius.pill),
+              borderRadius: BorderRadius.circular(16),
             ),
             elevation: 0,
           ),
@@ -1109,7 +1365,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                     Text(
                       'Continue with Google',
                       style: TextStyle(
-                        fontSize: 14.5,
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                         fontFamily: GameTextStyles.bodyFamily,
                         color: _textPri,
@@ -1125,7 +1381,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   Widget _buildGuestBtn() {
     if (!widget.isInitialAuth) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: 4),
       child: Center(
         child: TextButton(
           onPressed: () async {
@@ -1142,14 +1398,25 @@ class _AuthPageState extends ConsumerState<AuthPage> {
               );
             }
           },
-          child: Text(
-            'Continue as Guest',
-            style: TextStyle(
-              fontSize: 13.5,
-              fontFamily: GameTextStyles.bodyFamily,
-              fontWeight: FontWeight.w700,
-              color: _textSec,
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Quick Track as Guest',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontFamily: GameTextStyles.bodyFamily,
+                  fontWeight: FontWeight.w600,
+                  color: _textSec,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Icon(
+                Icons.arrow_forward_rounded,
+                size: 15,
+                color: _textSec,
+              ),
+            ],
           ),
         ),
       ),

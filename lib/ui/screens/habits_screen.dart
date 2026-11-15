@@ -89,13 +89,13 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     final textMuted = isDark
         ? GameTheme.darkTextMuted
         : GameTheme.lightTextMuted;
-    final surfaceCard = isDark ? GameTheme.darkSurfaceCard : GameTheme.surface;
+    final surfaceCard = isDark ? const Color(0xFF1E2822) : const Color(0xFFF4F6F8);
     final surfaceRaised = isDark
-        ? GameTheme.darkSurfaceElevated
-        : GameTheme.surfaceRaised;
+        ? const Color(0xFF223028)
+        : const Color(0xFFECEFF2);
     final borderSubtle = isDark
-        ? GameTheme.darkSurfaceBorder
-        : GameTheme.surfaceBorderSubtle;
+        ? const Color(0xFF26382E)
+        : const Color(0xFFE5E7EB);
 
     // Filter by frequency / schedule view
     final freqHabits = allHabits.where((h) {

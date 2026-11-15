@@ -765,22 +765,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       child: Container(
         width: double.infinity,
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF111614) : const Color(0xFFF7F5F0),
+          color: isDark ? const Color(0xFF111614) : Colors.white,
           borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(32),
             topRight: Radius.circular(32),
           ),
-          border: Border.all(
-            color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
-            width: 1.0,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.05),
-              blurRadius: 16,
-              offset: const Offset(0, -4),
+          border: Border(
+            top: BorderSide(
+              color: isDark ? const Color(0xFF26382E) : const Color(0xFFE5E7EB),
+              width: 0.8,
             ),
-          ],
+          ),
         ),
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 60),
         child: Column(
@@ -1264,38 +1259,30 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
     final habit = widget.habit;
     final isDone = habit.isCompletedToday;
 
-    // Duolingo Warm Woodland tactile styling
+    // Clean, modern soft-pill styling matching auth input boxes
     final Color cardBg;
     final Color cardBorder;
-    final Color bottomLip;
     final Color titleColor;
 
     if (isDone) {
       cardBg = widget.isDark
-          ? GameTheme.selectedFillDark
-          : GameTheme.selectedFillLight;
+          ? const Color(0xFF16271E)
+          : const Color(0xFFEDF7F1);
       cardBorder = widget.isDark
-          ? GameTheme.selectedBorderDark
-          : GameTheme.selectedBorderLight;
-      bottomLip = widget.isDark
-          ? const Color(0xFF3B7A56)
-          : const Color(0xFF1B4332);
+          ? const Color(0xFF254131)
+          : const Color(0xFFD3E8DC);
       titleColor = widget.isDark
           ? GameTheme.darkTextPrimary
           : GameTheme.lightTextPrimary;
     } else {
-      cardBg = widget.isDark ? GameTheme.darkSurfaceCard : Colors.white;
+      cardBg = widget.isDark
+          ? const Color(0xFF1E2822)
+          : const Color(0xFFF4F6F8);
       cardBorder = widget.isDark
-          ? GameTheme.darkSurfaceBorder
-          : GameTheme.surfaceBorder;
-      bottomLip = widget.isDark
-          ? GameTheme.darkSurfaceBorderBottom
-          : GameTheme.surfaceBorderBottom;
+          ? const Color(0xFF26382E)
+          : const Color(0xFFE5E7EB);
       titleColor = widget.textPrimary;
     }
-
-    final double translateY = _isPressed ? 2.5 : 0.0;
-    final double currentBottomBorder = _isPressed ? 1.0 : (isDone ? 3.0 : 3.5);
 
     return Semantics(
       label:
@@ -1313,18 +1300,13 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
           FeedbackService.lightTap();
           HabitQuickActionSheet.show(context, habit);
         },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 60),
-          curve: Curves.easeOut,
-          transform: Matrix4.translationValues(0.0, translateY, 0.0),
+        child: Container(
           decoration: BoxDecoration(
             color: cardBg,
-            borderRadius: BorderRadius.circular(GameRadius.lg),
-            border: Border(
-              top: BorderSide(color: cardBorder, width: isDone ? 2.0 : 1.5),
-              left: BorderSide(color: cardBorder, width: isDone ? 2.0 : 1.5),
-              right: BorderSide(color: cardBorder, width: isDone ? 2.0 : 1.5),
-              bottom: BorderSide(color: bottomLip, width: currentBottomBorder),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: cardBorder,
+              width: 0.8,
             ),
           ),
           child: Padding(
