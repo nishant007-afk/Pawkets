@@ -6,38 +6,38 @@ enum PetStage {
     stageNumber: 1,
     title: 'Egg',
     minLevel: 1,
-    maxLevel: 2,
-    description: 'A quiet egg. Something special is waiting inside.',
+    maxLevel: 1,
+    description: 'Patterned species egg resting in a woven twig and green moss nest.',
   ),
   hatchling(
     stageNumber: 2,
     title: 'Hatchling',
-    minLevel: 3,
-    maxLevel: 6,
+    minLevel: 2,
+    maxLevel: 3,
     description:
-        'Just hatched! It grows stronger with every habit you complete.',
+        'Just hatched! Peeking out from its cream and ivory cracked eggshell.',
   ),
   baby(
     stageNumber: 3,
-    title: 'Baby',
-    minLevel: 7,
-    maxLevel: 14,
+    title: 'Young',
+    minLevel: 4,
+    maxLevel: 5,
     description:
-        'Getting bigger. The habits you build now shape what it becomes.',
+        'A playful young companion exploring the meadow on steady paws.',
   ),
   adult(
     stageNumber: 4,
     title: 'Adult',
-    minLevel: 15,
+    minLevel: 6,
     maxLevel: 24,
-    description: 'Strong and confident. Your consistency has made it thrive.',
+    description: 'Majestic full-body woodland guardian wearing a leaf cape.',
   ),
   ascended(
     stageNumber: 5,
     title: 'Radiant',
     minLevel: 25,
     maxLevel: 999,
-    description: 'At its peak. A pet shaped by unwavering dedication.',
+    description: 'At its peak. A radiant companion shaped by unwavering dedication.',
   );
 
   const PetStage({
@@ -55,9 +55,9 @@ enum PetStage {
   final String description;
 
   static PetStage fromLevel(int level) {
-    if (level <= 2) return PetStage.egg;
-    if (level <= 6) return PetStage.hatchling;
-    if (level <= 14) return PetStage.baby;
+    if (level <= 1) return PetStage.egg;
+    if (level <= 3) return PetStage.hatchling;
+    if (level <= 5) return PetStage.baby;
     if (level <= 24) return PetStage.adult;
     return PetStage.ascended;
   }

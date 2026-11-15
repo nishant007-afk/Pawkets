@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../models/habit.dart';
 import '../../core/theme/game_theme.dart';
@@ -32,8 +33,55 @@ class HabitCard extends StatefulWidget {
   State<HabitCard> createState() => _HabitCardState();
 }
 
-class _HabitCardState extends State<HabitCard> {
+class _HabitCardState extends State<HabitCard>
+    with SingleTickerProviderStateMixin {
   bool _isPressed = false;
+  late final AnimationController _bounceController;
+  late final Animation<double> _scaleAnimation;
+  bool _showFloatingXp = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _bounceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+    _scaleAnimation = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 0.8, end: 1.25)
+            .chain(CurveTween(curve: Curves.easeOut)),
+        weight: 45,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.25, end: 1.0)
+            .chain(CurveTween(curve: Curves.elasticOut)),
+        weight: 55,
+      ),
+    ]).animate(_bounceController);
+  }
+
+  @override
+  void dispose() {
+    _bounceController.dispose();
+    super.dispose();
+  }
+
+  void _handleToggle() {
+    final habit = widget.habit;
+    final isDone = widget.targetDate == null
+        ? habit.isCompletedToday
+        : habit.completedDates.contains(Habit.formatDate(widget.targetDate!));
+    if (!isDone) {
+      _bounceController.forward(from: 0.0);
+      setState(() => _showFloatingXp = true);
+      Future.delayed(const Duration(milliseconds: 900), () {
+        if (mounted) setState(() => _showFloatingXp = false);
+      });
+    }
+    FeedbackService.habitCompleted();
+    widget.onToggle();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,18 +92,23 @@ class _HabitCardState extends State<HabitCard> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isEffectiveDone = isDone || widget.isFadingOut;
 
-    final cardBg = isDark ? GameTheme.darkSurfaceCard : GameTheme.surface;
-    final cardBorder = isDark
-        ? (isEffectiveDone
-            ? GameTheme.primaryLight.withValues(alpha: 0.25)
-            : GameTheme.darkSurfaceBorder)
-        : (isEffectiveDone
-            ? GameTheme.primary.withValues(alpha: 0.35)
-            : GameTheme.surfaceBorder);
+    final Color cardBg;
+    final Color cardBorder;
+    final Color bottomLip;
+    final Color titleColor;
 
-    final textPrimary = isDark
-        ? GameTheme.darkTextPrimary
-        : GameTheme.lightTextPrimary;
+    if (isEffectiveDone) {
+      cardBg = isDark ? GameTheme.selectedFillDark : GameTheme.selectedFillLight;
+      cardBorder = isDark ? GameTheme.selectedBorderDark : GameTheme.selectedBorderLight;
+      bottomLip = isDark ? const Color(0xFF3B7A56) : const Color(0xFF1B4332);
+      titleColor = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
+    } else {
+      cardBg = isDark ? GameTheme.darkSurfaceCard : Colors.white;
+      cardBorder = isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder;
+      bottomLip = isDark ? GameTheme.darkSurfaceBorderBottom : GameTheme.surfaceBorderBottom;
+      titleColor = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
+    }
+
     final textSecondary = isDark
         ? GameTheme.darkTextSecondary
         : GameTheme.lightTextSecondary;
@@ -68,53 +121,59 @@ class _HabitCardState extends State<HabitCard> {
         ? habit.timeOfDay.label
         : '${habit.frequency.displayName} · ${habit.timeOfDay.label}';
 
+    final double translateY = _isPressed ? 2.5 : 0.0;
+    final double currentBottomBorder = _isPressed ? 1.0 : (isEffectiveDone ? 3.0 : 3.5);
+
     return Semantics(
       label: 'Habit: ${habit.title}',
       button: true,
-      child: AnimatedScale(
-        scale: _isPressed ? 0.98 : 1.0,
-        duration: const Duration(milliseconds: 100),
-        curve: Curves.easeOutCubic,
-        child: Container(
-          margin: const EdgeInsets.symmetric(vertical: 4),
-          decoration: BoxDecoration(
-            color: cardBg,
-            borderRadius: BorderRadius.circular(GameRadius.lg),
-            border: Border.all(color: cardBorder, width: 1.0),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.03),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(GameRadius.lg),
-            child: InkWell(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: GestureDetector(
+          onTapDown: (_) {
+            HapticFeedback.lightImpact();
+            setState(() => _isPressed = true);
+          },
+          onTapUp: (_) => setState(() => _isPressed = false),
+          onTapCancel: () => setState(() => _isPressed = false),
+          onTap: widget.onTapDetails ?? _handleToggle,
+          onLongPress: widget.onLongPress ?? widget.onQuickAction,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 60),
+            curve: Curves.easeOut,
+            transform: Matrix4.translationValues(0.0, translateY, 0.0),
+            decoration: BoxDecoration(
+              color: cardBg,
               borderRadius: BorderRadius.circular(GameRadius.lg),
-              onTapDown: (_) => setState(() => _isPressed = true),
-              onTapUp: (_) => setState(() => _isPressed = false),
-              onTapCancel: () => setState(() => _isPressed = false),
-              onTap: widget.onTapDetails ?? widget.onToggle,
-              onLongPress: widget.onLongPress ?? widget.onQuickAction,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-                child: Row(
-                  children: [
-                    // Left: 26x26 circular completion check
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        FeedbackService.habitCompleted();
-                        widget.onToggle();
+              border: Border(
+                top: BorderSide(color: cardBorder, width: isEffectiveDone ? 2.0 : 1.5),
+                left: BorderSide(color: cardBorder, width: isEffectiveDone ? 2.0 : 1.5),
+                right: BorderSide(color: cardBorder, width: isEffectiveDone ? 2.0 : 1.5),
+                bottom: BorderSide(color: bottomLip, width: currentBottomBorder),
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+              child: Row(
+                children: [
+                  // Spring scale animated checkbox
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _handleToggle,
+                    child: AnimatedBuilder(
+                      animation: _bounceController,
+                      builder: (context, child) {
+                        final scale = _bounceController.isAnimating
+                            ? _scaleAnimation.value
+                            : (isEffectiveDone ? 1.0 : 0.85);
+                        return Transform.scale(
+                          scale: scale,
+                          child: child,
+                        );
                       },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOutBack,
-                        width: 26,
-                        height: 26,
+                      child: Container(
+                        width: 28,
+                        height: 28,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: isEffectiveDone
@@ -130,122 +189,158 @@ class _HabitCardState extends State<HabitCard> {
                           ),
                         ),
                         child: Center(
-                          child: AnimatedScale(
-                            scale: isEffectiveDone ? 1.0 : 0.0,
-                            duration: const Duration(milliseconds: 180),
-                            curve: Curves.easeOutBack,
-                            child: const Icon(
-                              Icons.check_rounded,
-                              size: 16,
-                              color: Colors.white,
-                            ),
-                          ),
+                          child: isEffectiveDone
+                              ? const Icon(
+                                  Icons.check_rounded,
+                                  size: 18,
+                                  color: Colors.white,
+                                )
+                              : null,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 14),
+                  ),
+                  const SizedBox(width: 14),
 
-                    // Middle: Habit title & subtle subtitle
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            habit.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: GameTextStyles.bodyFamily,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: isEffectiveDone
-                                  ? textMuted.withValues(alpha: 0.7)
-                                  : textPrimary,
-                              decoration: isEffectiveDone
-                                  ? TextDecoration.lineThrough
-                                  : null,
-                              decorationColor: textMuted.withValues(alpha: 0.7),
-                            ),
+                  // Middle: Habit title & subtle subtitle
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          habit.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.bodyFamily,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: isEffectiveDone
+                                ? titleColor.withValues(alpha: 0.65)
+                                : titleColor,
+                            decoration: isEffectiveDone
+                                ? TextDecoration.lineThrough
+                                : null,
+                            decorationColor: titleColor.withValues(alpha: 0.65),
                           ),
-                          const SizedBox(height: 3),
-                          Row(
-                            children: [
+                        ),
+                        const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            Text(
+                              subtitleText,
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: textSecondary,
+                              ),
+                            ),
+                            if (habit.category != null) ...[
                               Text(
-                                subtitleText,
+                                ' · ',
+                                style: TextStyle(color: textMuted, fontSize: 12),
+                              ),
+                              Text(
+                                habit.category!.name,
                                 style: TextStyle(
                                   fontFamily: GameTextStyles.bodyFamily,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w500,
-                                  color: textSecondary,
+                                  color: textMuted,
                                 ),
                               ),
-                              if (habit.category != null) ...[
-                                Text(
-                                  ' · ',
-                                  style: TextStyle(color: textMuted, fontSize: 12),
-                                ),
-                                Text(
-                                  habit.category!.name,
-                                  style: TextStyle(
-                                    fontFamily: GameTextStyles.bodyFamily,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w500,
-                                    color: textMuted,
-                                  ),
-                                ),
-                              ],
                             ],
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Floating XP animation
+                  if (_showFloatingXp)
+                    TweenAnimationBuilder<double>(
+                      tween: Tween<double>(begin: 0.0, end: 1.0),
+                      duration: const Duration(milliseconds: 700),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, value, child) {
+                        return Transform.translate(
+                          offset: Offset(0, -18 * value),
+                          child: Opacity(
+                            opacity: (1.0 - value).clamp(0.0, 1.0),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: GameTheme.accentAmber,
+                                borderRadius:
+                                    BorderRadius.circular(GameRadius.pill),
+                              ),
+                              child: Text(
+                                '+${habit.xpReward} XP',
+                                style: const TextStyle(
+                                  fontFamily: GameTextStyles.monoFamily,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF16241C),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    )
+                  else if (habit.currentStreak > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: GameTheme.accent
+                            .withValues(alpha: isDark ? 0.2 : 0.12),
+                        borderRadius: BorderRadius.circular(GameRadius.pill),
+                        border: Border.all(
+                          color: GameTheme.accent.withValues(alpha: 0.3),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.local_fire_department_rounded,
+                            size: 14,
+                            color: GameTheme.accent,
+                          ),
+                          const SizedBox(width: 2),
+                          Text(
+                            '${habit.currentStreak}',
+                            style: const TextStyle(
+                              fontFamily: GameTextStyles.monoFamily,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: GameTheme.accent,
+                            ),
                           ),
                         ],
                       ),
                     ),
-
-                    // Right: Streak badge pill or XP
-                    if (habit.currentStreak > 0)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: GameTheme.accent.withValues(alpha: isDark ? 0.2 : 0.12),
-                          borderRadius: BorderRadius.circular(GameRadius.pill),
-                          border: Border.all(
-                            color: GameTheme.accent.withValues(alpha: 0.3),
-                            width: 0.8,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.local_fire_department_rounded,
-                              size: 14,
-                              color: GameTheme.accent,
-                            ),
-                            const SizedBox(width: 2),
-                            Text(
-                              '${habit.currentStreak}',
-                              style: const TextStyle(
-                                fontFamily: GameTextStyles.monoFamily,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: GameTheme.accent,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    if (widget.onQuickAction != null) ...[
-                      const SizedBox(width: 4),
-                      IconButton(
-                        icon: const Icon(Icons.more_vert_rounded, size: 18),
-                        color: textMuted,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                        tooltip: 'Quick adjust',
-                        onPressed: widget.onQuickAction,
-                      ),
-                    ],
+                  if (widget.onQuickAction != null) ...[
+                    const SizedBox(width: 4),
+                    IconButton(
+                      icon: const Icon(Icons.more_vert_rounded, size: 18),
+                      color: textMuted,
+                      padding: EdgeInsets.zero,
+                      constraints:
+                          const BoxConstraints(minWidth: 28, minHeight: 28),
+                      tooltip: 'Quick adjust',
+                      onPressed: widget.onQuickAction,
+                    ),
                   ],
-                ),
+                ],
               ),
             ),
           ),

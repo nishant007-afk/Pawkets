@@ -71,8 +71,8 @@ enum PetSpecies {
     id: 'snow_leopard',
     name: 'Snow Leopard',
     origin: 'Mount Makalu',
-    baseColor: Color(0xFFE2E8F0),
-    secondaryColor: Color(0xFF2563EB),
+    baseColor: Color(0xFFCBD5E1),
+    secondaryColor: Color(0xFF334155),
     eggType: EggType.crystalline,
   ),
   stormEagle(

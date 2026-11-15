@@ -506,17 +506,18 @@ class PetPainter extends CustomPainter {
   }) {
     if (isBlinking) {
       final blinkPaint = Paint()
-        ..color = const Color(0xFF0F172A)
-        ..strokeWidth = eyeUnit * (isBaby ? 0.9 : 0.7)
+        ..color = const Color(0xFF16241C)
+        ..strokeWidth = eyeUnit * (isBaby ? 1.05 : 0.9)
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round;
+      // Gentle downward curved happy-eye arc (⌒) centered at the exact same Y coordinate as open eyes
       final arcPath = Path()
-        ..moveTo(eye.dx - eyeUnit * 1.2, eye.dy + eyeUnit * 0.2)
+        ..moveTo(eye.dx - eyeUnit * 1.3, eye.dy + eyeUnit * 0.3)
         ..quadraticBezierTo(
           eye.dx,
-          eye.dy + (isBaby ? eyeUnit * 0.5 : 0),
-          eye.dx + eyeUnit * 1.2,
-          eye.dy + eyeUnit * 0.2,
+          eye.dy - eyeUnit * 0.65,
+          eye.dx + eyeUnit * 1.3,
+          eye.dy + eyeUnit * 0.3,
         );
       canvas.drawPath(arcPath, blinkPaint);
     } else {
@@ -691,6 +692,18 @@ class PetPainter extends CustomPainter {
           nestY - (math.cos(i * 1.2) * 3),
         ),
         nestPaint,
+      );
+    }
+
+    // Woodland moss sprigs interwoven in nest
+    final mossPaint = Paint()
+      ..color = const Color(0xFF2D6A4F)
+      ..style = PaintingStyle.fill;
+    for (int i = -3; i <= 3; i += 2) {
+      canvas.drawCircle(
+        Offset(center.dx + (i * unit * 1.3) + 2, nestY + 2),
+        3.5,
+        mossPaint,
       );
     }
 
@@ -1397,7 +1410,6 @@ class PetPainter extends CustomPainter {
     final secondaryPaint = Paint()..color = species.secondaryColor;
     final whitePaint = Paint()..color = const Color(0xFFF8FAFC);
     final darkPaint = Paint()..color = const Color(0xFF0F172A);
-    final shellColor = species.baseColor;
 
     final nestPaint = Paint()
       ..color = const Color(0xFF854D0E).withValues(alpha: 0.75)
@@ -1417,6 +1429,18 @@ class PetPainter extends CustomPainter {
           nestY - (math.cos(i * 1.2) * 3),
         ),
         nestPaint,
+      );
+    }
+
+    // Woodland moss sprigs interwoven in nest
+    final mossPaint = Paint()
+      ..color = const Color(0xFF2D6A4F)
+      ..style = PaintingStyle.fill;
+    for (int i = -3; i <= 3; i += 2) {
+      canvas.drawCircle(
+        Offset(center.dx + (i * unit * 1.3) + 2, nestY + 2),
+        3.5,
+        mossPaint,
       );
     }
 
@@ -1620,10 +1644,24 @@ class PetPainter extends CustomPainter {
       );
     }
 
-    final shellPaint = Paint()
-      ..color = species.baseColor
-      ..style = PaintingStyle.fill;
     final shellCenter = Offset(center.dx, center.dy + (hatchUnit * 3.5));
+    final shellBounds = Rect.fromCenter(
+      center: shellCenter,
+      width: hatchUnit * 10.5,
+      height: hatchUnit * 9.6,
+    );
+    // Cream / Ivory cracked eggshell (#F4EFE6) with soft volumetric shadow (#E5DFD3) - NEVER fur color!
+    final shellPaint = Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(-0.25, -0.4),
+        radius: 0.95,
+        colors: const [
+          Color(0xFFFAF7F2),
+          Color(0xFFF4EFE6),
+          Color(0xFFE5DFD3),
+        ],
+        stops: const [0.0, 0.55, 1.0],
+      ).createShader(shellBounds);
 
     final bottomShell = Path()
       ..moveTo(
@@ -1670,17 +1708,25 @@ class PetPainter extends CustomPainter {
       ..close();
     canvas.drawPath(bottomShell, shellPaint);
 
-    final bandPaint = Paint()
-      ..color = species.secondaryColor.withValues(alpha: 0.85)
+    // Subtle ivory eggshell rim
+    final rimPaint = Paint()
+      ..color = const Color(0xFFDCD4C6)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.4
+      ..strokeWidth = 1.6;
+    canvas.drawPath(bottomShell, rimPaint);
+
+    // Subtle species egg pattern band
+    final bandPaint = Paint()
+      ..color = species.secondaryColor.withValues(alpha: 0.35)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0
       ..strokeJoin = StrokeJoin.round;
     final bandPath = Path();
     for (double x = -3.5; x <= 3.5; x += 1.4) {
       final px = shellCenter.dx + (x * hatchUnit);
       final py =
           shellCenter.dy +
-          ((x.toInt() % 2 == 0) ? hatchUnit * 1.8 : hatchUnit * 0.6);
+          ((x.toInt() % 2 == 0) ? hatchUnit * 1.8 : hatchUnit * 0.8);
       if (x == -3.5) {
         bandPath.moveTo(px, py);
       } else {
@@ -1691,6 +1737,7 @@ class PetPainter extends CustomPainter {
 
     _paintSpeciesMarkings(canvas, size, center, unit, PetStage.hatchling);
 
+    // Cute baby paws peeking over the ivory shell rim
     final leftPaw = RRect.fromRectAndRadius(
       Rect.fromCenter(
         center: Offset(
@@ -1713,8 +1760,8 @@ class PetPainter extends CustomPainter {
       ),
       Radius.circular(hatchUnit * 0.7),
     );
-    canvas.drawRRect(leftPaw, secondaryPaint);
-    canvas.drawRRect(rightPaw, secondaryPaint);
+    canvas.drawRRect(leftPaw, basePaint);
+    canvas.drawRRect(rightPaw, basePaint);
   }
 
   void _paintBaby(Canvas canvas, Size size, Offset center, double unit) {
@@ -1909,6 +1956,49 @@ class PetPainter extends CustomPainter {
           sUnit * 0.55,
           pawPadPaint,
         );
+      }
+    }
+
+    // Woodland leaf bandana/cape & ambient fireflies for Stage 4 Adult Guardian
+    if (isAdult) {
+      final bandanaPath = Path()
+        ..moveTo(center.dx - sUnit * 3.4, center.dy + sUnit * 0.4)
+        ..cubicTo(
+          center.dx - sUnit * 1.8,
+          center.dy + sUnit * 1.6,
+          center.dx + sUnit * 1.8,
+          center.dy + sUnit * 1.6,
+          center.dx + sUnit * 3.4,
+          center.dy + sUnit * 0.4,
+        )
+        ..lineTo(center.dx + sUnit * 0.8, center.dy + sUnit * 2.8)
+        ..lineTo(center.dx, center.dy + sUnit * 3.6)
+        ..lineTo(center.dx - sUnit * 0.8, center.dy + sUnit * 2.8)
+        ..close();
+      final bandanaPaint = Paint()
+        ..color = const Color(0xFF2D6A4F)
+        ..style = PaintingStyle.fill;
+      canvas.drawPath(bandanaPath, bandanaPaint);
+
+      // Gold leaf clasp
+      canvas.drawCircle(
+        Offset(center.dx, center.dy + sUnit * 1.5),
+        sUnit * 0.55,
+        Paint()..color = const Color(0xFFF59E0B),
+      );
+
+      // Ambient floating fireflies
+      final fireflyPaint = Paint()
+        ..color = const Color(0xFFFDE047)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5);
+      final fireflyCore = Paint()..color = const Color(0xFFFEF08A);
+      for (int i = 0; i < 4; i++) {
+        final fAngle = (animValue * 2 * math.pi) + (i * math.pi / 2);
+        final fx = center.dx + math.cos(fAngle) * (sUnit * 6.0 + (i * 3));
+        final fy =
+            center.dy + math.sin(fAngle * 1.4) * (sUnit * 4.5) - (sUnit * 1.0);
+        canvas.drawCircle(Offset(fx, fy), 2.5, fireflyPaint);
+        canvas.drawCircle(Offset(fx, fy), 1.2, fireflyCore);
       }
     }
   }
@@ -3422,52 +3512,34 @@ class PetPainter extends CustomPainter {
   ) {
     final headCenter = Offset(center.dx, center.dy - u * 1.6);
 
-    if (isAdult) {
-      // Grand Sweeping Kitsune Three-Leaf Tail for Adult
-      final tailSway = math.sin(animValue * 3 * math.pi) * u * 0.5;
-      for (int i = -1; i <= 1; i++) {
-        final tailPath = Path()
-          ..moveTo(center.dx - u * 2.0, center.dy + u * 2.0)
-          ..cubicTo(
-            center.dx - u * 5.5,
-            center.dy + u * 1.0 + (i * u * 1.2),
-            center.dx - u * 7.5,
-            center.dy - u * 1.5 + (i * u * 1.8) + tailSway,
-            center.dx - u * 6.0,
-            center.dy - u * 3.5 + (i * u * 1.5) + tailSway,
-          )
-          ..close();
-        canvas.drawPath(tailPath, base);
-        canvas.drawCircle(
-          Offset(
-            center.dx - u * 6.0,
-            center.dy - u * 3.5 + (i * u * 1.5) + tailSway,
-          ),
-          u * 1.0,
-          sec,
-        );
-      }
-    } else {
-      // Cute single fluffy baby fox tail with white puff
-      final tailSway = math.sin(animValue * 2 * math.pi) * u * 0.4;
-      final babyTail = Path()
-        ..moveTo(center.dx - u * 2.0, center.dy + u * 2.2)
-        ..cubicTo(
-          center.dx - u * 4.5,
-          center.dy + u * 2.0,
-          center.dx - u * 6.0,
-          center.dy + u * 0.5 + tailSway,
-          center.dx - u * 5.2,
-          center.dy - u * 1.5 + tailSway,
-        )
-        ..close();
-      canvas.drawPath(babyTail, base);
-      canvas.drawCircle(
-        Offset(center.dx - u * 5.2, center.dy - u * 1.5 + tailSway),
-        u * 1.2,
-        white,
-      );
-    }
+    // Upright bushy orange tail with prominent white tip
+    final tailSway = math.sin(animValue * 2 * math.pi) * u * 0.4;
+    final foxTail = Path()
+      ..moveTo(center.dx - u * 2.0, center.dy + u * 2.2)
+      ..cubicTo(
+        center.dx - u * 4.8,
+        center.dy + u * 1.6,
+        center.dx - u * 6.6,
+        center.dy - u * 1.0 + tailSway,
+        center.dx - u * 5.2,
+        center.dy - u * 3.4 + tailSway,
+      )
+      ..cubicTo(
+        center.dx - u * 3.6,
+        center.dy - u * 2.6 + tailSway,
+        center.dx - u * 3.0,
+        center.dy + u * 0.4,
+        center.dx - u * 2.0,
+        center.dy + u * 2.2,
+      )
+      ..close();
+    canvas.drawPath(foxTail, base);
+    final whiteTip = Path()
+      ..moveTo(center.dx - u * 5.6, center.dy - u * 2.2 + tailSway)
+      ..lineTo(center.dx - u * 5.2, center.dy - u * 3.4 + tailSway)
+      ..lineTo(center.dx - u * 4.2, center.dy - u * 2.0 + tailSway)
+      ..close();
+    canvas.drawPath(whiteTip, white);
 
     // Body with volumetric lighting
     final bodyBounds = Rect.fromCenter(
@@ -3482,7 +3554,7 @@ class PetPainter extends CustomPainter {
     );
     canvas.drawPath(bodyPath, _volumetricPaint(bodyBounds, species.baseColor));
 
-    // Emerald Leaf Chest Plume with soft volume
+    // Cream split-chest bib
     final chestPlume = Path()
       ..moveTo(center.dx - u * 1.8, center.dy - u * 0.2)
       ..cubicTo(
@@ -3507,9 +3579,9 @@ class PetPainter extends CustomPainter {
       Paint()..color = white.color.withValues(alpha: 0.95),
     );
 
-    // Realistic Fox Ears with inner depth
+    // Tall Pointed Fox Ears with black tips and inner depth
     for (int dir in [-1, 1]) {
-      final earH = isAdult ? u * 7.0 : u * 5.2;
+      final earH = isAdult ? u * 7.2 : u * 5.6;
       _paintRealisticEar(
         canvas,
         Offset(headCenter.dx + dir * u * 1.8, headCenter.dy - u * 2.0),
@@ -3518,21 +3590,38 @@ class PetPainter extends CustomPainter {
         species.baseColor,
         species.secondaryColor,
       );
+      // Tall pointed black tips
+      final tipPath = Path()
+        ..moveTo(headCenter.dx + dir * u * 2.8, headCenter.dy - earH + u * 1.8)
+        ..lineTo(headCenter.dx + dir * u * 3.6, headCenter.dy - earH)
+        ..lineTo(headCenter.dx + dir * u * 4.4, headCenter.dy - earH + u * 1.8)
+        ..close();
+      canvas.drawPath(tipPath, Paint()..color = const Color(0xFF0F172A));
     }
 
-    // Organic Contoured Fox Head with volumetric fur gradient
+    // Angular Diamond/Triangular Fox Face
     final headBounds = Rect.fromCenter(
       center: headCenter,
-      width: u * (isAdult ? 9.6 : 10.4),
+      width: u * (isAdult ? 9.2 : 9.8),
       height: u * 7.6,
     );
     final headPath = _buildOrganicHead(
       headCenter,
-      u * (isAdult ? 9.6 : 10.4),
+      u * (isAdult ? 9.2 : 9.8),
       u * 7.6,
-      cheekWidth: 1.22,
+      cheekWidth: 1.06,
     );
     canvas.drawPath(headPath, _volumetricPaint(headBounds, species.baseColor));
+
+    // Cream split-cheek fur markings
+    for (int dir in [-1, 1]) {
+      final cheekFur = Path()
+        ..moveTo(headCenter.dx + dir * u * 1.6, headCenter.dy + u * 0.2)
+        ..lineTo(headCenter.dx + dir * u * 4.4, headCenter.dy + u * 0.8)
+        ..lineTo(headCenter.dx + dir * u * 2.2, headCenter.dy + u * 2.0)
+        ..close();
+      canvas.drawPath(cheekFur, Paint()..color = const Color(0xFFFAF7F2));
+    }
 
     // Forehead Nature Leaf Jewel for Adult
     if (isAdult) {
@@ -3646,100 +3735,53 @@ class PetPainter extends CustomPainter {
     );
     canvas.drawPath(bodyPath, _volumetricPaint(bodyBounds, species.baseColor));
 
-    if (isAdult) {
-      // Heavy Stone Shoulder Pauldrons for Adult
-      for (int dir in [-1, 1]) {
-        final pauldron = RRect.fromRectAndRadius(
-          Rect.fromCenter(
-            center: Offset(center.dx + dir * u * 4.8, center.dy - u * 0.2),
-            width: u * 3.4,
-            height: u * 4.5,
-          ),
-          Radius.circular(u * 1.2),
-        );
-        canvas.drawRRect(pauldron, stonePaint);
-        canvas.drawRRect(
-          pauldron,
-          Paint()
-            ..color = goldRune.color
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.6,
-        );
-      }
-
-      // Armored Runic Chestplate
-      final chestPlate = RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: Offset(center.dx, center.dy + u * 2.0),
-          width: u * 5.8,
-          height: u * 5.0,
-        ),
-        Radius.circular(u * 1.4),
-      );
-      canvas.drawRRect(chestPlate, stonePaint);
-    } else {
-      // Soft round baby bear belly
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(center.dx, center.dy + u * 2.0),
-          width: u * 5.2,
-          height: u * 5.2,
-        ),
-        Paint()..color = white.color.withValues(alpha: 0.8),
-      );
-    }
-
-    // Glowing Center Rune Emblem
-    canvas.drawCircle(
-      Offset(center.dx, center.dy + u * 2.0),
-      u * (isAdult ? 1.2 : 0.9),
-      goldRune,
-    );
-    canvas.drawCircle(
-      Offset(center.dx, center.dy + u * 2.0),
-      u * (isAdult ? 0.6 : 0.4),
-      Paint()..color = Colors.white,
+    // Light ash chest crescent
+    final crescentPath = Path()
+      ..moveTo(center.dx - u * 3.4, center.dy + u * 0.4)
+      ..quadraticBezierTo(
+        center.dx,
+        center.dy + u * 3.4,
+        center.dx + u * 3.4,
+        center.dy + u * 0.4,
+      )
+      ..quadraticBezierTo(
+        center.dx,
+        center.dy + u * 1.8,
+        center.dx - u * 3.4,
+        center.dy + u * 0.4,
+      )
+      ..close();
+    canvas.drawPath(
+      crescentPath,
+      Paint()..color = const Color(0xFFCBD5E1).withValues(alpha: 0.95),
     );
 
-    // Realistic Bear Ears with inner depth
+    // Wide-set round bear ears with soft inner ash fluff
     for (int dir in [-1, 1]) {
       _paintRealisticEar(
         canvas,
-        Offset(headCenter.dx + dir * u * 2.4, headCenter.dy - u * 2.0),
-        Offset(headCenter.dx + dir * u * 4.0, headCenter.dy - u * 4.5),
-        u * 3.2,
+        Offset(headCenter.dx + dir * u * 2.8, headCenter.dy - u * 2.0),
+        Offset(headCenter.dx + dir * u * 4.4, headCenter.dy - u * 4.6),
+        u * 3.4,
         species.baseColor,
-        isAdult ? stonePaint.color : sec.color,
+        const Color(0xFF94A3B8),
         rounded: true,
       );
     }
 
-    // Realistic Armored Ursine Head
+    // Realistic Broad Ursine Head
     final headBounds = Rect.fromCenter(
       center: headCenter,
-      width: u * (isAdult ? 10.0 : 10.5),
+      width: u * (isAdult ? 10.4 : 10.8),
       height: u * 8.2,
     );
     final headPath = _buildOrganicHead(
       headCenter,
-      u * (isAdult ? 10.0 : 10.5),
+      u * (isAdult ? 10.4 : 10.8),
       u * 8.2,
-      cheekWidth: 1.22,
+      cheekWidth: 1.25,
     );
     canvas.drawPath(headPath, _volumetricPaint(headBounds, species.baseColor));
-
-    if (isAdult) {
-      // Armored Brow Plate for Adult
-      final browPlate = RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: Offset(headCenter.dx, headCenter.dy - u * 2.2),
-          width: u * 6.5,
-          height: u * 1.6,
-        ),
-        Radius.circular(u * 0.8),
-      );
-      canvas.drawRRect(browPlate, stonePaint);
-    }
 
     // Lifelike Eyes
     _paintEye(
@@ -3763,13 +3805,13 @@ class PetPainter extends CustomPainter {
       isBaby: !isAdult,
     );
 
-    // Realistic Broad Bear Snout
+    // Broad Square-Rounded Bear Muzzle
     _paintRealisticMuzzle(
       canvas,
-      Offset(headCenter.dx, headCenter.dy + u * 1.2),
-      u * 3.6,
-      u * 2.4,
-      white.color,
+      Offset(headCenter.dx, headCenter.dy + u * 1.3),
+      u * 4.4,
+      u * 2.8,
+      const Color(0xFFCBD5E1),
       noseColor: const Color(0xFF0F172A),
     );
 
@@ -3814,6 +3856,15 @@ class PetPainter extends CustomPainter {
     }
   }
 
+  void _drawRosette(Canvas canvas, Offset c, double radius, Paint paint) {
+    for (int i = 0; i < 4; i++) {
+      final angle = i * (2 * math.pi / 4);
+      final px = c.dx + math.cos(angle) * radius;
+      final py = c.dy + math.sin(angle) * radius;
+      canvas.drawCircle(Offset(px, py), radius * 0.36, paint);
+    }
+  }
+
   // 10. Snow Leopard: Crystalline Frost Stalker (Ice Spikes, Frost Mask, Blizzard Tail)
   void _paintSnowLeopard(
     Canvas canvas,
@@ -3826,57 +3877,43 @@ class PetPainter extends CustomPainter {
     bool isAdult,
   ) {
     final icePaint = Paint()..color = const Color(0xFF7DD3FC);
+    final rosettePaint = Paint()..color = const Color(0xFF334155);
     final headCenter = Offset(center.dx, center.dy - u * 1.8);
 
-    if (isAdult) {
-      // Massive Swirling Blizzard Frost Tail with Ice Shards for Adult
-      final tailPath = Path()
-        ..moveTo(center.dx - u * 2.5, center.dy + u * 2.5)
-        ..cubicTo(
-          center.dx - u * 7.5,
-          center.dy + u * 1.5,
-          center.dx - u * 8.5,
-          center.dy - u * 2.5,
-          center.dx - u * 6.2,
-          center.dy - u * 4.5,
-        )
-        ..close();
-      canvas.drawPath(tailPath, base);
-      canvas.drawCircle(
-        Offset(center.dx - u * 6.2, center.dy - u * 4.5),
-        u * 1.4,
-        icePaint,
-      );
-
-      // Ice Spikes along Spine for Adult
-      for (int i = 0; i < 3; i++) {
-        final spike = Path()
-          ..moveTo(center.dx - u * 1.0, center.dy - u * 0.5 + (i * u * 1.6))
-          ..lineTo(center.dx - u * 2.5, center.dy - u * 1.2 + (i * u * 1.6))
-          ..lineTo(center.dx - u * 1.0, center.dy - u * 1.8 + (i * u * 1.6))
-          ..close();
-        canvas.drawPath(spike, icePaint);
-      }
-    } else {
-      // Cute fluffy curled baby leopard tail
-      final babyTail = Path()
-        ..moveTo(center.dx - u * 2.0, center.dy + u * 2.2)
-        ..cubicTo(
-          center.dx - u * 4.5,
-          center.dy + u * 2.0,
-          center.dx - u * 5.8,
-          center.dy + u * 0.8,
-          center.dx - u * 5.0,
-          center.dy - u * 0.8,
-        )
-        ..close();
-      canvas.drawPath(babyTail, base);
-      canvas.drawCircle(
-        Offset(center.dx - u * 5.0, center.dy - u * 0.8),
-        u * 1.2,
-        white,
-      );
-    }
+    // Long curling spotted tail
+    final tailSway = math.sin(animValue * 2 * math.pi) * u * 0.4;
+    final leopardTail = Path()
+      ..moveTo(center.dx - u * 2.2, center.dy + u * 2.2)
+      ..cubicTo(
+        center.dx - u * 5.5,
+        center.dy + u * 1.8,
+        center.dx - u * 7.5,
+        center.dy - u * 0.5 + tailSway,
+        center.dx - u * 6.5,
+        center.dy - u * 3.5 + tailSway,
+      )
+      ..cubicTo(
+        center.dx - u * 5.0,
+        center.dy - u * 4.5 + tailSway,
+        center.dx - u * 4.0,
+        center.dy - u * 2.5 + tailSway,
+        center.dx - u * 4.6,
+        center.dy - u * 1.5 + tailSway,
+      )
+      ..close();
+    canvas.drawPath(leopardTail, base);
+    _drawRosette(
+      canvas,
+      Offset(center.dx - u * 4.8, center.dy + u * 1.2),
+      u * 0.45,
+      rosettePaint,
+    );
+    _drawRosette(
+      canvas,
+      Offset(center.dx - u * 6.5, center.dy - u * 1.2 + tailSway),
+      u * 0.45,
+      rosettePaint,
+    );
 
     // Realistic Feline Torso with volumetric glacial sheen
     final bodyBounds = Rect.fromCenter(
@@ -3900,32 +3937,20 @@ class PetPainter extends CustomPainter {
       ..close();
     canvas.drawPath(chestDiamond, icePaint);
 
-    if (isAdult) {
-      // Frost Crystal Horns on Brow for Adult
-      for (int dir in [-1, 1]) {
-        final horn = Path()
-          ..moveTo(headCenter.dx + dir * u * 1.8, headCenter.dy - u * 2.5)
-          ..lineTo(headCenter.dx + dir * u * 3.2, headCenter.dy - u * 6.0)
-          ..lineTo(headCenter.dx + dir * u * 3.8, headCenter.dy - u * 2.0)
-          ..close();
-        canvas.drawPath(horn, icePaint);
-      }
-    } else {
-      // Realistic baby leopard rounded ears with soft inner depth
-      for (int dir in [-1, 1]) {
-        _paintRealisticEar(
-          canvas,
-          Offset(headCenter.dx + dir * u * 2.2, headCenter.dy - u * 2.0),
-          Offset(headCenter.dx + dir * u * 3.8, headCenter.dy - u * 4.6),
-          u * 2.8,
-          species.baseColor,
-          icePaint.color,
-          rounded: true,
-        );
-      }
+    // Small rounded feline ears with soft white inner fluff
+    for (int dir in [-1, 1]) {
+      _paintRealisticEar(
+        canvas,
+        Offset(headCenter.dx + dir * u * 2.2, headCenter.dy - u * 2.0),
+        Offset(headCenter.dx + dir * u * 3.6, headCenter.dy - u * 4.4),
+        u * 2.6,
+        species.baseColor,
+        white.color,
+        rounded: true,
+      );
     }
 
-    // Realistic Contoured Feline Head with volumetric gradient
+    // Realistic Contoured Feline Head
     final headBounds = Rect.fromCenter(
       center: headCenter,
       width: u * (isAdult ? 9.8 : 10.4),
@@ -3938,6 +3963,28 @@ class PetPainter extends CustomPainter {
       cheekWidth: 1.18,
     );
     canvas.drawPath(headPath, _volumetricPaint(headBounds, species.baseColor));
+
+    // Dark open-ring rosette spots on forehead and cheeks
+    _drawRosette(
+      canvas,
+      Offset(headCenter.dx, headCenter.dy - u * 1.6),
+      u * 0.52,
+      rosettePaint,
+    );
+    for (int dir in [-1, 1]) {
+      _drawRosette(
+        canvas,
+        Offset(headCenter.dx + dir * u * 3.0, headCenter.dy + u * 0.4),
+        u * 0.48,
+        rosettePaint,
+      );
+      _drawRosette(
+        canvas,
+        Offset(center.dx + dir * u * 2.4, center.dy + u * 1.6),
+        u * 0.56,
+        rosettePaint,
+      );
+    }
 
     // Realistic Feline Muzzle with leather nose
     _paintRealisticMuzzle(
@@ -4030,32 +4077,27 @@ class PetPainter extends CustomPainter {
   ) {
     final headCenter = Offset(center.dx, center.dy - u * 1.8);
 
-    if (isAdult) {
-      // Thick Fluffy Banded Energy Tail for Adult
-      final tailCenter = Offset(center.dx - u * 4.6, center.dy + u * 1.5);
-      final tailRect = RRect.fromRectAndRadius(
-        Rect.fromCenter(center: tailCenter, width: u * 4.5, height: u * 7.5),
-        Radius.circular(u * 2.2),
-      );
-      canvas.drawRRect(tailRect, base);
-
-      // Tail Energy Rings
-      for (int i = -1; i <= 1; i++) {
-        canvas.drawRect(
+    // Thick Fluffy Banded Rust-and-Cream Tail
+    final tailCenter = Offset(center.dx - u * 4.6, center.dy + u * 1.5);
+    final tailRect = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: tailCenter, width: u * 4.5, height: u * 7.5),
+      Radius.circular(u * 2.2),
+    );
+    canvas.drawRRect(tailRect, base);
+    // Cream bands across the rust tail
+    for (int i = -1; i <= 1; i++) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
           Rect.fromLTWH(
             tailCenter.dx - u * 2.2,
-            tailCenter.dy + (i * u * 1.8),
+            tailCenter.dy + (i * u * 2.0),
             u * 4.4,
-            u * 0.9,
+            u * 1.1,
           ),
-          sec,
-        );
-      }
-    } else {
-      // Cute curled baby panda tail with single soft ring
-      final babyTail = Offset(center.dx - u * 3.8, center.dy + u * 2.8);
-      canvas.drawCircle(babyTail, u * 2.2, base);
-      canvas.drawCircle(babyTail, u * 1.0, sec);
+          Radius.circular(u * 0.5),
+        ),
+        Paint()..color = const Color(0xFFFBF8F2),
+      );
     }
 
     // Torso
@@ -4114,14 +4156,14 @@ class PetPainter extends CustomPainter {
     // Realistic Organic Red Panda Head with wide fluffy cheeks
     final headBounds = Rect.fromCenter(
       center: headCenter,
-      width: u * 10.4,
+      width: u * 10.8,
       height: u * 8.2,
     );
     final headPath = _buildOrganicHead(
       headCenter,
-      u * 10.4,
+      u * 10.8,
       u * 8.2,
-      cheekWidth: 1.25,
+      cheekWidth: 1.34,
     );
     canvas.drawPath(headPath, _volumetricPaint(headBounds, species.baseColor));
 
@@ -4134,8 +4176,8 @@ class PetPainter extends CustomPainter {
             headCenter.dx + dir * u * 1.6,
             headCenter.dy - u * 1.6,
           ),
-          width: u * 1.2,
-          height: u * 0.8,
+          width: u * 1.3,
+          height: u * 0.9,
         ),
         Paint()..color = white.color.withValues(alpha: 0.9),
       );
@@ -4143,16 +4185,23 @@ class PetPainter extends CustomPainter {
       final cheekMark = Path()
         ..moveTo(headCenter.dx + dir * u * 2.5, headCenter.dy + u * 0.2)
         ..quadraticBezierTo(
-          headCenter.dx + dir * u * 4.5,
+          headCenter.dx + dir * u * 4.6,
           headCenter.dy + u * 0.8,
-          headCenter.dx + dir * u * 3.2,
+          headCenter.dx + dir * u * 3.4,
           headCenter.dy + u * 2.0,
         )
         ..close();
       canvas.drawPath(
         cheekMark,
-        Paint()..color = white.color.withValues(alpha: 0.85),
+        Paint()..color = white.color.withValues(alpha: 0.9),
       );
+      // Dark reddish-brown tear stripes from inner eye down to muzzle
+      final tearStripe = Path()
+        ..moveTo(headCenter.dx + dir * u * 1.3, headCenter.dy + u * 0.2)
+        ..lineTo(headCenter.dx + dir * u * 1.8, headCenter.dy + u * 1.6)
+        ..lineTo(headCenter.dx + dir * u * 1.2, headCenter.dy + u * 1.6)
+        ..close();
+      canvas.drawPath(tearStripe, Paint()..color = const Color(0xFF7C2D12));
     }
 
     // Eyes: sparkling lifelike eyes

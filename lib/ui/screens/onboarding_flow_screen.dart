@@ -212,7 +212,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: surface,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(GameRadius.xl),
                       border: Border.all(color: border),
                     ),
                     child: Text(
@@ -227,7 +227,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(GameRadius.sm),
                       child: LinearProgressIndicator(
                         value: (_step + 1) / 3,
                         minHeight: 6,
@@ -318,7 +318,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
                 final c = _companions[i];
                 final selected = c.species == _selected;
                 return InkWell(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(GameRadius.lg),
                   onTap: () => setState(() {
                     _selected = c.species;
                     _name.text = _defaultNameFor(c.species);
@@ -334,7 +334,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
                                 ? const Color(0xFF192921)
                                 : const Color(0xFFE7F1EA))
                           : surface,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(GameRadius.lg),
                       border: Border.all(
                         color: selected ? accent : border,
                         width: selected ? 1.5 : 1,
@@ -474,7 +474,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: surface,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(GameRadius.lg),
               border: Border.all(color: border),
             ),
             child: Row(
@@ -512,7 +512,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
               labelText: 'Name',
               floatingLabelBehavior: FloatingLabelBehavior.auto,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(GameRadius.md),
               ),
               suffixIcon: _name.text.isEmpty
                   ? null
@@ -551,7 +551,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
                   fontWeight: FontWeight.w600,
                 ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(GameRadius.xl),
                 ),
               );
             }).toList(),
@@ -622,14 +622,14 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
                     child: Material(
                       color: surface,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(GameRadius.lg),
                         side: BorderSide(
                           color: sel ? accent : border,
                           width: sel ? 1.5 : 1,
                         ),
                       ),
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(GameRadius.lg),
                         onTap: () => setState(
                           () => sel ? _starter.remove(i) : _starter.add(i),
                         ),
@@ -645,7 +645,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
                                 height: 44,
                                 decoration: BoxDecoration(
                                   color: accent.withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(GameRadius.md),
                                 ),
                                 child: Icon(s.icon, color: accent),
                               ),
@@ -694,7 +694,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
                 Container(
                   decoration: BoxDecoration(
                     color: surface,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(GameRadius.lg),
                     border: Border.all(color: border),
                   ),
                   child: ListTile(
@@ -703,7 +703,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
                       height: 44,
                       decoration: BoxDecoration(
                         color: accent.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(GameRadius.md),
                       ),
                       child: Icon(Icons.notifications_none, color: accent),
                     ),

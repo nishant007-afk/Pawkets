@@ -8,7 +8,7 @@ import '../../core/theme/game_theme.dart';
 /// - Smooth spring animation when progress changes
 /// - Glossy specular highlight along the top edge
 /// - 3D depth rim at the bottom
-/// - Crisp contrast in both dark and light modes
+/// - Crisp contrast in both dark and light modes with Warm Woodland Tactile tones.
 class DuoProgressBar extends StatelessWidget {
   final double value; // 0.0 to 1.0
   final double height;
@@ -33,12 +33,12 @@ class DuoProgressBar extends StatelessWidget {
     final clampedValue = value.clamp(0.0, 1.0);
 
     final bgTrack = trackColor ??
-        (isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0));
+        (isDark ? const Color(0xFF202B25) : const Color(0xFFEFECE6));
 
     final defaultGrad = gradientColors ??
         (isDark
-            ? [const Color(0xFF34D399), const Color(0xFF10B981)]
-            : [const Color(0xFF10B981), const Color(0xFF059669)]);
+            ? [const Color(0xFF68B684), const Color(0xFF529E72)]
+            : [const Color(0xFF529E72), const Color(0xFF2D6A4F)]);
 
     return Container(
       height: height,
@@ -46,8 +46,8 @@ class DuoProgressBar extends StatelessWidget {
         color: bgTrack,
         borderRadius: BorderRadius.circular(height / 2),
         border: Border.all(
-          color: isDark ? Colors.black.withValues(alpha: 0.3) : const Color(0xFFCBD5E1),
-          width: 0.8,
+          color: isDark ? const Color(0xFF28362F) : const Color(0xFFE2DDD3),
+          width: 1.0,
         ),
       ),
       clipBehavior: Clip.antiAlias,
@@ -58,11 +58,12 @@ class DuoProgressBar extends StatelessWidget {
             tween: Tween<double>(begin: 0.0, end: clampedValue),
             duration: duration,
             curve: Curves.easeOutCubic,
-            builder: (context, animatedVal, _) {
-              if (animatedVal <= 0.001) return const SizedBox.shrink();
+            builder: (context, val, _) {
+              if (val <= 0.0) return const SizedBox.shrink();
               return FractionallySizedBox(
+                widthFactor: val,
+                heightFactor: 1.0,
                 alignment: Alignment.centerLeft,
-                widthFactor: animatedVal,
                 child: Container(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -71,27 +72,32 @@ class DuoProgressBar extends StatelessWidget {
                       end: Alignment.bottomCenter,
                     ),
                     borderRadius: BorderRadius.circular(height / 2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: defaultGrad.first.withValues(alpha: 0.3),
-                        blurRadius: 4,
-                        offset: const Offset(0, 1),
-                      ),
-                    ],
                   ),
                   child: Stack(
                     children: [
-                      // Top highlight gloss line (Duolingo signature shine)
+                      // Specular top highlight (tactile 3D gloss)
                       Positioned(
                         top: 1,
                         left: 2,
                         right: 2,
-                        height: (height / 2) - 1,
+                        height: height * 0.35,
                         child: Container(
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.35),
-                            borderRadius: BorderRadius.circular((height / 2)),
+                            color: Colors.white.withValues(alpha: 0.28),
+                            borderRadius: BorderRadius.circular(height * 0.25),
                           ),
+                        ),
+                      ),
+                      // Bottom lip bevel
+                      Positioned(
+                        bottom: 0,
+                        left: 0,
+                        right: 0,
+                        height: 1.5,
+                        child: Container(
+                          color: isDark
+                              ? const Color(0xFF3B7A56)
+                              : const Color(0xFF1B4332),
                         ),
                       ),
                     ],

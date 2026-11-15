@@ -882,7 +882,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
                 decoration: BoxDecoration(
                   color: isDark ? GameTheme.darkSurfaceCard : Colors.white,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(GameRadius.lg),
                   border: Border.all(
                     color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
                     width: 0.8,
@@ -1051,7 +1051,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
         Container(
           decoration: BoxDecoration(
             color: isDark ? GameTheme.darkSurfaceCard : Colors.white,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(GameRadius.lg),
             border: Border.all(
               color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
               width: 0.8,

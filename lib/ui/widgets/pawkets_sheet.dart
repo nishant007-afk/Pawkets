@@ -27,7 +27,7 @@ Future<T?> showPawketsSheet<T>(
     showDragHandle: false,
     backgroundColor: background,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(GameRadius.xl)),
     ),
     builder: (sheetContext) => SingleChildScrollView(
       child: Padding(

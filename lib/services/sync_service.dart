@@ -292,14 +292,34 @@ class SyncService {
             )
             .toList();
         if (cached.isNotEmpty) {
-          final idx = cached.indexWhere((e) => e.id == userProfile.id);
-          if (idx >= 0) {
-            cached[idx] = localEntry();
-          } else {
-            cached.add(localEntry());
+          final self = localEntry();
+          bool isSameUser(LeaderboardEntry e) =>
+              e.id == userProfile.id ||
+              e.isCurrentUser ||
+              (userProfile.username.isNotEmpty &&
+                  e.username.toLowerCase() == userProfile.username.toLowerCase());
+
+          final updated = <LeaderboardEntry>[];
+          bool selfAdded = false;
+
+          for (final e in cached) {
+            if (isSameUser(e)) {
+              if (!selfAdded) {
+                final effectiveXp = self.weeklyXp > 0
+                    ? self.weeklyXp
+                    : (e.weeklyXp > 0 ? e.weeklyXp : self.weeklyXp);
+                updated.add(self.copyWith(weeklyXp: effectiveXp));
+                selfAdded = true;
+              }
+            } else {
+              updated.add(e.copyWith(isCurrentUser: false));
+            }
           }
-          cached.sort((a, b) => b.weeklyXp.compareTo(a.weeklyXp));
-          return cached;
+          if (!selfAdded) {
+            updated.add(self);
+          }
+          updated.sort((a, b) => b.weeklyXp.compareTo(a.weeklyXp));
+          return updated;
         }
       } catch (_) {}
     }

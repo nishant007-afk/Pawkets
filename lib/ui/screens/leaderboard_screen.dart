@@ -248,10 +248,16 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     required Color textSecondary,
   }) {
     final isTop3 = rank <= 3;
-    final rankColor = isTop3 ? GameTheme.primary : textSecondary;
+    final isUser = entry.isCurrentUser;
+    final rankColor = isUser
+        ? (isDark ? GameTheme.primaryLight : GameTheme.primary)
+        : (isTop3 ? (isDark ? GameTheme.accentAmberTextDark : GameTheme.accentAmberTextLight) : textSecondary);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+    final rowContent = Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: isUser ? 12 : 4,
+        vertical: isUser ? 10 : 12,
+      ),
       child: Row(
         children: [
           // Numeric rank label
@@ -260,9 +266,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
             child: Text(
               '$rank',
               style: TextStyle(
-                fontFamily: GameTextStyles.bodyFamily,
+                fontFamily: GameTextStyles.monoFamily,
                 fontSize: 15,
-                fontWeight: isTop3 ? FontWeight.w700 : FontWeight.w500,
+                fontWeight: isTop3 || isUser ? FontWeight.w700 : FontWeight.w500,
                 color: rankColor,
               ),
             ),
@@ -276,14 +282,43 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  entry.username,
-                  style: TextStyle(
-                    fontFamily: GameTextStyles.bodyFamily,
-                    fontSize: 14.5,
-                    fontWeight: isTop3 ? FontWeight.w600 : FontWeight.w500,
-                    color: textPrimary,
-                  ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        entry.username,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.bodyFamily,
+                          fontSize: 14.5,
+                          fontWeight: isUser || isTop3 ? FontWeight.w700 : FontWeight.w500,
+                          color: isUser
+                              ? GameTheme.selectedCardTitle(isDark)
+                              : textPrimary,
+                        ),
+                      ),
+                    ),
+                    if (isUser) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF3B7A56) : const Color(0xFF2D6A4F),
+                          borderRadius: BorderRadius.circular(GameRadius.pill),
+                        ),
+                        child: const Text(
+                          'YOU',
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.bodyFamily,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -291,7 +326,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                   style: TextStyle(
                     fontFamily: GameTextStyles.bodyFamily,
                     fontSize: 12.5,
-                    color: textSecondary,
+                    color: isUser
+                        ? GameTheme.selectedCardSubtitle(isDark)
+                        : textSecondary,
                   ),
                 ),
               ],
@@ -301,14 +338,33 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
           Text(
             '${entry.weeklyXp} XP',
             style: TextStyle(
-              fontFamily: GameTextStyles.bodyFamily,
+              fontFamily: GameTextStyles.monoFamily,
               fontSize: 14,
-              fontWeight: isTop3 ? FontWeight.w600 : FontWeight.w400,
-              color: textPrimary,
+              fontWeight: isUser || isTop3 ? FontWeight.w700 : FontWeight.w500,
+              color: isUser
+                  ? GameTheme.selectedCardTitle(isDark)
+                  : textPrimary,
             ),
           ),
         ],
       ),
     );
+
+    if (isUser) {
+      return Container(
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        decoration: BoxDecoration(
+          color: GameTheme.selectedCardFill(isDark),
+          borderRadius: BorderRadius.circular(GameRadius.md),
+          border: Border.all(
+            color: GameTheme.selectedCardBorder(isDark),
+            width: 1.5,
+          ),
+        ),
+        child: rowContent,
+      );
+    }
+
+    return rowContent;
   }
 }

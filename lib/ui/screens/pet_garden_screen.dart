@@ -18,15 +18,24 @@ class PetGardenScreen extends ConsumerStatefulWidget {
 }
 
 class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
+  static const List<PetSpecies> _speciesList = [
+    PetSpecies.redPanda,
+    PetSpecies.forestFox,
+    PetSpecies.snowLeopard,
+    PetSpecies.ironBear,
+  ];
+
   late PageController _speciesPageController;
   late int _selectedSpeciesIndex;
+  PetStage? _previewStage;
 
   @override
   void initState() {
     super.initState();
     final currentPet = ref.read(petProvider);
-    _selectedSpeciesIndex = PetSpecies.values.indexOf(currentPet.species);
+    _selectedSpeciesIndex = _speciesList.indexOf(currentPet.species);
     if (_selectedSpeciesIndex < 0) _selectedSpeciesIndex = 0;
+    _previewStage = currentPet.petStage;
     _speciesPageController = PageController(
       initialPage: _selectedSpeciesIndex,
     );
@@ -59,8 +68,9 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
         ? GameTheme.darkTextSecondary
         : GameTheme.lightTextSecondary;
 
-    final activeSpecies = PetSpecies.values[_selectedSpeciesIndex];
+    final activeSpecies = _speciesList[_selectedSpeciesIndex];
     final isCurrentlyActive = currentPet.species == activeSpecies;
+    final displayStage = _previewStage ?? currentPet.petStage;
 
     return Scaffold(
       backgroundColor: bg,
@@ -91,29 +101,30 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
               flex: 5,
               child: PageView.builder(
                 controller: _speciesPageController,
-                itemCount: PetSpecies.values.length,
+                itemCount: _speciesList.length,
                 onPageChanged: (idx) {
                   FeedbackService.lightTap();
                   setState(() => _selectedSpeciesIndex = idx);
                 },
                 itemBuilder: (context, idx) {
-                  final species = PetSpecies.values[idx];
+                  final species = _speciesList[idx];
+                  final displayName = isCurrentlyActive ? currentPet.name : species.name;
                   return Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       PetCanvas(
                         pet: Pet(
                           id: 'garden_${species.name}',
-                          name: isCurrentlyActive ? currentPet.name : species.name,
+                          name: displayName,
                           species: species,
-                          level: currentPet.level,
-                          currentXp: currentPet.currentXp,
+                          level: displayStage.minLevel,
+                          stage: displayStage.stageNumber,
                         ),
                         size: 210,
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        isCurrentlyActive ? currentPet.name : species.name,
+                        displayName,
                         style: TextStyle(
                           fontFamily: GameTextStyles.displayFamily,
                           fontSize: 22,
@@ -123,7 +134,7 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        species.temperament,
+                        '${species.temperament} · ${species.origin}',
                         style: TextStyle(
                           fontFamily: GameTextStyles.bodyFamily,
                           fontSize: 13,
@@ -139,29 +150,29 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
             // ── Stage Timeline: Egg — Hatchling — Young — Adult ───────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 8),
-              child: _buildStageTimeline(currentPet.petStage, isDark),
+              child: _buildStageTimeline(displayStage, isDark),
             ),
 
             const SizedBox(height: 16),
 
-            // ── Companion Notes (Milestone Lore & Stats) ───────────────────
+            // ── Companion Notes (Milestone Lore & Dynamic Stats) ──────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 32),
               child: Column(
                 children: [
                   Text(
-                    '${currentPet.name} is in the ${currentPet.stageTitle} stage.',
+                    '${isCurrentlyActive ? currentPet.name : activeSpecies.name} is in the ${displayStage.title} stage.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: GameTextStyles.bodyFamily,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
                       color: textPrimary,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Consistent habits bring nourishment. Together for 14 active days with steady progression.',
+                    displayStage.description,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: GameTextStyles.bodyFamily,
@@ -219,7 +230,7 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
     );
   }
 
-  Widget _buildStageTimeline(PetStage currentStage, bool isDark) {
+  Widget _buildStageTimeline(PetStage activeStage, bool isDark) {
     const stages = [
       ('Egg', PetStage.egg),
       ('Hatchling', PetStage.hatchling),
@@ -227,8 +238,8 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
       ('Adult', PetStage.adult),
     ];
 
-    final currentIndex = stages.indexWhere((s) => s.$2 == currentStage);
-    final activeIdx = currentIndex >= 0 ? currentIndex : 1;
+    final currentIndex = stages.indexWhere((s) => s.$2 == activeStage);
+    final activeIdx = currentIndex >= 0 ? currentIndex : 2;
     final unreachedColor = isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder;
 
     return Row(
@@ -245,33 +256,62 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
         }
 
         final stageIdx = index ~/ 2;
-        final (label, _) = stages[stageIdx];
+        final (label, petStage) = stages[stageIdx];
+        final isSelected = petStage == activeStage;
         final isReached = stageIdx <= activeIdx;
 
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 12,
-              height: 12,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: isReached ? GameTheme.primary : unreachedColor,
-              ),
+        return GestureDetector(
+          onTap: () {
+            FeedbackService.lightTap();
+            setState(() => _previewStage = petStage);
+          },
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: isSelected ? 18 : 12,
+                  height: isSelected ? 18 : 12,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isReached ? GameTheme.primary : unreachedColor,
+                    border: isSelected
+                        ? Border.all(
+                            color: isDark ? Colors.white : GameTheme.primaryDark,
+                            width: 2.0,
+                          )
+                        : null,
+                    boxShadow: isSelected
+                        ? [
+                            BoxShadow(
+                              color: GameTheme.primary.withValues(alpha: 0.4),
+                              blurRadius: 6,
+                              spreadRadius: 1,
+                            ),
+                          ]
+                        : null,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontSize: 11,
+                    fontWeight: isSelected ? FontWeight.w800 : (isReached ? FontWeight.w600 : FontWeight.w500),
+                    color: isSelected
+                        ? (isDark ? GameTheme.primaryLight : GameTheme.primary)
+                        : (isReached
+                            ? (isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary)
+                            : (isDark ? GameTheme.darkTextMuted : GameTheme.lightTextMuted)),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: GameTextStyles.bodyFamily,
-                fontSize: 11,
-                fontWeight: isReached ? FontWeight.w700 : FontWeight.w500,
-                color: isReached
-                    ? (isDark ? GameTheme.primaryLight : GameTheme.primary)
-                    : (isDark ? GameTheme.darkTextMuted : GameTheme.lightTextMuted),
-              ),
-            ),
-          ],
+          ),
         );
       }),
     );

@@ -50,15 +50,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
 
       final storage = ref.read(storageServiceProvider);
       final hasCompletedOnboarding = storage.loadHasSelectedStarterPet();
-      final hasSeenTutorial = storage.loadHasSeenTutorial();
 
       Widget destination;
       if (!hasCompletedOnboarding) {
         destination = const OnboardingFlow();
-      } else if (!hasSeenTutorial) {
-        destination = const TutorialScreen();
       } else {
-        destination = const MainNavigationScreen();
+        destination = const MainNavigationScreen(initialIndex: 0);
       }
 
       Navigator.of(context).pushReplacement(

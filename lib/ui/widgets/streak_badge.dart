@@ -73,7 +73,7 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
         return Container(
           decoration: BoxDecoration(
             color: isDark ? GameTheme.darkSurfaceCard : Colors.white,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(GameRadius.xxl)),
           ),
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
           child: Column(

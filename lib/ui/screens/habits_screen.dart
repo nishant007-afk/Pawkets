@@ -11,6 +11,7 @@ import '../widgets/habit_quick_action_sheet.dart';
 import '../widgets/habit_toggle_toast.dart';
 import '../widgets/shimmer_skeleton.dart';
 import 'create_habit_page.dart';
+import 'archived_habits_screen.dart';
 
 class HabitsScreen extends ConsumerStatefulWidget {
   const HabitsScreen({super.key});
@@ -142,24 +143,26 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
         .length;
 
     return Scaffold(
-      floatingActionButton: Semantics(
-        label: 'Add new habit',
-        button: true,
-        child: FloatingActionButton.extended(
-          onPressed: _navigateToCreateHabit,
-          backgroundColor: GameTheme.primary,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          icon: const Icon(Icons.add_rounded, size: 20),
-          label: const Text(
-            'New Habit',
-            style: TextStyle(
-              fontFamily: GameTextStyles.bodyFamily,
-              fontWeight: FontWeight.w700,
+      floatingActionButton: activeHabits.isEmpty
+          ? null
+          : Semantics(
+              label: 'Add new habit',
+              button: true,
+              child: FloatingActionButton.extended(
+                onPressed: _navigateToCreateHabit,
+                backgroundColor: GameTheme.primary,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                icon: const Icon(Icons.add_rounded, size: 20),
+                label: const Text(
+                  'New Habit',
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
             ),
-          ),
-        ),
-      ),
       body: SafeArea(
         child: AnimatedSwitcher(
           duration: GameMotion.slow,
@@ -289,24 +292,25 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                                 ),
                               ),
                               Semantics(
-                                label: _showArchived
-                                    ? 'Hide archived habits'
-                                    : 'Show archived habits',
+                                label: 'Archived habits',
                                 button: true,
                                 child: IconButton(
                                   icon: Icon(
-                                    _showArchived
-                                        ? Icons.inventory_2_rounded
-                                        : Icons.inventory_2_outlined,
-                                    color: _showArchived
-                                        ? GameTheme.primary
-                                        : textSecondary,
+                                    Icons.inventory_2_outlined,
+                                    color: textSecondary,
                                     size: 22,
                                   ),
                                   tooltip: 'Archived Habits',
-                                  onPressed: () => setState(
-                                    () => _showArchived = !_showArchived,
-                                  ),
+                                  onPressed: () {
+                                    FeedbackService.lightTap();
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            const ArchivedHabitsScreen(),
+                                      ),
+                                    );
+                                  },
                                 ),
                               ),
                             ],

@@ -26,8 +26,8 @@ class PawketsBrandLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final effectiveRadius = borderRadius ?? (size * 0.25);
-    final topColor = primaryColor ?? const Color(0xFF10B981);
-    final botColor = secondaryColor ?? const Color(0xFF047857);
+    final topColor = primaryColor ?? const Color(0xFF2D6A4F);
+    final botColor = secondaryColor ?? const Color(0xFF1B4332);
 
     return Container(
       width: size,
@@ -46,7 +46,7 @@ class PawketsBrandLogo extends StatelessWidget {
         boxShadow: showShadow
             ? [
                 BoxShadow(
-                  color: const Color(0xFF10B981).withValues(alpha: 0.35),
+                  color: const Color(0xFF1B4332).withValues(alpha: 0.25),
                   blurRadius: size * 0.28,
                   offset: Offset(0, size * 0.10),
                 ),
@@ -143,7 +143,7 @@ class _PawketsCompanionBadgePainter extends CustomPainter {
 
     // 4. Growth Sprout (Habit growth motif on companion head)
     final stemPaint = Paint()
-      ..color = const Color(0xFF34D399)
+      ..color = const Color(0xFF529E72)
       ..style = PaintingStyle.stroke
       ..strokeWidth = w * 0.035
       ..strokeCap = StrokeCap.round
@@ -154,9 +154,9 @@ class _PawketsCompanionBadgePainter extends CustomPainter {
       ..quadraticBezierTo(w * 0.49, h * 0.27, w * 0.50, h * 0.22);
     canvas.drawPath(stemPath, stemPaint);
 
-    // Left Sprout Leaf (Fresh Mint)
+    // Left Sprout Leaf (Botanical Sage)
     final leftLeafPaint = Paint()
-      ..color = const Color(0xFF34D399)
+      ..color = const Color(0xFF529E72)
       ..style = PaintingStyle.fill
       ..isAntiAlias = true;
 

@@ -3,59 +3,102 @@ import 'package:flutter/material.dart';
 class GameTheme {
   GameTheme._();
 
-  // ─── Cozy Pop Aesthetic System ──────────────────────────────────
-  // Vibrant, friendly, approachable & high-contrast.
-  // Light: Clean warm pearl porcelain canvas, energetic emerald mint primary, sunny amber gold, soft coral hearts.
-  // Dark: Rich deep obsidian midnight background, luminous emerald accents, high-contrast crisp text.
+  // ─── Warm Woodland Tactile Aesthetic System ─────────────────────────
+  // Duolingo-style tactile warmth: botanical forest greens, warm alabaster cream,
+  // rich pine charcoal, soft sage, and sunny honey amber. Zero radioactive neon glow!
 
-  // Light Surfaces
-  static const Color canvas = Color(0xFFF8FAFC); // Slate 50: clean porcelain, warm, not dingy
+  // Light Surfaces ("Warm Alabaster & Sage")
+  static const Color canvas = Color(0xFFF7F5F0); // Warm alabaster cream — never cold blue-grey
   static const Color surface = Color(0xFFFFFFFF); // Pure white card surface
-  static const Color surfaceRaised = Color(0xFFF1F5F9); // Slate 100: elevated card / pill background
-  static const Color surfaceBorder = Color(0xFFE2E8F0); // Slate 200: clean subtle boundary
-  static const Color surfaceBorderSubtle = Color(0xFFEDF2F7);
+  static const Color surfaceRaised = Color(0xFFEFECE6); // Secondary surface / unselected pill fill
+  static const Color surfaceBorder = Color(0xFFE2DDD3); // Tactile subtle card border (1.5px)
+  static const Color surfaceBorderBottom = Color(0xFFD5CFC4); // Tactile 3D bottom lip (3.5px)
+  static const Color surfaceBorderSubtle = Color(0xFFE2DDD3);
 
-  // Dark Surfaces (Rich deep obsidian midnight, zero murky swamp tones)
-  static const Color darkBackground = Color(0xFF0B0F19); // Deep midnight slate
-  static const Color darkSurface = Color(0xFF111827); // Slate 900
-  static const Color darkSurfaceCard = Color(0xFF1E293B); // Slate 800: distinct, elevated card
-  static const Color darkSurfaceElevated = Color(0xFF334155); // Slate 700: modals & popovers
-  static const Color darkSurfaceBorder = Color(0xFF334155); // Slate 700: high contrast border
-  static const Color darkSurfaceBorderSubtle = Color(0xFF243046); // Slate 750
+  // Dark Surfaces ("Deep Moss & Soft Sage" — ZERO Neon Glow)
+  static const Color darkBackground = Color(0xFF111614); // Warm deep pine charcoal — NOT cold navy #0B111A
+  static const Color darkSurface = Color(0xFF18201C); // Card / Surface Fill
+  static const Color darkSurfaceCard = Color(0xFF18201C); // Card / Surface Fill
+  static const Color darkSurfaceElevated = Color(0xFF202B25); // Secondary surface / input fill
+  static const Color darkSurfaceBorder = Color(0xFF28362F); // Card Border (1.5px)
+  static const Color darkSurfaceBorderBottom = Color(0xFF0C100E); // Tactile bottom lip on dark buttons (3.5px)
+  static const Color darkSurfaceBorderSubtle = Color(0xFF28362F);
 
-  // Primary: Fresh Vibrant Mint & Emerald
-  static const Color primary = Color(0xFF10B981); // Emerald 500 (Vibrant, motivating, accessible)
-  static const Color primaryLight = Color(0xFF34D399); // Mint 400 (Luminous on dark surfaces)
-  static const Color primaryDark = Color(0xFF059669); // Emerald 600
-  static const Color primaryContainer = Color(0xFFD1FAE5); // Emerald 100
-  static const Color darkPrimaryContainer = Color(0xFF064E3B); // Dark mode container
+  // Primary: Rich Botanical Forest Green (Light) / Desaturated Soft Sage (Dark)
+  static const Color primary = Color(0xFF2D6A4F); // Rich botanical forest green
+  static const Color primaryBottom = Color(0xFF1B4332); // 3px bottom lip in Light Mode
+  static const Color primaryLight = Color(0xFF529E72); // Desaturated soft sage (No neon!)
+  static const Color darkPrimaryBottom = Color(0xFF3B7A56); // 3px bottom lip in Dark Mode
+  static const Color primaryDark = Color(0xFF1B4332);
+  static const Color primaryContainer = Color(0xFFEBF5EE); // Soft pale sage tint
+  static const Color darkPrimaryContainer = Color(0xFF1E2E26); // Subtle elevated moss tint
 
-  // Accent: Sunny Warm Honey Gold (for Streaks, XP, and Level Ups)
-  static const Color accent = Color(0xFFF59E0B); // Amber 500
-  static const Color accentLight = Color(0xFFFEF3C7); // Amber 100
-  static const Color accentDark = Color(0xFFD97706); // Amber 600
-  static const Color accentGold = Color(0xFFF59E0B);
-  static const Color accentGoldLight = Color(0xFFFEF3C7);
+  // Selected Card Tokens (CRITICAL CONTRAST FIX)
+  static const Color selectedFillLight = Color(0xFFEBF5EE);
+  static const Color selectedBorderLight = Color(0xFF2D6A4F);
+  static const Color selectedTitleLight = Color(0xFF16241C);
+  static const Color selectedSubtitleLight = Color(0xFF4A6355);
 
-  // Semantic & Mood Accents
-  static const Color accentCyan = Color(0xFF06B6D4); // Cyan 500: Info, adventures, focus
-  static const Color accentRuby = Color(0xFFF43F5E); // Rose 500: Alerts, warnings, missed habits
-  static const Color accentHeart = Color(0xFFFB7185); // Rose 400: Pet affection & vitality
+  static const Color selectedFillDark = Color(0xFF1E2E26);
+  static const Color selectedBorderDark = Color(0xFF68B684);
+  static const Color selectedTitleDark = Color(0xFFF1F5F2);
+  static const Color selectedSubtitleDark = Color(0xFF9BB0A3);
+
+  // Accent: Warm Amber (for Streaks, XP, and Highlights)
+  static const Color accentAmberFillLight = Color(0xFFFFF3D6);
+  static const Color accentAmberBorderLight = Color(0xFFF4A261);
+  static const Color accentAmberTextLight = Color(0xFFD97706);
+
+  static const Color accentAmberFillDark = Color(0xFF2A2116);
+  static const Color accentAmberBorderDark = Color(0xFF85581A);
+  static const Color accentAmberTextDark = Color(0xFFF3A847);
+
+  static const Color accent = Color(0xFFD97706);
+  static const Color accentLight = Color(0xFFFFF3D6);
+  static const Color accentDark = Color(0xFFB45309);
+  static const Color accentGold = Color(0xFFD97706);
+  static const Color accentGoldLight = Color(0xFFFFF3D6);
+
+  // Semantic Accents
+  static const Color accentCyan = Color(0xFF2A9D8F); // Forest teal
+  static const Color accentRuby = Color(0xFFD9534F); // Warm terracotta rose
+  static const Color accentHeart = Color(0xFFE56B6F); // Soft rose coral
 
   // Semantic: Pet mood colors
-  static const Color petHappy = Color(0xFF10B981); // Emerald
-  static const Color petNeutral = Color(0xFFF59E0B); // Amber
-  static const Color petSad = Color(0xFFF43F5E); // Rose
+  static const Color petHappy = Color(0xFF2D6A4F);
+  static const Color petNeutral = Color(0xFFD97706);
+  static const Color petSad = Color(0xFFD9534F);
 
-  // Text Tokens - Light Mode (High Contrast, Slate 900/600/400)
-  static const Color lightTextPrimary = Color(0xFF0F172A);
-  static const Color lightTextSecondary = Color(0xFF475569);
-  static const Color lightTextMuted = Color(0xFF94A3B8);
+  // Text Tokens - Light Mode (High Contrast Woodland Charcoal)
+  static const Color lightTextPrimary = Color(0xFF16241C);
+  static const Color lightTextSecondary = Color(0xFF5A6B60);
+  static const Color lightTextMuted = Color(0xFF8D9B92);
 
-  // Text Tokens - Dark Mode (Pristine, Slate 50/300/400)
-  static const Color darkTextPrimary = Color(0xFFF8FAFC);
-  static const Color darkTextSecondary = Color(0xFFCBD5E1);
-  static const Color darkTextMuted = Color(0xFF94A3B8);
+  // Text Tokens - Dark Mode (Pristine Crisp Off-White)
+  static const Color darkTextPrimary = Color(0xFFF1F5F2);
+  static const Color darkTextSecondary = Color(0xFF98AAA0);
+  static const Color darkTextMuted = Color(0xFF5E7066);
+
+  // ─── Helpers for theme-aware colors ──────────────────────────────────
+  static Color textPrimaryOf(bool isDark) => isDark ? darkTextPrimary : lightTextPrimary;
+  static Color textSecondaryOf(bool isDark) => isDark ? darkTextSecondary : lightTextSecondary;
+  static Color textMutedOf(bool isDark) => isDark ? darkTextMuted : lightTextMuted;
+  static Color surfaceOf(bool isDark) => isDark ? darkSurfaceCard : surface;
+  static Color surfaceElevatedOf(bool isDark) => isDark ? darkSurfaceElevated : surfaceRaised;
+  static Color borderOf(bool isDark) => isDark ? darkSurfaceBorder : surfaceBorder;
+  static Color borderBottomOf(bool isDark) => isDark ? darkSurfaceBorderBottom : surfaceBorderBottom;
+  static Color primaryOf(bool isDark) => isDark ? primaryLight : primary;
+  static Color onPrimaryOf(bool isDark) => isDark ? const Color(0xFF0E1712) : Colors.white;
+  static Color primaryBottomOf(bool isDark) => isDark ? darkPrimaryBottom : primaryBottom;
+
+  static Color selectedCardFill(bool isDark) => isDark ? selectedFillDark : selectedFillLight;
+  static Color selectedCardBorder(bool isDark) => isDark ? selectedBorderDark : selectedBorderLight;
+  static Color selectedCardTitle(bool isDark) => isDark ? selectedTitleDark : selectedTitleLight;
+  static Color selectedCardSubtitle(bool isDark) => isDark ? selectedSubtitleDark : selectedSubtitleLight;
+
+  static Color amberFill(bool isDark) => isDark ? accentAmberFillDark : accentAmberFillLight;
+  static Color amberBorder(bool isDark) => isDark ? accentAmberBorderDark : accentAmberBorderLight;
+  static Color amberText(bool isDark) => isDark ? accentAmberTextDark : accentAmberTextLight;
 
   static ThemeData get lightTheme {
     return ThemeData(
@@ -65,7 +108,7 @@ class GameTheme {
       fontFamily: GameTextStyles.bodyFamily,
       colorScheme: const ColorScheme.light(
         primary: primary,
-        secondary: accent,
+        secondary: accentGold,
         surface: surface,
         error: accentRuby,
         onPrimary: Colors.white,
@@ -77,8 +120,8 @@ class GameTheme {
         color: surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(GameRadius.xl),
-          side: const BorderSide(color: surfaceBorder, width: 1.0),
+          borderRadius: BorderRadius.circular(GameRadius.lg),
+          side: const BorderSide(color: surfaceBorder, width: 1.5),
         ),
         margin: EdgeInsets.zero,
       ),
@@ -91,7 +134,7 @@ class GameTheme {
         titleTextStyle: TextStyle(
           fontFamily: GameTextStyles.displayFamily,
           color: lightTextPrimary,
-          fontSize: 26,
+          fontSize: 24,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.4,
         ),
@@ -109,14 +152,14 @@ class GameTheme {
           textStyle: const TextStyle(
             fontFamily: GameTextStyles.bodyFamily,
             fontSize: 15,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
             letterSpacing: 0.1,
           ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: primaryDark,
+          foregroundColor: primary,
           textStyle: const TextStyle(
             fontFamily: GameTextStyles.bodyFamily,
             fontSize: 14,
@@ -126,7 +169,7 @@ class GameTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: primaryDark,
+          foregroundColor: primary,
           side: const BorderSide(color: primary, width: 1.5),
           minimumSize: const Size(44, 44),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
@@ -143,11 +186,11 @@ class GameTheme {
       inputDecorationTheme: InputDecorationTheme(
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(GameRadius.md),
-          borderSide: const BorderSide(color: surfaceBorder, width: 1.0),
+          borderSide: const BorderSide(color: surfaceBorder, width: 1.5),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(GameRadius.md),
-          borderSide: const BorderSide(color: surfaceBorder, width: 1.0),
+          borderSide: const BorderSide(color: surfaceBorder, width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(GameRadius.md),
@@ -174,7 +217,7 @@ class GameTheme {
         labelStyle: GameTextStyles.labelMd.copyWith(color: lightTextPrimary),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(GameRadius.pill),
-          side: const BorderSide(color: surfaceBorder, width: 0.8),
+          side: const BorderSide(color: surfaceBorder, width: 1.0),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -211,11 +254,11 @@ class GameTheme {
       fontFamily: GameTextStyles.bodyFamily,
       colorScheme: const ColorScheme.dark(
         primary: primaryLight,
-        secondary: accentGold,
+        secondary: accentAmberTextDark,
         surface: darkSurfaceCard,
         error: accentRuby,
-        onPrimary: Color(0xFF0B0F19),
-        onSecondary: Color(0xFF0B0F19),
+        onPrimary: Color(0xFF0E1712),
+        onSecondary: Color(0xFF0E1712),
         onSurface: darkTextPrimary,
         onError: Colors.white,
       ),
@@ -223,8 +266,8 @@ class GameTheme {
         color: darkSurfaceCard,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(GameRadius.xl),
-          side: const BorderSide(color: darkSurfaceBorder, width: 1.0),
+          borderRadius: BorderRadius.circular(GameRadius.lg),
+          side: const BorderSide(color: darkSurfaceBorder, width: 1.5),
         ),
         margin: EdgeInsets.zero,
       ),
@@ -237,15 +280,15 @@ class GameTheme {
         titleTextStyle: TextStyle(
           fontFamily: GameTextStyles.displayFamily,
           color: darkTextPrimary,
-          fontSize: 26,
+          fontSize: 24,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.4,
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: primary,
-          foregroundColor: Colors.white,
+          backgroundColor: primaryLight,
+          foregroundColor: const Color(0xFF0E1712),
           elevation: 0,
           minimumSize: const Size(44, 48),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
@@ -255,7 +298,7 @@ class GameTheme {
           textStyle: const TextStyle(
             fontFamily: GameTextStyles.bodyFamily,
             fontSize: 15,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
             letterSpacing: 0.1,
           ),
         ),
@@ -289,11 +332,11 @@ class GameTheme {
       inputDecorationTheme: InputDecorationTheme(
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(GameRadius.md),
-          borderSide: const BorderSide(color: darkSurfaceBorder, width: 1.0),
+          borderSide: const BorderSide(color: darkSurfaceBorder, width: 1.5),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(GameRadius.md),
-          borderSide: const BorderSide(color: darkSurfaceBorder, width: 1.0),
+          borderSide: const BorderSide(color: darkSurfaceBorder, width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(GameRadius.md),
@@ -308,19 +351,19 @@ class GameTheme {
           borderSide: const BorderSide(color: accentRuby, width: 2.0),
         ),
         filled: true,
-        fillColor: darkSurfaceCard,
+        fillColor: darkSurfaceElevated,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         labelStyle: GameTextStyles.labelMd.copyWith(color: darkTextSecondary),
         hintStyle: GameTextStyles.pMd.copyWith(color: darkTextMuted),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: darkSurface,
+        backgroundColor: darkSurfaceElevated,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        disabledColor: accentGoldLight,
+        disabledColor: accentAmberFillDark,
         labelStyle: GameTextStyles.labelMd.copyWith(color: darkTextPrimary),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(GameRadius.pill),
-          side: const BorderSide(color: darkSurfaceBorder, width: 0.8),
+          side: const BorderSide(color: darkSurfaceBorder, width: 1.0),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -350,8 +393,8 @@ class GameTheme {
   }
 }
 
-/// Cozy Pop type scale.
-/// Uses DM Sans for both Display and Body to ensure a clean, friendly, modern rounded geometric feel.
+/// Warm Woodland Tactile type scale.
+/// Uses DM Sans for both Display and Body for clean, friendly, modern rounded geometric warmth.
 /// Uses JetBrains Mono strictly for stats, XP, and streak counts.
 class GameTextStyles {
   GameTextStyles._();

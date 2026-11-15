@@ -102,7 +102,7 @@ Future<void> _seedDemoData(StorageService storage) async {
         category: const CategoryItem(
           id: 'health',
           name: 'Health',
-          color: Color(0xFF10B981),
+          color: Color(0xFF2D6A4F),
         ),
         frequency: HabitFrequency.daily,
         timeOfDay: HabitTimeOfDay.morning,
@@ -131,7 +131,7 @@ Future<void> _seedDemoData(StorageService storage) async {
       ),
       Habit(
         id: 'seed_read',
-        title: 'Read 10 pages of book',
+        title: 'Read 10 pages of a book',
         description: 'Mindful reading session',
         category: const CategoryItem(
           id: 'focus',
@@ -175,7 +175,20 @@ Future<void> _seedDemoData(StorageService storage) async {
         currentXp: 160,
         availableFoodXp: 40,
         happiness: 0.95,
-        stage: 2,
+        stage: 3,
+      ),
+    );
+
+    final profile = storage.loadProfile();
+    await storage.saveProfile(
+      profile.copyWith(
+        id: 'user_local_1',
+        username: 'Pathfinder',
+        countryCode: 'NP',
+        totalLifetimeXp: 520,
+        weekXp: 520,
+        weekStartKey: Habit.formatDate(Habit.weekStart(now)),
+        streakShields: 1,
       ),
     );
 
@@ -201,7 +214,7 @@ Future<void> _seedDemoData(StorageService storage) async {
         rankTier: RankTier.silver,
       ),
       const LeaderboardEntry(
-        id: 'user_3',
+        id: 'user_local_1',
         username: 'Pathfinder',
         country: 'NP',
         petName: 'Luna',
@@ -347,7 +360,7 @@ class PawketsApp extends ConsumerWidget {
                 category: const CategoryItem(
                   id: 'health',
                   name: 'Health',
-                  color: Color(0xFF10B981),
+                  color: Color(0xFF2D6A4F),
                 ),
                 frequency: HabitFrequency.daily,
                 timeOfDay: HabitTimeOfDay.morning,
