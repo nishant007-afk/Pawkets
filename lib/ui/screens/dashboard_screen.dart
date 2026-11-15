@@ -555,7 +555,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  '${pet.stage.displayName} · Stage ${pet.stage.index + 1}',
+                                  '${pet.petStage.title} · Stage ${pet.petStage.stageNumber}',
                                   style: TextStyle(
                                     fontFamily: GameTextStyles.bodyFamily,
                                     fontSize: 12,
@@ -911,8 +911,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             petKey: _petKey,
             habitKey: _habitKey,
             feedKey: _feedKey,
-            onComplete: () {
-              ref.read(storageServiceProvider).setHasSeenTutorial(true);
+            onDismiss: () {
               setState(() => _showTutorial = false);
             },
           ),
@@ -1225,7 +1224,7 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: GameTheme.accentAmber,
+                              color: GameTheme.amberFill(widget.isDark),
                               borderRadius:
                                   BorderRadius.circular(GameRadius.pill),
                             ),

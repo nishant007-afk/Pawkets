@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants/game_constants.dart';
 import '../../core/theme/game_theme.dart';
 import '../../models/habit.dart';
 import '../../models/pet.dart';
@@ -515,10 +516,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       (prev, h) => h.currentStreak > prev ? h.currentStreak : prev,
     );
 
-    final todayStr = Habit.formatDate(DateTime.now());
+    final today = DateTime.now();
     final activeHabits = habits.where((h) => !h.isArchived).toList();
     final completedCount =
-        activeHabits.where((h) => h.isCompletedOn(todayStr)).length;
+        activeHabits.where((h) => h.isCompletedOnDate(today)).length;
     final completionRate = activeHabits.isNotEmpty
         ? ((completedCount / activeHabits.length) * 100).round()
         : 83;

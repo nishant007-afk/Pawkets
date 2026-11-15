@@ -289,6 +289,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     required PetSpecies species,
     required Color textPrimary,
     required Color textSecondary,
+    required Color borderSubtle,
     bool compact = false,
   }) {
     return Container(
@@ -347,6 +348,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           species: _selectedSpecies,
           textPrimary: textPrimary,
           textSecondary: textSecondary,
+          borderSubtle: borderSubtle,
         ),
         Text(
           'Choose your companion',
@@ -461,6 +463,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           species: _selectedSpecies,
           textPrimary: textPrimary,
           textSecondary: textSecondary,
+          borderSubtle: borderSubtle,
           compact: isKeyboardOpen,
         ),
         Text(
@@ -604,6 +607,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           species: _selectedSpecies,
           textPrimary: textPrimary,
           textSecondary: textSecondary,
+          borderSubtle: borderSubtle,
         ),
         Text(
           'Pick your starter habits',
