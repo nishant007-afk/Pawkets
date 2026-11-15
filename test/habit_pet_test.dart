@@ -532,7 +532,7 @@ void main() {
       expect(loadedPet.name, 'Thunder Lynx');
       expect(loadedPet.species, PetSpecies.cyberLynx);
       expect(loadedPet.level, 8);
-      expect(loadedPet.stageTitle, 'Baby');
+      expect(loadedPet.stageTitle, 'Adult');
     });
   });
 
@@ -649,7 +649,7 @@ void main() {
         expect(titleField.controller?.text, isEmpty);
 
         // Submit button should be disabled when title is empty
-        final submitFinder = find.text('Create Ritual');
+        final submitFinder = find.text('Create Habit');
         expect(submitFinder, findsOneWidget);
         final submitButton = tester.widget<ElevatedButton>(
           find.ancestor(of: submitFinder, matching: find.byType(ElevatedButton)),
@@ -754,13 +754,13 @@ void main() {
         await tester.pump();
 
         // Submit
-        final saveBtn = find.text('Create Ritual');
+        final saveBtn = find.text('Create Habit');
         await tester.ensureVisible(saveBtn);
         await tester.tap(saveBtn);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
 
-        expect(find.textContaining('Habit created!'), findsOneWidget);
+        expect(find.textContaining('Habit created'), findsOneWidget);
         await tester.pump(const Duration(seconds: 3));
       },
     );

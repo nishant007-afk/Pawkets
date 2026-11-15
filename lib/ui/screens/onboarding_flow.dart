@@ -310,15 +310,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                   bottomLeft: Radius.circular(GameRadius.lg),
                   bottomRight: Radius.circular(GameRadius.lg),
                 ),
-                border: Border(
-                  top: BorderSide(color: borderSubtle, width: 1.5),
-                  left: BorderSide(color: borderSubtle, width: 1.5),
-                  right: BorderSide(color: borderSubtle, width: 1.5),
-                  bottom: BorderSide(
-                    color: _isDark ? GameTheme.darkSurfaceBorderBottom : GameTheme.surfaceBorderBottom,
-                    width: 3.0,
-                  ),
-                ),
+                border: Border.all(color: borderSubtle, width: 1.5),
               ),
               child: Text(
                 speech,
