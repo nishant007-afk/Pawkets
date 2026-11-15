@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter/material.dart';
+
 import '../models/pet.dart';
 
 /// Adventure states for the pet.
@@ -16,7 +18,7 @@ class AdventureDiscovery {
   final String description;
   final AdventureDiscoveryType type;
   final int xpBonus;
-  final String? emoji;
+  final IconData? icon;
 
   const AdventureDiscovery({
     required this.id,
@@ -24,7 +26,7 @@ class AdventureDiscovery {
     required this.description,
     required this.type,
     this.xpBonus = 0,
-    this.emoji,
+    this.icon,
   });
 }
 
@@ -51,7 +53,7 @@ class AdventureService {
       description: 'A smooth, glistening stone. Your pet loves it!',
       type: AdventureDiscoveryType.treat,
       xpBonus: 20,
-      emoji: '🪨',
+      icon: Icons.landscape_rounded,
     ),
     AdventureDiscovery(
       id: 'sweet_berry',
@@ -59,7 +61,7 @@ class AdventureService {
       description: 'A juicy berry found in a sunny meadow.',
       type: AdventureDiscoveryType.treat,
       xpBonus: 25,
-      emoji: '🫐',
+      icon: Icons.grass_rounded,
     ),
     AdventureDiscovery(
       id: 'golden_leaf',
@@ -67,7 +69,7 @@ class AdventureService {
       description: 'A leaf that glows softly in the light.',
       type: AdventureDiscoveryType.treat,
       xpBonus: 30,
-      emoji: '🍂',
+      icon: Icons.eco_rounded,
     ),
     AdventureDiscovery(
       id: 'warm_stone',
@@ -75,7 +77,7 @@ class AdventureService {
       description: 'A stone warmed by the sun. Comforting.',
       type: AdventureDiscoveryType.treat,
       xpBonus: 15,
-      emoji: '☀️',
+      icon: Icons.wb_sunny_rounded,
     ),
 
     // Cosmetic (30%)
@@ -84,28 +86,28 @@ class AdventureService {
       name: 'Flower Crown',
       description: 'A delicate crown of wildflowers.',
       type: AdventureDiscoveryType.cosmetic,
-      emoji: '🌸',
+      icon: Icons.filter_vintage_rounded,
     ),
     AdventureDiscovery(
       id: 'starry_scarf',
       name: 'Starry Scarf',
       description: 'A scarf that sparkles like the night sky.',
       type: AdventureDiscoveryType.cosmetic,
-      emoji: '🧣',
+      icon: Icons.style_rounded,
     ),
     AdventureDiscovery(
       id: 'moss_hat',
       name: 'Moss Hat',
       description: 'A tiny hat made of soft green moss.',
       type: AdventureDiscoveryType.cosmetic,
-      emoji: '🎩',
+      icon: Icons.park_rounded,
     ),
     AdventureDiscovery(
       id: 'feather_badge',
       name: 'Feather Badge',
       description: 'A badge carved from a found feather.',
       type: AdventureDiscoveryType.cosmetic,
-      emoji: '🪶',
+      icon: Icons.military_tech_rounded,
     ),
 
     // Memory (20%)
@@ -114,21 +116,21 @@ class AdventureService {
       name: 'Sunset Moment',
       description: 'Your pet watched a beautiful sunset and felt peaceful.',
       type: AdventureDiscoveryType.memory,
-      emoji: '🌅',
+      icon: Icons.wb_twilight_rounded,
     ),
     AdventureDiscovery(
       id: 'rainy_day',
       name: 'Rainy Day',
       description: 'Your pet danced in the rain and felt alive.',
       type: AdventureDiscoveryType.memory,
-      emoji: '🌧️',
+      icon: Icons.water_drop_rounded,
     ),
     AdventureDiscovery(
       id: 'new_friend',
       name: 'New Friend',
       description: 'Your pet met another creature and played together.',
       type: AdventureDiscoveryType.memory,
-      emoji: '🐾',
+      icon: Icons.pets_rounded,
     ),
 
     // Rare (10%)
@@ -138,7 +140,7 @@ class AdventureService {
       description: 'A rare, shimmering gem from deep underground.',
       type: AdventureDiscoveryType.rare,
       xpBonus: 100,
-      emoji: '💎',
+      icon: Icons.diamond_rounded,
     ),
     AdventureDiscovery(
       id: 'ancient_coin',
@@ -146,7 +148,7 @@ class AdventureService {
       description: 'A mysterious coin from a forgotten time.',
       type: AdventureDiscoveryType.rare,
       xpBonus: 75,
-      emoji: '🪙',
+      icon: Icons.monetization_on_rounded,
     ),
   ];
 

@@ -96,6 +96,71 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            // ── Sleek 4-Pill Species Selector ──────────────────────────────
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Row(
+                  children: List.generate(_speciesList.length, (idx) {
+                    final sp = _speciesList[idx];
+                    final isSel = idx == _selectedSpeciesIndex;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: GestureDetector(
+                        onTap: () {
+                          FeedbackService.lightTap();
+                          setState(() => _selectedSpeciesIndex = idx);
+                          _speciesPageController.animateToPage(
+                            idx,
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeOutCubic,
+                          );
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: isSel
+                                ? (isDark ? GameTheme.primaryLight : GameTheme.primary)
+                                : (isDark ? GameTheme.darkSurfaceCard : Colors.white),
+                            borderRadius: BorderRadius.circular(GameRadius.pill),
+                            border: Border.all(
+                              color: isSel
+                                  ? (isDark ? GameTheme.primaryLight : GameTheme.primary)
+                                  : (isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder),
+                              width: 1.5,
+                            ),
+                            boxShadow: isSel
+                                ? [
+                                    BoxShadow(
+                                      color: GameTheme.primary.withValues(alpha: 0.25),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: Text(
+                            sp.name,
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.bodyFamily,
+                              fontSize: 13,
+                              fontWeight: isSel ? FontWeight.w700 : FontWeight.w600,
+                              color: isSel
+                                  ? (isDark ? const Color(0xFF0E1712) : Colors.white)
+                                  : (isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+            ),
+
             // ── Upper Half: Seamless Pet Graphic ───────────────────────────
             Expanded(
               flex: 5,

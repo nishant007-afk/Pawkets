@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -31,7 +33,8 @@ class DashboardScreen extends ConsumerStatefulWidget {
   ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+class _DashboardScreenState extends ConsumerState<DashboardScreen>
+    with TickerProviderStateMixin {
   bool _isLoading = false;
   bool _isFeeding = false;
   bool _isCompletedExpanded = true;
@@ -41,10 +44,29 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   final GlobalKey _feedKey = GlobalKey();
   final ScrollController _scrollController = ScrollController();
   HabitTimeOfDay? _timeFilter;
+  late final AnimationController _feedAnimCtl;
+  late final Animation<double> _jumpAnim;
 
   @override
   void initState() {
     super.initState();
+    _feedAnimCtl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 650),
+    );
+    _jumpAnim = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 0.0, end: -16.0)
+            .chain(CurveTween(curve: Curves.easeOutQuad)),
+        weight: 40,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: -16.0, end: 0.0)
+            .chain(CurveTween(curve: Curves.bounceOut)),
+        weight: 60,
+      ),
+    ]).animate(_feedAnimCtl);
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ref.read(habitsProvider.notifier).recheckRollover();
@@ -60,6 +82,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   @override
   void dispose() {
+    _feedAnimCtl.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -243,6 +266,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     FeedbackService.habitCompleted();
     setState(() => _isFeeding = true);
+    _feedAnimCtl.forward(from: 0.0);
     Future.delayed(const Duration(milliseconds: 650), () {
       if (mounted) setState(() => _isFeeding = false);
     });
@@ -346,579 +370,827 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     }
 
     return Scaffold(
-      backgroundColor: isDark ? GameTheme.darkBackground : GameTheme.canvas,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            AnimatedSwitcher(
-              duration: GameMotion.slow,
-              child: _isLoading
-                  ? const DashboardSkeleton(key: ValueKey('dashboard-skeleton'))
-                  : SingleChildScrollView(
-                      key: const ValueKey('dashboard-content'),
-                      controller: _scrollController,
-                      physics: const ClampingScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 16,
+      backgroundColor: isDark ? const Color(0xFF13221B) : const Color(0xFFE6F0EA),
+      body: Stack(
+        children: [
+          AnimatedSwitcher(
+            duration: GameMotion.slow,
+            child: _isLoading
+                ? const DashboardSkeleton(key: ValueKey('dashboard-skeleton'))
+                : CustomScrollView(
+                    key: const ValueKey('dashboard-content'),
+                    controller: _scrollController,
+                    physics: const ClampingScrollPhysics(),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: _buildWoodlandStageHeader(
+                          context: context,
+                          pet: pet,
+                          profile: profile,
+                          maxStreak: maxStreak,
+                          completedCount: completedCount,
+                          totalCount: totalCount,
+                          textPrimary: textPrimary,
+                          textSecondary: textSecondary,
+                          textMuted: textMuted,
+                          isDark: isDark,
+                        ),
                       ),
-                      child: Column(
+                      SliverToBoxAdapter(
+                        child: _buildOverlappingHabitsSheet(
+                          context: context,
+                          pendingHabits: pendingHabits,
+                          completedHabits: completedHabits,
+                          completedCount: completedCount,
+                          totalCount: totalCount,
+                          textPrimary: textPrimary,
+                          textSecondary: textSecondary,
+                          textMuted: textMuted,
+                          surfaceRaised: surfaceRaised,
+                          borderSubtle: borderSubtle,
+                          isDark: isDark,
+                          pet: pet,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+          if (_showTutorial)
+            SpotlightTutorialOverlay(
+              petKey: _petKey,
+              habitKey: _habitKey,
+              feedKey: _feedKey,
+              onDismiss: () {
+                setState(() => _showTutorial = false);
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWoodlandStageHeader({
+    required BuildContext context,
+    required Pet pet,
+    required UserProfile profile,
+    required int maxStreak,
+    required int completedCount,
+    required int totalCount,
+    required Color textPrimary,
+    required Color textSecondary,
+    required Color textMuted,
+    required bool isDark,
+  }) {
+    return Container(
+      key: _petKey,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: isDark
+              ? const [Color(0xFF13221B), Color(0xFF1B3328)]
+              : const [Color(0xFFE6F0EA), Color(0xFFCFE3D6)],
+        ),
+      ),
+      child: Stack(
+        children: [
+          // Background Woodland Illustration Layers
+          Positioned.fill(
+            child: AnimatedBuilder(
+              animation: _feedAnimCtl,
+              builder: (context, _) => CustomPaint(
+                painter: _WoodlandStagePainter(
+                  isDark: isDark,
+                  animValue: _feedAnimCtl.value,
+                ),
+              ),
+            ),
+          ),
+
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
+              child: Column(
+                children: [
+                  // Top Bar: Greeting & Streak / Shield Pills
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                      // ── Top Bar ──────────────────────────────────────────
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          Text(
+                            'Good day!',
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.displayFamily,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
+                              color: textPrimary,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            DateFormat('EEEE, MMM d').format(DateTime.now()),
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.bodyFamily,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      DuoStreakFlameBadge(
+                        streakDays: maxStreak > 0 ? maxStreak : 1,
+                        shields: profile.streakShields,
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 14),
+
+                  // Floating Habitat Pill & Sanctuary Pill
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: (isDark ? Colors.black38 : Colors.white60),
+                          borderRadius: BorderRadius.circular(GameRadius.pill),
+                          border: Border.all(
+                            color: isDark ? Colors.white12 : Colors.white70,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.park_rounded,
+                              size: 14,
+                              color: isDark ? const Color(0xFF68B684) : const Color(0xFF2D6A4F),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              'Sunlit Meadow',
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () {
+                          FeedbackService.lightTap();
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const PetGardenScreen(isStarterSelection: false),
+                            ),
+                          );
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: (isDark ? const Color(0xFF2D6A4F).withValues(alpha: 0.35) : Colors.white70),
+                            borderRadius: BorderRadius.circular(GameRadius.pill),
+                            border: Border.all(
+                              color: isDark ? const Color(0xFF52B788).withValues(alpha: 0.4) : const Color(0xFF2D6A4F).withValues(alpha: 0.2),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                'Good day!',
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.displayFamily,
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w700,
-                                  color: textPrimary,
-                                  letterSpacing: -0.3,
-                                ),
-                              ),
-                              const SizedBox(height: 1),
-                              Text(
-                                DateFormat('EEEE, MMM d').format(DateTime.now()),
+                                'Sanctuary →',
                                 style: TextStyle(
                                   fontFamily: GameTextStyles.bodyFamily,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
-                                  color: textSecondary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark ? const Color(0xFF68B684) : const Color(0xFF2D6A4F),
                                 ),
                               ),
                             ],
                           ),
-                          DuoStreakFlameBadge(
-                            streakDays: maxStreak > 0 ? maxStreak : 1,
-                            shields: profile.streakShields,
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 20),
-
-                      // ── Companion Stage Card ──────────────────────────────
-                      Container(
-                        key: _petKey,
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: isDark ? GameTheme.darkSurfaceCard : Colors.white,
-                          borderRadius: BorderRadius.circular(GameRadius.xl),
-                          border: Border.all(
-                            color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
-                            width: 1.0,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
                         ),
-                        child: Column(
-                          children: [
-                            // Top habitat pill & Sanctuary link
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: isDark ? GameTheme.darkSurface : GameTheme.surfaceRaised,
-                                    borderRadius: BorderRadius.circular(GameRadius.pill),
-                                    border: Border.all(
-                                      color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorderSubtle,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Text('🌿', style: TextStyle(fontSize: 12)),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        'Sunlit Meadow',
-                                        style: TextStyle(
-                                          fontFamily: GameTextStyles.bodyFamily,
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: textSecondary,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                GestureDetector(
-                                  onTap: () {
-                                    FeedbackService.lightTap();
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) => const PetGardenScreen(isStarterSelection: false),
-                                      ),
-                                    );
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: GameTheme.primary.withValues(alpha: isDark ? 0.2 : 0.1),
-                                      borderRadius: BorderRadius.circular(GameRadius.pill),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          'Sanctuary →',
-                                          style: TextStyle(
-                                            fontFamily: GameTextStyles.bodyFamily,
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: isDark ? GameTheme.primaryLight : GameTheme.primary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            PetCanvas(
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 14),
+
+                  // Center Stage: Circular XP Halo & Companion
+                  SizedBox(
+                    width: 210,
+                    height: 210,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        // Circular XP Progress Halo
+                        CustomPaint(
+                          size: const Size(210, 210),
+                          painter: _XpHaloPainter(
+                            progress: pet.progressToNextLevel,
+                            isDark: isDark,
+                          ),
+                        ),
+
+                        // Companion with Happy Jump Animation
+                        AnimatedBuilder(
+                          animation: _jumpAnim,
+                          builder: (context, child) => Transform.translate(
+                            offset: Offset(0, _jumpAnim.value),
+                            child: PetCanvas(
                               pet: pet,
-                              size: 180,
+                              size: 190,
                               isFeeding: _isFeeding,
                               dailyCompletionRate: totalCount > 0
                                   ? completedCount / totalCount
                                   : 1.0,
                             ),
-                            const SizedBox(height: 12),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  pet.name,
-                                  style: TextStyle(
-                                    fontFamily: GameTextStyles.displayFamily,
-                                    fontSize: 19,
-                                    fontWeight: FontWeight.w700,
-                                    color: textPrimary,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: GameTheme.primary.withValues(alpha: isDark ? 0.22 : 0.14),
-                                    borderRadius: BorderRadius.circular(GameRadius.pill),
-                                  ),
-                                  child: Text(
-                                    'Lv. ${pet.level}',
-                                    style: TextStyle(
-                                      fontFamily: GameTextStyles.monoFamily,
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: isDark ? GameTheme.primaryLight : GameTheme.primaryDark,
+                          ),
+                        ),
+
+                        // Floating +XP Pill during feeding
+                        if (_feedAnimCtl.isAnimating)
+                          AnimatedBuilder(
+                            animation: _feedAnimCtl,
+                            builder: (context, child) {
+                              final progress = _feedAnimCtl.value;
+                              final opacity = (1.0 - (progress * 1.5)).clamp(0.0, 1.0);
+                              final floatY = -30.0 - (progress * 40.0);
+                              return Transform.translate(
+                                offset: Offset(0, floatY),
+                                child: Opacity(
+                                  opacity: opacity,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF59E0B),
+                                      borderRadius: BorderRadius.circular(GameRadius.pill),
+                                      boxShadow: const [
+                                        BoxShadow(
+                                          color: Colors.black26,
+                                          blurRadius: 8,
+                                          offset: Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Text(
+                                      '+${pet.availableFoodXp > 0 ? pet.availableFoodXp : 40} XP',
+                                      style: const TextStyle(
+                                        fontFamily: GameTextStyles.monoFamily,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: isDark ? GameTheme.darkSurface : GameTheme.surfaceRaised,
-                                borderRadius: BorderRadius.circular(GameRadius.md),
-                              ),
-                              child: Text(
-                                '"${_getPetSpeech(pet, completedCount, totalCount)}"',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.bodyFamily,
-                                  fontSize: 12.5,
-                                  fontStyle: FontStyle.italic,
-                                  color: textSecondary,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            // XP Progress Row
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  '${pet.petStage.title} · Stage ${pet.petStage.stageNumber}',
-                                  style: TextStyle(
-                                    fontFamily: GameTextStyles.bodyFamily,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: textSecondary,
-                                  ),
-                                ),
-                                Text(
-                                  '${pet.currentXp} / ${pet.requiredXpForNextLevel} XP',
-                                  style: TextStyle(
-                                    fontFamily: GameTextStyles.monoFamily,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            DuoProgressBar(
-                              value: pet.progressToNextLevel,
-                              height: 9,
-                            ),
-                            const SizedBox(height: 14),
-                            // Feed Button
-                            if (pet.availableFoodXp > 0)
-                              TactileButton(
-                                key: _feedKey,
-                                text: '🍴 Feed ${pet.name} (+${pet.availableFoodXp} XP)',
-                                height: 42,
-                                color: isDark ? GameTheme.primaryLight : GameTheme.primary,
-                                textColor: isDark ? const Color(0xFF0E1712) : Colors.white,
-                                bottomLipColor: isDark ? const Color(0xFF3B7A56) : const Color(0xFF1B4332),
-                                onPressed: () => _feedPet(pet.availableFoodXp),
-                              )
-                            else
-                              Container(
-                                key: _feedKey,
-                                width: double.infinity,
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                decoration: BoxDecoration(
-                                  color: isDark ? GameTheme.darkSurfaceElevated : GameTheme.surfaceRaised,
-                                  borderRadius: BorderRadius.circular(GameRadius.pill),
-                                  border: Border.all(
-                                    color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorderSubtle,
-                                  ),
-                                ),
-                                child: Center(
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(Icons.restaurant_rounded, size: 14, color: textMuted),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        'No treats stored · Complete a habit',
-                                        style: TextStyle(
-                                          fontFamily: GameTextStyles.bodyFamily,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: textMuted,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: 26),
-
-                      // ── Inline streak recovery (calm, dismissible, never modal) ──
-                      if (_recoveryMessage != null) ...[
-                        _buildRecoveryBanner(
-                          textPrimary: textPrimary,
-                          textSecondary: textSecondary,
-                          surfaceRaised: surfaceRaised,
-                          borderSubtle: borderSubtle,
-                        ),
-                        const SizedBox(height: 14),
-                      ],
-
-                      // ── Today's Priority Habits Section (Cardless, Airy, Premium) ────────
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                "Today's Habits",
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.displayFamily,
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w700,
-                                  color: textPrimary,
-                                ),
-                              ),
-                              Text(
-                                '$completedCount of $totalCount completed',
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.bodyFamily,
-                                  fontSize: 12,
-                                  color: textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 14),
-
-                      if (pendingHabits.isNotEmpty) ...[
-                        for (int i = 0; i < pendingHabits.length; i++) ...[
-                          _buildDashboardHabitItem(
-                            key: i == 0 ? _habitKey : null,
-                            habit: pendingHabits[i],
-                            onToggle: () {
-                              FeedbackService.habitCompleted();
-                              final habit = pendingHabits[i];
-                              final result = ref
-                                  .read(habitsProvider.notifier)
-                                  .toggleHabit(habit.id);
-                              HabitToggleFeedback.afterToggle(
-                                context,
-                                ref,
-                                habitId: habit.id,
-                                result: result,
                               );
                             },
-                            textPrimary: textPrimary,
-                            textSecondary: textSecondary,
-                            borderSubtle: borderSubtle,
-                            isDark: isDark,
                           ),
-                          if (i < pendingHabits.length - 1)
-                            const SizedBox(height: 8),
-                        ],
-                      ] else if (totalCount > 0 && pendingHabits.isEmpty) ...[
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 20,
-                            horizontal: 8,
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 10),
+
+                  // Companion Name & Level Pill
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        pet.name,
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.displayFamily,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: textPrimary,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: (isDark ? const Color(0xFF68B684) : const Color(0xFF2D6A4F)).withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(GameRadius.pill),
+                        ),
+                        child: Text(
+                          'Lv. ${pet.level}',
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.monoFamily,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: isDark ? const Color(0xFF68B684) : const Color(0xFF2D6A4F),
                           ),
-                          child: Center(
-                            child: Text(
-                              _timeFilter == null
-                                  ? 'All daily rituals complete for today.'
-                                  : 'All ${_timeFilter!.label.toLowerCase()} rituals completed.',
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 6),
+
+                  // Pet Speech Bubble
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: (isDark ? Colors.black38 : Colors.white70),
+                      borderRadius: BorderRadius.circular(GameRadius.md),
+                      border: Border.all(
+                        color: isDark ? Colors.white10 : Colors.white60,
+                      ),
+                    ),
+                    child: Text(
+                      '"${_getPetSpeech(pet, completedCount, totalCount)}"',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: GameTextStyles.bodyFamily,
+                        fontSize: 12.5,
+                        fontStyle: FontStyle.italic,
+                        color: textSecondary,
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 14),
+
+                  // Full-Width Smooth XP Progress Bar
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '${pet.petStage.title} · Stage ${pet.petStage.stageNumber}',
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.bodyFamily,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: textSecondary,
+                        ),
+                      ),
+                      Text(
+                        '${pet.currentXp} / ${pet.requiredXpForNextLevel} XP',
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.monoFamily,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  DuoProgressBar(
+                    value: pet.progressToNextLevel,
+                    height: 9,
+                  ),
+
+                  const SizedBox(height: 14),
+
+                  // Feed Button
+                  if (pet.availableFoodXp > 0)
+                    TactileButton(
+                      key: _feedKey,
+                      text: 'Feed ${pet.name} (+${pet.availableFoodXp} XP)',
+                      leading: const Icon(
+                        Icons.restaurant_rounded,
+                        size: 18,
+                        color: Colors.white,
+                      ),
+                      height: 48,
+                      borderRadius: GameRadius.lg,
+                      color: isDark ? GameTheme.primaryLight : GameTheme.primary,
+                      textColor: isDark ? const Color(0xFF0E1712) : Colors.white,
+                      bottomLipColor: isDark ? const Color(0xFF3B7A56) : const Color(0xFF1B4332),
+                      onPressed: () => _feedPet(pet.availableFoodXp),
+                    )
+                  else
+                    Container(
+                      key: _feedKey,
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: isDark ? Colors.black26 : Colors.white60,
+                        borderRadius: BorderRadius.circular(GameRadius.lg),
+                        border: Border.all(
+                          color: isDark ? Colors.white10 : Colors.white60,
+                        ),
+                      ),
+                      child: Center(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.restaurant_rounded, size: 16, color: textMuted),
+                            const SizedBox(width: 8),
+                            Text(
+                              'No treats stored · Complete a habit',
                               style: TextStyle(
                                 fontFamily: GameTextStyles.bodyFamily,
-                                fontSize: 13,
-                                fontStyle: FontStyle.italic,
-                                color: textSecondary,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: textMuted,
                               ),
                             ),
-                          ),
-                        ),
-                      ] else if (totalCount == 0) ...[
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 24,
-                            horizontal: 16,
-                          ),
-                          child: Column(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: GameTheme.primary.withValues(
-                                    alpha: 0.1,
-                                  ),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.spa_outlined,
-                                  size: 30,
-                                  color: GameTheme.primary,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                'No Habits Yet',
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.displayFamily,
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w600,
-                                  color: textPrimary,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Create your first daily routine to begin growing together.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.bodyFamily,
-                                  fontSize: 13,
-                                  color: textSecondary,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              ElevatedButton(
-                                onPressed: widget.onNavigateToHabits,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: GameTheme.primary,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(
-                                      GameRadius.pill,
-                                    ),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 20,
-                                    vertical: 10,
-                                  ),
-                                ),
-                                child: const Text(
-                                  'Add Habit',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ] else ...[
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 16,
-                            horizontal: 4,
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: GameTheme.accentGold.withValues(
-                                    alpha: 0.15,
-                                  ),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.auto_awesome_rounded,
-                                  color: GameTheme.accentGold,
-                                  size: 18,
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'All Done for Today',
-                                      style: TextStyle(
-                                        fontFamily:
-                                            GameTextStyles.displayFamily,
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w700,
-                                        color: textPrimary,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'Rest well, friend. Your consistency nourishes ${pet.name}.',
-                                      style: TextStyle(
-                                        fontFamily: GameTextStyles.bodyFamily,
-                                        fontSize: 12.5,
-                                        color: textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                      // ── Completed Today (Collapsible Accordion) ───────────
-                      if (completedHabits.isNotEmpty) ...[
-                        const SizedBox(height: 18),
-                        GestureDetector(
-                          onTap: () {
-                            FeedbackService.lightTap();
-                            setState(() => _isCompletedExpanded = !_isCompletedExpanded);
-                          },
-                          behavior: HitTestBehavior.opaque,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 6),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Completed today (${completedHabits.length})',
-                                  style: TextStyle(
-                                    fontFamily: GameTextStyles.displayFamily,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: textPrimary,
-                                  ),
-                                ),
-                                Icon(
-                                  _isCompletedExpanded
-                                      ? Icons.keyboard_arrow_up_rounded
-                                      : Icons.keyboard_arrow_down_rounded,
-                                  color: textSecondary,
-                                  size: 22,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        if (_isCompletedExpanded) ...[
-                          for (int i = 0; i < completedHabits.length; i++) ...[
-                            _buildDashboardHabitItem(
-                              key: pendingHabits.isEmpty && i == 0 ? _habitKey : null,
-                              habit: completedHabits[i],
-                              onToggle: () {
-                                FeedbackService.habitCompleted();
-                                final habit = completedHabits[i];
-                                final result = ref
-                                    .read(habitsProvider.notifier)
-                                    .toggleHabit(habit.id);
-                                HabitToggleFeedback.afterToggle(
-                                  context,
-                                  ref,
-                                  habitId: habit.id,
-                                  result: result,
-                                );
-                              },
-                              textPrimary: textPrimary,
-                              textSecondary: textSecondary,
-                              borderSubtle: borderSubtle,
-                              isDark: isDark,
-                            ),
-                            if (i < completedHabits.length - 1)
-                              const SizedBox(height: 8),
                           ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOverlappingHabitsSheet({
+    required BuildContext context,
+    required List<Habit> pendingHabits,
+    required List<Habit> completedHabits,
+    required int completedCount,
+    required int totalCount,
+    required Color textPrimary,
+    required Color textSecondary,
+    required Color textMuted,
+    required Color surfaceRaised,
+    required Color borderSubtle,
+    required bool isDark,
+    required Pet pet,
+  }) {
+    return Transform.translate(
+      offset: const Offset(0, -20),
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF111614) : const Color(0xFFF7F5F0),
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(32),
+            topRight: Radius.circular(32),
+          ),
+          border: Border.all(
+            color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
+            width: 1.0,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.05),
+              blurRadius: 16,
+              offset: const Offset(0, -4),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 60),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Center sheet handle indicator
+            Center(
+              child: Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: (isDark ? Colors.white24 : Colors.black12),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Inline streak recovery banner
+            if (_recoveryMessage != null) ...[
+              _buildRecoveryBanner(
+                textPrimary: textPrimary,
+                textSecondary: textSecondary,
+                surfaceRaised: surfaceRaised,
+                borderSubtle: borderSubtle,
+              ),
+              const SizedBox(height: 14),
+            ],
+
+            // Section Header
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "Today's Habits",
+                      style: TextStyle(
+                        fontFamily: GameTextStyles.displayFamily,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: textPrimary,
+                      ),
+                    ),
+                    Text(
+                      '$completedCount of $totalCount completed',
+                      style: TextStyle(
+                        fontFamily: GameTextStyles.bodyFamily,
+                        fontSize: 12,
+                        color: textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 14),
+
+            // Habits segment filters
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              child: Row(
+                children: [
+                  _buildSegmentPill(
+                    label: 'All',
+                    timeOfDay: null,
+                    isDark: isDark,
+                    surfaceRaised: surfaceRaised,
+                    textPrimary: textPrimary,
+                    textMuted: textMuted,
+                  ),
+                  const SizedBox(width: 8),
+                  _buildSegmentPill(
+                    label: 'Morning',
+                    timeOfDay: HabitTimeOfDay.morning,
+                    isDark: isDark,
+                    surfaceRaised: surfaceRaised,
+                    textPrimary: textPrimary,
+                    textMuted: textMuted,
+                  ),
+                  const SizedBox(width: 8),
+                  _buildSegmentPill(
+                    label: 'Afternoon',
+                    timeOfDay: HabitTimeOfDay.afternoon,
+                    isDark: isDark,
+                    surfaceRaised: surfaceRaised,
+                    textPrimary: textPrimary,
+                    textMuted: textMuted,
+                  ),
+                  const SizedBox(width: 8),
+                  _buildSegmentPill(
+                    label: 'Evening',
+                    timeOfDay: HabitTimeOfDay.evening,
+                    isDark: isDark,
+                    surfaceRaised: surfaceRaised,
+                    textPrimary: textPrimary,
+                    textMuted: textMuted,
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 14),
+
+            // Habits List
+            if (pendingHabits.isNotEmpty) ...[
+              for (int i = 0; i < pendingHabits.length; i++) ...[
+                _buildDashboardHabitItem(
+                  key: i == 0 ? _habitKey : null,
+                  habit: pendingHabits[i],
+                  onToggle: () {
+                    FeedbackService.habitCompleted();
+                    final habit = pendingHabits[i];
+                    final result = ref
+                        .read(habitsProvider.notifier)
+                        .toggleHabit(habit.id);
+                    HabitToggleFeedback.afterToggle(
+                      context,
+                      ref,
+                      habitId: habit.id,
+                      result: result,
+                    );
+                  },
+                  textPrimary: textPrimary,
+                  textSecondary: textSecondary,
+                  borderSubtle: borderSubtle,
+                  isDark: isDark,
+                ),
+                if (i < pendingHabits.length - 1)
+                  const SizedBox(height: 8),
+              ],
+            ] else if (totalCount > 0 && pendingHabits.isEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 20,
+                  horizontal: 8,
+                ),
+                child: Center(
+                  child: Text(
+                    _timeFilter == null
+                        ? 'All daily rituals complete for today.'
+                        : 'All ${_timeFilter!.label.toLowerCase()} rituals completed.',
+                    style: TextStyle(
+                      fontFamily: GameTextStyles.bodyFamily,
+                      fontSize: 13,
+                      fontStyle: FontStyle.italic,
+                      color: textSecondary,
+                    ),
+                  ),
+                ),
+              ),
+            ] else if (totalCount == 0) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 24,
+                  horizontal: 16,
+                ),
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: GameTheme.primary.withValues(
+                          alpha: 0.1,
+                        ),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.spa_outlined,
+                        size: 30,
+                        color: GameTheme.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'No Habits Yet',
+                      style: TextStyle(
+                        fontFamily: GameTextStyles.displayFamily,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        color: textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Create your first daily routine to begin growing together.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: GameTextStyles.bodyFamily,
+                        fontSize: 13,
+                        color: textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ElevatedButton(
+                      onPressed: widget.onNavigateToHabits,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: GameTheme.primary,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            GameRadius.pill,
+                          ),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 10,
+                        ),
+                      ),
+                      child: const Text(
+                        'Add Habit',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 16,
+                  horizontal: 4,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: GameTheme.accentGold.withValues(
+                          alpha: 0.15,
+                        ),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.auto_awesome_rounded,
+                        color: GameTheme.accentGold,
+                        size: 18,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'All Done for Today',
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.displayFamily,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Rest well, friend. Your consistency nourishes ${pet.name}.',
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.bodyFamily,
+                              fontSize: 12.5,
+                              color: textSecondary,
+                            ),
+                          ),
                         ],
-                      ],
-                      const SizedBox(height: 24),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
+            // ── Completed Today (Collapsible Accordion) ───────────
+            if (completedHabits.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              GestureDetector(
+                onTap: () {
+                  FeedbackService.lightTap();
+                  setState(() => _isCompletedExpanded = !_isCompletedExpanded);
+                },
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Completed today (${completedHabits.length})',
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.displayFamily,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: textPrimary,
+                        ),
+                      ),
+                      Icon(
+                        _isCompletedExpanded
+                            ? Icons.keyboard_arrow_up_rounded
+                            : Icons.keyboard_arrow_down_rounded,
+                        color: textSecondary,
+                        size: 22,
+                      ),
                     ],
                   ),
                 ),
+              ),
+              const SizedBox(height: 8),
+              if (_isCompletedExpanded) ...[
+                for (int i = 0; i < completedHabits.length; i++) ...[
+                  _buildDashboardHabitItem(
+                    key: pendingHabits.isEmpty && i == 0 ? _habitKey : null,
+                    habit: completedHabits[i],
+                    onToggle: () {
+                      FeedbackService.habitCompleted();
+                      final habit = completedHabits[i];
+                      final result = ref
+                          .read(habitsProvider.notifier)
+                          .toggleHabit(habit.id);
+                      HabitToggleFeedback.afterToggle(
+                        context,
+                        ref,
+                        habitId: habit.id,
+                        result: result,
+                      );
+                    },
+                    textPrimary: textPrimary,
+                    textSecondary: textSecondary,
+                    borderSubtle: borderSubtle,
+                    isDark: isDark,
+                  ),
+                  if (i < completedHabits.length - 1)
+                    const SizedBox(height: 8),
+                ],
+              ],
+            ],
+            const SizedBox(height: 24),
+          ],
         ),
-        if (_showTutorial)
-          SpotlightTutorialOverlay(
-            petKey: _petKey,
-            habitKey: _habitKey,
-            feedKey: _feedKey,
-            onDismiss: () {
-              setState(() => _showTutorial = false);
-            },
-          ),
-      ],
-    ),
-  ),
-);
+      ),
+    );
   }
 
   Widget _buildSegmentPill({
@@ -1555,4 +1827,140 @@ class _EnergyBarBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+class _WoodlandStagePainter extends CustomPainter {
+  final bool isDark;
+  final double animValue;
+
+  const _WoodlandStagePainter({required this.isDark, required this.animValue});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // 1. Woodland Sky Gradient
+    final skyPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: isDark
+            ? const [Color(0xFF13221B), Color(0xFF1B3328)]
+            : const [Color(0xFFE6F0EA), Color(0xFFCFE3D6)],
+      ).createShader(Rect.fromLTWH(0, 0, w, h));
+    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), skyPaint);
+
+    // 2. Soft Ambient Sun/Moon Glow
+    final glowPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          (isDark ? const Color(0xFF52B788) : const Color(0xFFFEF3C7))
+              .withValues(alpha: isDark ? 0.15 : 0.45),
+          Colors.transparent,
+        ],
+      ).createShader(
+        Rect.fromCircle(
+          center: Offset(w * 0.5, h * 0.32),
+          radius: w * 0.45,
+        ),
+      );
+    canvas.drawCircle(Offset(w * 0.5, h * 0.32), w * 0.45, glowPaint);
+
+    // 3. Distant Soft Pine Silhouettes
+    final pinePaint = Paint()
+      ..color = (isDark ? const Color(0xFF0F291E) : const Color(0xFFB5D1C0))
+          .withValues(alpha: 0.5)
+      ..style = PaintingStyle.fill;
+
+    for (int i = 0; i < 7; i++) {
+      final px = (w / 6) * i;
+      final py = h * 0.52;
+      final pineTree = Path()
+        ..moveTo(px, py - 32)
+        ..lineTo(px + 18, py + 8)
+        ..lineTo(px - 18, py + 8)
+        ..close()
+        ..moveTo(px, py - 48)
+        ..lineTo(px + 14, py - 16)
+        ..lineTo(px - 14, py - 16)
+        ..close();
+      canvas.drawPath(pineTree, pinePaint);
+    }
+
+    // 4. Rolling Mossy Foreground Hills
+    final hillPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: isDark
+            ? const [Color(0xFF18382B), Color(0xFF12281F)]
+            : const [Color(0xFFA3C9B2), Color(0xFF8BB79D)],
+      ).createShader(Rect.fromLTWH(0, h * 0.45, w, h * 0.55));
+
+    final hillPath = Path()
+      ..moveTo(0, h * 0.58)
+      ..quadraticBezierTo(w * 0.25, h * 0.50, w * 0.50, h * 0.54)
+      ..quadraticBezierTo(w * 0.78, h * 0.58, w, h * 0.50)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(hillPath, hillPaint);
+
+    // 5. Gentle Floating Botanical / Firefly Particles
+    final particlePaint = Paint()
+      ..color = (isDark ? const Color(0xFFFDE047) : const Color(0xFF52B788))
+          .withValues(alpha: isDark ? 0.65 : 0.35);
+    for (int i = 0; i < 6; i++) {
+      final angle = animValue * 2 * math.pi + (i * 1.05);
+      final px = (w * 0.15) + (i * (w * 0.14)) + math.cos(angle) * 12;
+      final py = (h * 0.25) + math.sin(angle * 1.3) * 20;
+      canvas.drawCircle(Offset(px, py), 2.2, particlePaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _WoodlandStagePainter oldDelegate) =>
+      oldDelegate.isDark != isDark || oldDelegate.animValue != animValue;
+}
+
+class _XpHaloPainter extends CustomPainter {
+  final double progress;
+  final bool isDark;
+
+  const _XpHaloPainter({required this.progress, required this.isDark});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (size.width / 2) - 4;
+
+    // Track
+    final trackPaint = Paint()
+      ..color = Colors.white.withValues(alpha: isDark ? 0.12 : 0.60)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4.0;
+    canvas.drawCircle(center, radius, trackPaint);
+
+    // Progress Arc
+    if (progress > 0.0) {
+      final progressPaint = Paint()
+        ..color = isDark ? const Color(0xFF68B684) : const Color(0xFF2D6A4F)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4.5
+        ..strokeCap = StrokeCap.round;
+
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        -math.pi / 2,
+        progress.clamp(0.0, 1.0) * 2 * math.pi,
+        false,
+        progressPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _XpHaloPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.isDark != isDark;
 }

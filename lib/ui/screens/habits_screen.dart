@@ -66,6 +66,8 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
       ref,
       habitId: habit.id,
       result: result,
+      isToday: isToday,
+      isOnRoutines: true,
     );
   }
 
@@ -142,8 +144,11 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
         .where((h) => h.completedDates.contains(selectedDateKey))
         .length;
 
+    final isKeyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
+    final hideCalendar = _isSearchOpen || isKeyboardOpen;
+
     return Scaffold(
-      floatingActionButton: activeHabits.isEmpty
+      floatingActionButton: (activeHabits.isEmpty || hideCalendar)
           ? null
           : Semantics(
               label: 'Add new habit',
@@ -386,70 +391,72 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                             : const SizedBox.shrink(),
                       ),
 
-                      const SizedBox(height: 18),
+                      if (!hideCalendar) ...[
+                        const SizedBox(height: 18),
 
-                      // ── Full Interactive Calendar ─────────────────────────
-                      _buildFullCalendar(
-                        isDark: isDark,
-                        surfaceCard: surfaceCard,
-                        surfaceRaised: surfaceRaised,
-                        borderSubtle: borderSubtle,
-                        textPrimary: textPrimary,
-                        textSecondary: textSecondary,
-                        textMuted: textMuted,
-                        allHabits: allHabits,
-                      ),
-
-                      const SizedBox(height: 18),
-
-                      // ── Frequency Tabs (Daily, Weekly, Monthly) ────────────
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: surfaceRaised,
-                          borderRadius: BorderRadius.circular(GameRadius.lg),
+                        // ── Full Interactive Calendar ─────────────────────────
+                        _buildFullCalendar(
+                          isDark: isDark,
+                          surfaceCard: surfaceCard,
+                          surfaceRaised: surfaceRaised,
+                          borderSubtle: borderSubtle,
+                          textPrimary: textPrimary,
+                          textSecondary: textSecondary,
+                          textMuted: textMuted,
+                          allHabits: allHabits,
                         ),
-                        child: Row(
-                          children: HabitFrequency.values.map((freq) {
-                            final isSelected = _selectedFrequency == freq;
-                            return Expanded(
-                              child: GestureDetector(
-                                onTap: () {
-                                  FeedbackService.lightTap();
-                                  setState(() => _selectedFrequency = freq);
-                                },
-                                child: AnimatedContainer(
-                                  duration: GameMotion.quick,
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 8,
-                                  ),
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? surfaceCard
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(9),
-                                    boxShadow: null,
-                                  ),
-                                  child: Text(
-                                    freq.displayName,
-                                    style: TextStyle(
-                                      fontFamily: GameTextStyles.bodyFamily,
-                                      fontSize: 12.5,
-                                      fontWeight: isSelected
-                                          ? FontWeight.w800
-                                          : FontWeight.w600,
+
+                        const SizedBox(height: 18),
+
+                        // ── Frequency Tabs (Daily, Weekly, Monthly) ────────────
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: surfaceRaised,
+                            borderRadius: BorderRadius.circular(GameRadius.lg),
+                          ),
+                          child: Row(
+                            children: HabitFrequency.values.map((freq) {
+                              final isSelected = _selectedFrequency == freq;
+                              return Expanded(
+                                child: GestureDetector(
+                                  onTap: () {
+                                    FeedbackService.lightTap();
+                                    setState(() => _selectedFrequency = freq);
+                                  },
+                                  child: AnimatedContainer(
+                                    duration: GameMotion.quick,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 8,
+                                    ),
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
                                       color: isSelected
-                                          ? GameTheme.primary
-                                          : textSecondary,
+                                          ? surfaceCard
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(9),
+                                      boxShadow: null,
+                                    ),
+                                    child: Text(
+                                      freq.displayName,
+                                      style: TextStyle(
+                                        fontFamily: GameTextStyles.bodyFamily,
+                                        fontSize: 12.5,
+                                        fontWeight: isSelected
+                                            ? FontWeight.w800
+                                            : FontWeight.w600,
+                                        color: isSelected
+                                            ? GameTheme.primary
+                                            : textSecondary,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            );
-                          }).toList(),
+                              );
+                            }).toList(),
+                          ),
                         ),
-                      ),
+                      ],
 
                       const SizedBox(height: 14),
 

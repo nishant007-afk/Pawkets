@@ -40,17 +40,49 @@ class _SpotlightTutorialOverlayState extends ConsumerState<SpotlightTutorialOver
       badge: 'STEP 2 OF 3',
       title: 'Complete Daily Rituals',
       description:
-          'Check off mindful habits like hydration, reading, or meditation. Checking habits builds your streak and stores delicious food treats!',
+          'Check off mindful habits like hydration, reading, or movement. Checking habits builds your streak and stores delicious food treats!',
       target: _SpotlightTarget.habit,
     ),
     _TutorialStepData(
       badge: 'STEP 3 OF 3',
       title: 'Feed & Level Up',
       description:
-          'Feed stored treats to your companion to raise their mood, fill their XP ring, and unlock wonderful woodland evolutions!',
+          'Feed stored treats to your companion to raise their mood, fill their XP halo, and unlock wonderful woodland evolutions!',
       target: _SpotlightTarget.feed,
     ),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _ensureTargetVisible(_steps[_currentStep].target);
+    });
+  }
+
+  void _ensureTargetVisible(_SpotlightTarget target) {
+    GlobalKey key;
+    switch (target) {
+      case _SpotlightTarget.pet:
+        key = widget.petKey;
+        break;
+      case _SpotlightTarget.habit:
+        key = widget.habitKey;
+        break;
+      case _SpotlightTarget.feed:
+        key = widget.feedKey;
+        break;
+    }
+    final ctx = key.currentContext;
+    if (ctx != null) {
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+        alignment: 0.25,
+      );
+    }
+  }
 
   Rect? _getTargetRect(_SpotlightTarget target) {
     GlobalKey key;
@@ -77,8 +109,21 @@ class _SpotlightTutorialOverlayState extends ConsumerState<SpotlightTutorialOver
     FeedbackService.lightTap();
     if (_currentStep < _steps.length - 1) {
       setState(() => _currentStep++);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _ensureTargetVisible(_steps[_currentStep].target);
+      });
     } else {
       _finish();
+    }
+  }
+
+  void _onBack() {
+    if (_currentStep > 0) {
+      FeedbackService.lightTap();
+      setState(() => _currentStep--);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _ensureTargetVisible(_steps[_currentStep].target);
+      });
     }
   }
 
@@ -225,14 +270,32 @@ class _SpotlightTutorialOverlayState extends ConsumerState<SpotlightTutorialOver
                       ),
                     ),
                   ),
-                  Text(
-                    '${_currentStep + 1} / ${_steps.length}',
-                    style: TextStyle(
-                      fontFamily: GameTextStyles.monoFamily,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: textSec,
-                    ),
+                  Row(
+                    children: [
+                      Row(
+                        children: List.generate(_steps.length, (i) => Container(
+                          margin: const EdgeInsets.only(right: 5),
+                          width: i == _currentStep ? 16 : 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: i == _currentStep
+                                ? (isDark ? const Color(0xFF68B684) : const Color(0xFF2D6A4F))
+                                : (isDark ? Colors.white24 : Colors.black12),
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        )),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '${_currentStep + 1} / ${_steps.length}',
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.monoFamily,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: textSec,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -258,10 +321,33 @@ class _SpotlightTutorialOverlayState extends ConsumerState<SpotlightTutorialOver
                 ),
               ),
               const SizedBox(height: 18),
-              TactileButton(
-                text: _currentStep == _steps.length - 1 ? "GOT IT! LET'S GO 🌱" : 'NEXT →',
-                height: 46,
-                onPressed: _onNext,
+              Row(
+                children: [
+                  if (_currentStep > 0) ...[
+                    SizedBox(
+                      height: 46,
+                      child: OutlinedButton(
+                        onPressed: _onBack,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: textPri,
+                          side: BorderSide(color: borderCol, width: 1.5),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(GameRadius.lg),
+                          ),
+                        ),
+                        child: const Text('Back'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: TactileButton(
+                      text: _currentStep == _steps.length - 1 ? "GOT IT! LET'S GO" : 'NEXT →',
+                      height: 46,
+                      onPressed: _onNext,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

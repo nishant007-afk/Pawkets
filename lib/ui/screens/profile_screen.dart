@@ -1087,7 +1087,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         children: [
           Expanded(
             child: _buildStatItem(
-              emoji: '🔥',
+              icon: Icons.local_fire_department_rounded,
+              iconColor: const Color(0xFFD97706),
               value: '${maxStreak > 0 ? maxStreak : 3}d',
               label: 'Streak',
               badgeBg: isDark
@@ -1103,7 +1104,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           _buildStatDivider(isDark),
           Expanded(
             child: _buildStatItem(
-              emoji: '⭐',
+              icon: Icons.bolt_rounded,
+              iconColor: const Color(0xFFEAB308),
               value: '$totalXp',
               label: 'Total XP',
               badgeBg: isDark
@@ -1119,7 +1121,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           _buildStatDivider(isDark),
           Expanded(
             child: _buildStatItem(
-              emoji: '🐾',
+              icon: Icons.pets_rounded,
+              iconColor: const Color(0xFF2D6A4F),
               value: 'Lv. $petLevel',
               label: petName,
               badgeBg: isDark
@@ -1135,7 +1138,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           _buildStatDivider(isDark),
           Expanded(
             child: _buildStatItem(
-              emoji: '✅',
+              icon: Icons.task_alt_rounded,
+              iconColor: const Color(0xFF0D9488),
               value: '$completionRate%',
               label: 'Done',
               badgeBg: isDark
@@ -1154,7 +1158,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Widget _buildStatItem({
-    required String emoji,
+    required IconData icon,
+    required Color iconColor,
     required String value,
     required String label,
     required Color badgeBg,
@@ -1166,8 +1171,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 30,
-          height: 30,
+          width: 36,
+          height: 36,
           decoration: BoxDecoration(
             color: badgeBg,
             borderRadius: BorderRadius.circular(GameRadius.sm),
@@ -1177,9 +1182,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
           ),
           alignment: Alignment.center,
-          child: Text(
-            emoji,
-            style: const TextStyle(fontSize: 15),
+          child: Icon(
+            icon,
+            size: 19,
+            color: iconColor,
           ),
         ),
         const SizedBox(height: 5),

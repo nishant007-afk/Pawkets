@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
 /// The official brand insignia for Pawkets.
-/// Displays an iconic, modern pocket pet companion emblem:
-/// a fresh emerald squircle badge featuring an adorable pocket companion
-/// with cheerful smiling eyes, warm peach blush, a golden-tipped habit growth sprout,
-/// cute resting paws, and a sparkling habit star.
+/// Displays an iconic woodland Paw + Leaf Sprout Emblem:
+/// a fresh forest emerald squircle badge featuring a clean vector companion paw
+/// with an organic botanical growth sprout and sparkling habit star.
 class PawketsBrandLogo extends StatelessWidget {
   final double size;
   final double? borderRadius;
@@ -56,17 +55,17 @@ class PawketsBrandLogo extends StatelessWidget {
       child: Center(
         child: CustomPaint(
           size: Size(size, size),
-          painter: _PawketsCompanionBadgePainter(petColor: iconColor),
+          painter: _PawketsPawSproutBadgePainter(emblemColor: iconColor),
         ),
       ),
     );
   }
 }
 
-class _PawketsCompanionBadgePainter extends CustomPainter {
-  final Color petColor;
+class _PawketsPawSproutBadgePainter extends CustomPainter {
+  final Color emblemColor;
 
-  const _PawketsCompanionBadgePainter({required this.petColor});
+  const _PawketsPawSproutBadgePainter({required this.emblemColor});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -77,97 +76,100 @@ class _PawketsCompanionBadgePainter extends CustomPainter {
     final glowPaint = Paint()
       ..shader = RadialGradient(
         colors: [
-          Colors.white.withValues(alpha: 0.22),
+          Colors.white.withValues(alpha: 0.25),
           Colors.white.withValues(alpha: 0.0),
         ],
       ).createShader(
         Rect.fromCircle(
-          center: Offset(w * 0.50, h * 0.45),
+          center: Offset(w * 0.50, h * 0.42),
           radius: w * 0.45,
         ),
       );
-    canvas.drawCircle(Offset(w * 0.50, h * 0.45), w * 0.45, glowPaint);
+    canvas.drawCircle(Offset(w * 0.50, h * 0.42), w * 0.45, glowPaint);
 
-    // 2. Ears
-    final earPaint = Paint()
-      ..color = petColor
+    final fillPaint = Paint()
+      ..color = emblemColor
       ..style = PaintingStyle.fill
       ..isAntiAlias = true;
 
-    // Left Ear
-    final leftEar = Path()
-      ..moveTo(w * 0.27, h * 0.47)
-      ..cubicTo(w * 0.20, h * 0.36, w * 0.18, h * 0.23, w * 0.23, h * 0.21)
-      ..cubicTo(w * 0.30, h * 0.21, w * 0.38, h * 0.31, w * 0.40, h * 0.40)
-      ..close();
-    canvas.drawPath(leftEar, earPaint);
+    // 2. Main Central Paw Pad (Kidney bean/heart curve)
+    final mainPad = Path();
+    mainPad.moveTo(w * 0.50, h * 0.56);
+    mainPad.cubicTo(w * 0.62, h * 0.54, w * 0.74, h * 0.62, w * 0.73, h * 0.74);
+    mainPad.cubicTo(w * 0.72, h * 0.83, w * 0.60, h * 0.86, w * 0.50, h * 0.84);
+    mainPad.cubicTo(w * 0.40, h * 0.86, w * 0.28, h * 0.83, w * 0.27, h * 0.74);
+    mainPad.cubicTo(w * 0.26, h * 0.62, w * 0.38, h * 0.54, w * 0.50, h * 0.56);
+    mainPad.close();
+    canvas.drawPath(mainPad, fillPaint);
 
-    // Right Ear
-    final rightEar = Path()
-      ..moveTo(w * 0.73, h * 0.47)
-      ..cubicTo(w * 0.80, h * 0.36, w * 0.82, h * 0.23, w * 0.77, h * 0.21)
-      ..cubicTo(w * 0.70, h * 0.21, w * 0.62, h * 0.31, w * 0.60, h * 0.40)
-      ..close();
-    canvas.drawPath(rightEar, earPaint);
-
-    // Inner Ears (Soft Warm Peach Blush)
-    final innerEarPaint = Paint()
-      ..color = const Color(0xFFFDA4AF)
-      ..style = PaintingStyle.fill
-      ..isAntiAlias = true;
-
-    final leftInner = Path()
-      ..moveTo(w * 0.28, h * 0.43)
-      ..cubicTo(w * 0.24, h * 0.35, w * 0.22, h * 0.27, w * 0.25, h * 0.25)
-      ..cubicTo(w * 0.29, h * 0.25, w * 0.35, h * 0.33, w * 0.37, h * 0.39)
-      ..close();
-    canvas.drawPath(leftInner, innerEarPaint);
-
-    final rightInner = Path()
-      ..moveTo(w * 0.72, h * 0.43)
-      ..cubicTo(w * 0.76, h * 0.35, w * 0.78, h * 0.27, w * 0.75, h * 0.25)
-      ..cubicTo(w * 0.71, h * 0.25, w * 0.65, h * 0.33, w * 0.63, h * 0.39)
-      ..close();
-    canvas.drawPath(rightInner, innerEarPaint);
-
-    // 3. Pet Head & Body Silhouette
-    final headRect = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(w * 0.50, h * 0.58),
-        width: w * 0.56,
-        height: h * 0.45,
-      ),
-      Radius.circular(w * 0.24),
+    // 3. Four Toe Beans
+    // Toe 1 (Far Left)
+    canvas.save();
+    canvas.translate(w * 0.26, h * 0.49);
+    canvas.rotate(-0.35);
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset.zero, width: w * 0.12, height: h * 0.17),
+      fillPaint,
     );
-    canvas.drawRRect(headRect, earPaint);
+    canvas.restore();
 
-    // 4. Growth Sprout (Habit growth motif on companion head)
+    // Toe 2 (Center-Left)
+    canvas.save();
+    canvas.translate(w * 0.41, h * 0.43);
+    canvas.rotate(-0.10);
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset.zero, width: w * 0.13, height: h * 0.19),
+      fillPaint,
+    );
+    canvas.restore();
+
+    // Toe 3 (Center-Right)
+    canvas.save();
+    canvas.translate(w * 0.59, h * 0.43);
+    canvas.rotate(0.10);
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset.zero, width: w * 0.13, height: h * 0.19),
+      fillPaint,
+    );
+    canvas.restore();
+
+    // Toe 4 (Far Right)
+    canvas.save();
+    canvas.translate(w * 0.74, h * 0.49);
+    canvas.rotate(0.35);
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset.zero, width: w * 0.12, height: h * 0.17),
+      fillPaint,
+    );
+    canvas.restore();
+
+    // 4. Botanical Habit Growth Sprout (Emerging between center toes)
     final stemPaint = Paint()
-      ..color = const Color(0xFF529E72)
+      ..color = const Color(0xFF68D391)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.035
+      ..strokeWidth = w * 0.045
       ..strokeCap = StrokeCap.round
       ..isAntiAlias = true;
 
-    final stemPath = Path()
-      ..moveTo(w * 0.50, h * 0.36)
-      ..quadraticBezierTo(w * 0.49, h * 0.27, w * 0.50, h * 0.22);
+    final stemPath = Path();
+    stemPath.moveTo(w * 0.50, h * 0.43);
+    stemPath.quadraticBezierTo(w * 0.48, h * 0.32, w * 0.50, h * 0.20);
     canvas.drawPath(stemPath, stemPaint);
 
-    // Left Sprout Leaf (Botanical Sage)
+    // Left Leaf (Botanical Sage Green)
     final leftLeafPaint = Paint()
-      ..color = const Color(0xFF529E72)
+      ..color = const Color(0xFF48BB78)
       ..style = PaintingStyle.fill
       ..isAntiAlias = true;
 
     final leftLeaf = Path()
-      ..moveTo(w * 0.50, h * 0.25)
-      ..cubicTo(w * 0.43, h * 0.23, w * 0.38, h * 0.18, w * 0.39, h * 0.14)
-      ..cubicTo(w * 0.46, h * 0.15, w * 0.50, h * 0.21, w * 0.50, h * 0.25)
+      ..moveTo(w * 0.50, h * 0.27)
+      ..cubicTo(w * 0.40, h * 0.26, w * 0.34, h * 0.20, w * 0.36, h * 0.15)
+      ..cubicTo(w * 0.45, h * 0.16, w * 0.50, h * 0.22, w * 0.50, h * 0.27)
       ..close();
     canvas.drawPath(leftLeaf, leftLeafPaint);
 
-    // Right Sprout Leaf (Golden Sunshine)
+    // Right Leaf (Warm Sunshine Gold)
     final rightLeafPaint = Paint()
       ..color = const Color(0xFFFBBF24)
       ..style = PaintingStyle.fill
@@ -175,111 +177,21 @@ class _PawketsCompanionBadgePainter extends CustomPainter {
 
     final rightLeaf = Path()
       ..moveTo(w * 0.50, h * 0.25)
-      ..cubicTo(w * 0.57, h * 0.23, w * 0.62, h * 0.18, w * 0.61, h * 0.14)
-      ..cubicTo(w * 0.54, h * 0.15, w * 0.50, h * 0.21, w * 0.50, h * 0.25)
+      ..cubicTo(w * 0.59, h * 0.23, w * 0.65, h * 0.17, w * 0.63, h * 0.12)
+      ..cubicTo(w * 0.54, h * 0.13, w * 0.50, h * 0.19, w * 0.50, h * 0.25)
       ..close();
     canvas.drawPath(rightLeaf, rightLeafPaint);
 
-    // 5. Face Details (Warm, happy expressions)
-    final inkColor = const Color(0xFF0F172A);
-    final eyePaint = Paint()
-      ..color = inkColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.035
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..isAntiAlias = true;
-
-    // Left Smiling Eye ^
-    final leftEye = Path()
-      ..moveTo(w * 0.37, h * 0.56)
-      ..quadraticBezierTo(w * 0.42, h * 0.51, w * 0.46, h * 0.56);
-    canvas.drawPath(leftEye, eyePaint);
-
-    // Right Smiling Eye ^
-    final rightEye = Path()
-      ..moveTo(w * 0.54, h * 0.56)
-      ..quadraticBezierTo(w * 0.58, h * 0.51, w * 0.63, h * 0.56);
-    canvas.drawPath(rightEye, eyePaint);
-
-    // Cute Button Nose
-    final nosePaint = Paint()
-      ..color = inkColor
-      ..style = PaintingStyle.fill
-      ..isAntiAlias = true;
-    final nosePath = Path()
-      ..moveTo(w * 0.48, h * 0.60)
-      ..lineTo(w * 0.52, h * 0.60)
-      ..lineTo(w * 0.50, h * 0.625)
-      ..close();
-    canvas.drawPath(nosePath, nosePaint);
-
-    // Soft Smile
-    final mouthPaint = Paint()
-      ..color = inkColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.026
-      ..strokeCap = StrokeCap.round
-      ..isAntiAlias = true;
-
-    final mouth = Path()
-      ..moveTo(w * 0.45, h * 0.64)
-      ..quadraticBezierTo(w * 0.48, h * 0.665, w * 0.50, h * 0.64)
-      ..quadraticBezierTo(w * 0.52, h * 0.665, w * 0.55, h * 0.64);
-    canvas.drawPath(mouth, mouthPaint);
-
-    // Cheerful Rosy Blush Cheeks
-    final cheekPaint = Paint()
-      ..color = const Color(0xFFFB7185).withValues(alpha: 0.85)
-      ..style = PaintingStyle.fill
-      ..isAntiAlias = true;
-    canvas.drawCircle(Offset(w * 0.33, h * 0.62), w * 0.048, cheekPaint);
-    canvas.drawCircle(Offset(w * 0.67, h * 0.62), w * 0.048, cheekPaint);
-
-    // 6. Cute Companion Paws (resting on bottom)
-    final pawPaint = Paint()
-      ..color = petColor
-      ..style = PaintingStyle.fill
-      ..isAntiAlias = true;
-
-    final pawShadow = Paint()
-      ..color = const Color(0xFF047857).withValues(alpha: 0.20)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.016
-      ..isAntiAlias = true;
-
-    final leftPaw = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(w * 0.39, h * 0.77),
-        width: w * 0.13,
-        height: h * 0.09,
-      ),
-      Radius.circular(w * 0.05),
-    );
-    canvas.drawRRect(leftPaw, pawPaint);
-    canvas.drawRRect(leftPaw, pawShadow);
-
-    final rightPaw = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(w * 0.61, h * 0.77),
-        width: w * 0.13,
-        height: h * 0.09,
-      ),
-      Radius.circular(w * 0.05),
-    );
-    canvas.drawRRect(rightPaw, pawPaint);
-    canvas.drawRRect(rightPaw, pawShadow);
-
-    // 7. RPG Habit Sparkle Star (Top Right)
+    // 5. RPG Habit Sparkle Star (Top Right Corner)
     final starPaint = Paint()
-      ..color = const Color(0xFFFDE68A)
+      ..color = const Color(0xFFFEF3C7)
       ..style = PaintingStyle.fill
       ..isAntiAlias = true;
 
     final starPath = Path();
-    final sx = w * 0.81;
+    final sx = w * 0.82;
     final sy = h * 0.18;
-    final sr = w * 0.06;
+    final sr = w * 0.065;
     starPath.moveTo(sx, sy - sr);
     starPath.quadraticBezierTo(sx, sy, sx + sr, sy);
     starPath.quadraticBezierTo(sx, sy, sx, sy + sr);
@@ -290,6 +202,6 @@ class _PawketsCompanionBadgePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _PawketsCompanionBadgePainter oldDelegate) =>
-      oldDelegate.petColor != petColor;
+  bool shouldRepaint(covariant _PawketsPawSproutBadgePainter oldDelegate) =>
+      oldDelegate.emblemColor != emblemColor;
 }

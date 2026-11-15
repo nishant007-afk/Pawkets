@@ -396,32 +396,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
             }
           },
         ),
-        if (widget.isInitialAuth)
-          TextButton(
-            onPressed: () async {
-              FeedbackService.levelUp();
-              await ref.read(authProvider.notifier).continueAsGuest();
-              ref.read(storageServiceProvider).saveHasSelectedStarterPet(true);
-              ref.read(storageServiceProvider).saveHasSeenTutorial(true);
-              if (mounted) {
-                Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(
-                    builder: (_) => const MainNavigationScreen(initialIndex: 0),
-                  ),
-                  (route) => false,
-                );
-              }
-            },
-            child: Text(
-              'Skip as Guest',
-              style: TextStyle(
-                fontFamily: GameTextStyles.bodyFamily,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: _isDark ? GameTheme.primaryLight : GameTheme.primary,
-              ),
-            ),
-          ),
+        const SizedBox(width: 48),
       ],
     );
   }
@@ -795,12 +770,12 @@ decoration: _fieldDeco(
             }
           },
           child: Text(
-            'Explore as Guest without account',
+            'Continue as Guest',
             style: TextStyle(
-              fontSize: 13,
+              fontSize: 13.5,
               fontFamily: GameTextStyles.bodyFamily,
-              fontWeight: FontWeight.w600,
-              color: _textMut,
+              fontWeight: FontWeight.w700,
+              color: _textSec,
             ),
           ),
         ),
