@@ -142,12 +142,7 @@ class _TactileButtonState extends State<TactileButton> {
           decoration: BoxDecoration(
             color: fill,
             borderRadius: BorderRadius.circular(GameRadius.pill),
-            border: Border(
-              top: BorderSide(color: borderColor, width: 1.5),
-              left: BorderSide(color: borderColor, width: 1.5),
-              right: BorderSide(color: borderColor, width: 1.5),
-              bottom: BorderSide(color: bottomLip, width: currentBottomWidth),
-            ),
+            border: Border.all(color: borderColor, width: 1.5),
           ),
           alignment: Alignment.center,
           child: content,
