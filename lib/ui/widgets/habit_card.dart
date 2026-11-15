@@ -274,7 +274,7 @@ class _HabitCardState extends State<HabitCard>
                                 vertical: 3,
                               ),
                               decoration: BoxDecoration(
-                                color: GameTheme.amberFill(widget.isDark),
+                                color: GameTheme.amberFill(isDark),
                                 borderRadius:
                                     BorderRadius.circular(GameRadius.pill),
                               ),

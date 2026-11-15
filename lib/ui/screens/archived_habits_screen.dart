@@ -22,10 +22,10 @@ class ArchivedHabitsScreen extends ConsumerWidget {
         : GameTheme.lightTextSecondary;
     final surface = isDark
         ? GameTheme.darkSurfaceCard
-        : GameTheme.lightSurfaceCard;
+        : GameTheme.surfaceOf(false);
     final border = isDark
         ? GameTheme.darkSurfaceBorder
-        : GameTheme.lightSurfaceBorder;
+        : GameTheme.borderOf(false);
 
     return Scaffold(
       appBar: AppBar(
@@ -146,7 +146,7 @@ class ArchivedHabitsScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '${h.category.name} · ${h.routinePlacement.label}',
+                              '${h.category.name} · ${h.frequency.label}',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: textSecondary,
