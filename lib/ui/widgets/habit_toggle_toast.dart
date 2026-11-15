@@ -24,14 +24,17 @@ class HabitToggleFeedback {
     WidgetRef ref, {
     required String habitId,
     required HabitToggleResult result,
+    bool isToday = true,
+    bool isOnRoutines = false,
   }) {
     final messenger = ScaffoldMessenger.of(context);
+    final bottomMargin = isOnRoutines ? 80.0 : 16.0;
 
     if (result.capReached) {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          _snack('Daily cap reached - habit checked without XP today.'),
+          _snack('Daily cap reached - habit checked without XP today.', bottomMargin),
         );
     } else if (result.xpAwarded < 0) {
       messenger
@@ -39,6 +42,7 @@ class HabitToggleFeedback {
         ..showSnackBar(
           SnackBar(
             behavior: SnackBarBehavior.floating,
+            margin: EdgeInsets.fromLTRB(16, 0, 16, bottomMargin),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(GameRadius.sm),
             ),
@@ -52,7 +56,14 @@ class HabitToggleFeedback {
                 final redo = ref
                     .read(habitsProvider.notifier)
                     .toggleHabit(habitId);
-                afterToggle(context, ref, habitId: habitId, result: redo);
+                afterToggle(
+                  context,
+                  ref,
+                  habitId: habitId,
+                  result: redo,
+                  isToday: isToday,
+                  isOnRoutines: isOnRoutines,
+                );
               },
             ),
           ),
@@ -64,12 +75,14 @@ class HabitToggleFeedback {
           .firstOrNull;
       final streak = habit?.currentStreak ?? 1;
       final pet = ref.read(petProvider);
+      final showStreak = streak > 1 && isToday;
 
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
             behavior: SnackBarBehavior.floating,
+            margin: EdgeInsets.fromLTRB(16, 0, 16, bottomMargin),
             backgroundColor: const Color(0xFF0F172A),
             elevation: 4,
             duration: const Duration(milliseconds: 2200),
@@ -83,12 +96,15 @@ class HabitToggleFeedback {
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF97316).withValues(alpha: 0.2),
+                    color: (showStreak ? const Color(0xFFD97706) : GameTheme.primary)
+                        .withValues(alpha: 0.2),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
-                    Icons.local_fire_department_rounded,
-                    color: Color(0xFFF97316),
+                  child: Icon(
+                    showStreak
+                        ? Icons.local_fire_department_rounded
+                        : Icons.check_circle_rounded,
+                    color: showStreak ? const Color(0xFFD97706) : const Color(0xFF529E72),
                     size: 18,
                   ),
                 ),
@@ -99,9 +115,9 @@ class HabitToggleFeedback {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        streak > 1
-                            ? 'Streak: $streak Days in a row! 🔥'
-                            : 'Habit Complete! 🎉',
+                        showStreak
+                            ? 'Streak: $streak Days in a row!'
+                            : 'Habit Complete!',
                         style: const TextStyle(
                           fontFamily: GameTextStyles.bodyFamily,
                           fontSize: 13.5,
@@ -127,7 +143,9 @@ class HabitToggleFeedback {
         );
     }
 
-    _maybeCelebrateMilestone(context, ref, habitId);
+    if (isToday) {
+      _maybeCelebrateMilestone(context, ref, habitId);
+    }
   }
 
   static void _maybeCelebrateMilestone(
@@ -159,9 +177,10 @@ class HabitToggleFeedback {
     );
   }
 
-  static SnackBar _snack(String text) {
+  static SnackBar _snack(String text, [double bottomMargin = 16.0]) {
     return SnackBar(
       behavior: SnackBarBehavior.floating,
+      margin: EdgeInsets.fromLTRB(16, 0, 16, bottomMargin),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(GameRadius.sm),
       ),

@@ -506,109 +506,75 @@ class PetPainter extends CustomPainter {
   }) {
     if (isBlinking) {
       final blinkPaint = Paint()
-        ..color = const Color(0xFF16241C)
-        ..strokeWidth = eyeUnit * (isBaby ? 1.05 : 0.9)
+        ..color = const Color(0xFF1E242B)
+        ..strokeWidth = 2.4
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round;
-      // Gentle downward curved happy-eye arc (⌒) centered at the exact same Y coordinate as open eyes
+      // Gentle downward curved happy-eye arc (⌒)
       final arcPath = Path()
-        ..moveTo(eye.dx - eyeUnit * 1.3, eye.dy + eyeUnit * 0.3)
+        ..moveTo(eye.dx - eyeUnit * 1.2, eye.dy + eyeUnit * 0.2)
         ..quadraticBezierTo(
           eye.dx,
-          eye.dy - eyeUnit * 0.65,
-          eye.dx + eyeUnit * 1.3,
-          eye.dy + eyeUnit * 0.3,
+          eye.dy - eyeUnit * 0.6,
+          eye.dx + eyeUnit * 1.2,
+          eye.dy + eyeUnit * 0.2,
         );
       canvas.drawPath(arcPath, blinkPaint);
     } else {
-      final eyeWidth = eyeUnit * (isBaby ? 2.6 : (isFierce ? 2.0 : 2.2));
-      final eyeHeight = eyeUnit * (isBaby ? 3.0 : (isFierce ? 2.3 : 2.6));
+      final eyeWidth = eyeUnit * (isBaby ? 2.4 : (isFierce ? 2.0 : 2.2));
+      final eyeHeight = eyeUnit * (isBaby ? 2.7 : (isFierce ? 2.2 : 2.5));
       final eyeRect = Rect.fromCenter(
         center: eye,
         width: eyeWidth,
         height: eyeHeight,
       );
 
-      // Sclera with natural gentle curvature
-      canvas.drawOval(eyeRect, whitePaint);
-
-      // Dark eyelid contour / natural liner
-      final lidPaint = Paint()
-        ..color = const Color(0xFF0F172A)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = eyeUnit * 0.42;
-      canvas.drawOval(eyeRect, lidPaint);
-
-      // Limbal ring & deep multi-layered iris
-      final irisWidth = eyeWidth * 0.82;
-      final irisHeight = eyeHeight * 0.85;
-      final irisRect = Rect.fromCenter(
-        center: eye,
-        width: irisWidth,
-        height: irisHeight,
-      );
-      final irisShader = RadialGradient(
-        center: const Alignment(-0.2, -0.3),
+      // Cozy warm dark espresso eye base (#1E242B) with subtle depth (No giant secondaryColor owl rings!)
+      final espressoShader = RadialGradient(
+        center: const Alignment(-0.25, -0.35),
         radius: 0.9,
-        colors: [
-          Color.lerp(species.secondaryColor, Colors.white, 0.4)!,
-          species.secondaryColor,
-          Color.lerp(species.secondaryColor, const Color(0xFF020617), 0.6)!,
+        colors: const [
+          Color(0xFF2C343D),
+          Color(0xFF1E242B),
+          Color(0xFF12171C),
         ],
-        stops: const [0.0, 0.5, 1.0],
-      ).createShader(irisRect);
-      canvas.drawOval(irisRect, Paint()..shader = irisShader);
+        stops: const [0.0, 0.6, 1.0],
+      ).createShader(eyeRect);
+      canvas.drawOval(eyeRect, Paint()..shader = espressoShader);
 
-      // Center deep black pupil
-      final pupilWidth = irisWidth * (isBaby ? 0.54 : 0.44);
-      final pupilHeight = irisHeight * (isBaby ? 0.66 : 0.60);
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(eye.dx, eye.dy + eyeUnit * 0.05),
-          width: pupilWidth,
-          height: pupilHeight,
-        ),
-        Paint()..color = const Color(0xFF050811),
-      );
+      // Soft natural dark contour
+      final contourPaint = Paint()
+        ..color = const Color(0xFF0F141A)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0;
+      canvas.drawOval(eyeRect, contourPaint);
 
-      // Upper lid shadow across the top of the eye
-      final shadowPath = Path()
-        ..moveTo(eye.dx - eyeWidth * 0.45, eye.dy - eyeHeight * 0.1)
-        ..cubicTo(
-          eye.dx - eyeWidth * 0.2,
-          eye.dy - eyeHeight * 0.5,
-          eye.dx + eyeWidth * 0.2,
-          eye.dy - eyeHeight * 0.5,
-          eye.dx + eyeWidth * 0.45,
-          eye.dy - eyeHeight * 0.1,
-        )
-        ..cubicTo(
-          eye.dx + eyeWidth * 0.2,
-          eye.dy - eyeHeight * 0.2,
-          eye.dx - eyeWidth * 0.2,
-          eye.dy - eyeHeight * 0.2,
-          eye.dx - eyeWidth * 0.45,
-          eye.dy - eyeHeight * 0.1,
-        )
-        ..close();
-      canvas.drawPath(
-        shadowPath,
-        Paint()..color = Colors.black.withValues(alpha: 0.35),
-      );
-
-      // Specular sunlight gleams
+      // Dual Specular Sunlight Catchlights (large upper-left + tiny lower-right)
       final gleamPaint = Paint()..color = Colors.white;
       canvas.drawCircle(
-        Offset(eye.dx - eyeUnit * 0.38, eye.dy - eyeUnit * 0.45),
-        eyeUnit * 0.40,
+        Offset(eye.dx - eyeUnit * 0.36, eye.dy - eyeUnit * 0.40),
+        eyeUnit * 0.38,
         gleamPaint,
       );
       canvas.drawCircle(
-        Offset(eye.dx + eyeUnit * 0.32, eye.dy + eyeUnit * 0.35),
-        eyeUnit * 0.22,
+        Offset(eye.dx + eyeUnit * 0.32, eye.dy + eyeUnit * 0.32),
+        eyeUnit * 0.18,
         gleamPaint,
       );
     }
+
+    // Soft blush ovals on cheeks
+    final blushPaint = Paint()
+      ..color = const Color(0xFFFB7185).withValues(alpha: 0.32)
+      ..style = PaintingStyle.fill;
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(eye.dx, eye.dy + eyeUnit * 1.45),
+        width: eyeUnit * 2.2,
+        height: eyeUnit * 0.95,
+      ),
+      blushPaint,
+    );
   }
 
   void _paintCrack(
@@ -735,6 +701,10 @@ class PetPainter extends CustomPainter {
       ..close();
     canvas.drawPath(eggPath, eggPaint);
 
+    // Decorative shell stripes/spots strictly clipped inside egg Path
+    canvas.save();
+    canvas.clipPath(eggPath);
+
     final bandPaint = Paint()
       ..color = species.secondaryColor
       ..style = PaintingStyle.stroke
@@ -753,6 +723,7 @@ class PetPainter extends CustomPainter {
     }
 
     _paintSpeciesMarkings(canvas, size, center, unit, PetStage.egg);
+    canvas.restore();
 
     final shellHighlight = Paint()
       ..color = Colors.white.withValues(alpha: 0.35)
@@ -1715,26 +1686,6 @@ class PetPainter extends CustomPainter {
       ..strokeWidth = 1.6;
     canvas.drawPath(bottomShell, rimPaint);
 
-    // Subtle species egg pattern band
-    final bandPaint = Paint()
-      ..color = species.secondaryColor.withValues(alpha: 0.35)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0
-      ..strokeJoin = StrokeJoin.round;
-    final bandPath = Path();
-    for (double x = -3.5; x <= 3.5; x += 1.4) {
-      final px = shellCenter.dx + (x * hatchUnit);
-      final py =
-          shellCenter.dy +
-          ((x.toInt() % 2 == 0) ? hatchUnit * 1.8 : hatchUnit * 0.8);
-      if (x == -3.5) {
-        bandPath.moveTo(px, py);
-      } else {
-        bandPath.lineTo(px, py);
-      }
-    }
-    canvas.drawPath(bandPath, bandPaint);
-
     _paintSpeciesMarkings(canvas, size, center, unit, PetStage.hatchling);
 
     // Cute baby paws peeking over the ivory shell rim
@@ -1986,6 +1937,41 @@ class PetPainter extends CustomPainter {
         sUnit * 0.55,
         Paint()..color = const Color(0xFFF59E0B),
       );
+
+      // Leaf sprout crest on companion head for Adult Guardian
+      final headCenter = Offset(center.dx, center.dy - sUnit * 1.6);
+      final crestStem = Path()
+        ..moveTo(headCenter.dx, headCenter.dy - sUnit * 4.2)
+        ..quadraticBezierTo(
+          headCenter.dx,
+          headCenter.dy - sUnit * 5.2,
+          headCenter.dx + sUnit * 0.4,
+          headCenter.dy - sUnit * 5.8,
+        );
+      canvas.drawPath(
+        crestStem,
+        Paint()
+          ..color = const Color(0xFF2D6A4F)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.0
+          ..strokeCap = StrokeCap.round,
+      );
+      final sproutLeaf = Path()
+        ..moveTo(headCenter.dx + sUnit * 0.4, headCenter.dy - sUnit * 5.8)
+        ..quadraticBezierTo(
+          headCenter.dx + sUnit * 1.6,
+          headCenter.dy - sUnit * 6.5,
+          headCenter.dx + sUnit * 0.8,
+          headCenter.dy - sUnit * 7.2,
+        )
+        ..quadraticBezierTo(
+          headCenter.dx - sUnit * 0.2,
+          headCenter.dy - sUnit * 6.6,
+          headCenter.dx + sUnit * 0.4,
+          headCenter.dy - sUnit * 5.8,
+        )
+        ..close();
+      canvas.drawPath(sproutLeaf, Paint()..color = const Color(0xFF52B788));
 
       // Ambient floating fireflies
       final fireflyPaint = Paint()

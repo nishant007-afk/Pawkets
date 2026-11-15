@@ -132,37 +132,63 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         ? _petNameCtl.text.trim()
         : 'Luna';
 
-    final petNotifier = ref.read(petProvider.notifier);
-    petNotifier.setSpecies(_selectedSpecies);
-    petNotifier.rename(petDisplayName);
+    // 1. Initialize newly created companion at Level 1 (Egg, 0 / 100 XP, 0 treats)
+    final freshPet = Pet(
+      id: 'pet_user',
+      name: petDisplayName,
+      species: _selectedSpecies,
+      level: 1,
+      currentXp: 0,
+      availableFoodXp: 0,
+      happiness: 1.0,
+      stage: 1,
+    );
+    storage.savePet(freshPet);
+    ref.read(petProvider.notifier).reload(freshPet);
 
+    // 2. Create ONLY the starter habits the user checked on Step 3 (0 completed today)
     final allCats = ref.read(categoriesProvider);
-    final habitsNotifier = ref.read(habitsProvider.notifier);
-    final existing = ref.read(habitsProvider);
-
+    final freshHabits = <Habit>[];
     for (final def in _habitDefaults) {
-      if (_selectedHabits.contains(def.id) &&
-          !existing.any((h) =>
-              h.title.toLowerCase().trim() == def.description.toLowerCase().trim() ||
-              h.title.toLowerCase().replaceAll(' ', '') ==
-                  def.description.toLowerCase().replaceAll(' ', ''))) {
+      if (_selectedHabits.contains(def.id)) {
         final category = allCats.firstWhere(
           (c) => c.id == def.category,
           orElse: () => allCats.first,
         );
-        habitsNotifier.addHabit(
-          title: def.description,
-          category: category,
-          frequency: HabitFrequency.daily,
-          timeOfDay: def.timeOfDayEnum,
-          xpReward: GameConstants.xpMedium,
+        freshHabits.add(
+          Habit(
+            id: 'starter_${def.id}',
+            title: def.description,
+            category: category,
+            frequency: HabitFrequency.daily,
+            timeOfDay: def.timeOfDayEnum,
+            xpReward: GameConstants.xpMedium,
+            currentStreak: 0,
+            bestStreak: 0,
+            completedDates: const [],
+            createdAt: DateTime.now(),
+          ),
         );
       }
     }
+    storage.saveHabits(freshHabits);
+    ref.read(habitsProvider.notifier).reload(freshHabits);
+
+    // 3. Clear pre-populated Level 4 demo profile state
+    final profile = ref.read(profileProvider);
+    final freshProfile = profile.copyWith(
+      username: 'Pathfinder',
+      totalLifetimeXp: 0,
+      weekXp: 0,
+      streakShields: 1,
+    );
+    storage.saveProfile(freshProfile);
+    ref.read(profileProvider.notifier).reload(freshProfile);
 
     storage.saveHasSelectedStarterPet(true);
     storage.saveHasCompletedAuthGate(true);
-    storage.saveHasSeenTutorial(true);
+    storage.saveHasSeenTutorial(false);
+    ref.read(tutorialTriggerProvider.notifier).state = true;
 
     // Direct navigation to Today screen (index 0) - No infinite login loop!
     Navigator.of(context).pushAndRemoveUntil(
@@ -196,7 +222,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Top Bar: Back button, Duolingo Progress Bar, Skip
+              // Top Bar: Back button, Duolingo Progress Bar
               Row(
                 children: [
                   if (_currentStep > 0)
@@ -216,32 +242,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                       height: 12,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  TextButton(
-                    onPressed: () {
-                      FeedbackService.lightTap();
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const AuthPage(isInitialAuth: true),
-                        ),
-                      );
-                    },
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    child: Text(
-                      'Log in',
-                      style: TextStyle(
-                        fontFamily: GameTextStyles.bodyFamily,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: _isDark ? GameTheme.primaryLight : GameTheme.primary,
-                      ),
-                    ),
-                  ),
+                  const SizedBox(width: 40),
                 ],
               ),
               const SizedBox(height: 16),
@@ -257,13 +258,63 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                 ),
               ),
 
-              // Bottom Continue Button (3D tactile button physics)
+              // Bottom Action Buttons
               const SizedBox(height: 12),
               TactileButton(
                 text: _currentStep == 2 ? "LET'S BEGIN" : 'CONTINUE',
                 onPressed: _onNext,
-                height: 52,
+                height: 54,
+                borderRadius: GameRadius.lg,
               ),
+              if (_currentStep == 0) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: OutlinedButton(
+                    onPressed: () {
+                      FeedbackService.lightTap();
+                      Navigator.push(
+                        context,
+                        PageRouteBuilder(
+                          opaque: true,
+                          pageBuilder: (_, __, ___) => const AuthPage(isInitialAuth: true),
+                          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                            return SlideTransition(
+                              position: Tween<Offset>(
+                                begin: const Offset(1, 0),
+                                end: Offset.zero,
+                              ).animate(CurvedAnimation(
+                                parent: animation,
+                                curve: Curves.easeOutCubic,
+                              )),
+                              child: child,
+                            );
+                          },
+                        ),
+                      );
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: _isDark ? GameTheme.primaryLight : GameTheme.primary,
+                      side: BorderSide(
+                        color: _isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
+                        width: 1.5,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(GameRadius.lg),
+                      ),
+                    ),
+                    child: Text(
+                      'I already have an account',
+                      style: TextStyle(
+                        fontFamily: GameTextStyles.bodyFamily,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 6),
             ],
           ),
@@ -398,7 +449,22 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       borderRadius: GameRadius.lg,
       child: Row(
         children: [
-          PetFaceAvatar(species: comp.species, size: 52),
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: _isDark ? const Color(0xFF222C26) : const Color(0xFFF0F5F2),
+              borderRadius: BorderRadius.circular(GameRadius.md),
+              border: Border.all(
+                color: isSelected
+                    ? (_isDark ? GameTheme.primaryLight : GameTheme.primary)
+                    : borderSubtle,
+                width: 1.0,
+              ),
+            ),
+            alignment: Alignment.center,
+            child: PetFaceAvatar(species: comp.species, size: 52),
+          ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
@@ -477,13 +543,20 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
             color: textSecondary,
           ),
         ),
-        SizedBox(height: isKeyboardOpen ? 12 : 24),
-        if (!isKeyboardOpen) ...[
-          Center(
-            child: PetFaceAvatar(species: _selectedSpecies, size: 84),
+        SizedBox(height: isKeyboardOpen ? 12 : 20),
+        Center(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            width: isKeyboardOpen ? 64 : 96,
+            height: isKeyboardOpen ? 64 : 96,
+            child: PetFaceAvatar(
+              species: _selectedSpecies,
+              size: isKeyboardOpen ? 64 : 96,
+            ),
           ),
-          const SizedBox(height: 24),
-        ],
+        ),
+        SizedBox(height: isKeyboardOpen ? 12 : 24),
         TextField(
           controller: _petNameCtl,
           autofocus: false,

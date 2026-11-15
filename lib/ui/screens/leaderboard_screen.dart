@@ -260,20 +260,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
       ),
       child: Row(
         children: [
-          // Numeric rank label
-          SizedBox(
-            width: 28,
-            child: Text(
-              '$rank',
-              style: TextStyle(
-                fontFamily: GameTextStyles.monoFamily,
-                fontSize: 15,
-                fontWeight: isTop3 || isUser ? FontWeight.w700 : FontWeight.w500,
-                color: rankColor,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
+          // Sleek custom metallic rank badge for top 3, or numeric label
+          _buildRankBadge(rank, rankColor),
+          const SizedBox(width: 10),
 
           PetFaceAvatar(species: entry.petSpecies, size: 38),
           const SizedBox(width: 12),
@@ -366,5 +355,94 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     }
 
     return rowContent;
+  }
+
+  Widget _buildRankBadge(int rank, Color fallbackColor) {
+    if (rank == 1) {
+      return Container(
+        height: 26,
+        padding: const EdgeInsets.symmetric(horizontal: 7),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFEF3C7),
+          borderRadius: BorderRadius.circular(GameRadius.pill),
+          border: Border.all(color: const Color(0xFFF59E0B), width: 1.5),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: const [
+            Icon(
+              Icons.workspace_premium_rounded,
+              size: 14,
+              color: Color(0xFFB45309),
+            ),
+            SizedBox(width: 2),
+            Text(
+              '1',
+              style: TextStyle(
+                fontFamily: GameTextStyles.monoFamily,
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFFB45309),
+              ),
+            ),
+          ],
+        ),
+      );
+    } else if (rank == 2) {
+      return Container(
+        height: 26,
+        padding: const EdgeInsets.symmetric(horizontal: 9),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF1F5F9),
+          borderRadius: BorderRadius.circular(GameRadius.pill),
+          border: Border.all(color: const Color(0xFF94A3B8), width: 1.5),
+        ),
+        alignment: Alignment.center,
+        child: const Text(
+          '2',
+          style: TextStyle(
+            fontFamily: GameTextStyles.monoFamily,
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF475569),
+          ),
+        ),
+      );
+    } else if (rank == 3) {
+      return Container(
+        height: 26,
+        padding: const EdgeInsets.symmetric(horizontal: 9),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFEDD5),
+          borderRadius: BorderRadius.circular(GameRadius.pill),
+          border: Border.all(color: const Color(0xFFD97706), width: 1.5),
+        ),
+        alignment: Alignment.center,
+        child: const Text(
+          '3',
+          style: TextStyle(
+            fontFamily: GameTextStyles.monoFamily,
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF9A3412),
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      width: 28,
+      child: Text(
+        '$rank',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontFamily: GameTextStyles.monoFamily,
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
+          color: fallbackColor,
+        ),
+      ),
+    );
   }
 }

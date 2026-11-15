@@ -196,18 +196,39 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   }
 
   void _applyRitualStarter(Map<String, dynamic> starter) {
-    _titleController.text = starter['title'] as String;
+    final title = starter['title'] as String;
+    final catId = (starter['categoryId'] as String).toLowerCase();
     final categories = ref.read(categoriesProvider);
-    final catId = starter['categoryId'] as String;
     final found = categories
-        .where((c) => c.id.toLowerCase() == catId)
+        .where(
+          (c) =>
+              c.id.toLowerCase() == catId ||
+              c.name.toLowerCase() == catId,
+        )
         .firstOrNull;
+
+    HabitTimeOfDay routinePlacement = HabitTimeOfDay.anytime;
+    final tLower = title.toLowerCase();
+    if (tLower.contains('morning') || tLower.contains('water') || tLower.contains('stretch')) {
+      routinePlacement = HabitTimeOfDay.morning;
+    } else if (tLower.contains('deep work') || tLower.contains('walk')) {
+      routinePlacement = HabitTimeOfDay.afternoon;
+    } else if (tLower.contains('read') || tLower.contains('reflect') || tLower.contains('meditate')) {
+      routinePlacement = HabitTimeOfDay.evening;
+    }
+
+    _titleController.value = TextEditingValue(
+      text: title,
+      selection: TextSelection.collapsed(offset: title.length),
+    );
+
     setState(() {
       if (found != null) {
         _chosenCategory = found;
         _manuallySelectedCategory = true;
       }
-      _chosenXp = starter['xp'] as int;
+      _chosenTimeOfDay = routinePlacement;
+      _chosenXp = (starter['xp'] as int?) ?? GameConstants.xpMedium;
       _titleError = null;
     });
     FeedbackService.lightTap();
