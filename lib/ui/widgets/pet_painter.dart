@@ -1555,7 +1555,7 @@ class PetPainter extends CustomPainter {
     );
     canvas.drawRRect(headRect, basePaint);
 
-    final hatPaint = Paint()..color = shellColor.withValues(alpha: 0.95);
+    final hatPaint = Paint()..color = basePaint.color.withValues(alpha: 0.95);
     final hatPath = Path()
       ..moveTo(
         headCenter.dx - (hatchUnit * 3.5),

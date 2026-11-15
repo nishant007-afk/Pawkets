@@ -56,4 +56,28 @@ class LeaderboardEntry {
       isCurrentUser: json['isCurrentUser'] as bool? ?? false,
     );
   }
+
+  LeaderboardEntry copyWith({
+    String? id,
+    String? username,
+    String? country,
+    String? petName,
+    PetSpecies? petSpecies,
+    int? petLevel,
+    int? weeklyXp,
+    RankTier? rankTier,
+    bool? isCurrentUser,
+  }) {
+    return LeaderboardEntry(
+      id: id ?? this.id,
+      username: username ?? this.username,
+      country: country ?? this.country,
+      petName: petName ?? this.petName,
+      petSpecies: petSpecies ?? this.petSpecies,
+      petLevel: petLevel ?? this.petLevel,
+      weeklyXp: weeklyXp ?? this.weeklyXp,
+      rankTier: rankTier ?? this.rankTier,
+      isCurrentUser: isCurrentUser ?? this.isCurrentUser,
+    );
+  }
 }
