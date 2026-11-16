@@ -191,7 +191,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   id: 'seed_water',
                   title: 'Drink 500ml water',
                   description: 'Morning hydration before caffeine',
-                  category: const CategoryItem(
+                  category: CategoryItem(
                     id: 'health',
                     name: 'Health',
                     color: isDark ? GameTheme.primaryLight : GameTheme.primary,
@@ -771,10 +771,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ),
                               const SizedBox(height: 12),
                               Text(
-                                '• Completing daily rituals fills your food bowl with XP treats.
-'
-                                '• Feed your companion anytime to level them up from Egg to Adult.
-'
+                                '• Completing daily rituals fills your food bowl with XP treats.\n'
+                                '• Feed your companion anytime to level them up from Egg to Adult.\n'
                                 '• Keep a steady daily rhythm to earn streak shields and rise on the leaderboard.',
                                 style: TextStyle(
                                   fontFamily: GameTextStyles.bodyFamily,

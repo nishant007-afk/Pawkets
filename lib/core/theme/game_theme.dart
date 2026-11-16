@@ -60,6 +60,8 @@ class GameTheme {
   static const Color accentGoldLight = Color(0xFFFFF3D6);
 
   // Semantic Accents
+  static const Color accentForest = Color(0xFF4E6E52); // Olive Sage for mindful habit completions
+  static const Color accentForestDark = Color(0xFF6F9B73); // Olive Sage light/dark mode accent
   static const Color accentCyan = Color(0xFF2A9D8F); // Forest teal
   static const Color accentRuby = Color(0xFFD9534F); // Warm terracotta rose
   static const Color accentHeart = Color(0xFFE56B6F); // Soft rose coral
