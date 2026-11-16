@@ -486,10 +486,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   const SizedBox(height: 10),
 
                   // Center Stage: Circular XP Halo & Companion
-                  SizedBox(
-                    width: 175,
-                    height: 175,
-                    child: Stack(
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      FeedbackService.lightTap();
+                      Navigator.push(
+                        context,
+                        GameTheme.smoothRoute(const PetGardenScreen()),
+                      );
+                    },
+                    child: SizedBox(
+                      width: 175,
+                      height: 175,
+                      child: Stack(
                       alignment: Alignment.center,
                       children: [
                         // Single Clean Circular XP Progress Halo
@@ -565,6 +574,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                           ),
                       ],
                     ),
+                  ),
                   ),
 
                   const SizedBox(height: 6),
@@ -848,27 +858,45 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      "Home Habits",
-                      style: TextStyle(
-                        fontFamily: GameTextStyles.displayFamily,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: textPrimary,
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    FeedbackService.lightTap();
+                    widget.onNavigateToHabits();
+                  },
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            "Home Habits",
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.displayFamily,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              color: textPrimary,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 13,
+                            color: textSecondary,
+                          ),
+                        ],
                       ),
-                    ),
-                    Text(
-                      '$completedCount of $totalCount completed',
-                      style: TextStyle(
-                        fontFamily: GameTextStyles.bodyFamily,
-                        fontSize: 12,
-                        color: textSecondary,
+                      Text(
+                        '$completedCount of $totalCount completed',
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.bodyFamily,
+                          fontSize: 12,
+                          color: textSecondary,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 IconButton(
                   icon: Icon(

@@ -117,10 +117,14 @@ class GameTheme {
   /// Unified smooth page route with subtle slide + fade.
   static PageRouteBuilder<T> smoothRoute<T>(Widget page) {
     return PageRouteBuilder<T>(
+      settings: RouteSettings(name: page.runtimeType.toString()),
       transitionDuration: const Duration(milliseconds: 250),
       reverseTransitionDuration: const Duration(milliseconds: 210),
       pageBuilder: (context, animation, secondaryAnimation) => page,
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        if (MediaQuery.of(context).disableAnimations) {
+          return child;
+        }
         final curved = CurvedAnimation(
           parent: animation,
           curve: GameMotion.standard,
