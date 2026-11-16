@@ -5,6 +5,7 @@ import '../../core/constants/game_constants.dart';
 import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
 import '../../services/feedback_service.dart';
+import '../widgets/pet_face_avatar.dart';
 import '../widgets/user_avatar_badge.dart';
 import '../widgets/tactile_widgets.dart';
 
@@ -24,6 +25,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   late String _selectedAvatarPreset;
   late PetSpecies _selectedSpecies;
   late int _selectedGoal;
+
+  static const _companionOptions = [
+    _CompanionSpeciesOption('Red Panda', PetSpecies.redPanda),
+    _CompanionSpeciesOption('Forest Fox', PetSpecies.forestFox),
+    _CompanionSpeciesOption('Snow Leopard', PetSpecies.snowLeopard),
+    _CompanionSpeciesOption('Iron Bear', PetSpecies.ironBear),
+  ];
 
 
 
@@ -300,7 +308,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     ),
                     const SizedBox(height: 10),
                     Row(
-                      children: _avatarPresets.map((comp) {
+                      children: _companionOptions.map((comp) {
                         final isSelected = _selectedSpecies == comp.species;
                         return Expanded(
                           child: Padding(
@@ -643,6 +651,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       ],
     );
   }
+}
+
+class _CompanionSpeciesOption {
+  final String label;
+  final PetSpecies species;
+
+  const _CompanionSpeciesOption(this.label, this.species);
 }
 
 

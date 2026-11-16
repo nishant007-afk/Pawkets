@@ -52,6 +52,7 @@ class GameTheme {
   static const Color accentAmberFillDark = Color(0xFF262115);
   static const Color accentAmberBorderDark = Color(0xFF7A5E22);
   static const Color accentAmberTextDark = Color(0xFFE5BA5C);
+  static const Color accentAmber = Color(0xFFD97706);
 
   static const Color accent = Color(0xFFC48B28);
   static const Color accentLight = Color(0xFFFBF5E4);
