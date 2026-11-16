@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/game_constants.dart';
+import '../../models/pet.dart';
 import 'pet_painter.dart';
 
 class PetFaceAvatar extends StatelessWidget {

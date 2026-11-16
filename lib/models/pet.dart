@@ -126,6 +126,21 @@ class Pet {
 
   String get stageTitle => petStage.title;
 
+  bool get isExploring => adventureStatus == AdventureStatus.exploring;
+
+  String? get pendingDiscoveryId {
+    if (adventureStatus == AdventureStatus.ready && lastDiscovery != null) {
+      return lastDiscovery!.id;
+    }
+    if (adventureStatus == AdventureStatus.exploring &&
+        adventureStartedAt != null &&
+        DateTime.now().difference(adventureStartedAt!).inHours >=
+            AdventureService.explorationDurationHours) {
+      return lastDiscovery?.id ?? 'ready';
+    }
+    return null;
+  }
+
   Pet copyWith({
     String? id,
     String? name,
