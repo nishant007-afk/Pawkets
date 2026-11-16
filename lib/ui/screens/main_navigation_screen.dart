@@ -129,7 +129,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
   }
 }
 
-class FadeIndexedStack extends StatelessWidget {
+class FadeIndexedStack extends StatefulWidget {
   final int index;
   final List<Widget> children;
   final Duration duration;
@@ -138,29 +138,58 @@ class FadeIndexedStack extends StatelessWidget {
     super.key,
     required this.index,
     required this.children,
-    this.duration = const Duration(milliseconds: 210),
+    this.duration = const Duration(milliseconds: 180),
   });
+
+  @override
+  State<FadeIndexedStack> createState() => _FadeIndexedStackState();
+}
+
+class _FadeIndexedStackState extends State<FadeIndexedStack>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late int _index;
+
+  @override
+  void initState() {
+    super.initState();
+    _index = widget.index;
+    _controller = AnimationController(
+      vsync: this,
+      duration: widget.duration,
+    )..value = 1.0;
+  }
+
+  @override
+  void didUpdateWidget(covariant FadeIndexedStack oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.index != _index) {
+      setState(() => _index = widget.index);
+      _controller.forward(from: 0.0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.of(context).disableAnimations;
-    return Stack(
-      fit: StackFit.expand,
-      children: List.generate(children.length, (i) {
-        final isSelected = i == index;
-        return IgnorePointer(
-          ignoring: !isSelected,
-          child: TickerMode(
-            enabled: isSelected,
-            child: AnimatedOpacity(
-              opacity: isSelected ? 1.0 : 0.0,
-              duration: reduceMotion ? Duration.zero : duration,
-              curve: GameMotion.standard,
-              child: children[i],
-            ),
-          ),
-        );
-      }),
+    if (reduceMotion) {
+      return IndexedStack(
+        index: _index,
+        children: widget.children,
+      );
+    }
+    return FadeTransition(
+      opacity: _controller,
+      child: IndexedStack(
+        index: _index,
+        children: widget.children,
+      ),
     );
   }
 }

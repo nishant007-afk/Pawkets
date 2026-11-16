@@ -56,23 +56,31 @@ class PawketsNavBar extends StatelessWidget {
       final selected = index == i;
 
       return Expanded(
-        child: Semantics(
-          button: true,
-          selected: selected,
-          label: item.label,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(GameRadius.lg),
-            splashColor: activeColor.withValues(alpha: 0.1),
-            highlightColor: Colors.transparent,
-            onTap: () {
-              FeedbackService.lightTap();
-              onTap(i);
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            FeedbackService.lightTap();
+            onTap(i);
+          },
+          child: Semantics(
+            button: true,
+            selected: selected,
+            label: item.label,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(GameRadius.lg),
+                splashColor: activeColor.withValues(alpha: 0.1),
+                highlightColor: Colors.transparent,
+                onTap: () {
+                  FeedbackService.lightTap();
+                  onTap(i);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                   AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
                     curve: Curves.easeOutCubic,
@@ -166,15 +174,19 @@ class PawketsNavBar extends StatelessWidget {
             ),
           ),
         ),
-      );
-    }
+      ),
+      ),
+    );
+  }
 
-    final rowChildren = <Widget>[];
-    for (var i = 0; i < items.length; i++) {
-      rowChildren.add(destination(i));
-    }
+  final rowChildren = <Widget>[];
+  for (var i = 0; i < items.length; i++) {
+    rowChildren.add(destination(i));
+  }
 
-    return Container(
+  return Material(
+    color: navBg,
+    child: Container(
       decoration: BoxDecoration(
         color: navBg,
         border: Border(
@@ -201,6 +213,7 @@ class PawketsNavBar extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }
