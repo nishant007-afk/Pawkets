@@ -37,17 +37,17 @@
         <!-- 3. Habit Growth Sprout -->
         <!-- Stem -->
         <path
-            android:strokeColor="#34D399"
+            android:strokeColor="#6F9B73"
             android:strokeWidth="2.8"
             android:strokeLineCap="round"
             android:pathData="M48,35 C47,29 48,23 48,23" />
         <!-- Left Sprout Leaf -->
         <path
-            android:fillColor="#34D399"
+            android:fillColor="#4E6E52"
             android:pathData="M48,25 C42,23 37,19 38,15 C44,16 48,21 48,25 Z" />
         <!-- Right Sprout Leaf -->
         <path
-            android:fillColor="#FBBF24"
+            android:fillColor="#DFA038"
             android:pathData="M48,25 C54,23 59,19 58,15 C52,16 48,21 48,25 Z" />
 
         <!-- 4. Mindful Smiling Eyes -->

@@ -860,7 +860,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             if (pendingHabits.isNotEmpty) ...[
               for (int i = 0; i < pendingHabits.length; i++) ...[
                 _buildDashboardHabitItem(
-                  key: i == 0 ? _habitKey : null,
+                  key: ValueKey(pendingHabits[i].id),
                   habit: pendingHabits[i],
                   onToggle: () {
                     FeedbackService.habitCompleted();
@@ -1063,7 +1063,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               if (_isCompletedExpanded) ...[
                 for (int i = 0; i < completedHabits.length; i++) ...[
                   _buildDashboardHabitItem(
-                    key: pendingHabits.isEmpty && i == 0 ? _habitKey : null,
+                    key: ValueKey(completedHabits[i].id),
                     habit: completedHabits[i],
                     onToggle: () {
                       FeedbackService.habitCompleted();
@@ -1740,63 +1740,103 @@ class _WoodlandStagePainter extends CustomPainter {
       ).createShader(Rect.fromLTWH(0, 0, w, h));
     canvas.drawRect(Rect.fromLTWH(0, 0, w, h), skyPaint);
 
-    // 2. Soft Ambient Sun/Moon Glow
+    // 2. Soft Ambient Sanctuary Sun Glow
     final glowPaint = Paint()
       ..shader = RadialGradient(
         colors: [
           (isDark ? const Color(0xFFE87A54) : const Color(0xFFF5B041))
-              .withValues(alpha: isDark ? 0.20 : 0.40),
+              .withValues(alpha: isDark ? 0.22 : 0.38),
           Colors.transparent,
         ],
       ).createShader(
         Rect.fromCircle(
-          center: Offset(w * 0.5, h * 0.30),
-          radius: w * 0.45,
+          center: Offset(w * 0.42, h * 0.24),
+          radius: w * 0.46,
         ),
       );
-    canvas.drawCircle(Offset(w * 0.5, h * 0.30), w * 0.45, glowPaint);
+    canvas.drawCircle(Offset(w * 0.42, h * 0.24), w * 0.46, glowPaint);
 
-    // 3. Distant Soft Pine Silhouettes (Olive Sage)
+    // 3. Far Distant Misty Ridge
+    final farRidgePaint = Paint()
+      ..color = (isDark ? const Color(0xFF1E1715) : const Color(0xFFE8DCD0))
+          .withValues(alpha: isDark ? 0.35 : 0.60)
+      ..style = PaintingStyle.fill;
+    final farRidge = Path()
+      ..moveTo(0, h * 0.48)
+      ..quadraticBezierTo(w * 0.32, h * 0.43, w * 0.60, h * 0.46)
+      ..quadraticBezierTo(w * 0.82, h * 0.43, w, h * 0.47)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(farRidge, farRidgePaint);
+
+    // 4. Clustered Organic Pine Groves (Olive Sage — leaving center open for companion)
     final pinePaint = Paint()
-      ..color = (isDark ? const Color(0xFF1A261D) : const Color(0xFF4E6E52))
-          .withValues(alpha: isDark ? 0.55 : 0.40)
+      ..color = (isDark ? const Color(0xFF1B281E) : const Color(0xFF4E6E52))
+          .withValues(alpha: isDark ? 0.60 : 0.45)
       ..style = PaintingStyle.fill;
 
-    for (int i = 0; i < 7; i++) {
-      final px = (w / 6) * i;
-      final py = h * 0.52;
-      final pineTree = Path()
-        ..moveTo(px, py - 32)
-        ..lineTo(px + 18, py + 8)
-        ..lineTo(px - 18, py + 8)
+    void drawTree(double cx, double cy, double scale) {
+      final tree = Path()
+        ..moveTo(cx, cy - 30 * scale)
+        ..lineTo(cx + 14 * scale, cy + 4 * scale)
+        ..lineTo(cx - 14 * scale, cy + 4 * scale)
         ..close()
-        ..moveTo(px, py - 48)
-        ..lineTo(px + 14, py - 16)
-        ..lineTo(px - 14, py - 16)
+        ..moveTo(cx, cy - 44 * scale)
+        ..lineTo(cx + 11 * scale, cy - 14 * scale)
+        ..lineTo(cx - 11 * scale, cy - 14 * scale)
         ..close();
-      canvas.drawPath(pineTree, pinePaint);
+      canvas.drawPath(tree, pinePaint);
     }
 
-    // 4. Rolling Terracotta Foreground Hills
+    // Left Grove (3 trees of varied scale)
+    drawTree(w * 0.08, h * 0.53, 0.85);
+    drawTree(w * 0.16, h * 0.50, 1.15);
+    drawTree(w * 0.24, h * 0.54, 0.80);
+
+    // Right Grove (3 trees of varied scale)
+    drawTree(w * 0.76, h * 0.51, 1.10);
+    drawTree(w * 0.85, h * 0.53, 0.85);
+    drawTree(w * 0.93, h * 0.55, 0.70);
+
+    // 5. Midground Dune (Warm Ochre / Terracotta)
+    final midHillPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: isDark
+            ? const [Color(0xFF241914), Color(0xFF19120F)]
+            : const [Color(0xFFDCA489), Color(0xFFC88265)],
+      ).createShader(Rect.fromLTWH(0, h * 0.48, w, h * 0.52));
+    final midHill = Path()
+      ..moveTo(0, h * 0.53)
+      ..quadraticBezierTo(w * 0.28, h * 0.58, w * 0.58, h * 0.52)
+      ..quadraticBezierTo(w * 0.82, h * 0.48, w, h * 0.52)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(midHill, midHillPaint);
+
+    // 6. Foreground Rolling Terracotta Dunes
     final hillPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: isDark
-            ? const [Color(0xFF2D1E18), Color(0xFF1C130F)]
+            ? const [Color(0xFF2E1C15), Color(0xFF1C130F)]
             : const [Color(0xFFC85A32), Color(0xFFA64420)],
-      ).createShader(Rect.fromLTWH(0, h * 0.45, w, h * 0.55));
+      ).createShader(Rect.fromLTWH(0, h * 0.52, w, h * 0.48));
 
     final hillPath = Path()
-      ..moveTo(0, h * 0.58)
-      ..quadraticBezierTo(w * 0.25, h * 0.50, w * 0.50, h * 0.54)
-      ..quadraticBezierTo(w * 0.78, h * 0.58, w, h * 0.50)
+      ..moveTo(0, h * 0.59)
+      ..quadraticBezierTo(w * 0.25, h * 0.52, w * 0.52, h * 0.56)
+      ..quadraticBezierTo(w * 0.78, h * 0.60, w, h * 0.53)
       ..lineTo(w, h)
       ..lineTo(0, h)
       ..close();
     canvas.drawPath(hillPath, hillPaint);
 
-    // 5. Gentle Floating Amber Particles / Fireflies
+    // 7. Gentle Floating Amber Particles / Fireflies
     final particlePaint = Paint()
       ..color = (isDark ? const Color(0xFFF5B041) : const Color(0xFFE5A93C))
           .withValues(alpha: isDark ? 0.65 : 0.35);

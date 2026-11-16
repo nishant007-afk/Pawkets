@@ -25,8 +25,8 @@ class PawketsBrandLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final effectiveRadius = borderRadius ?? (size * 0.25);
-    final topColor = primaryColor ?? const Color(0xFF2D6A4F);
-    final botColor = secondaryColor ?? const Color(0xFF1B4332);
+    final topColor = primaryColor ?? const Color(0xFFD4653D);
+    final botColor = secondaryColor ?? const Color(0xFFA64420);
 
     return Container(
       width: size,
@@ -45,7 +45,7 @@ class PawketsBrandLogo extends StatelessWidget {
         boxShadow: showShadow
             ? [
                 BoxShadow(
-                  color: const Color(0xFF1B4332).withValues(alpha: 0.25),
+                  color: const Color(0xFFA64420).withValues(alpha: 0.28),
                   blurRadius: size * 0.28,
                   offset: Offset(0, size * 0.10),
                 ),
@@ -145,7 +145,7 @@ class _PawketsPawSproutBadgePainter extends CustomPainter {
 
     // 4. Botanical Habit Growth Sprout (Emerging between center toes)
     final stemPaint = Paint()
-      ..color = const Color(0xFF68D391)
+      ..color = const Color(0xFF6F9B73) // Calm Olive Sage
       ..style = PaintingStyle.stroke
       ..strokeWidth = w * 0.045
       ..strokeCap = StrokeCap.round
@@ -156,9 +156,9 @@ class _PawketsPawSproutBadgePainter extends CustomPainter {
     stemPath.quadraticBezierTo(w * 0.48, h * 0.32, w * 0.50, h * 0.20);
     canvas.drawPath(stemPath, stemPaint);
 
-    // Left Leaf (Botanical Sage Green)
+    // Left Leaf (Botanical Olive Sage)
     final leftLeafPaint = Paint()
-      ..color = const Color(0xFF48BB78)
+      ..color = const Color(0xFF4E6E52)
       ..style = PaintingStyle.fill
       ..isAntiAlias = true;
 
@@ -169,9 +169,9 @@ class _PawketsPawSproutBadgePainter extends CustomPainter {
       ..close();
     canvas.drawPath(leftLeaf, leftLeafPaint);
 
-    // Right Leaf (Warm Sunshine Gold)
+    // Right Leaf (Warm Sunshine Honey Gold)
     final rightLeafPaint = Paint()
-      ..color = const Color(0xFFFBBF24)
+      ..color = const Color(0xFFDFA038)
       ..style = PaintingStyle.fill
       ..isAntiAlias = true;
 
