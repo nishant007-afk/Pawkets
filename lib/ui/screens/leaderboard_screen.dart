@@ -215,7 +215,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF3B7A56) : const Color(0xFF2D6A4F),
+                          color: isDark ? GameTheme.primaryLight : GameTheme.primary,
                           borderRadius: BorderRadius.circular(GameRadius.pill),
                         ),
                         child: const Text(

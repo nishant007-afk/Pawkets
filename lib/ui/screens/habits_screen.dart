@@ -508,7 +508,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                             color: isDark ? const Color(0xFF14241C) : const Color(0xFFE8F5E9),
                             borderRadius: BorderRadius.circular(GameRadius.md),
                             border: Border.all(
-                              color: isDark ? const Color(0xFF2D6A4F) : const Color(0xFFA3D9B8),
+                              color: isDark ? GameTheme.primaryLight : GameTheme.primary,
                               width: 1,
                             ),
                           ),
@@ -519,7 +519,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                                     ? Icons.date_range_rounded
                                     : Icons.calendar_month_rounded,
                                 size: 16,
-                                color: const Color(0xFF2D6A4F),
+                                color: isDark ? GameTheme.primaryLight : GameTheme.primary,
                               ),
                               const SizedBox(width: 8),
                               Expanded(
