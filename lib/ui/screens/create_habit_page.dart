@@ -950,7 +950,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                     ),
                     const SizedBox(width: 6),
                     _buildRoutinePlacementTab(
-                      'Afternoon',
+                      'Noon',
                       HabitTimeOfDay.afternoon,
                       isDark,
                       textPrimary,

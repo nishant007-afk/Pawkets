@@ -5,7 +5,7 @@ import '../../core/constants/game_constants.dart';
 import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
 import '../../services/feedback_service.dart';
-import '../widgets/pet_face_avatar.dart';
+import '../widgets/user_avatar_badge.dart';
 import '../widgets/tactile_widgets.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
@@ -25,12 +25,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   late PetSpecies _selectedSpecies;
   late int _selectedGoal;
 
-  static const _avatarPresets = [
-    _AvatarPreset('panda', 'Red Panda', PetSpecies.redPanda),
-    _AvatarPreset('fox', 'Forest Fox', PetSpecies.forestFox),
-    _AvatarPreset('snow', 'Snow Leopard', PetSpecies.snowLeopard),
-    _AvatarPreset('bear', 'Iron Bear', PetSpecies.ironBear),
-  ];
+
 
   static const _woodlandTitleSuggestions = [
     'Mindful Pathfinder',
@@ -55,7 +50,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     _companionNameCtl = TextEditingController(text: pet.name);
 
     _selectedAvatarPreset =
-        profile.avatarPreset == 'leopard' ? 'snow' : profile.avatarPreset;
+        UserAvatarBadge.findPreset(profile.avatarPreset)?.id ??
+        UserAvatarBadge.presets.first.id;
     _selectedSpecies = pet.species;
     _selectedGoal = profile.dailyRitualGoal;
   }
@@ -212,7 +208,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     _buildAvatarPreview(),
                     const SizedBox(height: 14),
                     Text(
-                      'Choose woodland avatar preset',
+                      'Choose profile avatar',
                       style: TextStyle(
                         fontFamily: GameTextStyles.bodyFamily,
                         fontSize: 12.5,
@@ -221,9 +217,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: _avatarPresets.map((preset) {
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      alignment: WrapAlignment.center,
+                      children: UserAvatarBadge.presets.map((preset) {
                         final isSelected = _selectedAvatarPreset == preset.id;
                         return GestureDetector(
                           onTap: () {
@@ -232,22 +230,41 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                               _selectedAvatarPreset = preset.id;
                             });
                           },
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            padding: const EdgeInsets.all(3),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: isSelected
-                                    ? primaryCol
-                                    : Colors.transparent,
-                                width: 2.5,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                padding: const EdgeInsets.all(3),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? primaryCol
+                                        : Colors.transparent,
+                                    width: 2.2,
+                                  ),
+                                ),
+                                child: UserAvatarBadge(
+                                  presetId: preset.id,
+                                  size: 46,
+                                ),
                               ),
-                            ),
-                            child: PetFaceAvatar(
-                              species: preset.species,
-                              size: 46,
-                            ),
+                              const SizedBox(height: 4),
+                              Text(
+                                preset.label,
+                                style: TextStyle(
+                                  fontFamily: GameTextStyles.bodyFamily,
+                                  fontSize: 10.5,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: isSelected
+                                      ? primaryCol
+                                      : textSecondary,
+                                ),
+                              ),
+                            ],
                           ),
                         );
                       }).toList(),
@@ -520,13 +537,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   }
 
   Widget _buildAvatarPreview() {
-    final species = _avatarPresets
-        .firstWhere(
-          (p) => p.id == _selectedAvatarPreset,
-          orElse: () => _avatarPresets.first,
-        )
-        .species;
-
     return Container(
       width: 82,
       height: 82,
@@ -539,7 +549,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         ),
       ),
       alignment: Alignment.center,
-      child: PetFaceAvatar(species: species, size: 62),
+      child: UserAvatarBadge(
+        presetId: _selectedAvatarPreset,
+        size: 72,
+      ),
     );
   }
 
@@ -632,10 +645,4 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   }
 }
 
-class _AvatarPreset {
-  final String id;
-  final String label;
-  final PetSpecies species;
 
-  const _AvatarPreset(this.id, this.label, this.species);
-}

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
 /// The official brand insignia for Pawkets.
-/// Displays an iconic woodland Paw + Leaf Sprout Emblem:
-/// a fresh forest emerald squircle badge featuring a clean vector companion paw
-/// with an organic botanical growth sprout and sparkling habit star.
+/// Displays a calm Botanical Sage-Pine squircle emblem featuring a clean
+/// companion paw, organic botanical growth sprout, and soft habit star.
 class PawketsBrandLogo extends StatelessWidget {
   final double size;
   final double? borderRadius;
@@ -25,8 +24,8 @@ class PawketsBrandLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final effectiveRadius = borderRadius ?? (size * 0.25);
-    final topColor = primaryColor ?? const Color(0xFFD4653D);
-    final botColor = secondaryColor ?? const Color(0xFFA64420);
+    final topColor = primaryColor ?? const Color(0xFF6CA17B);
+    final botColor = secondaryColor ?? const Color(0xFF355D41);
 
     return Container(
       width: size,
@@ -45,7 +44,7 @@ class PawketsBrandLogo extends StatelessWidget {
         boxShadow: showShadow
             ? [
                 BoxShadow(
-                  color: const Color(0xFFA64420).withValues(alpha: 0.28),
+                  color: const Color(0xFF355D41).withValues(alpha: 0.25),
                   blurRadius: size * 0.28,
                   offset: Offset(0, size * 0.10),
                 ),
@@ -72,7 +71,6 @@ class _PawketsPawSproutBadgePainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    // 1. Soft radial ambient highlight in top-center
     final glowPaint = Paint()
       ..shader = RadialGradient(
         colors: [
@@ -92,76 +90,50 @@ class _PawketsPawSproutBadgePainter extends CustomPainter {
       ..style = PaintingStyle.fill
       ..isAntiAlias = true;
 
-    // 2. Main Central Paw Pad (Kidney bean/heart curve)
-    final mainPad = Path();
-    mainPad.moveTo(w * 0.50, h * 0.56);
-    mainPad.cubicTo(w * 0.62, h * 0.54, w * 0.74, h * 0.62, w * 0.73, h * 0.74);
-    mainPad.cubicTo(w * 0.72, h * 0.83, w * 0.60, h * 0.86, w * 0.50, h * 0.84);
-    mainPad.cubicTo(w * 0.40, h * 0.86, w * 0.28, h * 0.83, w * 0.27, h * 0.74);
-    mainPad.cubicTo(w * 0.26, h * 0.62, w * 0.38, h * 0.54, w * 0.50, h * 0.56);
-    mainPad.close();
+    // Main Central Paw Pad
+    final mainPad = Path()
+      ..moveTo(w * 0.50, h * 0.56)
+      ..cubicTo(w * 0.62, h * 0.54, w * 0.74, h * 0.62, w * 0.73, h * 0.74)
+      ..cubicTo(w * 0.72, h * 0.83, w * 0.60, h * 0.86, w * 0.50, h * 0.84)
+      ..cubicTo(w * 0.40, h * 0.86, w * 0.28, h * 0.83, w * 0.27, h * 0.74)
+      ..cubicTo(w * 0.26, h * 0.62, w * 0.38, h * 0.54, w * 0.50, h * 0.56)
+      ..close();
     canvas.drawPath(mainPad, fillPaint);
 
-    // 3. Four Toe Beans
-    // Toe 1 (Far Left)
-    canvas.save();
-    canvas.translate(w * 0.26, h * 0.49);
-    canvas.rotate(-0.35);
-    canvas.drawOval(
-      Rect.fromCenter(center: Offset.zero, width: w * 0.12, height: h * 0.17),
-      fillPaint,
-    );
-    canvas.restore();
+    // Four Toe Beans
+    void drawToe(double cx, double cy, double angle, double tw, double th) {
+      canvas.save();
+      canvas.translate(w * cx, h * cy);
+      canvas.rotate(angle);
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset.zero, width: w * tw, height: h * th),
+        fillPaint,
+      );
+      canvas.restore();
+    }
 
-    // Toe 2 (Center-Left)
-    canvas.save();
-    canvas.translate(w * 0.41, h * 0.43);
-    canvas.rotate(-0.10);
-    canvas.drawOval(
-      Rect.fromCenter(center: Offset.zero, width: w * 0.13, height: h * 0.19),
-      fillPaint,
-    );
-    canvas.restore();
+    drawToe(0.26, 0.49, -0.35, 0.12, 0.17);
+    drawToe(0.41, 0.43, -0.10, 0.13, 0.19);
+    drawToe(0.59, 0.43, 0.10, 0.13, 0.19);
+    drawToe(0.74, 0.49, 0.35, 0.12, 0.17);
 
-    // Toe 3 (Center-Right)
-    canvas.save();
-    canvas.translate(w * 0.59, h * 0.43);
-    canvas.rotate(0.10);
-    canvas.drawOval(
-      Rect.fromCenter(center: Offset.zero, width: w * 0.13, height: h * 0.19),
-      fillPaint,
-    );
-    canvas.restore();
-
-    // Toe 4 (Far Right)
-    canvas.save();
-    canvas.translate(w * 0.74, h * 0.49);
-    canvas.rotate(0.35);
-    canvas.drawOval(
-      Rect.fromCenter(center: Offset.zero, width: w * 0.12, height: h * 0.17),
-      fillPaint,
-    );
-    canvas.restore();
-
-    // 4. Botanical Habit Growth Sprout (Emerging between center toes)
+    // Botanical Habit Growth Sprout
     final stemPaint = Paint()
-      ..color = const Color(0xFF6F9B73) // Calm Olive Sage
+      ..color = const Color(0xFF73A983)
       ..style = PaintingStyle.stroke
       ..strokeWidth = w * 0.045
       ..strokeCap = StrokeCap.round
       ..isAntiAlias = true;
 
-    final stemPath = Path();
-    stemPath.moveTo(w * 0.50, h * 0.43);
-    stemPath.quadraticBezierTo(w * 0.48, h * 0.32, w * 0.50, h * 0.20);
+    final stemPath = Path()
+      ..moveTo(w * 0.50, h * 0.43)
+      ..quadraticBezierTo(w * 0.48, h * 0.32, w * 0.50, h * 0.20);
     canvas.drawPath(stemPath, stemPaint);
 
-    // Left Leaf (Botanical Olive Sage)
     final leftLeafPaint = Paint()
-      ..color = const Color(0xFF4E6E52)
+      ..color = const Color(0xFFA7CCB2)
       ..style = PaintingStyle.fill
       ..isAntiAlias = true;
-
     final leftLeaf = Path()
       ..moveTo(w * 0.50, h * 0.27)
       ..cubicTo(w * 0.40, h * 0.26, w * 0.34, h * 0.20, w * 0.36, h * 0.15)
@@ -169,12 +141,10 @@ class _PawketsPawSproutBadgePainter extends CustomPainter {
       ..close();
     canvas.drawPath(leftLeaf, leftLeafPaint);
 
-    // Right Leaf (Warm Sunshine Honey Gold)
     final rightLeafPaint = Paint()
-      ..color = const Color(0xFFDFA038)
+      ..color = const Color(0xFFE5BA5C)
       ..style = PaintingStyle.fill
       ..isAntiAlias = true;
-
     final rightLeaf = Path()
       ..moveTo(w * 0.50, h * 0.25)
       ..cubicTo(w * 0.59, h * 0.23, w * 0.65, h * 0.17, w * 0.63, h * 0.12)
@@ -182,12 +152,11 @@ class _PawketsPawSproutBadgePainter extends CustomPainter {
       ..close();
     canvas.drawPath(rightLeaf, rightLeafPaint);
 
-    // 5. RPG Habit Sparkle Star (Top Right Corner)
+    // Sparkle Star
     final starPaint = Paint()
-      ..color = const Color(0xFFFEF3C7)
+      ..color = const Color(0xFFFDF6E3)
       ..style = PaintingStyle.fill
       ..isAntiAlias = true;
-
     final starPath = Path();
     final sx = w * 0.82;
     final sy = h * 0.18;

@@ -117,7 +117,10 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                       child: GestureDetector(
                         onTap: () {
                           FeedbackService.lightTap();
-                          setState(() => _selectedSpeciesIndex = idx);
+                          setState(() {
+                        _selectedSpeciesIndex = idx;
+                        _previewStage = null;
+                      });
                           _speciesPageController.animateToPage(
                             idx,
                             duration: const Duration(milliseconds: 300),
@@ -265,9 +268,11 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
               child: Column(
                 children: [
                   Text(
-                    isCurrentlyActive
-                        ? '${currentPet.name} is in the ${actualStage.title} stage (Lv. ${currentPet.level})'
-                        : '${activeSpecies.name} · ${displayStage.title} Stage',
+                    isPreviewing
+                        ? '${activeSpecies.name} · ${displayStage.title} Stage'
+                        : isCurrentlyActive
+                            ? '${currentPet.name} · ${actualStage.title} Stage (Lv. ${currentPet.level})'
+                            : '${activeSpecies.name} · ${displayStage.title} Stage',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: GameTextStyles.displayFamily,
@@ -512,16 +517,23 @@ class _SanctuaryPedestalBackdropPainter extends CustomPainter {
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: isDark
-            ? const [Color(0xFF191412), Color(0xFF231B18)]
-            : const [Color(0xFFFDF8F2), Color(0xFFF5ECE1)],
+            ? [
+                GameTheme.darkSurface,
+                GameTheme.primaryLight.withValues(alpha: 0.10),
+              ]
+            : [
+                GameTheme.surface,
+                GameTheme.primary.withValues(alpha: 0.08),
+              ],
       ).createShader(Rect.fromLTWH(0, 0, w, h));
     canvas.drawRect(Rect.fromLTWH(0, 0, w, h), skyPaint);
 
-    // Soft species-tinted radial halo behind the companion
+    // Soft calm radial halo behind the companion (~14% opacity)
     final haloPaint = Paint()
       ..shader = RadialGradient(
         colors: [
-          accentColor.withValues(alpha: isDark ? 0.20 : 0.16),
+          (isDark ? GameTheme.primaryLight : GameTheme.primary)
+              .withValues(alpha: isDark ? 0.14 : 0.12),
           Colors.transparent,
         ],
       ).createShader(
@@ -529,10 +541,10 @@ class _SanctuaryPedestalBackdropPainter extends CustomPainter {
       );
     canvas.drawCircle(Offset(w * 0.5, h * 0.42), w * 0.42, haloPaint);
 
-    // Distant warm ridge
+    // Distant misty ridge (~12% opacity)
     final ridgePaint = Paint()
-      ..color = (isDark ? const Color(0xFF2A201C) : const Color(0xFFE9DDD0))
-          .withValues(alpha: 0.75);
+      ..color = (isDark ? GameTheme.primaryLight : GameTheme.primary)
+          .withValues(alpha: isDark ? 0.10 : 0.11);
     final ridgePath = Path()
       ..moveTo(0, h * 0.68)
       ..quadraticBezierTo(w * 0.28, h * 0.60, w * 0.55, h * 0.66)
@@ -542,15 +554,10 @@ class _SanctuaryPedestalBackdropPainter extends CustomPainter {
       ..close();
     canvas.drawPath(ridgePath, ridgePaint);
 
-    // Grounded sanctuary hill pedestal
+    // Grounded calm sage hill pedestal (~18% opacity)
     final hillPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: isDark
-            ? const [Color(0xFF2C221D), Color(0xFF1E1714)]
-            : const [Color(0xFFE4D3C3), Color(0xFFD8C2AE)],
-      ).createShader(Rect.fromLTWH(0, h * 0.65, w, h * 0.35));
+      ..color = (isDark ? GameTheme.primaryLight : GameTheme.primary)
+          .withValues(alpha: isDark ? 0.16 : 0.17);
     final hillPath = Path()
       ..moveTo(0, h * 0.74)
       ..quadraticBezierTo(w * 0.5, h * 0.66, w, h * 0.74)
@@ -561,8 +568,8 @@ class _SanctuaryPedestalBackdropPainter extends CustomPainter {
 
     // Subtle botanical stone ring under companion feet
     final padPaint = Paint()
-      ..color = (isDark ? const Color(0xFF3A2C25) : const Color(0xFFCBB29C))
-          .withValues(alpha: 0.65);
+      ..color = (isDark ? GameTheme.primaryLight : GameTheme.primary)
+          .withValues(alpha: isDark ? 0.20 : 0.18);
     canvas.drawOval(
       Rect.fromCenter(
         center: Offset(w * 0.5, h * 0.67),
@@ -572,10 +579,10 @@ class _SanctuaryPedestalBackdropPainter extends CustomPainter {
       padPaint,
     );
 
-    // Subtle pine silhouettes on left & right edges
+    // Subtle pine silhouettes on left & right edges (~18% opacity)
     final treePaint = Paint()
-      ..color = (isDark ? const Color(0xFF1E2D22) : const Color(0xFF4E6E52))
-          .withValues(alpha: isDark ? 0.55 : 0.35);
+      ..color = (isDark ? GameTheme.primaryLight : GameTheme.primary)
+          .withValues(alpha: isDark ? 0.18 : 0.18);
     for (final tx in [w * 0.12, w * 0.88]) {
       final ty = h * 0.70;
       final tree = Path()

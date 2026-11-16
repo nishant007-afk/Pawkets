@@ -1469,7 +1469,7 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
                     ),
                   const SizedBox(width: 4),
                   IconButton(
-                    icon: const Icon(Icons.more_vert_rounded, size: 18),
+                    icon: const Icon(Icons.edit_outlined, size: 18),
                     color: widget.textSecondary.withValues(alpha: 0.6),
                     padding: EdgeInsets.zero,
                     constraints:
@@ -1681,23 +1681,23 @@ class _WoodlandStagePainter extends CustomPainter {
     final wave = math.sin(animValue * math.pi);
     final sway = (animValue - 0.5) * 2.0;
 
-    // 1. Warm Terracotta Horizon Sky Gradient
+    // 1. Soft Botanical Mist Sky Gradient (~20% opacity feel)
     final skyPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: isDark
-            ? const [
-                Color(0xFF0F0D0C),
-                Color(0xFF191412),
-                Color(0xFF261D19),
-                Color(0xFF30221C),
+            ? [
+                GameTheme.darkBackground,
+                GameTheme.primaryLight.withValues(alpha: 0.08),
+                GameTheme.primaryLight.withValues(alpha: 0.14),
+                GameTheme.darkSurface,
               ]
-            : const [
-                Color(0xFFFBF4ED),
-                Color(0xFFF6E3D5),
-                Color(0xFFFAE8D3),
-                Color(0xFFFCE7CE),
+            : [
+                GameTheme.canvas,
+                GameTheme.primary.withValues(alpha: 0.06),
+                GameTheme.primary.withValues(alpha: 0.12),
+                GameTheme.surfaceRaised,
               ],
         stops: const [0.0, 0.38, 0.72, 1.0],
       ).createShader(Rect.fromLTWH(0, 0, w, h));
@@ -1708,8 +1708,8 @@ class _WoodlandStagePainter extends CustomPainter {
     final glowPaint = Paint()
       ..shader = RadialGradient(
         colors: [
-          (isDark ? const Color(0xFFE87A54) : const Color(0xFFF5B041))
-              .withValues(alpha: (isDark ? 0.22 : 0.34) + 0.06 * wave),
+          (isDark ? GameTheme.primaryLight : GameTheme.primary)
+              .withValues(alpha: (isDark ? 0.16 : 0.18) + 0.04 * wave),
           Colors.transparent,
         ],
       ).createShader(
@@ -1721,15 +1721,15 @@ class _WoodlandStagePainter extends CustomPainter {
     canvas.drawCircle(sunCenter, 56 + 6 * wave, glowPaint);
 
     final discPaint = Paint()
-      ..color = (isDark ? const Color(0xFFFDEBD0) : const Color(0xFFFFFBF4))
-          .withValues(alpha: 0.88)
+      ..color = (isDark ? GameTheme.darkTextPrimary : Colors.white)
+          .withValues(alpha: isDark ? 0.22 : 0.68)
       ..style = PaintingStyle.fill;
-    canvas.drawCircle(sunCenter, 14, discPaint);
+    canvas.drawCircle(sunCenter, 13, discPaint);
 
     // Drifting horizon clouds
     final cloudPaint = Paint()
-      ..color = (isDark ? const Color(0xFF332620) : Colors.white)
-          .withValues(alpha: isDark ? 0.24 : 0.45)
+      ..color = (isDark ? GameTheme.primaryLight : Colors.white)
+          .withValues(alpha: isDark ? 0.10 : 0.36)
       ..style = PaintingStyle.fill;
     canvas.drawRRect(
       RRect.fromRectAndRadius(
@@ -1743,10 +1743,10 @@ class _WoodlandStagePainter extends CustomPainter {
       cloudPaint,
     );
 
-    // 3. Far Distant Misty Ridge
+    // 3. Far Distant Misty Ridge (~14% opacity)
     final farRidgePaint = Paint()
-      ..color = (isDark ? const Color(0xFF1E1715) : const Color(0xFFE5D2C4))
-          .withValues(alpha: isDark ? 0.48 : 0.65)
+      ..color = (isDark ? GameTheme.primaryLight : GameTheme.primary)
+          .withValues(alpha: isDark ? 0.10 : 0.12)
       ..style = PaintingStyle.fill;
     final farRidge = Path()
       ..moveTo(0, h * 0.46)
@@ -1757,10 +1757,10 @@ class _WoodlandStagePainter extends CustomPainter {
       ..close();
     canvas.drawPath(farRidge, farRidgePaint);
 
-    // 4. Clustered Organic Pine Groves with gentle wind sway
+    // 4. Clustered Organic Pine Groves with gentle wind sway (~20% opacity)
     final pinePaint = Paint()
-      ..color = (isDark ? const Color(0xFF1D2B20) : const Color(0xFF4E6E52))
-          .withValues(alpha: isDark ? 0.70 : 0.55)
+      ..color = (isDark ? GameTheme.primaryLight : GameTheme.primary)
+          .withValues(alpha: isDark ? 0.18 : 0.18)
       ..style = PaintingStyle.fill;
 
     void drawTree(double cx, double cy, double scale, double treeSway) {
@@ -1784,15 +1784,11 @@ class _WoodlandStagePainter extends CustomPainter {
     drawTree(w * 0.86, h * 0.52, 0.85, sway * 0.9);
     drawTree(w * 0.93, h * 0.54, 0.70, -sway);
 
-    // 5. Midground Dune (Warm Ochre / Terracotta)
+    // 5. Midground Sage Dune (~18% opacity)
     final midHillPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: isDark
-            ? const [Color(0xFF241914), Color(0xFF19120F)]
-            : const [Color(0xFFDCA489), Color(0xFFC88265)],
-      ).createShader(Rect.fromLTWH(0, h * 0.48, w, h * 0.52));
+      ..color = (isDark ? GameTheme.primaryLight : GameTheme.primary)
+          .withValues(alpha: isDark ? 0.14 : 0.16)
+      ..style = PaintingStyle.fill;
     final midHill = Path()
       ..moveTo(0, h * 0.53)
       ..quadraticBezierTo(w * 0.28, h * 0.58, w * 0.58, h * 0.52)
@@ -1802,15 +1798,11 @@ class _WoodlandStagePainter extends CustomPainter {
       ..close();
     canvas.drawPath(midHill, midHillPaint);
 
-    // 6. Foreground Rolling Terracotta Dunes
+    // 6. Foreground Rolling Sage Meadow (~22% opacity)
     final hillPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: isDark
-            ? const [Color(0xFF2E1C15), Color(0xFF1C130F)]
-            : const [Color(0xFFC85A32), Color(0xFFA64420)],
-      ).createShader(Rect.fromLTWH(0, h * 0.52, w, h * 0.48));
+      ..color = (isDark ? GameTheme.primaryLight : GameTheme.primary)
+          .withValues(alpha: isDark ? 0.20 : 0.22)
+      ..style = PaintingStyle.fill;
 
     final hillPath = Path()
       ..moveTo(0, h * 0.59)
@@ -1821,15 +1813,15 @@ class _WoodlandStagePainter extends CustomPainter {
       ..close();
     canvas.drawPath(hillPath, hillPaint);
 
-    // 7. Gentle Floating Amber Particles / Fireflies
+    // 7. Gentle Floating Botanical Fireflies
     final particlePaint = Paint()
-      ..color = (isDark ? const Color(0xFFF5B041) : const Color(0xFFE5A93C))
-          .withValues(alpha: (isDark ? 0.55 : 0.32) + 0.15 * wave);
+      ..color = (isDark ? GameTheme.primaryLight : GameTheme.primary)
+          .withValues(alpha: (isDark ? 0.35 : 0.24) + 0.10 * wave);
     for (int i = 0; i < 6; i++) {
       final angle = animValue * math.pi + (i * 1.05);
       final px = (w * 0.14) + (i * (w * 0.14)) + math.cos(angle) * 8;
       final py = (h * 0.28) + math.sin(angle * 1.3) * 12;
-      canvas.drawCircle(Offset(px, py), 2.2, particlePaint);
+      canvas.drawCircle(Offset(px, py), 2.0, particlePaint);
     }
   }
 
@@ -1851,7 +1843,7 @@ class _XpHaloPainter extends CustomPainter {
 
     // Soft sanctuary grounding pad inside the halo
     final padPaint = Paint()
-      ..color = (isDark ? const Color(0xFF1D1614) : const Color(0xFFFBF6EE))
+      ..color = (isDark ? GameTheme.darkSurface : GameTheme.surface)
           .withValues(alpha: isDark ? 0.55 : 0.65)
       ..style = PaintingStyle.fill;
     canvas.drawCircle(center, radius - 3, padPaint);
