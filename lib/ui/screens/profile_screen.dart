@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/constants/game_constants.dart';
 import '../../core/theme/game_theme.dart';
 import '../../models/habit.dart';
 import '../../models/pet.dart';
@@ -14,6 +13,7 @@ import '../../providers/auth_provider.dart';
 import '../../services/feedback_service.dart';
 import '../../services/notification_service.dart';
 import '../widgets/pet_face_avatar.dart';
+import '../widgets/user_avatar_badge.dart';
 import 'account_details_screen.dart';
 import 'auth_page.dart';
 import 'contact_page.dart';
@@ -80,44 +80,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     ).catchError((e) => debugPrint('Reminder refresh error: $e'));
   }
 
-  void _handleCloudBackup() async {
-    final profile = ref.read(profileProvider);
-    final pet = ref.read(petProvider);
-    final habits = ref.read(habitsProvider);
-    final syncService = ref.read(syncServiceProvider);
-    FeedbackService.lightTap();
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: Text('Syncing data to cloud...'),
-        duration: Duration(seconds: 2),
-      ),
-    );
-
-    final success = await syncService.backupUserData(
-      profile: profile,
-      pet: pet,
-      habits: habits,
-    );
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      FeedbackService.lightTap();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text(
-            success
-                ? 'Cloud backup successful! Everything is synced.'
-                : 'Data saved locally. Will sync when back online.',
-          ),
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    }
-  }
-
   void _handleExportData() {
     final profile = ref.read(profileProvider);
     final pet = ref.read(petProvider);
@@ -144,178 +106,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  void _handleResetData() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: GameTheme.surfaceOf(isDark),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(GameRadius.xl),
-        ),
-        title: const Text(
-          'Reset all progress and restore default habits?',
-          style: TextStyle(
-            fontFamily: GameTextStyles.displayFamily,
-            fontWeight: FontWeight.w700,
-            fontSize: 18,
-          ),
-        ),
-        content: const Text(
-          'This will reset habits, streaks, and companion progress back to the clean starter state.',
-          style: TextStyle(
-            fontFamily: GameTextStyles.bodyFamily,
-            fontSize: 13.5,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: GameTheme.accentRuby,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(GameRadius.md),
-              ),
-            ),
-            onPressed: () async {
-              Navigator.pop(ctx);
-              final storage = ref.read(storageServiceProvider);
-              final now = DateTime.now();
-
-              final starterHabits = [
-                Habit(
-                  id: 'seed_water',
-                  title: 'Drink 500ml water',
-                  description: 'Morning hydration before caffeine',
-                  category: CategoryItem(
-                    id: 'health',
-                    name: 'Health',
-                    color: GameTheme.primaryOf(isDark),
-                  ),
-                  frequency: HabitFrequency.daily,
-                  timeOfDay: HabitTimeOfDay.morning,
-                  xpReward: 15,
-                  currentStreak: 0,
-                  bestStreak: 0,
-                  completedDates: const [],
-                  createdAt: now,
-                ),
-                Habit(
-                  id: 'seed_walk',
-                  title: '15-minute nature walk',
-                  description: 'Brisk walk around the neighborhood',
-                  category: const CategoryItem(
-                    id: 'fitness',
-                    name: 'Fitness',
-                    color: Color(0xFFEF4444),
-                  ),
-                  frequency: HabitFrequency.daily,
-                  timeOfDay: HabitTimeOfDay.afternoon,
-                  xpReward: 20,
-                  currentStreak: 0,
-                  bestStreak: 0,
-                  completedDates: const [],
-                  createdAt: now,
-                ),
-                Habit(
-                  id: 'seed_read',
-                  title: 'Read 10 pages of a book',
-                  description: 'Mindful reading session',
-                  category: const CategoryItem(
-                    id: 'focus',
-                    name: 'Focus',
-                    color: Color(0xFF6366F1),
-                  ),
-                  frequency: HabitFrequency.daily,
-                  timeOfDay: HabitTimeOfDay.evening,
-                  xpReward: 25,
-                  currentStreak: 0,
-                  bestStreak: 0,
-                  completedDates: const [],
-                  createdAt: now,
-                ),
-                Habit(
-                  id: 'seed_meditate',
-                  title: '5 minutes mindful breathing',
-                  description: 'Clear mind and center thoughts',
-                  category: const CategoryItem(
-                    id: 'mind',
-                    name: 'Mind',
-                    color: Color(0xFF8B5CF6),
-                  ),
-                  frequency: HabitFrequency.daily,
-                  timeOfDay: HabitTimeOfDay.morning,
-                  xpReward: 15,
-                  currentStreak: 0,
-                  bestStreak: 0,
-                  completedDates: const [],
-                  createdAt: now,
-                ),
-              ];
-              await storage.saveHabits(starterHabits);
-              ref.read(habitsProvider.notifier).reload(starterHabits);
-
-              final resetPet = Pet(
-                id: 'pet_starter',
-                name: 'Luna',
-                species: PetSpecies.redPanda,
-                level: 1,
-                currentXp: 0,
-                availableFoodXp: 0,
-                happiness: 1.0,
-                stage: 1,
-              );
-              await storage.savePet(resetPet);
-              ref.read(petProvider.notifier).reload(resetPet);
-
-              final resetProfile = UserProfile(
-                id: 'user_local_1',
-                username: 'Pathfinder',
-                displayName: 'Pathfinder',
-                handle: '@pathfinder',
-                woodlandTitle: 'Mindful Pathfinder',
-                avatarPreset: 'panda',
-                dailyRitualGoal: 5,
-                countryCode: 'NP',
-                totalLifetimeXp: 0,
-                weekXp: 0,
-                weekStartKey: Habit.formatDate(Habit.weekStart(now)),
-              );
-              await storage.saveProfile(resetProfile);
-              ref.read(profileProvider.notifier).reload(resetProfile);
-              ref.invalidate(liveLeaderboardProvider);
-
-              FeedbackService.levelUp();
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    behavior: SnackBarBehavior.floating,
-                    content: Text(
-                      'All progress reset to starter data successfully!',
-                    ),
-                    duration: Duration(seconds: 2),
-                  ),
-                );
-              }
-            },
-            child: const Text('Reset'),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildProfileAvatar(
     UserProfile profile,
     bool isDark, {
     double size = 48,
   }) {
     final preset = profile.avatarPreset;
+    if (UserAvatarBadge.findPreset(preset) != null) {
+      return UserAvatarBadge(
+        presetId: preset,
+        size: size,
+        fallbackInitial: profile.effectiveDisplayName,
+      );
+    }
     switch (preset) {
       case 'fox':
         return PetFaceAvatar(species: PetSpecies.forestFox, size: size);
@@ -513,7 +316,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       backgroundColor: GameTheme.canvasOf(isDark),
       body: SafeArea(
         child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
+          physics: const ClampingScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -532,31 +335,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
               const SizedBox(height: 18),
 
-              // ── Compact Profile Header ─────────────────────────────────
-              _buildCompactProfileHeader(
+              // ── Unified Premium Profile Card ──────────────────────────
+              _buildUnifiedProfileCard(
                 profile: profile,
                 pet: pet,
                 maxStreak: maxStreak,
+                totalXp: profile.totalLifetimeXp,
+                completionRate: completionRate,
                 isGuest: isGuest,
                 email: authState.user?.email,
                 tp: tp,
                 ts: ts,
                 tm: tm,
                 isDark: isDark,
-              ),
-
-              const SizedBox(height: 12),
-
-              // ── 4-Stat Summary Tactile Row ─────────────────────────────
-              _buildStatSummaryRow(
-                maxStreak: maxStreak,
-                totalXp: profile.totalLifetimeXp,
-                petLevel: pet.level,
-                petName: pet.name,
-                completionRate: completionRate,
-                isDark: isDark,
-                tp: tp,
-                ts: ts,
               ),
 
               if (isGuest) ...[
@@ -872,40 +663,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       color: tm,
                     ),
                   ),
-                  _buildHairlineDivider(isDark),
-                  _buildCleanTile(
-                    title: 'Cloud Sync',
-                    subtitle:
-                        isGuest ? 'Sign in to sync' : 'Sync latest routine logs',
-                    tp: tp,
-                    ts: ts,
-                    onTap: isGuest
-                        ? () => Navigator.push(
-                              context,
-                              GameTheme.smoothRoute(
-                                const AuthPage(isInitialAuth: false),
-                              ),
-                            )
-                        : _handleCloudBackup,
-                    trailing: Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
-                      color: tm,
-                    ),
-                  ),
-                  _buildHairlineDivider(isDark),
-                  _buildCleanTile(
-                    title: 'Reset Local Data',
-                    subtitle: 'Restore default sample habits & companion',
-                    tp: tp,
-                    ts: ts,
-                    onTap: _handleResetData,
-                    trailing: Icon(
-                      Icons.refresh_rounded,
-                      size: 20,
-                      color: tm,
-                    ),
-                  ),
+
                 ],
               ),
 
@@ -919,7 +677,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 children: [
                   _buildCleanTile(
                     title: 'Contact & Support',
-                    subtitle: 'Report an issue or share feedback',
                     tp: tp,
                     ts: ts,
                     onTap: () {
@@ -938,7 +695,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   _buildHairlineDivider(isDark),
                   _buildCleanTile(
                     title: 'Privacy Policy',
-                    subtitle: 'How your data is protected',
                     tp: tp,
                     ts: ts,
                     onTap: () => Navigator.push(
@@ -954,7 +710,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   _buildHairlineDivider(isDark),
                   _buildCleanTile(
                     title: 'Terms of Service',
-                    subtitle: 'Sanctuary guidelines and terms',
                     tp: tp,
                     ts: ts,
                     onTap: () => Navigator.push(
@@ -1021,10 +776,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  Widget _buildCompactProfileHeader({
+  Widget _buildUnifiedProfileCard({
     required UserProfile profile,
     required Pet pet,
     required int maxStreak,
+    required int totalXp,
+    required int completionRate,
     required bool isGuest,
     required String? email,
     required Color tp,
@@ -1034,205 +791,194 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }) {
     final primaryCol = GameTheme.primaryOf(isDark);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
         color: GameTheme.surfaceElevatedOf(isDark),
-        borderRadius: BorderRadius.circular(GameRadius.lg),
+        borderRadius: BorderRadius.circular(GameRadius.xl),
         border: Border.all(
           color: GameTheme.borderOf(isDark),
           width: 1.0,
         ),
-      ),
-      child: Row(
-        children: [
-          GestureDetector(
-            onTap: () => _showEditProfileSheet(profile, pet),
-            behavior: HitTestBehavior.opaque,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                _buildProfileAvatar(profile, isDark, size: 52),
-                Positioned(
-                  bottom: -2,
-                  right: -2,
-                  child: Container(
-                    padding: const EdgeInsets.all(3.5),
-                    decoration: BoxDecoration(
-                      color: primaryCol,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: GameTheme.surfaceOf(isDark),
-                        width: 1.5,
-                      ),
-                    ),
-                    child: Icon(
-                      Icons.edit_rounded,
-                      size: 9.5,
-                      color: GameTheme.onPrimaryOf(isDark),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        ],
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 14, 16),
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        profile.effectiveDisplayName,
-                        style: TextStyle(
-                          fontFamily: GameTextStyles.displayFamily,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: tp,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    IconButton(
-                      icon: const Icon(Icons.edit_outlined, size: 16),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 24,
-                        minHeight: 24,
-                      ),
-                      color: ts,
-                      tooltip: 'Edit Profile',
-                      onPressed: () => _showEditProfileSheet(profile, pet),
-                    ),
-                  ],
-                ),
-                Text(
-                  '${profile.effectiveHandle} · ${profile.woodlandTitle}',
-                  style: TextStyle(
-                    fontFamily: GameTextStyles.bodyFamily,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: ts,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                if (!isGuest && email != null) ...[
-                  Row(
+                GestureDetector(
+                  onTap: () => _showEditProfileSheet(profile, pet),
+                  behavior: HitTestBehavior.opaque,
+                  child: Stack(
+                    clipBehavior: Clip.none,
                     children: [
-                      Icon(
-                        Icons.verified_rounded,
-                        size: 13,
-                        color: primaryCol,
-                      ),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          email,
-                          style: TextStyle(
-                            fontFamily: GameTextStyles.monoFamily,
-                            fontSize: 12,
-                            color: ts,
+                      _buildProfileAvatar(profile, isDark, size: 56),
+                      Positioned(
+                        bottom: -2,
+                        right: -2,
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: primaryCol,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: GameTheme.surfaceElevatedOf(isDark),
+                              width: 1.8,
+                            ),
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          child: Icon(
+                            Icons.edit_rounded,
+                            size: 10,
+                            color: GameTheme.onPrimaryOf(isDark),
+                          ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 2),
-                ],
-                Text(
-                  '$maxStreak Days Streak · Level ${pet.level} ${pet.name}',
-                  style: TextStyle(
-                    fontFamily: GameTextStyles.bodyFamily,
-                    fontSize: 12.5,
-                    color: ts,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              profile.effectiveDisplayName,
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.displayFamily,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: tp,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          IconButton(
+                            icon: const Icon(Icons.edit_outlined, size: 16),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: 26,
+                              minHeight: 26,
+                            ),
+                            color: ts,
+                            tooltip: 'Edit Profile',
+                            onPressed: () => _showEditProfileSheet(profile, pet),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        '${profile.effectiveHandle} · ${profile.woodlandTitle}',
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.bodyFamily,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: ts,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (!isGuest && email != null) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.verified_rounded,
+                              size: 13,
+                              color: primaryCol,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                email,
+                                style: TextStyle(
+                                  fontFamily: GameTextStyles.monoFamily,
+                                  fontSize: 11.5,
+                                  color: ts,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatSummaryRow({
-    required int maxStreak,
-    required int totalXp,
-    required int petLevel,
-    required String petName,
-    required int completionRate,
-    required bool isDark,
-    required Color tp,
-    required Color ts,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-      decoration: BoxDecoration(
-        color: GameTheme.surfaceElevatedOf(isDark),
-        borderRadius: BorderRadius.circular(GameRadius.lg),
-        border: Border.all(
-          color: GameTheme.borderOf(isDark),
-          width: 1.0,
-        ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _buildStatItem(
-              icon: Icons.local_fire_department_rounded,
-              iconColor: GameTheme.amberText(isDark),
-              value: '${maxStreak}d',
-              label: 'Streak',
-              badgeBg: GameTheme.amberFill(isDark),
-              badgeBorder: GameTheme.amberBorder(isDark),
-              tp: tp,
-              ts: ts,
-            ),
+          Divider(
+            height: 1,
+            thickness: 0.7,
+            color: GameTheme.borderOf(isDark),
           ),
-          _buildStatDivider(isDark),
-          Expanded(
-            child: _buildStatItem(
-              icon: Icons.bolt_rounded,
-              iconColor: GameTheme.amberText(isDark),
-              value: '$totalXp',
-              label: 'Total XP',
-              badgeBg: GameTheme.amberFill(isDark),
-              badgeBorder: GameTheme.amberBorder(isDark),
-              tp: tp,
-              ts: ts,
-            ),
-          ),
-          _buildStatDivider(isDark),
-          Expanded(
-            child: _buildStatItem(
-              icon: Icons.pets_rounded,
-              iconColor: GameTheme.primaryOf(isDark),
-              value: 'Lv. $petLevel',
-              label: petName,
-              badgeBg: GameTheme.selectedCardFill(isDark),
-              badgeBorder: GameTheme.selectedCardBorder(isDark),
-              tp: tp,
-              ts: ts,
-            ),
-          ),
-          _buildStatDivider(isDark),
-          Expanded(
-            child: _buildStatItem(
-              icon: Icons.task_alt_rounded,
-              iconColor: GameTheme.forestOf(isDark),
-              value: '$completionRate%',
-              label: 'Done',
-              badgeBg: GameTheme.completedRowFill(isDark),
-              badgeBorder: GameTheme.completedRowBorder(isDark),
-              tp: tp,
-              ts: ts,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _buildStatItem(
+                    icon: Icons.local_fire_department_rounded,
+                    iconColor: GameTheme.amberText(isDark),
+                    value: '${maxStreak}d',
+                    label: 'Streak',
+                    badgeBg: GameTheme.amberFill(isDark),
+                    badgeBorder: GameTheme.amberBorder(isDark),
+                    tp: tp,
+                    ts: ts,
+                  ),
+                ),
+                _buildStatDivider(isDark),
+                Expanded(
+                  child: _buildStatItem(
+                    icon: Icons.bolt_rounded,
+                    iconColor: GameTheme.amberText(isDark),
+                    value: '$totalXp',
+                    label: 'Total XP',
+                    badgeBg: GameTheme.amberFill(isDark),
+                    badgeBorder: GameTheme.amberBorder(isDark),
+                    tp: tp,
+                    ts: ts,
+                  ),
+                ),
+                _buildStatDivider(isDark),
+                Expanded(
+                  child: _buildStatItem(
+                    icon: Icons.pets_rounded,
+                    iconColor: primaryCol,
+                    value: 'Lv. ${pet.level}',
+                    label: pet.name,
+                    badgeBg: GameTheme.selectedCardFill(isDark),
+                    badgeBorder: GameTheme.selectedCardBorder(isDark),
+                    tp: tp,
+                    ts: ts,
+                  ),
+                ),
+                _buildStatDivider(isDark),
+                Expanded(
+                  child: _buildStatItem(
+                    icon: Icons.task_alt_rounded,
+                    iconColor: GameTheme.forestOf(isDark),
+                    value: '$completionRate%',
+                    label: 'Done',
+                    badgeBg: GameTheme.completedRowFill(isDark),
+                    badgeBorder: GameTheme.completedRowBorder(isDark),
+                    tp: tp,
+                    ts: ts,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

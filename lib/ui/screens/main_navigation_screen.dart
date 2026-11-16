@@ -80,7 +80,14 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
       leaderboardBadge = 1;
     }
 
-    return Scaffold(
+    return PopScope(
+      canPop: _currentIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _currentIndex != 0) {
+          setState(() => _currentIndex = 0);
+        }
+      },
+      child: Scaffold(
       body: FadeIndexedStack(index: _currentIndex, children: screens),
       bottomNavigationBar: PawketsNavBar(
         index: _currentIndex,
@@ -117,6 +124,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
           if (navIndex == 2) _markLeaderboardSeen();
         },
       ),
+    ),
     );
   }
 }

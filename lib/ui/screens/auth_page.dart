@@ -78,7 +78,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
 
     _ambientCtl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 5200),
+      duration: const Duration(milliseconds: 5600),
     )..repeat(reverse: true);
 
     // Login Form
@@ -405,7 +405,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
     }
   }
 
-  // ── Theme helpers (Warm Terracotta & Oat System) ───────────────────────
+  // ── Theme helpers (Calm Botanical Sage & Mist) ───────────────────────
 
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
   Color get _canvasBg => GameTheme.canvasOf(_isDark);
@@ -437,7 +437,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
       errorMaxLines: 2,
       filled: true,
       fillColor: _fieldFill,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(GameRadius.lg),
         borderSide: BorderSide(color: _border, width: 1.0),
@@ -466,40 +466,27 @@ class _AuthPageState extends ConsumerState<AuthPage>
     final authState = ref.watch(authProvider);
     final size = MediaQuery.of(context).size;
     final screenHeight = size.height;
-    final headerHeight = (screenHeight * 0.38).clamp(235.0, 310.0);
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final headerHeight = (screenHeight * 0.34).clamp(210.0, 280.0);
 
     return Scaffold(
       backgroundColor: _canvasBg,
-      body: Stack(
+      resizeToAvoidBottomInset: true,
+      body: Column(
         children: [
-          // 1. Animated Warm Terracotta Horizon Art Header
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
+          // 1. Fixed Calm Gamified Scenery Header (never covered when sheet scrolls)
+          SizedBox(
             height: headerHeight,
+            width: double.infinity,
             child: _buildHeader(context, headerHeight),
           ),
 
-          // 2. Sheet Container starting from header curve down with NO empty gap
-          Positioned.fill(
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(height: headerHeight - 28),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight:
-                          (screenHeight - (headerHeight - 28) - bottomInset)
-                              .clamp(0.0, double.infinity),
-                    ),
-                    child: _buildSheetContainer(authState),
-                  ),
-                ],
+          // 2. Scrollable Rounded Auth Sheet below the scenery
+          Expanded(
+            child: Transform.translate(
+              offset: const Offset(0, -24),
+              child: SizedBox(
+                height: double.infinity,
+                child: _buildSheetContainer(authState),
               ),
             ),
           ),
@@ -515,7 +502,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // 1. Animated Custom Horizon Art Painter (Cozy Sanctuary Landscape)
+          // 1. Calm ~20% Opacity Gamified Sanctuary Landscape
           Positioned.fill(
             child: AnimatedBuilder(
               animation: _ambientCtl,
@@ -528,92 +515,53 @@ class _AuthPageState extends ConsumerState<AuthPage>
             ),
           ),
 
-          // 2. Top Navigation & Sanctuary Pill Badge
+          // 2. Back Button on Top-Left (handles both nested push and initial onboarding flow)
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () {
-                        if (widget.isInitialAuth) {
-                          Navigator.of(context).pushReplacement(
-                            GameTheme.smoothRoute(const OnboardingFlow()),
-                          );
-                        } else {
-                          Navigator.pop(context);
-                        }
-                      },
-                      borderRadius: BorderRadius.circular(22),
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: (_isDark
-                                  ? const Color(0xFF241E1C)
-                                  : Colors.white)
-                              .withValues(alpha: 0.90),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: _border,
-                            width: 0.8,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.08),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
+              padding: const EdgeInsets.only(left: 16, top: 8),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () {
+                      if (Navigator.of(context).canPop()) {
+                        Navigator.of(context).pop();
+                      } else if (widget.isInitialAuth) {
+                        Navigator.of(context).pushReplacement(
+                          GameTheme.smoothRoute(const OnboardingFlow()),
+                        );
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(22),
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: _sheetBg.withValues(alpha: 0.90),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: _border,
+                          width: 0.9,
                         ),
-                        child: Center(
-                          child: Icon(
-                            Icons.arrow_back_rounded,
-                            size: 20,
-                            color: _textPri,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.06),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
                           ),
+                        ],
+                      ),
+                      child: Center(
+                        child: Icon(
+                          Icons.arrow_back_rounded,
+                          size: 20,
+                          color: _textPri,
                         ),
                       ),
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: (_isDark
-                              ? const Color(0xFF241E1C)
-                              : Colors.white)
-                          .withValues(alpha: 0.85),
-                      borderRadius: BorderRadius.circular(GameRadius.pill),
-                      border: Border.all(color: _border, width: 0.8),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.spa_rounded,
-                          size: 14,
-                          color: _primaryCol,
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          'Pawkets Sanctuary',
-                          style: TextStyle(
-                            fontFamily: GameTextStyles.bodyFamily,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: _textPri,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -641,267 +589,188 @@ class _AuthPageState extends ConsumerState<AuthPage>
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: _isDark ? 0.35 : 0.06),
-            blurRadius: 18,
+            color: Colors.black.withValues(alpha: _isDark ? 0.30 : 0.05),
+            blurRadius: 16,
             offset: const Offset(0, -4),
           ),
         ],
       ),
-      padding: EdgeInsets.fromLTRB(24, 14, 24, 18 + bottomPadding),
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 440),
-          child: AnimatedSize(
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeOutCubic,
+      child: ClipRRect(
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(GameRadius.xxl),
+          topRight: Radius.circular(GameRadius.xxl),
+        ),
+        child: SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(24, 14, 24, 24 + bottomPadding),
+          child: Align(
             alignment: Alignment.topCenter,
-            child: _awaitingOtp
-                ? _buildOtpView(authState)
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Subtle Handle Bar
-                      Center(
-                        child: Container(
-                          width: 36,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: _isDark ? Colors.white24 : Colors.black12,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-
-                      // Segmented Pill Mode Switcher
-                      _buildModeTogglePill(),
-                      const SizedBox(height: 16),
-
-                      // Title & Subtitle
-                      Text(
-                        _isSignUp ? 'Create Account' : 'Welcome Back',
-                        style: TextStyle(
-                          fontFamily: GameTextStyles.displayFamily,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.4,
-                          color: _textPri,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        _isSignUp
-                            ? 'Begin your mindful journey with a companion'
-                            : 'Sign in and pick up where you left off',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontFamily: GameTextStyles.bodyFamily,
-                          color: _textSec,
-                        ),
-                      ),
-
-                      if (authState.errorMessage != null) ...[
-                        const SizedBox(height: 12),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 9,
-                          ),
-                          decoration: BoxDecoration(
-                            color: GameTheme.accentRuby.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(GameRadius.md),
-                            border: Border.all(
-                              color:
-                                  GameTheme.accentRuby.withValues(alpha: 0.4),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: AnimatedSize(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: _awaitingOtp
+                    ? _buildOtpView(authState)
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Subtle Handle Bar
+                          Center(
+                            child: Container(
+                              width: 36,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: _isDark ? Colors.white24 : Colors.black12,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
                             ),
                           ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.error_outline_rounded,
-                                size: 17,
-                                color: GameTheme.accentRuby,
+                          const SizedBox(height: 16),
+
+                          // Title & Subtitle
+                          Text(
+                            _isSignUp ? 'Create Account' : 'Welcome Back',
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.displayFamily,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.4,
+                              color: _textPri,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            _isSignUp
+                                ? 'Begin your mindful journey with a companion'
+                                : 'Sign in and pick up where you left off',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontFamily: GameTextStyles.bodyFamily,
+                              color: _textSec,
+                            ),
+                          ),
+
+                          if (authState.errorMessage != null) ...[
+                            const SizedBox(height: 12),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 9,
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  authState.errorMessage!,
-                                  style: const TextStyle(
-                                    fontFamily: GameTextStyles.bodyFamily,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                              decoration: BoxDecoration(
+                                color:
+                                    GameTheme.accentRuby.withValues(alpha: 0.12),
+                                borderRadius:
+                                    BorderRadius.circular(GameRadius.md),
+                                border: Border.all(
+                                  color: GameTheme.accentRuby
+                                      .withValues(alpha: 0.4),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.error_outline_rounded,
+                                    size: 17,
                                     color: GameTheme.accentRuby,
                                   ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-
-                      const SizedBox(height: 16),
-
-                      // Smooth Transition between Login and Signup Forms
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 220),
-                        switchInCurve: Curves.easeOutCubic,
-                        switchOutCurve: Curves.easeInCubic,
-                        transitionBuilder: (child, animation) {
-                          return FadeTransition(
-                            opacity: animation,
-                            child: SlideTransition(
-                              position: Tween<Offset>(
-                                begin: const Offset(0.0, 0.03),
-                                end: Offset.zero,
-                              ).animate(animation),
-                              child: child,
-                            ),
-                          );
-                        },
-                        child: _isSignUp
-                            ? _buildSignUpForm(authState)
-                            : _buildLoginForm(authState),
-                      ),
-
-                      const SizedBox(height: 14),
-                      _buildDivider(),
-                      const SizedBox(height: 14),
-                      _buildGoogleBtn(authState),
-
-                      const SizedBox(height: 14),
-                      Center(
-                        child: GestureDetector(
-                          onTap: () => _switchTab(!_isSignUp),
-                          behavior: HitTestBehavior.opaque,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 3,
-                              horizontal: 8,
-                            ),
-                            child: RichText(
-                              text: TextSpan(
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.bodyFamily,
-                                  fontSize: 13,
-                                  color: _textSec,
-                                ),
-                                children: [
-                                  TextSpan(
-                                    text: _isSignUp
-                                        ? 'Already have an account? '
-                                        : 'Don\'t have an account? ',
-                                  ),
-                                  TextSpan(
-                                    text: _isSignUp ? 'Log In' : 'Sign Up',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: _primaryCol,
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      authState.errorMessage!,
+                                      style: const TextStyle(
+                                        fontFamily: GameTextStyles.bodyFamily,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: GameTheme.accentRuby,
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                          ),
-                        ),
-                      ),
+                          ],
 
-                      if (widget.isInitialAuth) ...[
-                        const SizedBox(height: 6),
-                        _buildGuestBtn(),
-                      ],
-                    ],
-                  ),
+                          const SizedBox(height: 18),
+
+                          // Smooth Transition between Login and Signup Forms
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 220),
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeInCubic,
+                            transitionBuilder: (child, animation) {
+                              return FadeTransition(
+                                opacity: animation,
+                                child: SlideTransition(
+                                  position: Tween<Offset>(
+                                    begin: const Offset(0.0, 0.03),
+                                    end: Offset.zero,
+                                  ).animate(animation),
+                                  child: child,
+                                ),
+                              );
+                            },
+                            child: _isSignUp
+                                ? _buildSignUpForm(authState)
+                                : _buildLoginForm(authState),
+                          ),
+
+                          const SizedBox(height: 16),
+                          _buildDivider(),
+                          const SizedBox(height: 16),
+                          _buildGoogleBtn(authState),
+
+                          const SizedBox(height: 16),
+                          Center(
+                            child: GestureDetector(
+                              onTap: () => _switchTab(!_isSignUp),
+                              behavior: HitTestBehavior.opaque,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 4,
+                                  horizontal: 8,
+                                ),
+                                child: RichText(
+                                  text: TextSpan(
+                                    style: TextStyle(
+                                      fontFamily: GameTextStyles.bodyFamily,
+                                      fontSize: 13,
+                                      color: _textSec,
+                                    ),
+                                    children: [
+                                      TextSpan(
+                                        text: _isSignUp
+                                            ? 'Already have an account? '
+                                            : 'Don\'t have an account? ',
+                                      ),
+                                      TextSpan(
+                                        text: _isSignUp ? 'Log In' : 'Sign Up',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          color: _primaryCol,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          if (widget.isInitialAuth) ...[
+                            const SizedBox(height: 8),
+                            _buildGuestBtn(),
+                          ],
+                        ],
+                      ),
+              ),
+            ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildModeTogglePill() {
-    return Container(
-      height: 40,
-      padding: const EdgeInsets.all(3.5),
-      decoration: BoxDecoration(
-        color: _fieldFill,
-        borderRadius: BorderRadius.circular(GameRadius.pill),
-        border: Border.all(color: _border, width: 0.8),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: GestureDetector(
-              onTap: () => _switchTab(false),
-              behavior: HitTestBehavior.opaque,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOutCubic,
-                decoration: BoxDecoration(
-                  color: !_isSignUp ? _sheetBg : Colors.transparent,
-                  borderRadius: BorderRadius.circular(GameRadius.pill),
-                  boxShadow: !_isSignUp
-                      ? [
-                          BoxShadow(
-                            color: Colors.black.withValues(
-                              alpha: _isDark ? 0.25 : 0.06,
-                            ),
-                            blurRadius: 6,
-                            offset: const Offset(0, 1),
-                          ),
-                        ]
-                      : const [],
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  'Sign In',
-                  style: TextStyle(
-                    fontFamily: GameTextStyles.bodyFamily,
-                    fontSize: 12.5,
-                    fontWeight: !_isSignUp ? FontWeight.w700 : FontWeight.w600,
-                    color: !_isSignUp ? _textPri : _textSec,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: GestureDetector(
-              onTap: () => _switchTab(true),
-              behavior: HitTestBehavior.opaque,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOutCubic,
-                decoration: BoxDecoration(
-                  color: _isSignUp ? _sheetBg : Colors.transparent,
-                  borderRadius: BorderRadius.circular(GameRadius.pill),
-                  boxShadow: _isSignUp
-                      ? [
-                          BoxShadow(
-                            color: Colors.black.withValues(
-                              alpha: _isDark ? 0.25 : 0.06,
-                            ),
-                            blurRadius: 6,
-                            offset: const Offset(0, 1),
-                          ),
-                        ]
-                      : const [],
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  'New Account',
-                  style: TextStyle(
-                    fontFamily: GameTextStyles.bodyFamily,
-                    fontSize: 12.5,
-                    fontWeight: _isSignUp ? FontWeight.w700 : FontWeight.w600,
-                    color: _isSignUp ? _textPri : _textSec,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -984,52 +853,23 @@ class _AuthPageState extends ConsumerState<AuthPage>
                   ),
                 ),
                 const SizedBox(height: 14),
-                Text(
-                  'Account Email',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: GameTextStyles.bodyFamily,
-                    color: _textPri,
-                  ),
-                ),
-                const SizedBox(height: 5),
                 TextField(
                   controller: resetEmailCtl,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: _cleanFieldDeco(hint: 'name@example.com'),
+                  decoration: _cleanFieldDeco(hint: 'Account email address'),
                 ),
                 const SizedBox(height: 10),
-                Text(
-                  'New Password (min 8 chars)',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: GameTextStyles.bodyFamily,
-                    color: _textPri,
-                  ),
-                ),
-                const SizedBox(height: 5),
                 TextField(
                   controller: newPassCtl,
                   obscureText: true,
-                  decoration: _cleanFieldDeco(hint: 'Enter new password'),
+                  decoration:
+                      _cleanFieldDeco(hint: 'New password (min 8 chars)'),
                 ),
                 const SizedBox(height: 10),
-                Text(
-                  'Confirm New Password',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: GameTextStyles.bodyFamily,
-                    color: _textPri,
-                  ),
-                ),
-                const SizedBox(height: 5),
                 TextField(
                   controller: confirmPassCtl,
                   obscureText: true,
-                  decoration: _cleanFieldDeco(hint: 'Re-enter new password'),
+                  decoration: _cleanFieldDeco(hint: 'Confirm new password'),
                 ),
                 if (localError != null) ...[
                   const SizedBox(height: 6),
@@ -1108,7 +948,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
     );
   }
 
-  // ── Form Section ───────────────────────────────────────────────────────
+  // ── Form Section (Placeholder-Only Inputs) ────────────────────────────
 
   Widget _buildLoginForm(AuthState authState) {
     final bool canSubmit = _loginEmailCtl.text.trim().isNotEmpty &&
@@ -1119,16 +959,6 @@ class _AuthPageState extends ConsumerState<AuthPage>
       key: const ValueKey('login_form'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Email Address',
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            fontFamily: GameTextStyles.bodyFamily,
-            color: _emailError != null ? GameTheme.accentRuby : _textPri,
-          ),
-        ),
-        const SizedBox(height: 5),
         TextField(
           controller: _loginEmailCtl,
           focusNode: _loginEmailFocus,
@@ -1142,7 +972,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
             });
           },
           decoration: _cleanFieldDeco(
-            hint: 'name@example.com',
+            hint: 'Email address',
             prefix: Icon(
               Icons.mail_outline_rounded,
               size: 19,
@@ -1152,18 +982,8 @@ class _AuthPageState extends ConsumerState<AuthPage>
           ),
         ),
 
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
 
-        Text(
-          'Password',
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            fontFamily: GameTextStyles.bodyFamily,
-            color: _passwordError != null ? GameTheme.accentRuby : _textPri,
-          ),
-        ),
-        const SizedBox(height: 5),
         TextField(
           controller: _loginPasswordCtl,
           focusNode: _loginPasswordFocus,
@@ -1178,7 +998,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
             });
           },
           decoration: _cleanFieldDeco(
-            hint: 'Enter your password',
+            hint: 'Password',
             prefix: Icon(
               Icons.lock_outline_rounded,
               size: 19,
@@ -1200,7 +1020,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
           ),
         ),
 
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
 
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1251,7 +1071,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
           ],
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
 
         Semantics(
           label: 'Log in',
@@ -1286,16 +1106,6 @@ class _AuthPageState extends ConsumerState<AuthPage>
       key: const ValueKey('signup_form'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Full Name',
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            fontFamily: GameTextStyles.bodyFamily,
-            color: _nameError != null ? GameTheme.accentRuby : _textPri,
-          ),
-        ),
-        const SizedBox(height: 5),
         TextField(
           controller: _signupNameCtl,
           focusNode: _signupNameFocus,
@@ -1309,7 +1119,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
             });
           },
           decoration: _cleanFieldDeco(
-            hint: 'e.g. Pathfinder Alex',
+            hint: 'Full name',
             prefix: Icon(
               Icons.person_outline_rounded,
               size: 19,
@@ -1319,18 +1129,8 @@ class _AuthPageState extends ConsumerState<AuthPage>
           ),
         ),
 
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
 
-        Text(
-          'Email Address',
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            fontFamily: GameTextStyles.bodyFamily,
-            color: _emailError != null ? GameTheme.accentRuby : _textPri,
-          ),
-        ),
-        const SizedBox(height: 5),
         TextField(
           controller: _signupEmailCtl,
           focusNode: _signupEmailFocus,
@@ -1344,7 +1144,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
             });
           },
           decoration: _cleanFieldDeco(
-            hint: 'name@example.com',
+            hint: 'Email address',
             prefix: Icon(
               Icons.mail_outline_rounded,
               size: 19,
@@ -1354,18 +1154,8 @@ class _AuthPageState extends ConsumerState<AuthPage>
           ),
         ),
 
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
 
-        Text(
-          'Password',
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            fontFamily: GameTextStyles.bodyFamily,
-            color: _passwordError != null ? GameTheme.accentRuby : _textPri,
-          ),
-        ),
-        const SizedBox(height: 5),
         TextField(
           controller: _signupPasswordCtl,
           focusNode: _signupPasswordFocus,
@@ -1401,18 +1191,8 @@ class _AuthPageState extends ConsumerState<AuthPage>
 
         _buildPasswordStrengthMeter(),
 
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
 
-        Text(
-          'Confirm Password',
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            fontFamily: GameTextStyles.bodyFamily,
-            color: _confirmError != null ? GameTheme.accentRuby : _textPri,
-          ),
-        ),
-        const SizedBox(height: 5),
         TextField(
           controller: _signupConfirmCtl,
           focusNode: _signupConfirmFocus,
@@ -1429,7 +1209,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
             });
           },
           decoration: _cleanFieldDeco(
-            hint: 'Re-enter password',
+            hint: 'Confirm password',
             prefix: Icon(
               Icons.lock_outline_rounded,
               size: 19,
@@ -1451,11 +1231,11 @@ class _AuthPageState extends ConsumerState<AuthPage>
           ),
         ),
 
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
 
         _buildPolicyRow(),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
 
         Semantics(
           label: 'Create account',
@@ -1478,8 +1258,6 @@ class _AuthPageState extends ConsumerState<AuthPage>
     );
   }
 
-  // ── Password Strength Meter & Criteria Pills ──────────────────────────
-
   Widget _buildPasswordStrengthMeter() {
     final pass = _signupPasswordCtl.text;
     if (pass.isEmpty) {
@@ -1501,15 +1279,15 @@ class _AuthPageState extends ConsumerState<AuthPage>
     String labelText;
     switch (score) {
       case 1:
-        activeCol = const Color(0xFFE0533C);
+        activeCol = GameTheme.accentRuby;
         labelText = 'Weak';
         break;
       case 2:
-        activeCol = const Color(0xFFF97316);
+        activeCol = const Color(0xFFD49B35);
         labelText = 'Fair';
         break;
       case 3:
-        activeCol = const Color(0xFFDFA038);
+        activeCol = GameTheme.amberText(_isDark);
         labelText = 'Good';
         break;
       case 4:
@@ -1522,7 +1300,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
     }
 
     return Padding(
-      padding: const EdgeInsets.only(top: 6, bottom: 2),
+      padding: const EdgeInsets.only(top: 8, bottom: 2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1559,9 +1337,9 @@ class _AuthPageState extends ConsumerState<AuthPage>
               ),
             ],
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 6),
           Wrap(
-            spacing: 6,
+            spacing: 8,
             runSpacing: 4,
             children: [
               _buildCriteriaChip('8+ chars', hasMinLength),
@@ -1598,8 +1376,6 @@ class _AuthPageState extends ConsumerState<AuthPage>
       ],
     );
   }
-
-  // ── Terms & Privacy Row ────────────────────────────────────────────────
 
   Widget _buildPolicyRow() {
     return Padding(
@@ -1686,8 +1462,6 @@ class _AuthPageState extends ConsumerState<AuthPage>
     );
   }
 
-  // ── Divider with subtle text ──────────────────────────────────────────
-
   Widget _buildDivider() {
     return Row(
       children: [
@@ -1735,7 +1509,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
           onPressed: (isLoading || isBlocked) ? null : _handleGoogleSignIn,
           style: OutlinedButton.styleFrom(
             backgroundColor: isLoading
-                ? (_isDark ? const Color(0xFF1E1715) : const Color(0xFFE8DFD5))
+                ? GameTheme.disabledFillOf(_isDark)
                 : _fieldFill,
             side: BorderSide(
               color: _border,
@@ -1876,8 +1650,6 @@ class _AuthPageState extends ConsumerState<AuthPage>
     );
   }
 
-  // ── OTP Verification Section ──────────────────────────────────────────
-
   Widget _buildOtpView(AuthState authState) {
     final isLoading = _isSubmitting || authState.isLoading;
 
@@ -1949,7 +1721,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
   }
 }
 
-// ── Animated Warm Terracotta & Oat Horizon Canvas Painter ───────────────────
+// ── Calm ~20% Opacity Gamified Sanctuary Horizon Painter ────────────────────
 
 class _AuthWoodlandHillsPainter extends CustomPainter {
   final bool isDark;
@@ -1965,305 +1737,157 @@ class _AuthWoodlandHillsPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
     final wave = math.sin(ambientPhase * math.pi);
+    final sway = (ambientPhase - 0.5) * 1.6;
+    final sageBase = isDark ? const Color(0xFF73A983) : const Color(0xFF4A7C59);
 
-    // 1. Atmosphere Gradient: Soft Sunbaked Morning Sky / Roasted Cacao Night
+    // 1. Calm Sky Backdrop
     final skyPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: isDark
             ? const [
-                Color(0xFF0F0D0C),
-                Color(0xFF191412),
-                Color(0xFF261D19),
-                Color(0xFF332520),
+                Color(0xFF0E1210),
+                Color(0xFF131916),
+                Color(0xFF18201B),
               ]
             : const [
-                Color(0xFFFBF4ED),
-                Color(0xFFF6E3D5),
-                Color(0xFFFAE8D3),
-                Color(0xFFFDE9CE),
+                Color(0xFFF5F6F2),
+                Color(0xFFEEF2EB),
+                Color(0xFFE7EDE3),
               ],
-        stops: const [0.0, 0.35, 0.70, 1.0],
       ).createShader(Rect.fromLTWH(0, 0, w, h));
     canvas.drawRect(Rect.fromLTWH(0, 0, w, h), skyPaint);
 
-    // 2. Radiant Celestial Body with Breathing Halo
-    final celestialCenter = Offset(w * 0.76, h * 0.19 - 2.0 * wave);
-
-    if (isDark) {
-      final moonHaloPaint = Paint()
-        ..shader = RadialGradient(
-          colors: [
-            const Color(0xFFE87A54).withValues(alpha: 0.22 + 0.08 * wave),
-            Colors.transparent,
-          ],
-        ).createShader(
-          Rect.fromCircle(center: celestialCenter, radius: 48 + 8 * wave),
-        );
-      canvas.drawCircle(celestialCenter, 48 + 8 * wave, moonHaloPaint);
-
-      final moonPaint = Paint()
-        ..color = const Color(0xFFFDEBD0).withValues(alpha: 0.92)
-        ..style = PaintingStyle.fill;
-      canvas.drawCircle(celestialCenter, 15, moonPaint);
-
-      final moonShadow = Paint()
-        ..color = const Color(0xFF1C1310).withValues(alpha: 0.25);
-      canvas.drawCircle(
-        Offset(celestialCenter.dx - 3.5, celestialCenter.dy + 2.5),
-        4.0,
-        moonShadow,
+    // 2. Soft Celestial Body (~20% opacity glow)
+    final celestialCenter = Offset(w * 0.78, h * 0.28 - 2.0 * wave);
+    final haloPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          sageBase.withValues(alpha: 0.18 + 0.04 * wave),
+          Colors.transparent,
+        ],
+      ).createShader(
+        Rect.fromCircle(center: celestialCenter, radius: 54 + 6 * wave),
       );
-    } else {
-      final sunOuterHalo = Paint()
-        ..shader = RadialGradient(
-          colors: [
-            const Color(0xFFF5B041).withValues(alpha: 0.32 + 0.08 * wave),
-            Colors.transparent,
-          ],
-        ).createShader(
-          Rect.fromCircle(center: celestialCenter, radius: 58 + 8 * wave),
-        );
-      canvas.drawCircle(celestialCenter, 58 + 8 * wave, sunOuterHalo);
+    canvas.drawCircle(celestialCenter, 54 + 6 * wave, haloPaint);
 
-      final sunInnerHalo = Paint()
-        ..shader = RadialGradient(
-          colors: [
-            const Color(0xFFFAD7A0).withValues(alpha: 0.55),
-            Colors.transparent,
-          ],
-        ).createShader(
-          Rect.fromCircle(center: celestialCenter, radius: 34 + 4 * wave),
-        );
-      canvas.drawCircle(celestialCenter, 34 + 4 * wave, sunInnerHalo);
+    final discPaint = Paint()
+      ..color = (isDark ? const Color(0xFFDCEBE0) : Colors.white)
+          .withValues(alpha: 0.42);
+    canvas.drawCircle(celestialCenter, 14, discPaint);
 
-      final sunDisc = Paint()
-        ..color = const Color(0xFFFFFBF5)
-        ..style = PaintingStyle.fill;
-      canvas.drawCircle(celestialCenter, 16, sunDisc);
-    }
-
-    // 3. Drifting Horizon Mist Wisps
-    final mistPaint = Paint()
-      ..color = (isDark ? const Color(0xFF3D2A22) : Colors.white)
-          .withValues(alpha: isDark ? 0.22 : 0.42)
-      ..style = PaintingStyle.fill;
-
+    // 3. Soft Drifting Clouds (~14% opacity)
+    final cloudPaint = Paint()
+      ..color = sageBase.withValues(alpha: 0.13);
     _drawMistWisp(
       canvas,
-      mistPaint,
-      Offset(w * 0.20 + 10 * ambientPhase, h * 0.17),
+      cloudPaint,
+      Offset(w * 0.22 + 10 * ambientPhase, h * 0.26),
       48,
       10,
     );
     _drawMistWisp(
       canvas,
-      mistPaint,
-      Offset(w * 0.52 - 8 * ambientPhase, h * 0.13),
-      62,
-      12,
+      cloudPaint,
+      Offset(w * 0.54 - 8 * ambientPhase, h * 0.20),
+      56,
+      11,
     );
 
-    // 4. Layer 1: Distant Misty Mesa / Mountain Silhouettes
+    // 4. Distant Mountain Silhouettes (~12% opacity)
     final distMtnPaint = Paint()
-      ..color = (isDark ? const Color(0xFF1C1411) : const Color(0xFFD8B8A6))
-          .withValues(alpha: isDark ? 0.65 : 0.45)
-      ..style = PaintingStyle.fill;
-
+      ..color = sageBase.withValues(alpha: 0.12);
     final distMtnPath = Path()
-      ..moveTo(0, h * 0.48)
-      ..quadraticBezierTo(w * 0.18, h * 0.38, w * 0.36, h * 0.44)
-      ..quadraticBezierTo(w * 0.58, h * 0.35, w * 0.80, h * 0.42)
-      ..quadraticBezierTo(w * 0.92, h * 0.39, w, h * 0.46)
+      ..moveTo(0, h * 0.62)
+      ..quadraticBezierTo(w * 0.22, h * 0.48, w * 0.44, h * 0.56)
+      ..quadraticBezierTo(w * 0.68, h * 0.44, w * 0.88, h * 0.54)
+      ..lineTo(w, h * 0.58)
       ..lineTo(w, h)
       ..lineTo(0, h)
       ..close();
     canvas.drawPath(distMtnPath, distMtnPaint);
 
-    // 5. Layer 2: Midground Rolling Warm Clay Ridge
+    // 5. Midground Gamified Sanctuary Ridge (~18% opacity)
     final midRidgePaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: isDark
-            ? const [Color(0xFF201713), Color(0xFF17100D)]
-            : const [Color(0xFFBD8B72), Color(0xFFA4725A)],
-      ).createShader(Rect.fromLTWH(0, h * 0.44, w, h * 0.56));
-
+      ..color = sageBase.withValues(alpha: 0.18);
     final midRidgePath = Path()
-      ..moveTo(0, h * 0.56)
-      ..quadraticBezierTo(w * 0.28, h * 0.46, w * 0.58, h * 0.53)
-      ..quadraticBezierTo(w * 0.82, h * 0.58, w, h * 0.50)
+      ..moveTo(0, h * 0.70)
+      ..quadraticBezierTo(w * 0.30, h * 0.58, w * 0.60, h * 0.66)
+      ..quadraticBezierTo(w * 0.82, h * 0.72, w, h * 0.62)
       ..lineTo(w, h)
       ..lineTo(0, h)
       ..close();
     canvas.drawPath(midRidgePath, midRidgePaint);
 
-    // Natural Pine Tree Clusters with gentle wind sway
+    // Gamified Pine Clusters (~22% opacity)
     final pinePaint = Paint()
-      ..color = isDark ? const Color(0xFF1A261D) : const Color(0xFF4E6E52)
-      ..style = PaintingStyle.fill;
-    final sway = (ambientPhase - 0.5) * 1.8;
+      ..color = (isDark ? const Color(0xFF73A983) : const Color(0xFF355D41))
+          .withValues(alpha: 0.22);
+    _drawPineTree(canvas, pinePaint, w * 0.10, h * 0.68, 12, 22, sway);
+    _drawPineTree(canvas, pinePaint, w * 0.16, h * 0.65, 14, 26, -sway * 0.8);
+    _drawPineTree(canvas, pinePaint, w * 0.46, h * 0.63, 12, 22, sway);
+    _drawPineTree(canvas, pinePaint, w * 0.88, h * 0.67, 13, 24, -sway);
 
-    _drawPineTree(canvas, pinePaint, w * 0.08, h * 0.53, 13, 23, sway);
-    _drawPineTree(canvas, pinePaint, w * 0.14, h * 0.50, 15, 27, -sway * 0.8);
-    _drawPineTree(canvas, pinePaint, w * 0.20, h * 0.48, 12, 21, sway);
-
-    _drawPineTree(canvas, pinePaint, w * 0.42, h * 0.49, 13, 24, -sway);
-    _drawPineTree(canvas, pinePaint, w * 0.48, h * 0.51, 16, 28, sway * 0.9);
-
-    _drawPineTree(canvas, pinePaint, w * 0.88, h * 0.55, 14, 25, sway);
-    _drawPineTree(canvas, pinePaint, w * 0.94, h * 0.52, 12, 20, -sway);
-
-    // Illustrated Sanctuary Cottage Barn on the ridge
-    final barnX = w * 0.64;
-    final barnY = h * 0.52;
-
-    final barnBodyPaint = Paint()
-      ..color = isDark ? const Color(0xFF3A1C12) : const Color(0xFFC85A32)
-      ..style = PaintingStyle.fill;
+    // Calm Sanctuary Cottage Silhouette (~22% opacity)
+    final barnX = w * 0.68;
+    final barnY = h * 0.66;
+    final barnPaint = Paint()
+      ..color = (isDark ? const Color(0xFF73A983) : const Color(0xFF355D41))
+          .withValues(alpha: 0.22);
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(barnX - 16, barnY - 14, 32, 20),
+        Rect.fromLTWH(barnX - 15, barnY - 12, 30, 18),
         const Radius.circular(2),
       ),
-      barnBodyPaint,
+      barnPaint,
     );
-
-    final roofPaint = Paint()
-      ..color = isDark ? const Color(0xFF24110A) : const Color(0xFFA64420)
-      ..style = PaintingStyle.fill;
     final roofPath = Path()
-      ..moveTo(barnX - 19, barnY - 14)
-      ..lineTo(barnX - 9, barnY - 26)
-      ..lineTo(barnX + 9, barnY - 26)
-      ..lineTo(barnX + 19, barnY - 14)
+      ..moveTo(barnX - 18, barnY - 12)
+      ..lineTo(barnX, barnY - 24)
+      ..lineTo(barnX + 18, barnY - 12)
       ..close();
-    canvas.drawPath(roofPath, roofPaint);
+    canvas.drawPath(roofPath, barnPaint);
 
-    // Warm Glowing Loft Window
-    final windowGlow = Paint()
-      ..color = (isDark ? const Color(0xFFF5B851) : const Color(0xFFFFF3D6))
-          .withValues(alpha: 0.78 + 0.20 * wave);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(barnX, barnY - 19), width: 6, height: 5),
-        const Radius.circular(1.2),
-      ),
-      windowGlow,
+    // Subtle warm lantern window
+    canvas.drawCircle(
+      Offset(barnX, barnY - 6),
+      2.5,
+      Paint()
+        ..color = GameTheme.amberText(isDark).withValues(alpha: 0.45 + 0.15 * wave),
     );
 
-    final doorPaint = Paint()
-      ..color = isDark ? const Color(0xFF160B06) : const Color(0xFF6B2B15);
-    canvas.drawRect(Rect.fromLTWH(barnX - 5, barnY - 2, 10, 8), doorPaint);
-
-    final siloPaint = Paint()
-      ..color = isDark ? const Color(0xFF28201D) : const Color(0xFFF3ECE3)
-      ..style = PaintingStyle.fill;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(barnX + 18, barnY - 18, 10, 24),
-        const Radius.circular(2),
-      ),
-      siloPaint,
-    );
-    canvas.drawArc(
-      Rect.fromLTWH(barnX + 18, barnY - 22, 10, 8),
-      math.pi,
-      math.pi,
-      true,
-      roofPaint,
-    );
-
-    // 6. Layer 3: Foreground Sweeping Terracotta Hill
+    // 6. Foreground Rolling Sanctuary Hill (~24% opacity)
     final fgHillPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: isDark
-            ? const [Color(0xFF2D1E18), Color(0xFF1C130F)]
-            : const [Color(0xFFC85A32), Color(0xFFA64420)],
-      ).createShader(Rect.fromLTWH(0, h * 0.58, w, h * 0.42));
-
+      ..color = sageBase.withValues(alpha: 0.24);
     final fgHillPath = Path()
-      ..moveTo(0, h * 0.68)
-      ..quadraticBezierTo(w * 0.30, h * 0.59, w * 0.65, h * 0.66)
-      ..quadraticBezierTo(w * 0.88, h * 0.70, w, h * 0.63)
+      ..moveTo(0, h * 0.82)
+      ..quadraticBezierTo(w * 0.30, h * 0.72, w * 0.64, h * 0.79)
+      ..quadraticBezierTo(w * 0.86, h * 0.84, w, h * 0.75)
       ..lineTo(w, h)
       ..lineTo(0, h)
       ..close();
     canvas.drawPath(fgHillPath, fgHillPaint);
 
-    // 7. Animated Atmospheric Details: Twinkling Stars & Fireflies in Dark Mode, Wildflowers & Sun Motes in Light Mode
-    if (isDark) {
-      final starPaint = Paint()
-        ..color =
-            const Color(0xFFFDEBD0).withValues(alpha: 0.65 + 0.25 * wave);
-      const stars = [
-        Offset(0.08, 0.10),
-        Offset(0.22, 0.07),
-        Offset(0.36, 0.18),
-        Offset(0.44, 0.08),
-        Offset(0.60, 0.15),
-        Offset(0.68, 0.05),
-        Offset(0.90, 0.12),
-        Offset(0.85, 0.24),
-        Offset(0.14, 0.26),
-      ];
-      for (final s in stars) {
-        canvas.drawCircle(Offset(w * s.dx, h * s.dy), 1.5, starPaint);
-      }
-
-      final fireflyGlow = Paint()
-        ..color =
-            const Color(0xFFF5B041).withValues(alpha: 0.28 + 0.18 * wave);
-      final fireflyCore = Paint()..color = const Color(0xFFFDEBD0);
-
-      const fireflies = [
-        Offset(0.16, 0.55),
-        Offset(0.32, 0.50),
-        Offset(0.55, 0.58),
-        Offset(0.70, 0.53),
-        Offset(0.82, 0.60),
-      ];
-      for (int i = 0; i < fireflies.length; i++) {
-        final f = fireflies[i];
-        final bob = math.sin((ambientPhase + i * 0.25) * math.pi * 2) * 3.0;
-        final pt = Offset(w * f.dx + bob * 0.5, h * f.dy + bob);
-        canvas.drawCircle(pt, 4.2, fireflyGlow);
-        canvas.drawCircle(pt, 1.8, fireflyCore);
-      }
-    } else {
-      final flowerHoney = Paint()
-        ..color = const Color(0xFFE5A93C).withValues(alpha: 0.88);
-      final flowerCoral = Paint()
-        ..color = const Color(0xFFD95B57).withValues(alpha: 0.88);
-      final flowerCream = Paint()
-        ..color = Colors.white.withValues(alpha: 0.92);
-
-      const flowers = [
-        Offset(0.08, 0.71),
-        Offset(0.18, 0.69),
-        Offset(0.28, 0.65),
-        Offset(0.38, 0.64),
-        Offset(0.50, 0.67),
-        Offset(0.62, 0.66),
-        Offset(0.74, 0.69),
-        Offset(0.85, 0.68),
-        Offset(0.93, 0.70),
-      ];
-      for (int i = 0; i < flowers.length; i++) {
-        final fl = flowers[i];
-        final p = (i % 3 == 0)
-            ? flowerHoney
-            : (i % 3 == 1 ? flowerCoral : flowerCream);
-        canvas.drawCircle(
-          Offset(w * fl.dx + sway * 0.4, h * fl.dy),
-          2.1,
-          p,
-        );
-      }
+    // 7. Gentle Floating Firefly / Star Motes (~25% opacity)
+    final motePaint = Paint()
+      ..color = (isDark ? const Color(0xFFE5BA5C) : const Color(0xFF4A7C59))
+          .withValues(alpha: 0.26 + 0.12 * wave);
+    const motes = [
+      Offset(0.18, 0.46),
+      Offset(0.36, 0.38),
+      Offset(0.56, 0.48),
+      Offset(0.74, 0.42),
+      Offset(0.86, 0.50),
+    ];
+    for (int i = 0; i < motes.length; i++) {
+      final f = motes[i];
+      final bob = math.sin((ambientPhase + i * 0.25) * math.pi * 2) * 3.0;
+      canvas.drawCircle(
+        Offset(w * f.dx + bob * 0.5, h * f.dy + bob),
+        2.0,
+        motePaint,
+      );
     }
   }
 

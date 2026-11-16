@@ -22,7 +22,7 @@ List<Color> circadianColors() {
     ];
   } else if (hour >= 17 && hour < 21) {
     return [
-      const Color(0xFFE87A54).withValues(alpha: 0.24),
+      const Color(0xFF73A983).withValues(alpha: 0.18),
       Colors.transparent,
     ];
   } else {

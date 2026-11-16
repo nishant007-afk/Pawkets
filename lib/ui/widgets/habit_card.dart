@@ -323,7 +323,7 @@ class _HabitCardState extends State<HabitCard>
                     if (widget.onQuickAction != null) ...[
                       const SizedBox(width: 4),
                       IconButton(
-                        icon: const Icon(Icons.more_vert_rounded, size: 18),
+                        icon: const Icon(Icons.edit_outlined, size: 18),
                         color: textSecondary.withValues(alpha: 0.65),
                         padding: EdgeInsets.zero,
                         constraints:

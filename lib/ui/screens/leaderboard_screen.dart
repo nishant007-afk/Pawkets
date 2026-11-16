@@ -86,7 +86,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Community',
+                        'Leaderboard',
                         style: TextStyle(
                           fontFamily: GameTextStyles.displayFamily,
                           fontSize: 25,

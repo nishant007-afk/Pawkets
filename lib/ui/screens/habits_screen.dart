@@ -39,6 +39,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
@@ -276,7 +277,13 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                               if (!_isSearchOpen) {
                                 _searchQuery = '';
                                 _searchController.clear();
-                                FocusScope.of(context).unfocus();
+                                _searchFocusNode.unfocus();
+                              } else {
+                                WidgetsBinding.instance.addPostFrameCallback((_) {
+                                  if (mounted && _isSearchOpen) {
+                                    _searchFocusNode.requestFocus();
+                                  }
+                                });
                               }
                             });
                           },
@@ -324,7 +331,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                   ),
                   child: TextField(
                     controller: _searchController,
-                    autofocus: _isSearchOpen,
+                    focusNode: _searchFocusNode,
                     style: TextStyle(
                       fontFamily: GameTextStyles.bodyFamily,
                       fontSize: 13.5,
@@ -535,7 +542,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               // ── Category Filter Chips ─────────────────────────────
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
+                physics: const ClampingScrollPhysics(),
                 child: Row(
                   children: [
                     _buildCategoryChip(
@@ -613,7 +620,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                 ],
               ],
 
-              const SizedBox(height: 70),
+              const SizedBox(height: 28),
             ],
           ),
         ),

@@ -83,12 +83,15 @@ class HabitToggleFeedback {
           SnackBar(
             behavior: SnackBarBehavior.floating,
             margin: EdgeInsets.fromLTRB(16, 0, 16, bottomMargin),
-            backgroundColor: const Color(0xFF0F172A),
-            elevation: 4,
+            backgroundColor: GameTheme.darkSurface,
+            elevation: 3,
             duration: const Duration(milliseconds: 2200),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(GameRadius.lg),
-              side: const BorderSide(color: Color(0xFF334155), width: 1),
+              side: const BorderSide(
+                color: GameTheme.darkSurfaceBorder,
+                width: 1,
+              ),
             ),
             content: Row(
               children: [
@@ -96,15 +99,19 @@ class HabitToggleFeedback {
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: (showStreak ? const Color(0xFFD97706) : GameTheme.primary)
-                        .withValues(alpha: 0.2),
+                    color: (showStreak
+                            ? GameTheme.accentAmber
+                            : GameTheme.primaryLight)
+                        .withValues(alpha: 0.16),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     showStreak
                         ? Icons.local_fire_department_rounded
-                        : Icons.check_circle_rounded,
-                    color: showStreak ? const Color(0xFFD97706) : const Color(0xFF529E72),
+                        : Icons.check_rounded,
+                    color: showStreak
+                        ? GameTheme.accentAmber
+                        : GameTheme.primaryLight,
                     size: 18,
                   ),
                 ),
@@ -122,7 +129,7 @@ class HabitToggleFeedback {
                           fontFamily: GameTextStyles.bodyFamily,
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                          color: GameTheme.darkTextPrimary,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -131,7 +138,7 @@ class HabitToggleFeedback {
                         style: const TextStyle(
                           fontFamily: GameTextStyles.bodyFamily,
                           fontSize: 12,
-                          color: Color(0xFF94A3B8),
+                          color: GameTheme.darkTextSecondary,
                         ),
                       ),
                     ],

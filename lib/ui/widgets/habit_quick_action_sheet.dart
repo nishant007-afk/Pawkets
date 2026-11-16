@@ -264,7 +264,7 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(
-                            tod.label,
+                            tod == HabitTimeOfDay.afternoon ? 'Noon' : tod.label,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontFamily: GameTextStyles.bodyFamily,

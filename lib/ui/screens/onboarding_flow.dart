@@ -320,7 +320,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
               Expanded(
                 child: PageView(
                   controller: _pageController,
-                  physics: const BouncingScrollPhysics(),
+                  physics: const ClampingScrollPhysics(),
                   onPageChanged: (index) {
                     if (_currentStep != index) {
                       FocusScope.of(context).unfocus();
@@ -428,7 +428,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
 
         Expanded(
           child: ListView.separated(
-            physics: const BouncingScrollPhysics(),
+            physics: const ClampingScrollPhysics(),
             itemCount: _companionList.length,
             separatorBuilder: (_, __) => const SizedBox(height: 10),
             itemBuilder: (context, i) {
@@ -587,7 +587,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     final primaryCol = GameTheme.primaryOf(_isDark);
 
     return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
+      physics: const ClampingScrollPhysics(),
       child: Column(
         key: const ValueKey('step_2'),
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -815,7 +815,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
 
         Expanded(
           child: ListView.separated(
-            physics: const BouncingScrollPhysics(),
+            physics: const ClampingScrollPhysics(),
             itemCount: _starterHabitList.length,
             separatorBuilder: (_, __) => const SizedBox(height: 10),
             itemBuilder: (context, i) {

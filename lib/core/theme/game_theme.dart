@@ -3,83 +3,83 @@ import 'package:flutter/material.dart';
 class GameTheme {
   GameTheme._();
 
-  // ─── Warm Terracotta & Oat Sanctuary Design System ──────────────────
-  // Sunbaked terracotta, warm alabaster oat cream, roasted cacao dark mode,
-  // botanical olive sage for mindful completions, and honey amber for XP/streaks.
+  // ─── Calm Botanical Sage & Mist Sanctuary Design System ─────────────
+  // Grounded, serene, low-glare botanical sage-pine paired with misty parchment
+  // in Light Mode and deep forest obsidian in Dark Mode. Zero harsh orange.
 
-  // Light Surfaces ("Warm Alabaster & Oat")
-  static const Color canvas = Color(0xFFFAF7F2); // Warm alabaster cream
-  static const Color surface = Color(0xFFFFFFFF); // Pure white card surface
-  static const Color surfaceRaised = Color(0xFFF3ECE3); // Secondary surface / unselected pill fill
-  static const Color surfaceBorder = Color(0xFFEAE3D9); // Tactile subtle card border (1.5px)
-  static const Color surfaceBorderBottom = Color(0xFFDDD4C8); // Tactile 3D bottom lip (3.0px)
-  static const Color surfaceBorderSubtle = Color(0xFFEAE3D9);
+  // Light Surfaces ("Misty Parchment & Stone")
+  static const Color canvas = Color(0xFFF5F6F2); // Calm misty parchment
+  static const Color surface = Color(0xFFFFFFFF); // Crisp cloud card surface
+  static const Color surfaceRaised = Color(0xFFECEFE8); // Soft sage-stone fill
+  static const Color surfaceBorder = Color(0xFFDCE2D7); // Subtle botanical border
+  static const Color surfaceBorderBottom = Color(0xFFCBD4C4); // Tactile 3D bottom lip
+  static const Color surfaceBorderSubtle = Color(0xFFDCE2D7);
 
-  // Dark Surfaces ("Deep Roasted Cacao & Warm Truffle")
-  static const Color darkBackground = Color(0xFF141110); // Warm deep cacao charcoal
-  static const Color darkSurface = Color(0xFF1D1816); // Card / Surface Fill
-  static const Color darkSurfaceCard = Color(0xFF1D1816); // Card / Surface Fill
-  static const Color darkSurfaceElevated = Color(0xFF241E1C); // Secondary surface / input fill
-  static const Color darkSurfaceBorder = Color(0xFF2C2522); // Card Border (1.5px)
-  static const Color darkSurfaceBorderBottom = Color(0xFF0E0B0A); // Tactile bottom lip on dark cards
-  static const Color darkSurfaceBorderSubtle = Color(0xFF2C2522);
+  // Dark Surfaces ("Deep Forest Obsidian & Moss Slate")
+  static const Color darkBackground = Color(0xFF101412); // Calm deep forest obsidian
+  static const Color darkSurface = Color(0xFF171C19); // Card / Surface Fill
+  static const Color darkSurfaceCard = Color(0xFF171C19); // Card / Surface Fill
+  static const Color darkSurfaceElevated = Color(0xFF202723); // Secondary surface / input fill
+  static const Color darkSurfaceBorder = Color(0xFF2C3530); // Card Border
+  static const Color darkSurfaceBorderBottom = Color(0xFF0B0E0C); // Tactile bottom lip
+  static const Color darkSurfaceBorderSubtle = Color(0xFF2C3530);
 
-  // Primary: Warm Terracotta (Light) / Sunlit Apricot-Terracotta (Dark)
-  static const Color primary = Color(0xFFC85A32); // Warm terracotta clay
-  static const Color primaryBottom = Color(0xFF9E4220); // 3px bottom lip in Light Mode
-  static const Color primaryLight = Color(0xFFE87A54); // Sunlit terracotta for dark mode
-  static const Color darkPrimaryBottom = Color(0xFFB35330); // 3px bottom lip in Dark Mode
-  static const Color primaryDark = Color(0xFFA64420);
-  static const Color primaryContainer = Color(0xFFFBECE6); // Soft pale terracotta tint
-  static const Color darkPrimaryContainer = Color(0xFF2D1E19); // Subtle elevated ember tint
+  // Primary: Calm Botanical Sage-Pine (Light) / Soft Misty Sage (Dark)
+  static const Color primary = Color(0xFF4A7C59); // Calm botanical sage-pine
+  static const Color primaryBottom = Color(0xFF355D41); // 3px bottom lip in Light Mode
+  static const Color primaryLight = Color(0xFF73A983); // Soft misty sage for dark mode
+  static const Color darkPrimaryBottom = Color(0xFF528060); // 3px bottom lip in Dark Mode
+  static const Color primaryDark = Color(0xFF355D41);
+  static const Color primaryContainer = Color(0xFFE7F1EA); // Soft mist sage tint
+  static const Color darkPrimaryContainer = Color(0xFF1B2A21); // Elevated moss tint
 
   // Selected Card Tokens
-  static const Color selectedFillLight = Color(0xFFFBECE6);
-  static const Color selectedBorderLight = Color(0xFFC85A32);
-  static const Color selectedTitleLight = Color(0xFF28221F);
-  static const Color selectedSubtitleLight = Color(0xFF7A6F68);
+  static const Color selectedFillLight = Color(0xFFE7F1EA);
+  static const Color selectedBorderLight = Color(0xFF4A7C59);
+  static const Color selectedTitleLight = Color(0xFF1E2420);
+  static const Color selectedSubtitleLight = Color(0xFF556058);
 
-  static const Color selectedFillDark = Color(0xFF2D1E19);
-  static const Color selectedBorderDark = Color(0xFFE87A54);
-  static const Color selectedTitleDark = Color(0xFFF6F2EC);
-  static const Color selectedSubtitleDark = Color(0xFFA0948C);
+  static const Color selectedFillDark = Color(0xFF1D2D23);
+  static const Color selectedBorderDark = Color(0xFF73A983);
+  static const Color selectedTitleDark = Color(0xFFF1F4F0);
+  static const Color selectedSubtitleDark = Color(0xFF9CA89F);
 
-  // Accent: Warm Honey Amber (for Streaks, XP, and Highlights)
-  static const Color accentAmberFillLight = Color(0xFFFFF3D6);
-  static const Color accentAmberBorderLight = Color(0xFFF4A261);
-  static const Color accentAmberTextLight = Color(0xFFB45309);
+  // Accent: Muted Honey Ochre (for Streaks, XP, and Highlights)
+  static const Color accentAmberFillLight = Color(0xFFFBF5E4);
+  static const Color accentAmberBorderLight = Color(0xFFDFBE6F);
+  static const Color accentAmberTextLight = Color(0xFF9A6B16);
 
-  static const Color accentAmberFillDark = Color(0xFF2A2116);
-  static const Color accentAmberBorderDark = Color(0xFF85581A);
-  static const Color accentAmberTextDark = Color(0xFFF5B851);
+  static const Color accentAmberFillDark = Color(0xFF262115);
+  static const Color accentAmberBorderDark = Color(0xFF7A5E22);
+  static const Color accentAmberTextDark = Color(0xFFE5BA5C);
 
-  static const Color accent = Color(0xFFD97706);
-  static const Color accentLight = Color(0xFFFFF3D6);
-  static const Color accentDark = Color(0xFFB45309);
-  static const Color accentGold = Color(0xFFD97706);
-  static const Color accentGoldLight = Color(0xFFFFF3D6);
+  static const Color accent = Color(0xFFC48B28);
+  static const Color accentLight = Color(0xFFFBF5E4);
+  static const Color accentDark = Color(0xFF9A6B16);
+  static const Color accentGold = Color(0xFFC48B28);
+  static const Color accentGoldLight = Color(0xFFFBF5E4);
 
   // Semantic Accents
-  static const Color accentForest = Color(0xFF4E6E52); // Botanical Olive Sage for completions
-  static const Color accentForestDark = Color(0xFF6F9B73); // Soft Sage for dark mode
-  static const Color accentCyan = Color(0xFF2A9D8F); // Sanctuary stream teal
-  static const Color accentRuby = Color(0xFFD9534F); // Warm terracotta rose
-  static const Color accentHeart = Color(0xFFE56B6F); // Soft rose coral
+  static const Color accentForest = Color(0xFF4A7C59); // Calm sage for completions
+  static const Color accentForestDark = Color(0xFF73A983); // Soft sage for dark mode
+  static const Color accentCyan = Color(0xFF3B8EA5); // Calm mist teal
+  static const Color accentRuby = Color(0xFFC95B5B); // Soft muted rose
+  static const Color accentHeart = Color(0xFFD97378); // Soft rose coral
 
   // Semantic: Pet mood colors
-  static const Color petHappy = Color(0xFFC85A32);
-  static const Color petNeutral = Color(0xFFD97706);
-  static const Color petSad = Color(0xFFD9534F);
+  static const Color petHappy = Color(0xFF4A7C59);
+  static const Color petNeutral = Color(0xFFC48B28);
+  static const Color petSad = Color(0xFFC95B5B);
 
-  // Text Tokens - Light Mode (High Contrast Woodland Charcoal)
-  static const Color lightTextPrimary = Color(0xFF28221F);
-  static const Color lightTextSecondary = Color(0xFF61564F);
-  static const Color lightTextMuted = Color(0xFF8C7F77);
+  // Text Tokens - Light Mode
+  static const Color lightTextPrimary = Color(0xFF1E2420);
+  static const Color lightTextSecondary = Color(0xFF556058);
+  static const Color lightTextMuted = Color(0xFF7E8A81);
 
-  // Text Tokens - Dark Mode (Pristine Crisp Off-White)
-  static const Color darkTextPrimary = Color(0xFFF6F2EC);
-  static const Color darkTextSecondary = Color(0xFFA0948C);
-  static const Color darkTextMuted = Color(0xFF756A63);
+  // Text Tokens - Dark Mode
+  static const Color darkTextPrimary = Color(0xFFF1F4F0);
+  static const Color darkTextSecondary = Color(0xFF9CA89F);
+  static const Color darkTextMuted = Color(0xFF6E7B72);
 
   // ─── Helpers for theme-aware colors ──────────────────────────────────
   static Color canvasOf(bool isDark) => isDark ? darkBackground : canvas;
@@ -91,18 +91,18 @@ class GameTheme {
   static Color borderOf(bool isDark) => isDark ? darkSurfaceBorder : surfaceBorder;
   static Color borderBottomOf(bool isDark) => isDark ? darkSurfaceBorderBottom : surfaceBorderBottom;
   static Color primaryOf(bool isDark) => isDark ? primaryLight : primary;
-  static Color onPrimaryOf(bool isDark) => isDark ? const Color(0xFF141110) : Colors.white;
+  static Color onPrimaryOf(bool isDark) => isDark ? const Color(0xFF101412) : Colors.white;
   static Color primaryBottomOf(bool isDark) => isDark ? darkPrimaryBottom : primaryBottom;
   static Color primarySurfaceOf(bool isDark) => isDark ? darkPrimaryContainer : primaryContainer;
   static Color forestOf(bool isDark) => isDark ? accentForestDark : accentForest;
-  static Color xpTrackOf(bool isDark) => isDark ? const Color(0xFF2C2522) : const Color(0xFFEAE3D9);
-  static Color disabledFillOf(bool isDark) => isDark ? const Color(0xFF241E1C) : const Color(0xFFE8E0D5);
+  static Color xpTrackOf(bool isDark) => isDark ? const Color(0xFF26302A) : const Color(0xFFDFE4DB);
+  static Color disabledFillOf(bool isDark) => isDark ? const Color(0xFF1D2420) : const Color(0xFFE3E7DF);
 
-  // Completed Habit Row Tokens (Warm Botanical Sage — harmonized for both Light & Dark)
+  // Completed Habit Row Tokens
   static Color completedRowFill(bool isDark) =>
-      isDark ? const Color(0xFF1B241C) : const Color(0xFFF2F7F2);
+      isDark ? const Color(0xFF19241D) : const Color(0xFFEDF4EE);
   static Color completedRowBorder(bool isDark) =>
-      isDark ? const Color(0xFF2D3E2F) : const Color(0xFFD5E5D7);
+      isDark ? const Color(0xFF2B3E31) : const Color(0xFFCDE0D1);
 
   static Color selectedCardFill(bool isDark) => isDark ? selectedFillDark : selectedFillLight;
   static Color selectedCardBorder(bool isDark) => isDark ? selectedBorderDark : selectedBorderLight;
@@ -116,8 +116,8 @@ class GameTheme {
   /// Unified smooth page route with subtle slide + fade.
   static PageRouteBuilder<T> smoothRoute<T>(Widget page) {
     return PageRouteBuilder<T>(
-      transitionDuration: const Duration(milliseconds: 260),
-      reverseTransitionDuration: const Duration(milliseconds: 220),
+      transitionDuration: const Duration(milliseconds: 250),
+      reverseTransitionDuration: const Duration(milliseconds: 210),
       pageBuilder: (context, animation, secondaryAnimation) => page,
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         final curved = CurvedAnimation(
@@ -182,7 +182,7 @@ class GameTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: primary,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: const Color(0xFFE8E0D5),
+          disabledBackgroundColor: const Color(0xFFE3E7DF),
           disabledForegroundColor: lightTextMuted,
           elevation: 0,
           minimumSize: const Size(44, 48),
@@ -298,8 +298,8 @@ class GameTheme {
         secondary: accentAmberTextDark,
         surface: darkSurfaceCard,
         error: accentRuby,
-        onPrimary: Color(0xFF141110),
-        onSecondary: Color(0xFF141110),
+        onPrimary: Color(0xFF101412),
+        onSecondary: Color(0xFF101412),
         onSurface: darkTextPrimary,
         onError: Colors.white,
       ),
@@ -329,7 +329,7 @@ class GameTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryLight,
-          foregroundColor: const Color(0xFF141110),
+          foregroundColor: const Color(0xFF101412),
           disabledBackgroundColor: darkSurfaceElevated,
           disabledForegroundColor: darkTextMuted,
           elevation: 0,
@@ -436,9 +436,7 @@ class GameTheme {
   }
 }
 
-/// Warm Woodland Tactile type scale.
-/// Uses DM Sans for both Display and Body for clean, friendly, modern rounded geometric warmth.
-/// Uses JetBrains Mono strictly for stats, XP, and streak counts.
+/// Calm Botanical Sage type scale.
 class GameTextStyles {
   GameTextStyles._();
 
@@ -446,7 +444,6 @@ class GameTextStyles {
   static const String bodyFamily = 'DMSans';
   static const String monoFamily = 'JetBrains Mono';
 
-  // ─── Display / Headlines (Clean modern geometric punch) ─────────────
   static const TextStyle h0 = TextStyle(
     fontFamily: displayFamily,
     fontSize: 34,
@@ -482,7 +479,6 @@ class GameTextStyles {
     height: 1.4,
   );
 
-  // ─── Body (DM Sans) ─────────────────────────────────────────────────
   static const TextStyle pLg = TextStyle(
     fontFamily: bodyFamily,
     fontSize: 17,
@@ -508,7 +504,6 @@ class GameTextStyles {
     height: 1.4,
   );
 
-  // ─── Sub-body sizes (covering common raw literals 10-18px) ───────────
   static const TextStyle bodyXs = TextStyle(
     fontFamily: bodyFamily,
     fontSize: 10,
@@ -540,7 +535,6 @@ class GameTextStyles {
     height: 1.5,
   );
 
-  // ─── Labels (DM Sans) ───────────────────────────────────────────────
   static const TextStyle labelLg = TextStyle(
     fontFamily: bodyFamily,
     fontSize: 15,
@@ -562,7 +556,6 @@ class GameTextStyles {
     fontWeight: FontWeight.w600,
   );
 
-  // ─── Mono (streak numbers, XP counters) ─────────────────────────────
   static const TextStyle monoLg = TextStyle(
     fontFamily: monoFamily,
     fontSize: 20,
@@ -583,61 +576,36 @@ class GameTextStyles {
   );
 }
 
-/// Corner-radius scale.
 class GameRadius {
   GameRadius._();
 
-  /// Small controls: checkboxes, tiny chips, compact pills.
   static const double sm = 8;
-
-  /// Default controls: buttons, inputs, segmented controls.
   static const double md = 12;
-
-  /// Cards and sheets.
   static const double lg = 16;
-
-  /// Large panels and hero surfaces.
   static const double xl = 20;
-
-  /// Modals and floating layers.
   static const double xxl = 28;
-
-  /// Fully rounded - badges, avatars, pill buttons.
   static const double pill = 9999;
-
-  /// Extra-small radius for tight spaces.
   static const double xs = 6;
-
-  /// Medium-small radius for chips and quick controls.
   static const double mdSmall = 10;
-
-  /// Large radius for cards and modals.
   static const double lgSmall = 14;
-
-  /// Extra-large radius for major panels.
   static const double xxlSmall = 18;
 }
 
-/// Motion vocabulary.
 class GameMotion {
   GameMotion._();
 
-  // Durations
   static const Duration micro = Duration(milliseconds: 80);
   static const Duration quick = Duration(milliseconds: 150);
   static const Duration base = Duration(milliseconds: 200);
   static const Duration slow = Duration(milliseconds: 300);
   static const Duration deliberate = Duration(milliseconds: 500);
 
-  // Curves
   static const Curve standard = Curves.easeOutCubic;
   static const Curve exit = Curves.easeInCubic;
   static const Curve overshoot = Curves.easeOutBack;
   static const Curve emphasized = Curves.elasticOut;
 }
 
-/// Ultra-smooth 60/120fps page transition builder with subtle slide and fade.
-/// Wrapped with RepaintBoundary to eliminate frame drops and raster jank.
 class SmoothPageTransitionsBuilder extends PageTransitionsBuilder {
   const SmoothPageTransitionsBuilder();
 

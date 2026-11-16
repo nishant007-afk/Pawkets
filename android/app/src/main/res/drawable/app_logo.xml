@@ -6,7 +6,7 @@
     android:viewportWidth="96"
     android:viewportHeight="96">
 
-    <!-- 1. Squircle Badge with Warm Terracotta Gradient -->
+    <!-- 1. Squircle Badge with Calm Botanical Sage-Pine Gradient -->
     <path
         android:pathData="M24,6 L72,6 A18,18 0 0,1 90,24 L90,72 A18,18 0 0,1 72,90 L24,90 A18,18 0 0,1 6,72 L6,24 A18,18 0 0,1 24,6 Z">
         <aapt:attr name="android:fillColor">
@@ -16,9 +16,9 @@
                 android:endX="90"
                 android:endY="90"
                 android:type="linear">
-                <item android:offset="0.0" android:color="#E87A54" />
-                <item android:offset="0.5" android:color="#C85A32" />
-                <item android:offset="1.0" android:color="#A64420" />
+                <item android:offset="0.0" android:color="#6CA17B" />
+                <item android:offset="0.52" android:color="#4A7C59" />
+                <item android:offset="1.0" android:color="#355D41" />
             </gradient>
         </aapt:attr>
     </path>
@@ -45,96 +45,91 @@
     </path>
 
     <!-- 4. Companion Ears -->
-    <!-- Left Ear -->
     <path
-        android:fillColor="#FFFDF9"
+        android:fillColor="#F9FBF8"
         android:pathData="M27,46 C21,36 18,24 22,21 C29,21 36,31 38,38 Z" />
-    <!-- Right Ear -->
     <path
-        android:fillColor="#FFFDF9"
+        android:fillColor="#F9FBF8"
         android:pathData="M69,46 C75,36 78,24 74,21 C67,21 60,31 58,38 Z" />
 
-    <!-- Inner Ears (Warm Coral Blush) -->
+    <!-- Inner Ears (Soft Sage Mist) -->
     <path
-        android:fillColor="#F4A28C"
+        android:fillColor="#A7CCB2"
         android:pathData="M28,42 C24,35 22,27 24,25 C29,25 34,33 36,38 Z" />
     <path
-        android:fillColor="#F4A28C"
+        android:fillColor="#A7CCB2"
         android:pathData="M68,42 C72,35 74,27 72,25 C67,25 62,33 60,38 Z" />
 
     <!-- 5. Pocket Pet Head & Body Silhouette -->
     <path
-        android:fillColor="#FFFDF9"
+        android:fillColor="#F9FBF8"
         android:pathData="M22,55 C22,43 33,34 48,34 C63,34 74,43 74,55 C74,67 63,76 48,76 C33,76 22,67 22,55 Z" />
 
     <!-- 6. Habit Growth Sprout -->
-    <!-- Stem -->
     <path
-        android:strokeColor="#6F9B73"
+        android:strokeColor="#4A7C59"
         android:strokeWidth="2.8"
         android:strokeLineCap="round"
         android:pathData="M48,35 C47,29 48,23 48,23" />
-    <!-- Left Sprout Leaf -->
     <path
-        android:fillColor="#6F9B73"
+        android:fillColor="#73A983"
         android:pathData="M48,25 C42,23 37,19 38,15 C44,16 48,21 48,25 Z" />
-    <!-- Right Sprout Leaf -->
     <path
-        android:fillColor="#F5B041"
+        android:fillColor="#E5BA5C"
         android:pathData="M48,25 C54,23 59,19 58,15 C52,16 48,21 48,25 Z" />
 
-    <!-- 7. Mindful Smiling Eyes -->
+    <!-- 7. Calm Smiling Eyes -->
     <path
-        android:strokeColor="#28221F"
+        android:strokeColor="#1E2420"
         android:strokeWidth="2.6"
         android:strokeLineCap="round"
         android:pathData="M35,54 Q40,49 44,54" />
     <path
-        android:strokeColor="#28221F"
+        android:strokeColor="#1E2420"
         android:strokeWidth="2.6"
         android:strokeLineCap="round"
         android:pathData="M52,54 Q56,49 61,54" />
 
     <!-- Button Nose -->
     <path
-        android:fillColor="#28221F"
+        android:fillColor="#1E2420"
         android:pathData="M46.5,58 L49.5,58 L48,60.2 Z" />
 
     <!-- Gentle Mouth -->
     <path
-        android:strokeColor="#28221F"
+        android:strokeColor="#1E2420"
         android:strokeWidth="1.8"
         android:strokeLineCap="round"
         android:pathData="M44,61.5 Q46,63 48,61.5 Q50,63 52,61.5" />
 
-    <!-- Rosy Cheeks -->
+    <!-- Soft Blush Cheeks -->
     <path
-        android:fillColor="#E56B6F"
+        android:fillColor="#E5989B"
         android:pathData="M31,60 A3.8,3.8 0 1,1 30.9,60 Z" />
     <path
-        android:fillColor="#E56B6F"
+        android:fillColor="#E5989B"
         android:pathData="M65,60 A3.8,3.8 0 1,1 64.9,60 Z" />
 
-    <!-- 8. Companion Paws Resting on Pocket -->
+    <!-- 8. Companion Paws -->
     <path
-        android:fillColor="#FFFDF9"
+        android:fillColor="#F9FBF8"
         android:pathData="M37,74 C42,74 42,67.5 37,67.5 C32,67.5 32,74 37,74 Z" />
     <path
-        android:strokeColor="#26A64420"
+        android:strokeColor="#26355D41"
         android:strokeWidth="1.0"
         android:pathData="M37,74 C42,74 42,67.5 37,67.5 C32,67.5 32,74 37,74 Z" />
 
     <path
-        android:fillColor="#FFFDF9"
+        android:fillColor="#F9FBF8"
         android:pathData="M59,74 C64,74 64,67.5 59,67.5 C54,67.5 54,74 59,74 Z" />
     <path
-        android:strokeColor="#26A64420"
+        android:strokeColor="#26355D41"
         android:strokeWidth="1.0"
         android:pathData="M59,74 C64,74 64,67.5 59,67.5 C54,67.5 54,74 59,74 Z" />
 
-    <!-- 9. Sanctuary Habit Sparkle (Top-Right) -->
+    <!-- 9. Sanctuary Habit Sparkle -->
     <path
-        android:fillColor="#FDEBD0"
+        android:fillColor="#FDF6E3"
         android:pathData="M78,17 Q78,21 82,21 Q78,21 78,25 Q78,21 74,21 Q78,21 78,17 Z" />
 
 </vector>
