@@ -194,7 +194,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   category: const CategoryItem(
                     id: 'health',
                     name: 'Health',
-                    color: Color(0xFF2D6A4F),
+                    color: isDark ? GameTheme.primaryLight : GameTheme.primary,
                   ),
                   frequency: HabitFrequency.daily,
                   timeOfDay: HabitTimeOfDay.morning,
@@ -731,20 +731,85 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                   _buildHairlineDivider(isDark),
                   _buildCleanTile(
-                    title: 'App Guide & Tutorial',
-                    subtitle: 'Interactive home screen walkthrough',
+                    title: 'App Sanctuary Guide',
+                    subtitle: 'Learn how rituals grow your companion',
                     tp: tp,
                     ts: ts,
                     onTap: () {
                       FeedbackService.lightTap();
-                      ref.read(storageServiceProvider).saveHasSeenTutorial(false);
-                      ref.read(tutorialTriggerProvider.notifier).state = true;
-                      Navigator.of(context).pushAndRemoveUntil(
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              const MainNavigationScreen(initialIndex: 0),
+                      showModalBottomSheet(
+                        context: context,
+                        backgroundColor: isDark ? GameTheme.darkSurface : Colors.white,
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
                         ),
-                        (_) => false,
+                        builder: (ctx) => Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Center(
+                                child: Container(
+                                  width: 32,
+                                  height: 3.5,
+                                  decoration: BoxDecoration(
+                                    color: isDark ? Colors.white24 : Colors.black12,
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                'Sanctuary Guide',
+                                style: TextStyle(
+                                  fontFamily: GameTextStyles.displayFamily,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w700,
+                                  color: tp,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                '• Completing daily rituals fills your food bowl with XP treats.
+'
+                                '• Feed your companion anytime to level them up from Egg to Adult.
+'
+                                '• Keep a steady daily rhythm to earn streak shields and rise on the leaderboard.',
+                                style: TextStyle(
+                                  fontFamily: GameTextStyles.bodyFamily,
+                                  fontSize: 13.5,
+                                  height: 1.5,
+                                  color: ts,
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                              SizedBox(
+                                width: double.infinity,
+                                height: 46,
+                                child: ElevatedButton(
+                                  onPressed: () => Navigator.pop(ctx),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: isDark ? GameTheme.primaryLight : GameTheme.primary,
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(GameRadius.pill),
+                                    ),
+                                    elevation: 0,
+                                  ),
+                                  child: const Text(
+                                    'Got it',
+                                    style: TextStyle(
+                                      fontFamily: GameTextStyles.bodyFamily,
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       );
                     },
                     trailing: const Icon(
@@ -1093,7 +1158,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           Expanded(
             child: _buildStatItem(
               icon: Icons.pets_rounded,
-              iconColor: const Color(0xFF2D6A4F),
+              iconColor: isDark ? GameTheme.primaryLight : GameTheme.primary,
               value: 'Lv. $petLevel',
               label: petName,
               badgeBg: isDark

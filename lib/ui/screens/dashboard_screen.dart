@@ -18,7 +18,6 @@ import '../widgets/pet_evolution_dialog.dart';
 import '../widgets/shimmer_skeleton.dart';
 import '../widgets/habit_toggle_toast.dart';
 import '../widgets/habit_quick_action_sheet.dart';
-import '../widgets/spotlight_tutorial_overlay.dart';
 import '../widgets/tactile_widgets.dart';
 import '../dialogs/adventure_discovery_dialog.dart';
 import '../../services/adventure_service.dart';
@@ -40,11 +39,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   bool _isFeeding = false;
   int _lastFedAmount = 0;
   bool _isCompletedExpanded = true;
-  bool _showTutorial = false;
-  final GlobalKey _petKey = GlobalKey();
-  final GlobalKey _habitKey = GlobalKey();
-  final GlobalKey _feedKey = GlobalKey();
-  final ScrollController _scrollController = ScrollController();
+          final ScrollController _scrollController = ScrollController();
   HabitTimeOfDay? _timeFilter;
   late final AnimationController _feedAnimCtl;
   late final Animation<double> _jumpAnim;
@@ -74,10 +69,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       ref.read(habitsProvider.notifier).recheckRollover();
       _checkStarterPet();
       _initRecoveryBanner();
-      final storage = ref.read(storageServiceProvider);
-      if (!storage.loadHasSeenTutorial()) {
-        setState(() => _showTutorial = true);
-      }
+
       setState(() => _isLoading = false);
     });
   }
@@ -366,18 +358,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       (prev, h) => h.currentStreak > prev ? h.currentStreak : prev,
     );
 
-    final shouldTriggerTutorial = ref.watch(tutorialTriggerProvider);
-    if (shouldTriggerTutorial && !_showTutorial) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          ref.read(tutorialTriggerProvider.notifier).state = false;
-          setState(() => _showTutorial = true);
-        }
-      });
-    }
+
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF13221B) : const Color(0xFFE6F0EA),
+      backgroundColor: isDark ? GameTheme.darkBackground : GameTheme.canvas,
       body: Stack(
         children: [
           AnimatedSwitcher(
@@ -422,15 +406,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     ],
                   ),
           ),
-          if (_showTutorial)
-            SpotlightTutorialOverlay(
-              petKey: _petKey,
-              habitKey: _habitKey,
-              feedKey: _feedKey,
-              onDismiss: () {
-                setState(() => _showTutorial = false);
-              },
-            ),
+
         ],
       ),
     );
@@ -455,8 +431,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: isDark
-              ? const [Color(0xFF13221B), Color(0xFF1B3328)]
-              : const [Color(0xFFE6F0EA), Color(0xFFCFE3D6)],
+              ? const [Color(0xFF141110), Color(0xFF1D1816)]
+              : const [Color(0xFFFAF7F2), Color(0xFFF3ECE3)],
         ),
       ),
       child: Stack(
@@ -521,8 +497,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
                   // Center Stage: Circular XP Halo & Companion (Spotlight Target)
                   SizedBox(
-                    key: _petKey,
-                    width: 175,
+                                        width: 175,
                     height: 175,
                     child: Stack(
                       alignment: Alignment.center,
@@ -614,7 +589,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
-                          color: (isDark ? const Color(0xFF68B684) : const Color(0xFF2D6A4F)).withValues(alpha: 0.18),
+                          color: (isDark ? GameTheme.primaryLight : GameTheme.primary).withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(GameRadius.pill),
                         ),
                         child: Text(
@@ -623,7 +598,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                             fontFamily: GameTextStyles.monoFamily,
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: isDark ? const Color(0xFF68B684) : const Color(0xFF2D6A4F),
+                            color: isDark ? GameTheme.primaryLight : GameTheme.primary,
                           ),
                         ),
                       ),
@@ -693,8 +668,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   // Feed Button
                   if (pet.availableFoodXp > 0)
                     TactileButton(
-                      key: _feedKey,
-                      text: 'Feed ${pet.name} (+${pet.availableFoodXp} XP)',
+                                            text: 'Feed ${pet.name} (+${pet.availableFoodXp} XP)',
                       icon: const Icon(
                         Icons.restaurant_rounded,
                         size: 18,
@@ -708,8 +682,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     )
                   else
                     Container(
-                      key: _feedKey,
-                      width: double.infinity,
+                                            width: double.infinity,
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       decoration: BoxDecoration(
                         color: isDark ? Colors.black26 : Colors.white60,
@@ -765,7 +738,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       child: Container(
         width: double.infinity,
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF111614) : Colors.white,
+          color: isDark ? GameTheme.darkSurface : GameTheme.surface,
           borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(32),
             topRight: Radius.circular(32),
@@ -1330,10 +1303,10 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
                     height: 28,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: isDone ? GameTheme.primary : Colors.transparent,
+                      color: isDone ? GameTheme.accentForest : Colors.transparent,
                       border: Border.all(
                         color: isDone
-                            ? GameTheme.primary
+                            ? GameTheme.accentForest
                             : (widget.isDark
                                 ? GameTheme.darkTextMuted.withValues(alpha: 0.5)
                                 : const Color(0xFFCBD5E1)),
@@ -1756,14 +1729,14 @@ class _WoodlandStagePainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    // 1. Woodland Sky Gradient
+    // 1. Warm Terracotta Horizon Sky Gradient
     final skyPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: isDark
-            ? const [Color(0xFF13221B), Color(0xFF1B3328)]
-            : const [Color(0xFFE6F0EA), Color(0xFFCFE3D6)],
+            ? const [Color(0xFF0F0D0C), Color(0xFF191412), Color(0xFF261D19)]
+            : const [Color(0xFFFBF4ED), Color(0xFFF6E3D5), Color(0xFFFAE8D3)],
       ).createShader(Rect.fromLTWH(0, 0, w, h));
     canvas.drawRect(Rect.fromLTWH(0, 0, w, h), skyPaint);
 
@@ -1771,22 +1744,22 @@ class _WoodlandStagePainter extends CustomPainter {
     final glowPaint = Paint()
       ..shader = RadialGradient(
         colors: [
-          (isDark ? const Color(0xFF52B788) : const Color(0xFFFEF3C7))
-              .withValues(alpha: isDark ? 0.15 : 0.45),
+          (isDark ? const Color(0xFFE87A54) : const Color(0xFFF5B041))
+              .withValues(alpha: isDark ? 0.20 : 0.40),
           Colors.transparent,
         ],
       ).createShader(
         Rect.fromCircle(
-          center: Offset(w * 0.5, h * 0.32),
+          center: Offset(w * 0.5, h * 0.30),
           radius: w * 0.45,
         ),
       );
-    canvas.drawCircle(Offset(w * 0.5, h * 0.32), w * 0.45, glowPaint);
+    canvas.drawCircle(Offset(w * 0.5, h * 0.30), w * 0.45, glowPaint);
 
-    // 3. Distant Soft Pine Silhouettes
+    // 3. Distant Soft Pine Silhouettes (Olive Sage)
     final pinePaint = Paint()
-      ..color = (isDark ? const Color(0xFF0F291E) : const Color(0xFFB5D1C0))
-          .withValues(alpha: 0.5)
+      ..color = (isDark ? const Color(0xFF1A261D) : const Color(0xFF4E6E52))
+          .withValues(alpha: isDark ? 0.55 : 0.40)
       ..style = PaintingStyle.fill;
 
     for (int i = 0; i < 7; i++) {
@@ -1804,14 +1777,14 @@ class _WoodlandStagePainter extends CustomPainter {
       canvas.drawPath(pineTree, pinePaint);
     }
 
-    // 4. Rolling Mossy Foreground Hills
+    // 4. Rolling Terracotta Foreground Hills
     final hillPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: isDark
-            ? const [Color(0xFF18382B), Color(0xFF12281F)]
-            : const [Color(0xFFA3C9B2), Color(0xFF8BB79D)],
+            ? const [Color(0xFF2D1E18), Color(0xFF1C130F)]
+            : const [Color(0xFFC85A32), Color(0xFFA64420)],
       ).createShader(Rect.fromLTWH(0, h * 0.45, w, h * 0.55));
 
     final hillPath = Path()
@@ -1823,9 +1796,9 @@ class _WoodlandStagePainter extends CustomPainter {
       ..close();
     canvas.drawPath(hillPath, hillPaint);
 
-    // 5. Gentle Floating Botanical / Firefly Particles
+    // 5. Gentle Floating Amber Particles / Fireflies
     final particlePaint = Paint()
-      ..color = (isDark ? const Color(0xFFFDE047) : const Color(0xFF52B788))
+      ..color = (isDark ? const Color(0xFFF5B041) : const Color(0xFFE5A93C))
           .withValues(alpha: isDark ? 0.65 : 0.35);
     for (int i = 0; i < 6; i++) {
       final angle = animValue * 2 * math.pi + (i * 1.05);
@@ -1861,7 +1834,7 @@ class _XpHaloPainter extends CustomPainter {
     // Progress Arc
     if (progress > 0.0) {
       final progressPaint = Paint()
-        ..color = isDark ? const Color(0xFF68B684) : const Color(0xFF2D6A4F)
+        ..color = isDark ? GameTheme.primaryLight : GameTheme.primary
         ..style = PaintingStyle.stroke
         ..strokeWidth = 4.5
         ..strokeCap = StrokeCap.round;
