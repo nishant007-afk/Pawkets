@@ -6,8 +6,8 @@ import '../../core/theme/game_theme.dart';
 /// Tactile 3D Duolingo-style press physics button.
 ///
 /// Features:
-/// - 1.5px top/side border with 3.5px bottom lip for physical depth.
-/// - On press: translates down +2.5px and reduces bottom border to 1.0px over 60ms.
+/// - 1.5px top/side border with a physical 3.0px 3D bottom lip shadow.
+/// - On press: translates down +2.0px, scales to 0.985, and compresses bottom lip to 0.8px over 70ms.
 /// - Fires HapticFeedback.lightImpact() on tap down and springs back smoothly.
 class TactileButton extends StatefulWidget {
   final String text;
@@ -66,48 +66,56 @@ class _TactileButtonState extends State<TactileButton> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final enabled = widget.onPressed != null && !widget.loading;
 
-    // Resolved colors based on Warm Woodland Tactile palette
+    // Resolved colors based on Warm Terracotta & Oat palette
     Color fill;
     Color bottomLip;
     Color textCol;
     Color borderColor;
 
     if (widget.loading) {
-      // Modern smooth muted grey loading state with spinner
       fill = isDark ? const Color(0xFF382E28) : const Color(0xFFC4BBB1);
-      bottomLip = fill;
+      bottomLip = Colors.transparent;
       borderColor = fill;
       textCol = Colors.white;
     } else if (!enabled) {
-      fill = isDark ? GameTheme.darkSurfaceElevated : GameTheme.surfaceRaised;
-      bottomLip = isDark ? GameTheme.darkSurfaceBorderBottom : GameTheme.surfaceBorderBottom;
-      textCol = isDark ? GameTheme.darkTextMuted : GameTheme.lightTextMuted;
-      borderColor = isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder;
+      fill = GameTheme.disabledFillOf(isDark);
+      bottomLip = Colors.transparent;
+      textCol = GameTheme.textMutedOf(isDark);
+      borderColor = GameTheme.borderOf(isDark);
     } else if (widget.outlined) {
       fill = Colors.transparent;
-      borderColor = widget.color ?? (isDark ? GameTheme.primaryLight : GameTheme.primary);
-      bottomLip = widget.bottomLipColor ?? (isDark ? GameTheme.darkPrimaryBottom : GameTheme.primaryBottom);
-      textCol = widget.textColor ?? (isDark ? GameTheme.primaryLight : GameTheme.primary);
+      borderColor = widget.color ?? GameTheme.primaryOf(isDark);
+      bottomLip = widget.bottomLipColor ??
+          (isDark
+              ? GameTheme.darkPrimaryBottom.withValues(alpha: 0.45)
+              : GameTheme.primaryBottom.withValues(alpha: 0.35));
+      textCol = widget.textColor ?? GameTheme.primaryOf(isDark);
     } else if (widget.isPrimary) {
-      fill = widget.color ?? (isDark ? GameTheme.primaryLight : GameTheme.primary);
-      bottomLip = widget.bottomLipColor ?? (isDark ? GameTheme.darkPrimaryBottom : GameTheme.primaryBottom);
+      fill = widget.color ?? GameTheme.primaryOf(isDark);
+      bottomLip = widget.bottomLipColor ?? GameTheme.primaryBottomOf(isDark);
       borderColor = fill;
-      textCol = widget.textColor ?? (isDark ? const Color(0xFF141110) : Colors.white);
+      // Ensure high contrast whether default primaryOf(isDark) or custom color is used
+      final defaultFillLum = fill.computeLuminance();
+      textCol = widget.textColor ??
+          (defaultFillLum > 0.32 ? const Color(0xFF141110) : Colors.white);
     } else {
-      fill = widget.color ?? (isDark ? GameTheme.darkSurfaceCard : Colors.white);
-      bottomLip = widget.bottomLipColor ?? (isDark ? GameTheme.darkSurfaceBorderBottom : GameTheme.surfaceBorderBottom);
-      borderColor = isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder;
-      textCol = widget.textColor ?? (isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary);
+      fill = widget.color ?? GameTheme.surfaceOf(isDark);
+      bottomLip = widget.bottomLipColor ?? GameTheme.borderBottomOf(isDark);
+      borderColor = GameTheme.borderOf(isDark);
+      textCol = widget.textColor ?? GameTheme.textPrimaryOf(isDark);
     }
 
-    final double translateY = _isPressed ? 1.5 : 0.0;
+    final double translateY = _isPressed ? 2.0 : 0.0;
+    final double lipDepth = (!enabled || widget.loading)
+        ? 0.0
+        : (_isPressed ? 0.8 : 2.8);
 
     Widget content = widget.loading
-        ? const SizedBox.square(
+        ? SizedBox.square(
             dimension: 20,
             child: CircularProgressIndicator(
               strokeWidth: 2.2,
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+              valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
             ),
           )
         : Row(
@@ -118,14 +126,18 @@ class _TactileButtonState extends State<TactileButton> {
                 widget.icon!,
                 const SizedBox(width: 8),
               ],
-              Text(
-                widget.text,
-                style: TextStyle(
-                  fontFamily: GameTextStyles.bodyFamily,
-                  fontSize: 15.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.1,
-                  color: textCol,
+              Flexible(
+                child: Text(
+                  widget.text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.1,
+                    color: textCol,
+                  ),
                 ),
               ),
             ],
@@ -139,18 +151,35 @@ class _TactileButtonState extends State<TactileButton> {
         onTapUp: enabled ? _onTapUp : null,
         onTapCancel: enabled ? _onTapCancel : null,
         onTap: enabled ? widget.onPressed : null,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 60),
-          curve: Curves.easeOut,
-          transform: Matrix4.translationValues(0.0, translateY, 0.0),
-          padding: widget.padding ?? const EdgeInsets.symmetric(horizontal: 20),
-          decoration: BoxDecoration(
-            color: fill,
-            borderRadius: BorderRadius.circular(GameRadius.pill),
-            border: Border.all(color: borderColor, width: 1.0),
+        child: AnimatedScale(
+          scale: _isPressed ? 0.985 : 1.0,
+          duration: const Duration(milliseconds: 70),
+          curve: Curves.easeOutCubic,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 70),
+            curve: Curves.easeOut,
+            transform: Matrix4.translationValues(0.0, translateY, 0.0),
+            padding: widget.padding ?? const EdgeInsets.symmetric(horizontal: 20),
+            decoration: BoxDecoration(
+              color: fill,
+              borderRadius: BorderRadius.circular(GameRadius.pill),
+              border: Border.all(
+                color: borderColor,
+                width: widget.outlined ? 1.5 : 1.0,
+              ),
+              boxShadow: lipDepth > 0
+                  ? [
+                      BoxShadow(
+                        color: bottomLip,
+                        offset: Offset(0, lipDepth),
+                        blurRadius: 0,
+                      ),
+                    ]
+                  : const [],
+            ),
+            alignment: Alignment.center,
+            child: content,
           ),
-          alignment: Alignment.center,
-          child: content,
         ),
       ),
     );
@@ -211,21 +240,21 @@ class _TactileCardState extends State<TactileCard> {
     Color fill;
     Color border;
     Color bottomLip;
-    double topSideBorderWidth = 1.5;
+    double topSideBorderWidth = 1.4;
 
     if (widget.isSelected) {
       fill = isDark ? GameTheme.selectedFillDark : GameTheme.selectedFillLight;
       border = isDark ? GameTheme.selectedBorderDark : GameTheme.selectedBorderLight;
       bottomLip = isDark ? GameTheme.darkPrimaryBottom : GameTheme.primaryBottom;
-      topSideBorderWidth = 2.0;
+      topSideBorderWidth = 1.8;
     } else {
       fill = widget.fillColor ?? (isDark ? GameTheme.darkSurfaceCard : Colors.white);
       border = widget.borderColor ?? (isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder);
       bottomLip = widget.bottomLipColor ?? (isDark ? GameTheme.darkSurfaceBorderBottom : GameTheme.surfaceBorderBottom);
     }
 
-    final double translateY = _isPressed ? 2.5 : 0.0;
-    final double currentBottomWidth = _isPressed ? 1.0 : (widget.isSelected ? 4.0 : 3.5);
+    final double translateY = _isPressed ? 2.0 : 0.0;
+    final double currentBottomWidth = _isPressed ? 0.8 : (widget.isSelected ? 3.2 : 2.5);
 
     return Padding(
       padding: widget.margin,
@@ -234,17 +263,29 @@ class _TactileCardState extends State<TactileCard> {
         onTapUp: widget.onTap != null ? _onTapUp : null,
         onTapCancel: widget.onTap != null ? _onTapCancel : null,
         onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 60),
-          curve: Curves.easeOut,
-          transform: Matrix4.translationValues(0.0, translateY, 0.0),
-          padding: widget.padding,
-          decoration: BoxDecoration(
-            color: fill,
-            borderRadius: BorderRadius.circular(widget.borderRadius),
-            border: Border.all(color: border, width: topSideBorderWidth),
+        child: AnimatedScale(
+          scale: _isPressed ? 0.988 : 1.0,
+          duration: const Duration(milliseconds: 70),
+          curve: Curves.easeOutCubic,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 70),
+            curve: Curves.easeOut,
+            transform: Matrix4.translationValues(0.0, translateY, 0.0),
+            padding: widget.padding,
+            decoration: BoxDecoration(
+              color: fill,
+              borderRadius: BorderRadius.circular(widget.borderRadius),
+              border: Border.all(color: border, width: topSideBorderWidth),
+              boxShadow: [
+                BoxShadow(
+                  color: bottomLip,
+                  offset: Offset(0, currentBottomWidth),
+                  blurRadius: 0,
+                ),
+              ],
+            ),
+            child: widget.child,
           ),
-          child: widget.child,
         ),
       ),
     );

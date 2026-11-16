@@ -3,37 +3,37 @@ import 'package:flutter/material.dart';
 class GameTheme {
   GameTheme._();
 
-  // ─── Warm Woodland Tactile Aesthetic System ─────────────────────────
-  // Duolingo-style tactile warmth: botanical forest greens, warm alabaster cream,
-  // rich pine charcoal, soft sage, and sunny honey amber. Zero radioactive neon glow!
+  // ─── Warm Terracotta & Oat Sanctuary Design System ──────────────────
+  // Sunbaked terracotta, warm alabaster oat cream, roasted cacao dark mode,
+  // botanical olive sage for mindful completions, and honey amber for XP/streaks.
 
-  // Light Surfaces ("Warm Alabaster & Sage")
-  static const Color canvas = Color(0xFFFAF7F2); // Warm alabaster cream — never cold blue-grey
+  // Light Surfaces ("Warm Alabaster & Oat")
+  static const Color canvas = Color(0xFFFAF7F2); // Warm alabaster cream
   static const Color surface = Color(0xFFFFFFFF); // Pure white card surface
   static const Color surfaceRaised = Color(0xFFF3ECE3); // Secondary surface / unselected pill fill
   static const Color surfaceBorder = Color(0xFFEAE3D9); // Tactile subtle card border (1.5px)
-  static const Color surfaceBorderBottom = Color(0xFFDDD4C8); // Tactile 3D bottom lip (3.5px)
+  static const Color surfaceBorderBottom = Color(0xFFDDD4C8); // Tactile 3D bottom lip (3.0px)
   static const Color surfaceBorderSubtle = Color(0xFFEAE3D9);
 
-  // Dark Surfaces ("Deep Moss & Soft Sage" — ZERO Neon Glow)
-  static const Color darkBackground = Color(0xFF141110); // Warm deep pine charcoal — NOT cold navy #0B111A
+  // Dark Surfaces ("Deep Roasted Cacao & Warm Truffle")
+  static const Color darkBackground = Color(0xFF141110); // Warm deep cacao charcoal
   static const Color darkSurface = Color(0xFF1D1816); // Card / Surface Fill
   static const Color darkSurfaceCard = Color(0xFF1D1816); // Card / Surface Fill
   static const Color darkSurfaceElevated = Color(0xFF241E1C); // Secondary surface / input fill
   static const Color darkSurfaceBorder = Color(0xFF2C2522); // Card Border (1.5px)
-  static const Color darkSurfaceBorderBottom = Color(0xFF181311); // Tactile bottom lip on dark buttons (3.5px)
+  static const Color darkSurfaceBorderBottom = Color(0xFF0E0B0A); // Tactile bottom lip on dark cards
   static const Color darkSurfaceBorderSubtle = Color(0xFF2C2522);
 
-  // Primary: Rich Botanical Forest Green (Light) / Desaturated Soft Sage (Dark)
-  static const Color primary = Color(0xFFC85A32); // Rich botanical forest green
-  static const Color primaryBottom = Color(0xFFA64420); // 3px bottom lip in Light Mode
-  static const Color primaryLight = Color(0xFFE87A54); // Desaturated soft sage (No neon!)
-  static const Color darkPrimaryBottom = Color(0xFFB85632); // 3px bottom lip in Dark Mode
+  // Primary: Warm Terracotta (Light) / Sunlit Apricot-Terracotta (Dark)
+  static const Color primary = Color(0xFFC85A32); // Warm terracotta clay
+  static const Color primaryBottom = Color(0xFF9E4220); // 3px bottom lip in Light Mode
+  static const Color primaryLight = Color(0xFFE87A54); // Sunlit terracotta for dark mode
+  static const Color darkPrimaryBottom = Color(0xFFB35330); // 3px bottom lip in Dark Mode
   static const Color primaryDark = Color(0xFFA64420);
-  static const Color primaryContainer = Color(0xFFFBECE6); // Soft pale sage tint
-  static const Color darkPrimaryContainer = Color(0xFF2D1E19); // Subtle elevated moss tint
+  static const Color primaryContainer = Color(0xFFFBECE6); // Soft pale terracotta tint
+  static const Color darkPrimaryContainer = Color(0xFF2D1E19); // Subtle elevated ember tint
 
-  // Selected Card Tokens (CRITICAL CONTRAST FIX)
+  // Selected Card Tokens
   static const Color selectedFillLight = Color(0xFFFBECE6);
   static const Color selectedBorderLight = Color(0xFFC85A32);
   static const Color selectedTitleLight = Color(0xFF28221F);
@@ -44,14 +44,14 @@ class GameTheme {
   static const Color selectedTitleDark = Color(0xFFF6F2EC);
   static const Color selectedSubtitleDark = Color(0xFFA0948C);
 
-  // Accent: Warm Amber (for Streaks, XP, and Highlights)
+  // Accent: Warm Honey Amber (for Streaks, XP, and Highlights)
   static const Color accentAmberFillLight = Color(0xFFFFF3D6);
   static const Color accentAmberBorderLight = Color(0xFFF4A261);
-  static const Color accentAmberTextLight = Color(0xFFD97706);
+  static const Color accentAmberTextLight = Color(0xFFB45309);
 
   static const Color accentAmberFillDark = Color(0xFF2A2116);
   static const Color accentAmberBorderDark = Color(0xFF85581A);
-  static const Color accentAmberTextDark = Color(0xFFF3A847);
+  static const Color accentAmberTextDark = Color(0xFFF5B851);
 
   static const Color accent = Color(0xFFD97706);
   static const Color accentLight = Color(0xFFFFF3D6);
@@ -60,9 +60,9 @@ class GameTheme {
   static const Color accentGoldLight = Color(0xFFFFF3D6);
 
   // Semantic Accents
-  static const Color accentForest = Color(0xFF4E6E52); // Olive Sage for mindful habit completions
-  static const Color accentForestDark = Color(0xFF6F9B73); // Olive Sage light/dark mode accent
-  static const Color accentCyan = Color(0xFF2A9D8F); // Forest teal
+  static const Color accentForest = Color(0xFF4E6E52); // Botanical Olive Sage for completions
+  static const Color accentForestDark = Color(0xFF6F9B73); // Soft Sage for dark mode
+  static const Color accentCyan = Color(0xFF2A9D8F); // Sanctuary stream teal
   static const Color accentRuby = Color(0xFFD9534F); // Warm terracotta rose
   static const Color accentHeart = Color(0xFFE56B6F); // Soft rose coral
 
@@ -79,9 +79,10 @@ class GameTheme {
   // Text Tokens - Dark Mode (Pristine Crisp Off-White)
   static const Color darkTextPrimary = Color(0xFFF6F2EC);
   static const Color darkTextSecondary = Color(0xFFA0948C);
-  static const Color darkTextMuted = Color(0xFF695F59);
+  static const Color darkTextMuted = Color(0xFF756A63);
 
   // ─── Helpers for theme-aware colors ──────────────────────────────────
+  static Color canvasOf(bool isDark) => isDark ? darkBackground : canvas;
   static Color textPrimaryOf(bool isDark) => isDark ? darkTextPrimary : lightTextPrimary;
   static Color textSecondaryOf(bool isDark) => isDark ? darkTextSecondary : lightTextSecondary;
   static Color textMutedOf(bool isDark) => isDark ? darkTextMuted : lightTextMuted;
@@ -92,6 +93,16 @@ class GameTheme {
   static Color primaryOf(bool isDark) => isDark ? primaryLight : primary;
   static Color onPrimaryOf(bool isDark) => isDark ? const Color(0xFF141110) : Colors.white;
   static Color primaryBottomOf(bool isDark) => isDark ? darkPrimaryBottom : primaryBottom;
+  static Color primarySurfaceOf(bool isDark) => isDark ? darkPrimaryContainer : primaryContainer;
+  static Color forestOf(bool isDark) => isDark ? accentForestDark : accentForest;
+  static Color xpTrackOf(bool isDark) => isDark ? const Color(0xFF2C2522) : const Color(0xFFEAE3D9);
+  static Color disabledFillOf(bool isDark) => isDark ? const Color(0xFF241E1C) : const Color(0xFFE8E0D5);
+
+  // Completed Habit Row Tokens (Warm Botanical Sage — harmonized for both Light & Dark)
+  static Color completedRowFill(bool isDark) =>
+      isDark ? const Color(0xFF1B241C) : const Color(0xFFF2F7F2);
+  static Color completedRowBorder(bool isDark) =>
+      isDark ? const Color(0xFF2D3E2F) : const Color(0xFFD5E5D7);
 
   static Color selectedCardFill(bool isDark) => isDark ? selectedFillDark : selectedFillLight;
   static Color selectedCardBorder(bool isDark) => isDark ? selectedBorderDark : selectedBorderLight;
@@ -101,6 +112,32 @@ class GameTheme {
   static Color amberFill(bool isDark) => isDark ? accentAmberFillDark : accentAmberFillLight;
   static Color amberBorder(bool isDark) => isDark ? accentAmberBorderDark : accentAmberBorderLight;
   static Color amberText(bool isDark) => isDark ? accentAmberTextDark : accentAmberTextLight;
+
+  /// Unified smooth page route with subtle slide + fade.
+  static PageRouteBuilder<T> smoothRoute<T>(Widget page) {
+    return PageRouteBuilder<T>(
+      transitionDuration: const Duration(milliseconds: 260),
+      reverseTransitionDuration: const Duration(milliseconds: 220),
+      pageBuilder: (context, animation, secondaryAnimation) => page,
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: GameMotion.standard,
+          reverseCurve: GameMotion.exit,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0.04, 0.015),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
 
   static ThemeData get lightTheme {
     return ThemeData(
@@ -145,6 +182,8 @@ class GameTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: primary,
           foregroundColor: Colors.white,
+          disabledBackgroundColor: const Color(0xFFE8E0D5),
+          disabledForegroundColor: lightTextMuted,
           elevation: 0,
           minimumSize: const Size(44, 48),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
@@ -291,6 +330,8 @@ class GameTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryLight,
           foregroundColor: const Color(0xFF141110),
+          disabledBackgroundColor: darkSurfaceElevated,
+          disabledForegroundColor: darkTextMuted,
           elevation: 0,
           minimumSize: const Size(44, 48),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
@@ -622,7 +663,7 @@ class SmoothPageTransitionsBuilder extends PageTransitionsBuilder {
     return RepaintBoundary(
       child: SlideTransition(
         position: Tween<Offset>(
-          begin: const Offset(0.08, 0.0),
+          begin: const Offset(0.06, 0.0),
           end: Offset.zero,
         ).animate(curvedAnimation),
         child: FadeTransition(
@@ -630,12 +671,12 @@ class SmoothPageTransitionsBuilder extends PageTransitionsBuilder {
           child: SlideTransition(
             position: Tween<Offset>(
               begin: Offset.zero,
-              end: const Offset(-0.04, 0.0),
+              end: const Offset(-0.03, 0.0),
             ).animate(secondaryCurved),
             child: FadeTransition(
               opacity: Tween<double>(
                 begin: 1.0,
-                end: 0.85,
+                end: 0.88,
               ).animate(secondaryCurved),
               child: child,
             ),

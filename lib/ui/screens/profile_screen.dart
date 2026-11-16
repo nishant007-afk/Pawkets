@@ -11,15 +11,16 @@ import '../../models/pet.dart';
 import '../../models/user_profile.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_provider.dart';
-import '../../services/backup_codec.dart';
 import '../../services/feedback_service.dart';
 import '../../services/notification_service.dart';
 import '../widgets/pet_face_avatar.dart';
+import 'account_details_screen.dart';
 import 'auth_page.dart';
-import 'main_navigation_screen.dart';
+import 'contact_page.dart';
+import 'edit_profile_screen.dart';
 import 'pet_garden_screen.dart';
 import 'privacy_policy_page.dart';
-import 'edit_profile_screen.dart';
+import 'terms_of_service_page.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -148,7 +149,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? GameTheme.darkSurfaceCard : GameTheme.surface,
+        backgroundColor: GameTheme.surfaceOf(isDark),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(GameRadius.xl),
         ),
@@ -161,7 +162,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
         ),
         content: const Text(
-          'This will reset habits, streaks, and companion progress back to the default starter state.',
+          'This will reset habits, streaks, and companion progress back to the clean starter state.',
           style: TextStyle(
             fontFamily: GameTextStyles.bodyFamily,
             fontSize: 13.5,
@@ -194,7 +195,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   category: CategoryItem(
                     id: 'health',
                     name: 'Health',
-                    color: isDark ? GameTheme.primaryLight : GameTheme.primary,
+                    color: GameTheme.primaryOf(isDark),
                   ),
                   frequency: HabitFrequency.daily,
                   timeOfDay: HabitTimeOfDay.morning,
@@ -261,11 +262,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
               final resetPet = Pet(
                 id: 'pet_starter',
-                name: 'Bruno',
+                name: 'Luna',
                 species: PetSpecies.redPanda,
                 level: 1,
                 currentXp: 0,
-                availableFoodXp: 40,
+                availableFoodXp: 0,
                 happiness: 1.0,
                 stage: 1,
               );
@@ -294,7 +295,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     behavior: SnackBarBehavior.floating,
-                    content: Text('All progress reset to starter data successfully!'),
+                    content: Text(
+                      'All progress reset to starter data successfully!',
+                    ),
                     duration: Duration(seconds: 2),
                   ),
                 );
@@ -307,13 +310,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  Widget _buildProfileAvatar(UserProfile profile, bool isDark, {double size = 48}) {
+  Widget _buildProfileAvatar(
+    UserProfile profile,
+    bool isDark, {
+    double size = 48,
+  }) {
     final preset = profile.avatarPreset;
     switch (preset) {
       case 'fox':
         return PetFaceAvatar(species: PetSpecies.forestFox, size: size);
       case 'panda':
         return PetFaceAvatar(species: PetSpecies.redPanda, size: size);
+      case 'snow':
       case 'leopard':
         return PetFaceAvatar(species: PetSpecies.snowLeopard, size: size);
       case 'bear':
@@ -323,14 +331,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           width: size,
           height: size,
           decoration: BoxDecoration(
-            color: const Color(0xFFFFF3D6),
+            color: GameTheme.amberFill(isDark),
             shape: BoxShape.circle,
-            border: Border.all(color: const Color(0xFFF59E0B), width: 1.5),
+            border: Border.all(
+              color: GameTheme.amberBorder(isDark),
+              width: 1.5,
+            ),
           ),
           alignment: Alignment.center,
           child: Icon(
             Icons.local_fire_department_rounded,
-            color: const Color(0xFFD97706),
+            color: GameTheme.amberText(isDark),
             size: size * 0.55,
           ),
         );
@@ -339,14 +350,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           width: size,
           height: size,
           decoration: BoxDecoration(
-            color: const Color(0xFFD1FAE5),
+            color: GameTheme.completedRowFill(isDark),
             shape: BoxShape.circle,
-            border: Border.all(color: const Color(0xFF10B981), width: 1.5),
+            border: Border.all(
+              color: GameTheme.forestOf(isDark),
+              width: 1.5,
+            ),
           ),
           alignment: Alignment.center,
           child: Icon(
             Icons.park_rounded,
-            color: const Color(0xFF059669),
+            color: GameTheme.forestOf(isDark),
             size: size * 0.55,
           ),
         );
@@ -388,14 +402,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             : profile.username);
         return CircleAvatar(
           radius: size / 2,
-          backgroundColor: GameTheme.primary.withValues(alpha: 0.15),
+          backgroundColor: GameTheme.primarySurfaceOf(isDark),
           child: Text(
             letter.isNotEmpty ? letter[0].toUpperCase() : 'P',
             style: TextStyle(
               fontFamily: GameTextStyles.displayFamily,
               fontSize: size * 0.42,
               fontWeight: FontWeight.w700,
-              color: isDark ? GameTheme.primaryLight : GameTheme.primaryDark,
+              color: GameTheme.primaryOf(isDark),
             ),
           ),
         );
@@ -406,7 +420,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     FeedbackService.lightTap();
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const EditProfileScreen()),
+      GameTheme.smoothRoute(const EditProfileScreen()),
     );
   }
 
@@ -419,7 +433,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? GameTheme.darkSurfaceCard : GameTheme.surface,
+        backgroundColor: GameTheme.surfaceOf(isDark),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(GameRadius.xl),
         ),
@@ -453,9 +467,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               if (ctx.mounted) Navigator.pop(ctx);
               if (mounted) {
                 Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(
-                    builder: (_) => const AuthPage(isInitialAuth: true),
-                  ),
+                  GameTheme.smoothRoute(const AuthPage(isInitialAuth: true)),
                   (_) => false,
                 );
               }
@@ -477,11 +489,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final isDarkMode = themeMode == ThemeMode.dark;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final tp = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
-    final ts = isDark
-        ? GameTheme.darkTextSecondary
-        : GameTheme.lightTextSecondary;
-    final tm = isDark ? GameTheme.darkTextMuted : GameTheme.lightTextMuted;
+    final tp = GameTheme.textPrimaryOf(isDark);
+    final ts = GameTheme.textSecondaryOf(isDark);
+    final tm = GameTheme.textMutedOf(isDark);
+    final primaryCol = GameTheme.primaryOf(isDark);
+    final onPrimaryCol = GameTheme.onPrimaryOf(isDark);
     final isGuest = authState.user == null || authState.user!.isGuest;
 
     final maxStreak = habits.fold<int>(
@@ -495,10 +507,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         activeHabits.where((h) => h.isCompletedOnDate(today)).length;
     final completionRate = activeHabits.isNotEmpty
         ? ((completedCount / activeHabits.length) * 100).round()
-        : 83;
+        : 0;
 
     return Scaffold(
-      backgroundColor: isDark ? GameTheme.darkBackground : GameTheme.canvas,
+      backgroundColor: GameTheme.canvasOf(isDark),
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -552,12 +564,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? GameTheme.primary.withValues(alpha: 0.12)
-                        : GameTheme.primary.withValues(alpha: 0.08),
+                    color: GameTheme.primarySurfaceOf(isDark),
                     borderRadius: BorderRadius.circular(GameRadius.lg),
                     border: Border.all(
-                      color: GameTheme.primary.withValues(alpha: 0.25),
+                      color: primaryCol.withValues(alpha: 0.35),
                       width: 1,
                     ),
                   ),
@@ -567,12 +577,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         width: 38,
                         height: 38,
                         decoration: BoxDecoration(
-                          color: GameTheme.primary.withValues(alpha: 0.15),
+                          color: primaryCol.withValues(alpha: 0.16),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.cloud_upload_outlined,
-                          color: GameTheme.primary,
+                          color: primaryCol,
                           size: 20,
                         ),
                       ),
@@ -608,15 +618,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           FeedbackService.lightTap();
                           Navigator.push(
                             context,
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  const AuthPage(isInitialAuth: false),
+                            GameTheme.smoothRoute(
+                              const AuthPage(isInitialAuth: false),
                             ),
                           );
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: GameTheme.primary,
-                          foregroundColor: Colors.white,
+                          backgroundColor: primaryCol,
+                          foregroundColor: onPrimaryCol,
                           elevation: 0,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 14,
@@ -653,7 +662,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     tp: tp,
                     trailing: Switch.adaptive(
                       value: isDarkMode,
-                      activeTrackColor: GameTheme.primary,
+                      activeTrackColor: primaryCol,
                       onChanged: (v) =>
                           ref.read(themeModeProvider.notifier).setTheme(v),
                     ),
@@ -667,7 +676,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     onTap: _dailyReminders ? _pickReminderTime : null,
                     trailing: Switch.adaptive(
                       value: _dailyReminders,
-                      activeTrackColor: GameTheme.primary,
+                      activeTrackColor: primaryCol,
                       onChanged: (v) {
                         setState(() => _dailyReminders = v);
                         ref.read(storageServiceProvider).saveDailyReminders(v);
@@ -683,7 +692,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     tp: tp,
                     trailing: Switch.adaptive(
                       value: _hapticFeedback,
-                      activeTrackColor: GameTheme.primary,
+                      activeTrackColor: primaryCol,
                       onChanged: (v) {
                         setState(() {
                           _hapticFeedback = v;
@@ -718,15 +727,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       FeedbackService.lightTap();
                       Navigator.push(
                         context,
-                        MaterialPageRoute(
-                          builder: (_) => const PetGardenScreen(),
-                        ),
+                        GameTheme.smoothRoute(const PetGardenScreen()),
                       );
                     },
-                    trailing: const Icon(
+                    trailing: Icon(
                       Icons.chevron_right_rounded,
                       size: 20,
-                      color: Color(0xFF9CA3AF),
+                      color: tm,
                     ),
                   ),
                   _buildHairlineDivider(isDark),
@@ -739,9 +746,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       FeedbackService.lightTap();
                       showModalBottomSheet(
                         context: context,
-                        backgroundColor: isDark ? GameTheme.darkSurface : Colors.white,
+                        backgroundColor: GameTheme.surfaceOf(isDark),
                         shape: const RoundedRectangleBorder(
-                          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(GameRadius.xxl),
+                          ),
                         ),
                         builder: (ctx) => Padding(
                           padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
@@ -754,7 +763,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   width: 32,
                                   height: 3.5,
                                   decoration: BoxDecoration(
-                                    color: isDark ? Colors.white24 : Colors.black12,
+                                    color:
+                                        isDark ? Colors.white24 : Colors.black12,
                                     borderRadius: BorderRadius.circular(2),
                                   ),
                                 ),
@@ -784,14 +794,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               const SizedBox(height: 20),
                               SizedBox(
                                 width: double.infinity,
-                                height: 46,
+                                height: 48,
                                 child: ElevatedButton(
                                   onPressed: () => Navigator.pop(ctx),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: isDark ? GameTheme.primaryLight : GameTheme.primary,
-                                    foregroundColor: Colors.white,
+                                    backgroundColor: primaryCol,
+                                    foregroundColor: onPrimaryCol,
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(GameRadius.pill),
+                                      borderRadius: BorderRadius.circular(
+                                        GameRadius.pill,
+                                      ),
                                     ),
                                     elevation: 0,
                                   ),
@@ -810,10 +822,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ),
                       );
                     },
-                    trailing: const Icon(
+                    trailing: Icon(
                       Icons.chevron_right_rounded,
                       size: 20,
-                      color: Color(0xFF9CA3AF),
+                      color: tm,
                     ),
                   ),
                 ],
@@ -821,43 +833,106 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
               const SizedBox(height: 24),
 
-              // ── 3. DATA & PRIVACY ──────────────────────────────────────
-              _buildSectionHeader('DATA & PRIVACY', tm),
+              // ── 3. ACCOUNT & DATA ──────────────────────────────────────
+              _buildSectionHeader('ACCOUNT & DATA', tm),
               const SizedBox(height: 8),
               _buildInsetContainer(
                 isDark: isDark,
                 children: [
                   _buildCleanTile(
+                    title: 'Account & Security',
+                    subtitle: isGuest
+                        ? 'Manage profile, sign in, or import backup'
+                        : 'Password, security verification & account settings',
+                    tp: tp,
+                    ts: ts,
+                    onTap: () {
+                      FeedbackService.lightTap();
+                      Navigator.push(
+                        context,
+                        GameTheme.smoothRoute(const AccountDetailsScreen()),
+                      );
+                    },
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: tm,
+                    ),
+                  ),
+                  _buildHairlineDivider(isDark),
+                  _buildCleanTile(
                     title: 'Export Backup',
-                    subtitle: 'Download your habit archive (JSON)',
+                    subtitle: 'Copy your habit archive (JSON) to clipboard',
                     tp: tp,
                     ts: ts,
                     onTap: _handleExportData,
-                    trailing: const Icon(
+                    trailing: Icon(
                       Icons.chevron_right_rounded,
                       size: 20,
-                      color: Color(0xFF9CA3AF),
+                      color: tm,
                     ),
                   ),
                   _buildHairlineDivider(isDark),
                   _buildCleanTile(
                     title: 'Cloud Sync',
-                    subtitle: isGuest ? 'Sign in to sync' : 'Sync latest routine logs',
+                    subtitle:
+                        isGuest ? 'Sign in to sync' : 'Sync latest routine logs',
                     tp: tp,
                     ts: ts,
                     onTap: isGuest
                         ? () => Navigator.push(
                               context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    const AuthPage(isInitialAuth: false),
+                              GameTheme.smoothRoute(
+                                const AuthPage(isInitialAuth: false),
                               ),
                             )
                         : _handleCloudBackup,
-                    trailing: const Icon(
+                    trailing: Icon(
                       Icons.chevron_right_rounded,
                       size: 20,
-                      color: Color(0xFF9CA3AF),
+                      color: tm,
+                    ),
+                  ),
+                  _buildHairlineDivider(isDark),
+                  _buildCleanTile(
+                    title: 'Reset Local Data',
+                    subtitle: 'Restore default sample habits & companion',
+                    tp: tp,
+                    ts: ts,
+                    onTap: _handleResetData,
+                    trailing: Icon(
+                      Icons.refresh_rounded,
+                      size: 20,
+                      color: tm,
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 24),
+
+              // ── 4. SUPPORT & LEGAL ─────────────────────────────────────
+              _buildSectionHeader('SUPPORT & LEGAL', tm),
+              const SizedBox(height: 8),
+              _buildInsetContainer(
+                isDark: isDark,
+                children: [
+                  _buildCleanTile(
+                    title: 'Contact & Support',
+                    subtitle: 'Report an issue or share feedback',
+                    tp: tp,
+                    ts: ts,
+                    onTap: () {
+                      FeedbackService.lightTap();
+                      Navigator.push(
+                        context,
+                        GameTheme.smoothRoute(const ContactPage()),
+                      );
+                    },
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: tm,
                     ),
                   ),
                   _buildHairlineDivider(isDark),
@@ -868,40 +943,31 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ts: ts,
                     onTap: () => Navigator.push(
                       context,
-                      MaterialPageRoute(
-                        builder: (_) => const PrivacyPolicyPage(),
-                      ),
+                      GameTheme.smoothRoute(const PrivacyPolicyPage()),
                     ),
-                    trailing: const Icon(
+                    trailing: Icon(
                       Icons.chevron_right_rounded,
                       size: 20,
-                      color: Color(0xFF9CA3AF),
+                      color: tm,
                     ),
                   ),
                   _buildHairlineDivider(isDark),
                   _buildCleanTile(
-                    title: 'Reset Demo / Local Data',
-                    subtitle: 'Restore default sample habits & companion',
+                    title: 'Terms of Service',
+                    subtitle: 'Sanctuary guidelines and terms',
                     tp: tp,
                     ts: ts,
-                    onTap: _handleResetData,
-                    trailing: const Icon(
-                      Icons.refresh_rounded,
+                    onTap: () => Navigator.push(
+                      context,
+                      GameTheme.smoothRoute(const TermsOfServicePage()),
+                    ),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
                       size: 20,
-                      color: Color(0xFF9CA3AF),
+                      color: tm,
                     ),
                   ),
-                ],
-              ),
-
-              const SizedBox(height: 24),
-
-              // ── 4. ABOUT ───────────────────────────────────────────────
-              _buildSectionHeader('ABOUT', tm),
-              const SizedBox(height: 8),
-              _buildInsetContainer(
-                isDark: isDark,
-                children: [
+                  _buildHairlineDivider(isDark),
                   _buildCleanTile(
                     title: 'Version',
                     subtitle: '1.2.0 (Build 24)',
@@ -912,7 +978,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
 
               if (!isGuest) ...[
-                const SizedBox(height: 32),
+                const SizedBox(height: 28),
                 Center(
                   child: TextButton(
                     onPressed: _handleSignOut,
@@ -921,7 +987,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       style: TextStyle(
                         fontFamily: GameTextStyles.bodyFamily,
                         fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                         color: GameTheme.accentRuby,
                       ),
                     ),
@@ -946,9 +1012,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         title,
         style: TextStyle(
           fontFamily: GameTextStyles.bodyFamily,
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.04,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.6,
           color: tm,
         ),
       ),
@@ -966,14 +1032,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     required Color tm,
     required bool isDark,
   }) {
+    final primaryCol = GameTheme.primaryOf(isDark);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF241E1C) : const Color(0xFFF3ECE3),
-        borderRadius: BorderRadius.circular(16),
+        color: GameTheme.surfaceElevatedOf(isDark),
+        borderRadius: BorderRadius.circular(GameRadius.lg),
         border: Border.all(
-          color: isDark ? const Color(0xFF2C2522) : const Color(0xFFEAE3D9),
-          width: 0.8,
+          color: GameTheme.borderOf(isDark),
+          width: 1.0,
         ),
       ),
       child: Row(
@@ -984,26 +1051,24 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                _buildProfileAvatar(profile, isDark, size: 48),
+                _buildProfileAvatar(profile, isDark, size: 52),
                 Positioned(
                   bottom: -2,
                   right: -2,
                   child: Container(
-                    padding: const EdgeInsets.all(3),
+                    padding: const EdgeInsets.all(3.5),
                     decoration: BoxDecoration(
-                      color: GameTheme.primary,
+                      color: primaryCol,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: isDark
-                            ? GameTheme.darkSurfaceCard
-                            : Colors.white,
+                        color: GameTheme.surfaceOf(isDark),
                         width: 1.5,
                       ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.edit_rounded,
-                      size: 9,
-                      color: Colors.white,
+                      size: 9.5,
+                      color: GameTheme.onPrimaryOf(isDark),
                     ),
                   ),
                 ),
@@ -1059,10 +1124,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 if (!isGuest && email != null) ...[
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.verified_rounded,
                         size: 13,
-                        color: GameTheme.primary,
+                        color: primaryCol,
                       ),
                       const SizedBox(width: 4),
                       Flexible(
@@ -1110,11 +1175,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF241E1C) : const Color(0xFFF3ECE3),
-        borderRadius: BorderRadius.circular(16),
+        color: GameTheme.surfaceElevatedOf(isDark),
+        borderRadius: BorderRadius.circular(GameRadius.lg),
         border: Border.all(
-          color: isDark ? const Color(0xFF2C2522) : const Color(0xFFEAE3D9),
-          width: 0.8,
+          color: GameTheme.borderOf(isDark),
+          width: 1.0,
         ),
       ),
       child: Row(
@@ -1122,15 +1187,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           Expanded(
             child: _buildStatItem(
               icon: Icons.local_fire_department_rounded,
-              iconColor: const Color(0xFFD97706),
-              value: '${maxStreak > 0 ? maxStreak : 3}d',
+              iconColor: GameTheme.amberText(isDark),
+              value: '${maxStreak}d',
               label: 'Streak',
-              badgeBg: isDark
-                  ? GameTheme.accentAmberFillDark
-                  : GameTheme.accentAmberFillLight,
-              badgeBorder: isDark
-                  ? GameTheme.accentAmberBorderDark
-                  : GameTheme.accentAmberBorderLight,
+              badgeBg: GameTheme.amberFill(isDark),
+              badgeBorder: GameTheme.amberBorder(isDark),
               tp: tp,
               ts: ts,
             ),
@@ -1139,15 +1200,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           Expanded(
             child: _buildStatItem(
               icon: Icons.bolt_rounded,
-              iconColor: const Color(0xFFEAB308),
+              iconColor: GameTheme.amberText(isDark),
               value: '$totalXp',
               label: 'Total XP',
-              badgeBg: isDark
-                  ? GameTheme.accentAmberFillDark
-                  : GameTheme.accentAmberFillLight,
-              badgeBorder: isDark
-                  ? GameTheme.accentAmberBorderDark
-                  : GameTheme.accentAmberBorderLight,
+              badgeBg: GameTheme.amberFill(isDark),
+              badgeBorder: GameTheme.amberBorder(isDark),
               tp: tp,
               ts: ts,
             ),
@@ -1156,15 +1213,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           Expanded(
             child: _buildStatItem(
               icon: Icons.pets_rounded,
-              iconColor: isDark ? GameTheme.primaryLight : GameTheme.primary,
+              iconColor: GameTheme.primaryOf(isDark),
               value: 'Lv. $petLevel',
               label: petName,
-              badgeBg: isDark
-                  ? GameTheme.selectedFillDark
-                  : GameTheme.selectedFillLight,
-              badgeBorder: isDark
-                  ? GameTheme.selectedBorderDark
-                  : GameTheme.selectedBorderLight,
+              badgeBg: GameTheme.selectedCardFill(isDark),
+              badgeBorder: GameTheme.selectedCardBorder(isDark),
               tp: tp,
               ts: ts,
             ),
@@ -1173,15 +1226,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           Expanded(
             child: _buildStatItem(
               icon: Icons.task_alt_rounded,
-              iconColor: const Color(0xFF0D9488),
+              iconColor: GameTheme.forestOf(isDark),
               value: '$completionRate%',
               label: 'Done',
-              badgeBg: isDark
-                  ? GameTheme.selectedFillDark
-                  : GameTheme.selectedFillLight,
-              badgeBorder: isDark
-                  ? GameTheme.selectedBorderDark
-                  : GameTheme.selectedBorderLight,
+              badgeBg: GameTheme.completedRowFill(isDark),
+              badgeBorder: GameTheme.completedRowBorder(isDark),
               tp: tp,
               ts: ts,
             ),
@@ -1254,7 +1303,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Container(
       height: 36,
       width: 1,
-      color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
+      color: GameTheme.borderOf(isDark),
       margin: const EdgeInsets.symmetric(horizontal: 2),
     );
   }
@@ -1265,11 +1314,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF241E1C) : const Color(0xFFF3ECE3),
-        borderRadius: BorderRadius.circular(16),
+        color: GameTheme.surfaceElevatedOf(isDark),
+        borderRadius: BorderRadius.circular(GameRadius.lg),
         border: Border.all(
-          color: isDark ? const Color(0xFF2C2522) : const Color(0xFFEAE3D9),
-          width: 0.8,
+          color: GameTheme.borderOf(isDark),
+          width: 1.0,
         ),
       ),
       clipBehavior: Clip.antiAlias,
@@ -1284,7 +1333,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Divider(
       height: 1,
       thickness: 0.5,
-      color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
+      color: GameTheme.borderOf(isDark),
       indent: 16,
       endIndent: 0,
     );
@@ -1316,7 +1365,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       style: TextStyle(
                         fontFamily: GameTextStyles.bodyFamily,
                         fontSize: 15,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w600,
                         color: tp,
                       ),
                     ),
@@ -1326,7 +1375,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         subtitle,
                         style: TextStyle(
                           fontFamily: GameTextStyles.bodyFamily,
-                          fontSize: 13,
+                          fontSize: 12.5,
                           color: ts ?? const Color(0xFF666B67),
                         ),
                       ),

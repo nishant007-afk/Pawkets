@@ -13,7 +13,6 @@ import '../../services/habit_parser.dart';
 import '../../services/notification_service.dart';
 import '../widgets/pawkets_button.dart';
 import '../widgets/pawkets_sheet.dart';
-import '../widgets/pawkets_text_field.dart';
 
 class CreateHabitPage extends ConsumerStatefulWidget {
   final HabitFrequency initialFrequency;
@@ -81,7 +80,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   bool _manuallySelectedCategory = false;
   bool _manuallySelectedFrequency = false;
   int _chosenXp = GameConstants.xpMedium;
-  List<int> _selectedDays = [1, 2, 3, 4, 5];
+  final List<int> _selectedDays = [1, 2, 3, 4, 5];
   bool _hasReminder = false;
   TimeOfDay _reminderTime = const TimeOfDay(hour: 8, minute: 0);
   String? _titleError;
@@ -98,7 +97,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? GameTheme.darkSurfaceCard : GameTheme.surface,
+        backgroundColor: GameTheme.surfaceOf(isDark),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(GameRadius.xl),
         ),
@@ -111,9 +110,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
           style: TextStyle(
             fontSize: 13.5,
             height: 1.4,
-            color: isDark
-                ? GameTheme.darkTextSecondary
-                : GameTheme.lightTextSecondary,
+            color: GameTheme.textSecondaryOf(isDark),
           ),
         ),
         actions: [
@@ -126,7 +123,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
               Navigator.pop(ctx);
               Navigator.pop(context);
             },
-            child: Text(
+            child: const Text(
               'Discard',
               style: TextStyle(color: GameTheme.accentRuby),
             ),
@@ -176,10 +173,10 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     setState(() {
       _detectedParserResult =
           (parsed.time != null ||
-              (parsed.frequency != null && parsed.frequency != 'daily') ||
-              parsed.category != null)
-          ? parsed
-          : null;
+                  (parsed.frequency != null && parsed.frequency != 'daily') ||
+                  parsed.category != null)
+              ? parsed
+              : null;
 
       if (!_manuallySelectedFrequency && detectedFreq != null) {
         _chosenFrequency = detectedFreq;
@@ -202,18 +199,21 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     final found = categories
         .where(
           (c) =>
-              c.id.toLowerCase() == catId ||
-              c.name.toLowerCase() == catId,
+              c.id.toLowerCase() == catId || c.name.toLowerCase() == catId,
         )
         .firstOrNull;
 
     HabitTimeOfDay routinePlacement = HabitTimeOfDay.anytime;
     final tLower = title.toLowerCase();
-    if (tLower.contains('morning') || tLower.contains('water') || tLower.contains('stretch')) {
+    if (tLower.contains('morning') ||
+        tLower.contains('water') ||
+        tLower.contains('stretch')) {
       routinePlacement = HabitTimeOfDay.morning;
     } else if (tLower.contains('deep work') || tLower.contains('walk')) {
       routinePlacement = HabitTimeOfDay.afternoon;
-    } else if (tLower.contains('read') || tLower.contains('reflect') || tLower.contains('meditate')) {
+    } else if (tLower.contains('read') ||
+        tLower.contains('reflect') ||
+        tLower.contains('meditate')) {
       routinePlacement = HabitTimeOfDay.evening;
     }
 
@@ -253,16 +253,15 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
           const SizedBox(height: 16),
           ...HabitTemplates.templates.map((template) {
             final isDark = Theme.of(context).brightness == Brightness.dark;
+            final primaryCol = GameTheme.primaryOf(isDark);
             return Container(
               margin: const EdgeInsets.only(bottom: 14),
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: isDark ? GameTheme.darkSurfaceCard : GameTheme.surface,
+                color: GameTheme.surfaceOf(isDark),
                 borderRadius: BorderRadius.circular(GameRadius.xl),
                 border: Border.all(
-                  color: isDark
-                      ? GameTheme.darkSurfaceBorder
-                      : GameTheme.surfaceBorder,
+                  color: GameTheme.borderOf(isDark),
                 ),
               ),
               child: Column(
@@ -280,15 +279,15 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: GameTheme.primary.withValues(alpha: 0.1),
+                          color: primaryCol.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(GameRadius.sm),
                         ),
                         child: Text(
                           '${template.habits.length} habits',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: GameTheme.primary,
+                            color: primaryCol,
                           ),
                         ),
                       ),
@@ -299,9 +298,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                     template.description,
                     style: TextStyle(
                       fontSize: 12,
-                      color: isDark
-                          ? GameTheme.darkTextSecondary
-                          : GameTheme.lightTextSecondary,
+                      color: GameTheme.textSecondaryOf(isDark),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -321,9 +318,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: isDark
-                                ? GameTheme.darkSurfaceElevated
-                                : GameTheme.surfaceRaised,
+                            color: GameTheme.surfaceElevatedOf(isDark),
                             borderRadius: BorderRadius.circular(GameRadius.sm),
                           ),
                           child: Text(
@@ -465,7 +460,6 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
 
     final categories = ref.read(categoriesProvider);
 
-    // Keywords mapping to available category IDs
     String? matchedId;
     if (lower.contains('run') ||
         lower.contains('walk') ||
@@ -536,293 +530,6 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     }
   }
 
-  void _showAddCustomCategoryDialog() {
-    final nameController = TextEditingController();
-    Color selectedColor = const Color(0xFF06B6D4);
-    String? categoryError;
-    final availableColors = [
-      const Color(0xFF06B6D4), // Cyan
-      const Color(0xFFEC4899), // Pink
-      const Color(0xFF84CC16), // Lime
-      const Color(0xFFF97316), // Orange
-      const Color(0xFF14B8A6), // Teal
-      const Color(0xFFA855F7), // Purple
-      const Color(0xFF3B82F6), // Blue
-      const Color(0xFFEAB308), // Yellow
-    ];
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (dialogCtx, setDialogState) {
-            final isDark = Theme.of(dialogCtx).brightness == Brightness.dark;
-            final surface = isDark
-                ? GameTheme.darkSurfaceCard
-                : GameTheme.surface;
-            final textCol = isDark
-                ? GameTheme.darkTextPrimary
-                : GameTheme.lightTextPrimary;
-            final border = isDark
-                ? GameTheme.darkSurfaceBorder
-                : GameTheme.surfaceBorder;
-            final textMuted = isDark
-                ? GameTheme.darkTextMuted
-                : GameTheme.lightTextMuted;
-
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(dialogCtx).viewInsets.bottom,
-              ),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: surface,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(GameRadius.xxl),
-                  ),
-                  border: Border.all(color: border),
-                ),
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 36,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: textMuted.withValues(alpha: 0.3),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'New Custom Category',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
-                        color: textCol,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      'CATEGORY NAME',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
-                        color: isDark
-                            ? GameTheme.darkTextSecondary
-                            : GameTheme.lightTextSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    TextField(
-                      controller: nameController,
-                      autofocus: true,
-                      textInputAction: TextInputAction.done,
-                      style: TextStyle(color: textCol),
-                      onChanged: (val) {
-                        if (categoryError != null && val.trim().isNotEmpty) {
-                          setDialogState(() => categoryError = null);
-                        }
-                      },
-                      decoration: InputDecoration(
-                        hintText: 'e.g., Coding or Reading',
-                        hintStyle: TextStyle(color: textMuted),
-                        errorText: categoryError,
-                        filled: true,
-                        fillColor: isDark
-                            ? GameTheme.darkSurface
-                            : GameTheme.canvas,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 12,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(GameRadius.md),
-                          borderSide: BorderSide(color: border),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(GameRadius.md),
-                          borderSide: BorderSide(
-                            color: categoryError != null
-                                ? GameTheme.accentRuby
-                                : border,
-                          ),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(GameRadius.md),
-                          borderSide: BorderSide(
-                            color: categoryError != null
-                                ? GameTheme.accentRuby
-                                : GameTheme.primary,
-                            width: 1.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'COLOR ACCENT',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
-                        color: isDark
-                            ? GameTheme.darkTextSecondary
-                            : GameTheme.lightTextSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: availableColors.map((color) {
-                        final isCurrent = selectedColor == color;
-                        return Semantics(
-                          button: true,
-                          selected: isCurrent,
-                          label: 'Choose category color',
-                          child: InkWell(
-                            onTap: () {
-                              setDialogState(() => selectedColor = color);
-                            },
-                            customBorder: const CircleBorder(),
-                            child: Container(
-                              width: 44,
-                              height: 44,
-                              decoration: BoxDecoration(
-                                color: color,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: isCurrent
-                                      ? Colors.white
-                                      : Colors.transparent,
-                                  width: 2.5,
-                                ),
-                              ),
-                              child: isCurrent
-                                  ? const Icon(
-                                      Icons.check_rounded,
-                                      size: 16,
-                                      color: Colors.white,
-                                    )
-                                  : null,
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              side: BorderSide(color: border),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  GameRadius.lg,
-                                ),
-                              ),
-                            ),
-                            onPressed: () => Navigator.pop(ctx),
-                            child: Text(
-                              'Cancel',
-                              style: TextStyle(color: textMuted),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          flex: 2,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: GameTheme.primary,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  GameRadius.lg,
-                                ),
-                              ),
-                              elevation: 0,
-                            ),
-                            onPressed: () {
-                              final name = nameController.text.trim();
-                              if (name.isEmpty) {
-                                setDialogState(
-                                  () => categoryError =
-                                      'Category name is required',
-                                );
-                                return;
-                              }
-                              ref
-                                  .read(categoriesProvider.notifier)
-                                  .addCustomCategory(name, selectedColor);
-                              final updatedList = ref.read(categoriesProvider);
-                              final created = updatedList.firstWhere(
-                                (c) =>
-                                    c.name.toLowerCase() == name.toLowerCase(),
-                                orElse: () => updatedList.last,
-                              );
-                              setState(() => _chosenCategory = created);
-                              Navigator.pop(ctx);
-                              if (mounted) {
-                                ScaffoldMessenger.of(context)
-                                    .hideCurrentSnackBar();
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    behavior: SnackBarBehavior.floating,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(
-                                        GameRadius.sm,
-                                      ),
-                                    ),
-                                    content: Row(
-                                      children: [
-                                        const Icon(
-                                          Icons.check_circle_rounded,
-                                          color: GameTheme.primary,
-                                          size: 18,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            'Custom category "$name" created.',
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    duration: const Duration(seconds: 2),
-                                  ),
-                                );
-                              }
-                            },
-                            child: const Text(
-                              'Add Category',
-                              style: TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
   void _submit() {
     final text = SecurityUtils.sanitizeText(
       _titleController.text,
@@ -860,7 +567,6 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
 
     if (!success) return;
 
-    // Re-derive the daily digest reminder with the new habit included.
     final storage = ref.read(storageServiceProvider);
     NotificationService.refreshDailyReminder(
       remindersEnabled: storage.loadDailyReminders(),
@@ -896,21 +602,15 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surfaceColor = isDark ? GameTheme.darkSurfaceCard : GameTheme.surface;
-    final borderColor = isDark
-        ? GameTheme.darkSurfaceBorder
-        : GameTheme.surfaceBorder;
-    final textPrimary = isDark
-        ? GameTheme.darkTextPrimary
-        : GameTheme.lightTextPrimary;
-    final textSecondary = isDark
-        ? GameTheme.darkTextSecondary
-        : GameTheme.lightTextSecondary;
+    final borderColor = GameTheme.borderOf(isDark);
+    final textPrimary = GameTheme.textPrimaryOf(isDark);
+    final textSecondary = GameTheme.textSecondaryOf(isDark);
+    final primaryCol = GameTheme.primaryOf(isDark);
+    final onPrimaryCol = GameTheme.onPrimaryOf(isDark);
 
     final categories = ref.watch(categoriesProvider);
     final habits = ref.watch(habitsProvider);
     final activeHabitCount = habits.where((h) => !h.isArchived).length;
-    final activeCategory = _chosenCategory ?? categories.first;
 
     return PopScope(
       canPop: false,
@@ -926,7 +626,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header with Back Button
+                // Header with Back Button & Curated Bundles Trigger
                 Row(
                   children: [
                     IconButton(
@@ -940,15 +640,34 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                       onPressed: _requestExit,
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      'New Habit',
-                      style: GameTextStyles.h2.copyWith(color: textPrimary),
+                    Expanded(
+                      child: Text(
+                        'New Habit',
+                        style: GameTextStyles.h2.copyWith(color: textPrimary),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: _showCuratedBundlesSheet,
+                      icon: Icon(
+                        Icons.auto_awesome_outlined,
+                        size: 16,
+                        color: primaryCol,
+                      ),
+                      label: Text(
+                        'Bundles',
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.bodyFamily,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: primaryCol,
+                        ),
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
 
-                // Floating label input for Habit Name
+                // Habit Name Input
                 TextField(
                   controller: _titleController,
                   autofocus: true,
@@ -968,8 +687,11 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                     ),
                     errorText: _titleError,
                     filled: true,
-                    fillColor: isDark ? GameTheme.darkSurfaceCard : Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                    fillColor: GameTheme.surfaceOf(isDark),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 16,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(GameRadius.md),
                       borderSide: BorderSide(color: borderColor, width: 1.0),
@@ -980,7 +702,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(GameRadius.md),
-                      borderSide: const BorderSide(color: GameTheme.primary, width: 1.8),
+                      borderSide: BorderSide(color: primaryCol, width: 1.8),
                     ),
                   ),
                   textInputAction: TextInputAction.next,
@@ -989,7 +711,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
 
                 const SizedBox(height: 12),
 
-                // Floating label input for Notes (Optional)
+                // Notes Input
                 TextField(
                   controller: _notesController,
                   style: TextStyle(
@@ -1006,8 +728,11 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                       color: textSecondary.withValues(alpha: 0.5),
                     ),
                     filled: true,
-                    fillColor: isDark ? GameTheme.darkSurfaceCard : Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    fillColor: GameTheme.surfaceOf(isDark),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(GameRadius.md),
                       borderSide: BorderSide(color: borderColor, width: 1.0),
@@ -1018,7 +743,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(GameRadius.md),
-                      borderSide: const BorderSide(color: GameTheme.primary, width: 1.8),
+                      borderSide: BorderSide(color: primaryCol, width: 1.8),
                     ),
                   ),
                 ),
@@ -1037,12 +762,16 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                           borderRadius: BorderRadius.circular(GameRadius.pill),
                           onTap: () => _applyRitualStarter(starter),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
                             decoration: BoxDecoration(
-                              color: isDark ? GameTheme.darkSurfaceCard : Colors.white,
-                              borderRadius: BorderRadius.circular(GameRadius.pill),
+                              color: GameTheme.surfaceOf(isDark),
+                              borderRadius:
+                                  BorderRadius.circular(GameRadius.pill),
                               border: Border.all(
-                                color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
+                                color: borderColor,
                                 width: 1.0,
                               ),
                             ),
@@ -1052,7 +781,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                                 Icon(
                                   starter['icon'] as IconData,
                                   size: 15,
-                                  color: GameTheme.primary,
+                                  color: primaryCol,
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
@@ -1089,13 +818,37 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    _buildCategoryChip('health', 'Health', Icons.spa_rounded, categories, isDark),
+                    _buildCategoryChip(
+                      'health',
+                      'Health',
+                      Icons.spa_rounded,
+                      categories,
+                      isDark,
+                    ),
                     const SizedBox(width: 8),
-                    _buildCategoryChip('focus', 'Focus', Icons.menu_book_rounded, categories, isDark),
+                    _buildCategoryChip(
+                      'focus',
+                      'Focus',
+                      Icons.menu_book_rounded,
+                      categories,
+                      isDark,
+                    ),
                     const SizedBox(width: 8),
-                    _buildCategoryChip('mind', 'Mind', Icons.self_improvement_rounded, categories, isDark),
+                    _buildCategoryChip(
+                      'mind',
+                      'Mind',
+                      Icons.self_improvement_rounded,
+                      categories,
+                      isDark,
+                    ),
                     const SizedBox(width: 8),
-                    _buildCategoryChip('fitness', 'Fitness', Icons.directions_run_rounded, categories, isDark),
+                    _buildCategoryChip(
+                      'fitness',
+                      'Fitness',
+                      Icons.directions_run_rounded,
+                      categories,
+                      isDark,
+                    ),
                   ],
                 ),
 
@@ -1115,15 +868,34 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 const SizedBox(height: 8),
                 Container(
                   decoration: BoxDecoration(
-                    color: isDark ? GameTheme.darkSurfaceCard : GameTheme.surfaceRaised,
+                    color: GameTheme.surfaceElevatedOf(isDark),
                     borderRadius: BorderRadius.circular(GameRadius.md),
+                    border: Border.all(color: borderColor, width: 0.8),
                   ),
                   padding: const EdgeInsets.all(3),
                   child: Row(
                     children: [
-                      _buildFrequencyTab('Daily', HabitFrequency.daily, isDark, textPrimary, textSecondary),
-                      _buildFrequencyTab('Specific Days', HabitFrequency.weekly, isDark, textPrimary, textSecondary),
-                      _buildFrequencyTab('Monthly', HabitFrequency.monthly, isDark, textPrimary, textSecondary),
+                      _buildFrequencyTab(
+                        'Daily',
+                        HabitFrequency.daily,
+                        isDark,
+                        textPrimary,
+                        textSecondary,
+                      ),
+                      _buildFrequencyTab(
+                        'Specific Days',
+                        HabitFrequency.weekly,
+                        isDark,
+                        textPrimary,
+                        textSecondary,
+                      ),
+                      _buildFrequencyTab(
+                        'Monthly',
+                        HabitFrequency.monthly,
+                        isDark,
+                        textPrimary,
+                        textSecondary,
+                      ),
                     ],
                   ),
                 ),
@@ -1161,13 +933,37 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    _buildRoutinePlacementTab('Anytime', HabitTimeOfDay.anytime, isDark, textPrimary, textSecondary),
+                    _buildRoutinePlacementTab(
+                      'Anytime',
+                      HabitTimeOfDay.anytime,
+                      isDark,
+                      textPrimary,
+                      textSecondary,
+                    ),
                     const SizedBox(width: 6),
-                    _buildRoutinePlacementTab('Morning', HabitTimeOfDay.morning, isDark, textPrimary, textSecondary),
+                    _buildRoutinePlacementTab(
+                      'Morning',
+                      HabitTimeOfDay.morning,
+                      isDark,
+                      textPrimary,
+                      textSecondary,
+                    ),
                     const SizedBox(width: 6),
-                    _buildRoutinePlacementTab('Afternoon', HabitTimeOfDay.afternoon, isDark, textPrimary, textSecondary),
+                    _buildRoutinePlacementTab(
+                      'Afternoon',
+                      HabitTimeOfDay.afternoon,
+                      isDark,
+                      textPrimary,
+                      textSecondary,
+                    ),
                     const SizedBox(width: 6),
-                    _buildRoutinePlacementTab('Evening', HabitTimeOfDay.evening, isDark, textPrimary, textSecondary),
+                    _buildRoutinePlacementTab(
+                      'Evening',
+                      HabitTimeOfDay.evening,
+                      isDark,
+                      textPrimary,
+                      textSecondary,
+                    ),
                   ],
                 ),
 
@@ -1187,11 +983,29 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    _buildDifficultyTab('Easy +15', GameConstants.xpEasy, isDark, textPrimary, textSecondary),
+                    _buildDifficultyTab(
+                      'Easy +15',
+                      GameConstants.xpEasy,
+                      isDark,
+                      textPrimary,
+                      textSecondary,
+                    ),
                     const SizedBox(width: 8),
-                    _buildDifficultyTab('Medium +30', GameConstants.xpMedium, isDark, textPrimary, textSecondary),
+                    _buildDifficultyTab(
+                      'Medium +30',
+                      GameConstants.xpMedium,
+                      isDark,
+                      textPrimary,
+                      textSecondary,
+                    ),
                     const SizedBox(width: 8),
-                    _buildDifficultyTab('Hard +50', GameConstants.xpHard, isDark, textPrimary, textSecondary),
+                    _buildDifficultyTab(
+                      'Hard +50',
+                      GameConstants.xpHard,
+                      isDark,
+                      textPrimary,
+                      textSecondary,
+                    ),
                   ],
                 ),
 
@@ -1213,7 +1027,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                     ),
                     Switch.adaptive(
                       value: _hasReminder,
-                      activeColor: GameTheme.primary,
+                      activeColor: primaryCol,
                       onChanged: (val) {
                         FeedbackService.lightTap();
                         setState(() => _hasReminder = val);
@@ -1236,9 +1050,12 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                     },
                     borderRadius: BorderRadius.circular(GameRadius.md),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
                       decoration: BoxDecoration(
-                        color: isDark ? GameTheme.darkSurfaceCard : Colors.white,
+                        color: GameTheme.surfaceOf(isDark),
                         borderRadius: BorderRadius.circular(GameRadius.md),
                         border: Border.all(color: borderColor, width: 1.0),
                       ),
@@ -1267,19 +1084,20 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
 
                 const SizedBox(height: 32),
 
-                // Submit Button
+                // Submit Button (Warm Terracotta & Oat Tokens)
                 SizedBox(
                   width: double.infinity,
                   height: 52,
                   child: ElevatedButton(
-                    onPressed: (_titleController.text.trim().isNotEmpty && activeHabitCount < GameConstants.maxHabits)
+                    onPressed: (_titleController.text.trim().isNotEmpty &&
+                            activeHabitCount < GameConstants.maxHabits)
                         ? _submit
                         : null,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: GameTheme.primary,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
-                      disabledForegroundColor: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                      backgroundColor: primaryCol,
+                      foregroundColor: onPrimaryCol,
+                      disabledBackgroundColor: GameTheme.disabledFillOf(isDark),
+                      disabledForegroundColor: GameTheme.textMutedOf(isDark),
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(GameRadius.pill),
@@ -1312,6 +1130,9 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     Color textSecondary,
   ) {
     final isSelected = _chosenFrequency == freq;
+    final primaryCol = GameTheme.primaryOf(isDark);
+    final onPrimaryCol = GameTheme.onPrimaryOf(isDark);
+
     return Expanded(
       child: GestureDetector(
         onTap: () {
@@ -1321,12 +1142,11 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
             _manuallySelectedFrequency = true;
           });
         },
-        child: Container(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: isSelected
-                ? (isDark ? GameTheme.primaryLight : GameTheme.primary)
-                : Colors.transparent,
+            color: isSelected ? primaryCol : Colors.transparent,
             borderRadius: BorderRadius.circular(GameRadius.md - 2),
           ),
           alignment: Alignment.center,
@@ -1335,8 +1155,8 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
             style: TextStyle(
               fontFamily: GameTextStyles.bodyFamily,
               fontSize: 13,
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-              color: isSelected ? Colors.white : textSecondary,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              color: isSelected ? onPrimaryCol : textSecondary,
             ),
           ),
         ),
@@ -1352,23 +1172,24 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     Color textSecondary,
   ) {
     final isSelected = _chosenTimeOfDay == tod;
+    final primaryCol = GameTheme.primaryOf(isDark);
+    final onPrimaryCol = GameTheme.onPrimaryOf(isDark);
+
     return Expanded(
       child: GestureDetector(
         onTap: () {
           FeedbackService.lightTap();
           setState(() => _chosenTimeOfDay = tod);
         },
-        child: Container(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: isSelected
-                ? (isDark ? GameTheme.primaryLight : GameTheme.primary)
-                : (isDark ? GameTheme.darkSurfaceCard : Colors.white),
+            color: isSelected ? primaryCol : GameTheme.surfaceOf(isDark),
             borderRadius: BorderRadius.circular(GameRadius.md),
             border: Border.all(
-              color: isSelected
-                  ? Colors.transparent
-                  : (isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder),
+              color:
+                  isSelected ? Colors.transparent : GameTheme.borderOf(isDark),
               width: 0.8,
             ),
           ),
@@ -1378,8 +1199,8 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
             style: TextStyle(
               fontFamily: GameTextStyles.bodyFamily,
               fontSize: 13,
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-              color: isSelected ? Colors.white : textPrimary,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              color: isSelected ? onPrimaryCol : textPrimary,
             ),
           ),
         ),
@@ -1400,6 +1221,8 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     );
     final isSelected = _chosenCategory?.id.toLowerCase() == id.toLowerCase() ||
         (_chosenCategory == null && id == 'health');
+    final primaryCol = GameTheme.primaryOf(isDark);
+    final onPrimaryCol = GameTheme.onPrimaryOf(isDark);
 
     return Expanded(
       child: GestureDetector(
@@ -1410,17 +1233,15 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
             _manuallySelectedCategory = true;
           });
         },
-        child: Container(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: isSelected
-                ? (isDark ? GameTheme.primaryLight : GameTheme.primary)
-                : (isDark ? GameTheme.darkSurfaceCard : Colors.white),
+            color: isSelected ? primaryCol : GameTheme.surfaceOf(isDark),
             borderRadius: BorderRadius.circular(GameRadius.md),
             border: Border.all(
-              color: isSelected
-                  ? Colors.transparent
-                  : (isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder),
+              color:
+                  isSelected ? Colors.transparent : GameTheme.borderOf(isDark),
               width: 1.0,
             ),
           ),
@@ -1430,7 +1251,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
               Icon(
                 icon,
                 size: 16,
-                color: isSelected ? Colors.white : GameTheme.primary,
+                color: isSelected ? onPrimaryCol : primaryCol,
               ),
               const SizedBox(height: 3),
               Text(
@@ -1440,8 +1261,8 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                   fontSize: 11,
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                   color: isSelected
-                      ? Colors.white
-                      : (isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary),
+                      ? onPrimaryCol
+                      : GameTheme.textPrimaryOf(isDark),
                 ),
               ),
             ],
@@ -1453,6 +1274,9 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
 
   Widget _buildDayPickerCircle(int dayIndex, String label, bool isDark) {
     final isSelected = _selectedDays.contains(dayIndex);
+    final primaryCol = GameTheme.primaryOf(isDark);
+    final onPrimaryCol = GameTheme.onPrimaryOf(isDark);
+
     return GestureDetector(
       onTap: () {
         FeedbackService.lightTap();
@@ -1470,13 +1294,9 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
         height: 38,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: isSelected
-              ? (isDark ? GameTheme.primaryLight : GameTheme.primary)
-              : (isDark ? GameTheme.darkSurfaceCard : Colors.white),
+          color: isSelected ? primaryCol : GameTheme.surfaceOf(isDark),
           border: Border.all(
-            color: isSelected
-                ? Colors.transparent
-                : (isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder),
+            color: isSelected ? Colors.transparent : GameTheme.borderOf(isDark),
             width: 1.0,
           ),
         ),
@@ -1487,9 +1307,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
             fontFamily: GameTextStyles.bodyFamily,
             fontSize: 13,
             fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
-            color: isSelected
-                ? Colors.white
-                : (isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary),
+            color: isSelected ? onPrimaryCol : GameTheme.textPrimaryOf(isDark),
           ),
         ),
       ),
@@ -1504,23 +1322,24 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     Color textSecondary,
   ) {
     final isSelected = _chosenXp == xp;
+    final primaryCol = GameTheme.primaryOf(isDark);
+    final onPrimaryCol = GameTheme.onPrimaryOf(isDark);
+
     return Expanded(
       child: GestureDetector(
         onTap: () {
           FeedbackService.lightTap();
           setState(() => _chosenXp = xp);
         },
-        child: Container(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: isSelected
-                ? (isDark ? GameTheme.primaryLight : GameTheme.primary)
-                : (isDark ? GameTheme.darkSurfaceCard : Colors.white),
+            color: isSelected ? primaryCol : GameTheme.surfaceOf(isDark),
             borderRadius: BorderRadius.circular(GameRadius.md),
             border: Border.all(
-              color: isSelected
-                  ? Colors.transparent
-                  : (isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder),
+              color:
+                  isSelected ? Colors.transparent : GameTheme.borderOf(isDark),
               width: 1.0,
             ),
           ),
@@ -1531,7 +1350,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
               fontFamily: GameTextStyles.bodyFamily,
               fontSize: 12.5,
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              color: isSelected ? Colors.white : textPrimary,
+              color: isSelected ? onPrimaryCol : textPrimary,
             ),
           ),
         ),

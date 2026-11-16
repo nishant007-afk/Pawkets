@@ -8,8 +8,6 @@ import 'dashboard_screen.dart';
 import 'habits_screen.dart';
 import 'leaderboard_screen.dart';
 import 'profile_screen.dart';
-import 'create_habit_page.dart';
-import '../../services/feedback_service.dart';
 
 class MainNavigationScreen extends ConsumerStatefulWidget {
   final int initialIndex;
@@ -44,26 +42,8 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
-      // A10: a session that stays in memory across midnight must still
-      // apply the daily rollover when the user comes back.
       ref.read(habitsProvider.notifier).recheckRollover();
     }
-  }
-
-  void _navigateToTab(int index) {
-    FeedbackService.lightTap();
-    if (index == 2) {
-      // Center + icon: Open full Create Habit page
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const CreateHabitPage()),
-      );
-      return;
-    }
-
-    setState(() {
-      _currentIndex = index;
-    });
   }
 
   void _markLeaderboardSeen() {
@@ -101,7 +81,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
     }
 
     return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: screens),
+      body: FadeIndexedStack(index: _currentIndex, children: screens),
       bottomNavigationBar: PawketsNavBar(
         index: _currentIndex,
         items: [
@@ -129,6 +109,8 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
           ),
         ],
         onTap: (navIndex) {
+          if (_currentIndex == navIndex) return;
+          FocusScope.of(context).unfocus();
           setState(() {
             _currentIndex = navIndex;
           });
@@ -148,7 +130,7 @@ class FadeIndexedStack extends StatelessWidget {
     super.key,
     required this.index,
     required this.children,
-    this.duration = const Duration(milliseconds: 200),
+    this.duration = const Duration(milliseconds: 210),
   });
 
   @override
@@ -160,11 +142,14 @@ class FadeIndexedStack extends StatelessWidget {
         final isSelected = i == index;
         return IgnorePointer(
           ignoring: !isSelected,
-          child: AnimatedOpacity(
-            opacity: isSelected ? 1.0 : 0.0,
-            duration: reduceMotion ? Duration.zero : duration,
-            curve: GameMotion.standard,
-            child: children[i],
+          child: TickerMode(
+            enabled: isSelected,
+            child: AnimatedOpacity(
+              opacity: isSelected ? 1.0 : 0.0,
+              duration: reduceMotion ? Duration.zero : duration,
+              curve: GameMotion.standard,
+              child: children[i],
+            ),
           ),
         );
       }),

@@ -58,8 +58,14 @@ Future<void> main() async {
     debugPrint('Sync from secure storage failed: $e\n$st');
   }
 
-  // Seed rich demo data if store is empty so all screens look vibrant
-  await _seedDemoData(storageService);
+  // Only seed demo data when launched with a ?page= preview parameter (e.g., screenshot runner)
+  final launchUri = Uri.base;
+  final hasPreviewPage =
+      (launchUri.queryParameters['page']?.isNotEmpty ?? false) ||
+      launchUri.fragment.replaceFirst('/', '').isNotEmpty;
+  if (hasPreviewPage) {
+    await _seedDemoData(storageService);
+  }
 
   FeedbackService.isHapticsEnabled = storageService.loadHapticFeedback();
   FeedbackService.isAudioEnabled = storageService.loadSoundFx();

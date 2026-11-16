@@ -301,31 +301,59 @@ class PetPainter extends CustomPainter {
     final philtrumY = noseCenter.dy + noseHeight * 0.58;
     canvas.drawLine(
       Offset(noseCenter.dx, philtrumY),
-      Offset(noseCenter.dx, philtrumY + h * 0.20),
+      Offset(noseCenter.dx, philtrumY + h * 0.18),
       mouthPaint,
     );
-    canvas.drawArc(
-      Rect.fromCenter(
-        center: Offset(noseCenter.dx - w * 0.14, philtrumY + h * 0.20),
-        width: w * 0.24,
-        height: h * 0.18,
-      ),
-      0.1,
-      2.6,
-      false,
-      mouthPaint,
-    );
-    canvas.drawArc(
-      Rect.fromCenter(
-        center: Offset(noseCenter.dx + w * 0.14, philtrumY + h * 0.20),
-        width: w * 0.24,
-        height: h * 0.18,
-      ),
-      0.4,
-      2.6,
-      false,
-      mouthPaint,
-    );
+    if (isFeeding) {
+      final chewFactor = 0.72 + 0.28 * math.sin(animValue * 4 * math.pi).abs();
+      final mouthW = w * 0.36;
+      final mouthH = h * 0.34 * chewFactor;
+      final mouthTop = philtrumY + h * 0.14;
+      final openMouthPath = Path()
+        ..moveTo(noseCenter.dx - mouthW * 0.5, mouthTop)
+        ..quadraticBezierTo(
+          noseCenter.dx,
+          mouthTop + mouthH * 1.35,
+          noseCenter.dx + mouthW * 0.5,
+          mouthTop,
+        )
+        ..close();
+      canvas.drawPath(
+        openMouthPath,
+        Paint()..color = const Color(0xFF451A1C),
+      );
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(noseCenter.dx, mouthTop + mouthH * 0.48),
+          width: mouthW * 0.58,
+          height: mouthH * 0.45,
+        ),
+        Paint()..color = const Color(0xFFFB7185),
+      );
+    } else {
+      canvas.drawArc(
+        Rect.fromCenter(
+          center: Offset(noseCenter.dx - w * 0.14, philtrumY + h * 0.20),
+          width: w * 0.24,
+          height: h * 0.18,
+        ),
+        0.1,
+        2.6,
+        false,
+        mouthPaint,
+      );
+      canvas.drawArc(
+        Rect.fromCenter(
+          center: Offset(noseCenter.dx + w * 0.14, philtrumY + h * 0.20),
+          width: w * 0.24,
+          height: h * 0.18,
+        ),
+        0.4,
+        2.6,
+        false,
+        mouthPaint,
+      );
+    }
   }
 
   void _paintRealisticEar(
@@ -504,25 +532,24 @@ class PetPainter extends CustomPainter {
     bool isFierce = false,
     bool isBaby = false,
   }) {
-    if (isBlinking) {
+    if (isBlinking || isFeeding) {
       final blinkPaint = Paint()
         ..color = const Color(0xFF1E242B)
-        ..strokeWidth = 2.4
+        ..strokeWidth = isFeeding ? 2.6 : 2.4
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round;
-      // Gentle downward curved happy-eye arc
       final arcPath = Path()
-        ..moveTo(eye.dx - eyeUnit * 1.2, eye.dy + eyeUnit * 0.2)
+        ..moveTo(eye.dx - eyeUnit * 1.25, eye.dy + eyeUnit * 0.25)
         ..quadraticBezierTo(
           eye.dx,
-          eye.dy - eyeUnit * 0.6,
-          eye.dx + eyeUnit * 1.2,
-          eye.dy + eyeUnit * 0.2,
+          eye.dy - eyeUnit * (isFeeding ? 0.85 : 0.60),
+          eye.dx + eyeUnit * 1.25,
+          eye.dy + eyeUnit * 0.25,
         );
       canvas.drawPath(arcPath, blinkPaint);
     } else {
-      final eyeWidth = eyeUnit * (isBaby ? 2.4 : (isFierce ? 2.0 : 2.2));
-      final eyeHeight = eyeUnit * (isBaby ? 2.7 : (isFierce ? 2.2 : 2.5));
+      final eyeWidth = eyeUnit * (isBaby ? 2.55 : 2.25);
+      final eyeHeight = eyeUnit * (isBaby ? 2.85 : 2.55);
       final eyeRect = Rect.fromCenter(
         center: eye,
         width: eyeWidth,
@@ -674,11 +701,24 @@ class PetPainter extends CustomPainter {
     }
 
     canvas.save();
-    final rockAngle =
-        math.sin(animValue * 2 * math.pi) * (isFeeding ? 0.12 : 0.05);
+    final wobbleAmp = isFeeding ? 0.14 : (0.045 + (xpProgress.clamp(0.0, 1.0) * 0.065));
+    final rockAngle = math.sin(animValue * 2 * math.pi) * wobbleAmp;
     canvas.translate(eggCenter.dx, eggCenter.dy + (unit * 4));
     canvas.rotate(rockAngle);
     canvas.translate(-eggCenter.dx, -(eggCenter.dy + (unit * 4)));
+
+    final eggBounds = Rect.fromCenter(
+      center: Offset(eggCenter.dx, eggCenter.dy - unit * 1.0),
+      width: unit * 10.4,
+      height: unit * 11.2,
+    );
+    final eggShellColor = Color.lerp(const Color(0xFFFAF6EF), species.baseColor, 0.38)!;
+    final volumetricEggPaint = _volumetricPaint(
+      eggBounds,
+      eggShellColor,
+      highlightColor: const Color(0xFFFFFDF9),
+      shadowColor: Color.lerp(species.baseColor, const Color(0xFF1C1917), 0.35),
+    );
 
     final eggPath = Path()
       ..moveTo(eggCenter.dx, eggCenter.dy - (unit * 6.5))
@@ -699,7 +739,7 @@ class PetPainter extends CustomPainter {
         eggCenter.dy - (unit * 6.5),
       )
       ..close();
-    canvas.drawPath(eggPath, eggPaint);
+    canvas.drawPath(eggPath, volumetricEggPaint);
 
     // Decorative shell stripes/spots strictly clipped inside egg Path
     canvas.save();
@@ -1927,7 +1967,7 @@ class PetPainter extends CustomPainter {
         ..lineTo(center.dx - sUnit * 0.8, center.dy + sUnit * 2.8)
         ..close();
       final bandanaPaint = Paint()
-        ..color = const Color(0xFF2D6A4F)
+        ..color = const Color(0xFF4E6E52)
         ..style = PaintingStyle.fill;
       canvas.drawPath(bandanaPath, bandanaPaint);
 
@@ -3496,7 +3536,9 @@ class PetPainter extends CustomPainter {
     Paint dark,
     bool isAdult,
   ) {
-    final headCenter = Offset(center.dx, center.dy - u * 1.6);
+    final headBob = math.cos(animValue * 2 * math.pi) * u * 0.22;
+    final earTwitch = math.sin(animValue * 2 * math.pi) * u * 0.26;
+    final headCenter = Offset(center.dx, center.dy - u * (isAdult ? 1.6 : 1.35) + headBob);
 
     // Upright bushy orange tail with prominent white tip
     final tailSway = math.sin(animValue * 2 * math.pi) * u * 0.4;
@@ -3571,7 +3613,7 @@ class PetPainter extends CustomPainter {
       _paintRealisticEar(
         canvas,
         Offset(headCenter.dx + dir * u * 1.8, headCenter.dy - u * 2.0),
-        Offset(headCenter.dx + dir * u * 3.6, headCenter.dy - earH),
+        Offset(headCenter.dx + dir * (u * 3.6 + earTwitch), headCenter.dy - earH),
         u * 2.6,
         species.baseColor,
         species.secondaryColor,
@@ -3704,7 +3746,17 @@ class PetPainter extends CustomPainter {
   ) {
     final stonePaint = Paint()..color = const Color(0xFF78716C);
     final goldRune = Paint()..color = const Color(0xFFF59E0B);
-    final headCenter = Offset(center.dx, center.dy - u * 2.0);
+    final headBob = math.cos(animValue * 2 * math.pi) * u * 0.20;
+    final earTwitch = math.sin(animValue * 2 * math.pi) * u * 0.22;
+    final tailWag = math.sin(animValue * 2 * math.pi) * u * 0.35;
+    final headCenter = Offset(center.dx, center.dy - u * (isAdult ? 2.0 : 1.7) + headBob);
+
+    // Cute round bear tail with gentle wag
+    canvas.drawCircle(
+      Offset(center.dx - u * 4.5, center.dy + u * 3.2 + tailWag),
+      u * 1.45,
+      base,
+    );
 
     // Sturdy Heavy Torso with volumetric stone-fur gradient
     final bodyBounds = Rect.fromCenter(
@@ -3747,7 +3799,7 @@ class PetPainter extends CustomPainter {
       _paintRealisticEar(
         canvas,
         Offset(headCenter.dx + dir * u * 2.8, headCenter.dy - u * 2.0),
-        Offset(headCenter.dx + dir * u * 4.4, headCenter.dy - u * 4.6),
+        Offset(headCenter.dx + dir * (u * 4.4 + earTwitch), headCenter.dy - u * 4.6),
         u * 3.4,
         species.baseColor,
         const Color(0xFF94A3B8),
@@ -3864,7 +3916,9 @@ class PetPainter extends CustomPainter {
   ) {
     final icePaint = Paint()..color = const Color(0xFF7DD3FC);
     final rosettePaint = Paint()..color = const Color(0xFF334155);
-    final headCenter = Offset(center.dx, center.dy - u * 1.8);
+    final headBob = math.cos(animValue * 2 * math.pi) * u * 0.22;
+    final earTwitch = math.sin(animValue * 2 * math.pi) * u * 0.24;
+    final headCenter = Offset(center.dx, center.dy - u * (isAdult ? 1.8 : 1.5) + headBob);
 
     // Long curling spotted tail
     final tailSway = math.sin(animValue * 2 * math.pi) * u * 0.4;
@@ -3928,7 +3982,7 @@ class PetPainter extends CustomPainter {
       _paintRealisticEar(
         canvas,
         Offset(headCenter.dx + dir * u * 2.2, headCenter.dy - u * 2.0),
-        Offset(headCenter.dx + dir * u * 3.6, headCenter.dy - u * 4.4),
+        Offset(headCenter.dx + dir * (u * 3.6 + earTwitch), headCenter.dy - u * 4.4),
         u * 2.6,
         species.baseColor,
         white.color,
@@ -4061,16 +4115,22 @@ class PetPainter extends CustomPainter {
     Paint dark,
     bool isAdult,
   ) {
-    final headCenter = Offset(center.dx, center.dy - u * 1.8);
+    final headBob = math.cos(animValue * 2 * math.pi) * u * 0.22;
+    final earTwitch = math.sin(animValue * 2 * math.pi) * u * 0.25;
+    final headCenter = Offset(center.dx, center.dy - u * (isAdult ? 1.8 : 1.5) + headBob);
 
-    // Thick Fluffy Banded Rust-and-Cream Tail
+    // Thick Fluffy Banded Rust-and-Cream Tail with gentle sway
     final tailCenter = Offset(center.dx - u * 4.6, center.dy + u * 1.5);
+    final tailAngle = math.sin(animValue * 2 * math.pi) * 0.14;
+    canvas.save();
+    canvas.translate(tailCenter.dx + u * 1.4, tailCenter.dy + u * 2.6);
+    canvas.rotate(tailAngle);
+    canvas.translate(-(tailCenter.dx + u * 1.4), -(tailCenter.dy + u * 2.6));
     final tailRect = RRect.fromRectAndRadius(
       Rect.fromCenter(center: tailCenter, width: u * 4.5, height: u * 7.5),
       Radius.circular(u * 2.2),
     );
     canvas.drawRRect(tailRect, base);
-    // Cream bands across the rust tail
     for (int i = -1; i <= 1; i++) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
@@ -4085,6 +4145,7 @@ class PetPainter extends CustomPainter {
         Paint()..color = const Color(0xFFFBF8F2),
       );
     }
+    canvas.restore();
 
     // Torso
     // Torso with volumetric lighting
@@ -4127,11 +4188,11 @@ class PetPainter extends CustomPainter {
 
     // Realistic Rounded Panda Ears with white inner fur fluff
     for (int dir in [-1, 1]) {
-      final earH = isAdult ? u * 6.0 : u * 4.6;
+      final earH = isAdult ? u * 6.0 : u * 4.8;
       _paintRealisticEar(
         canvas,
         Offset(headCenter.dx + dir * u * 2.0, headCenter.dy - u * 2.0),
-        Offset(headCenter.dx + dir * u * 3.8, headCenter.dy - earH),
+        Offset(headCenter.dx + dir * (u * 3.8 + earTwitch), headCenter.dy - earH),
         u * 2.8,
         species.baseColor,
         white.color,

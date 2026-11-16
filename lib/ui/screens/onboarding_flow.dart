@@ -36,24 +36,28 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       species: PetSpecies.redPanda,
       name: 'Red Panda',
       defaultName: 'Luna',
+      traitBadge: 'Calm & Cozy',
       temperament: 'Warm, patient, and brings comfort to quiet mornings.',
     ),
     _CompanionData(
       species: PetSpecies.forestFox,
       name: 'Forest Fox',
       defaultName: 'Koda',
+      traitBadge: 'Agile & Curious',
       temperament: 'Curious, quick-witted, and thrives with energetic goals.',
     ),
     _CompanionData(
       species: PetSpecies.snowLeopard,
       name: 'Snow Leopard',
       defaultName: 'Mochi',
+      traitBadge: 'Deep Focus',
       temperament: 'Serene and quiet, thrives during focused study sessions.',
     ),
     _CompanionData(
       species: PetSpecies.ironBear,
       name: 'Iron Bear',
       defaultName: 'Bruno',
+      traitBadge: 'Steady Strength',
       temperament: 'Grounded, protective, and builds steady, lasting habits.',
     ),
   ];
@@ -123,13 +127,14 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
 
   void _onNext() {
+    FocusScope.of(context).unfocus();
     FeedbackService.lightTap();
     if (_currentStep < 2) {
       setState(() => _currentStep++);
       _pageController.animateToPage(
         _currentStep,
         duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOutCubic,
+        curve: Curves.easeOutCubic,
       );
     } else {
       _finishOnboarding();
@@ -138,12 +143,13 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
 
   void _onBack() {
     if (_currentStep > 0) {
+      FocusScope.of(context).unfocus();
       FeedbackService.lightTap();
       setState(() => _currentStep--);
       _pageController.animateToPage(
         _currentStep,
         duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOutCubic,
+        curve: Curves.easeOutCubic,
       );
     }
   }
@@ -212,30 +218,23 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     // 4. Mark onboarding complete & disable tutorial overlay
     storage.saveHasSelectedStarterPet(true);
     storage.saveHasCompletedAuthGate(true);
-    storage.saveHasSeenTutorial(true); // Tutorial skipped per user request
+    storage.saveHasSeenTutorial(true);
     ref.read(tutorialTriggerProvider.notifier).state = false;
 
     // Peaceful direct landing on Home Sanctuary
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(
-        builder: (_) => const MainNavigationScreen(initialIndex: 0),
-      ),
+      GameTheme.smoothRoute(const MainNavigationScreen(initialIndex: 0)),
       (route) => false,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final bg = _isDark ? GameTheme.darkBackground : GameTheme.canvas;
-    final textPrimary = _isDark
-        ? GameTheme.darkTextPrimary
-        : GameTheme.lightTextPrimary;
-    final textSecondary = _isDark
-        ? GameTheme.darkTextSecondary
-        : GameTheme.lightTextSecondary;
-    final borderSubtle = _isDark
-        ? GameTheme.darkSurfaceBorder
-        : GameTheme.surfaceBorder;
+    final bg = GameTheme.canvasOf(_isDark);
+    final textPrimary = GameTheme.textPrimaryOf(_isDark);
+    final textSecondary = GameTheme.textSecondaryOf(_isDark);
+    final borderSubtle = GameTheme.borderOf(_isDark);
+    final primaryCol = GameTheme.primaryOf(_isDark);
 
     return Scaffold(
       backgroundColor: bg,
@@ -245,19 +244,31 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Top Bar: Back button, step pill counter
+              // Top Bar: Back button, step pill counter, and animated progress dots
               Row(
                 children: [
-                  if (_currentStep > 0)
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      color: textPrimary,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                      onPressed: _onBack,
-                    )
-                  else
-                    const SizedBox(width: 40),
+                  AnimatedOpacity(
+                    opacity: _currentStep > 0 ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 180),
+                    child: IgnorePointer(
+                      ignoring: _currentStep == 0,
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: GameTheme.surfaceElevatedOf(_isDark),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: borderSubtle, width: 0.8),
+                        ),
+                        child: IconButton(
+                          icon: const Icon(Icons.arrow_back_rounded, size: 19),
+                          color: textPrimary,
+                          padding: EdgeInsets.zero,
+                          onPressed: _onBack,
+                        ),
+                      ),
+                    ),
+                  ),
                   const Spacer(),
                   Column(
                     mainAxisSize: MainAxisSize.min,
@@ -267,28 +278,31 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                         style: TextStyle(
                           fontFamily: GameTextStyles.bodyFamily,
                           fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                           color: textSecondary,
                           letterSpacing: 0.2,
                         ),
                       ),
-                      const SizedBox(height: 5),
+                      const SizedBox(height: 6),
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: List.generate(3, (i) {
                           final isActive = i == _currentStep;
                           final isPast = i < _currentStep;
                           return AnimatedContainer(
-                            duration: const Duration(milliseconds: 250),
-                            curve: Curves.easeInOut,
-                            margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                            width: isActive ? 22 : 7,
-                            height: 4,
+                            duration: const Duration(milliseconds: 240),
+                            curve: Curves.easeOutCubic,
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            width: isActive ? 24 : 8,
+                            height: 4.5,
                             decoration: BoxDecoration(
                               color: (isActive || isPast)
-                                  ? (_isDark ? GameTheme.primaryLight : GameTheme.primary)
-                                  : (_isDark ? Colors.white24 : const Color(0xFFE2DDD5)),
-                              borderRadius: BorderRadius.circular(GameRadius.pill),
+                                  ? primaryCol
+                                  : (_isDark
+                                      ? Colors.white24
+                                      : const Color(0xFFE2DDD5)),
+                              borderRadius:
+                                  BorderRadius.circular(GameRadius.pill),
                             ),
                           );
                         }),
@@ -296,17 +310,24 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                     ],
                   ),
                   const Spacer(),
-                  const SizedBox(width: 40),
+                  const SizedBox(width: 38),
                 ],
               ),
 
               const SizedBox(height: 12),
 
-              // Step Content PageView
+              // Step Content PageView (Supports natural horizontal swipe + button navigation)
               Expanded(
                 child: PageView(
                   controller: _pageController,
-                  physics: const NeverScrollableScrollPhysics(),
+                  physics: const BouncingScrollPhysics(),
+                  onPageChanged: (index) {
+                    if (_currentStep != index) {
+                      FocusScope.of(context).unfocus();
+                      FeedbackService.lightTap();
+                      setState(() => _currentStep = index);
+                    }
+                  },
                   children: [
                     _buildStep1Companion(textPrimary, textSecondary, borderSubtle),
                     _buildStep2Name(textPrimary, textSecondary, borderSubtle),
@@ -319,6 +340,13 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
               const SizedBox(height: 10),
               TactileButton(
                 text: _currentStep == 2 ? 'Enter Sanctuary' : 'Continue',
+                icon: Icon(
+                  _currentStep == 2
+                      ? Icons.spa_rounded
+                      : Icons.arrow_forward_rounded,
+                  size: 18,
+                  color: GameTheme.onPrimaryOf(_isDark),
+                ),
                 onPressed: _onNext,
                 height: 50,
               ),
@@ -331,13 +359,16 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                       FeedbackService.lightTap();
                       Navigator.push(
                         context,
-                        MaterialPageRoute(
-                          builder: (_) => const AuthPage(isInitialAuth: true),
+                        GameTheme.smoothRoute(
+                          const AuthPage(isInitialAuth: true),
                         ),
                       );
                     },
                     style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
                       minimumSize: Size.zero,
                     ),
                     child: Text(
@@ -345,8 +376,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                       style: TextStyle(
                         fontFamily: GameTextStyles.bodyFamily,
                         fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: _isDark ? GameTheme.primaryLight : GameTheme.primary,
+                        fontWeight: FontWeight.w700,
+                        color: primaryCol,
                       ),
                     ),
                   ),
@@ -362,7 +393,13 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
 
   // ── Step 1: Companion Selection ────────────────────────────────────────
 
-  Widget _buildStep1Companion(Color textPrimary, Color textSecondary, Color borderSubtle) {
+  Widget _buildStep1Companion(
+    Color textPrimary,
+    Color textSecondary,
+    Color borderSubtle,
+  ) {
+    final primaryCol = GameTheme.primaryOf(_isDark);
+
     return Column(
       key: const ValueKey('step_1'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -372,13 +409,13 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           'Choose your companion',
           style: TextStyle(
             fontFamily: GameTextStyles.displayFamily,
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
+            fontSize: 23,
+            fontWeight: FontWeight.w800,
             letterSpacing: -0.4,
             color: textPrimary,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 3),
         Text(
           'A calm partner to walk with you through daily rituals.',
           style: TextStyle(
@@ -393,18 +430,16 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           child: ListView.separated(
             physics: const BouncingScrollPhysics(),
             itemCount: _companionList.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 9),
+            separatorBuilder: (_, __) => const SizedBox(height: 10),
             itemBuilder: (context, i) {
               final comp = _companionList[i];
               final isSelected = _selectedSpecies == comp.species;
 
               final cardBg = isSelected
-                  ? (_isDark ? const Color(0xFF2D1E19) : const Color(0xFFFBECE6))
-                  : (_isDark ? const Color(0xFF1D1816) : Colors.white);
+                  ? GameTheme.selectedCardFill(_isDark)
+                  : GameTheme.surfaceOf(_isDark);
 
-              final cardBorder = isSelected
-                  ? (_isDark ? GameTheme.primaryLight : GameTheme.primary)
-                  : borderSubtle;
+              final cardBorder = isSelected ? primaryCol : borderSubtle;
 
               return GestureDetector(
                 onTap: () {
@@ -416,24 +451,44 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                 },
                 behavior: HitTestBehavior.opaque,
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
                   decoration: BoxDecoration(
                     color: cardBg,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(GameRadius.lg),
                     border: Border.all(
                       color: cardBorder,
-                      width: isSelected ? 1.5 : 0.8,
+                      width: isSelected ? 1.6 : 1.0,
                     ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: isSelected
+                            ? GameTheme.primaryBottomOf(_isDark)
+                                .withValues(alpha: 0.45)
+                            : GameTheme.borderBottomOf(_isDark),
+                        offset: Offset(0, isSelected ? 2.5 : 1.5),
+                        blurRadius: 0,
+                      ),
+                    ],
                   ),
                   child: Row(
                     children: [
                       Container(
-                        width: 52,
-                        height: 52,
+                        width: 54,
+                        height: 54,
                         decoration: BoxDecoration(
-                          color: (_isDark ? const Color(0xFF241E1C) : const Color(0xFFF3ECE3)),
+                          color: GameTheme.surfaceElevatedOf(_isDark),
                           shape: BoxShape.circle,
+                          border: Border.all(
+                            color: isSelected
+                                ? primaryCol.withValues(alpha: 0.45)
+                                : borderSubtle,
+                            width: 1.0,
+                          ),
                         ),
                         child: Center(
                           child: PetFaceAvatar(species: comp.species, size: 44),
@@ -445,22 +500,54 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              comp.name,
-                              style: TextStyle(
-                                fontFamily: GameTextStyles.displayFamily,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                                color: textPrimary,
-                              ),
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    comp.name,
+                                    style: TextStyle(
+                                      fontFamily: GameTextStyles.displayFamily,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? primaryCol.withValues(alpha: 0.16)
+                                        : GameTheme.surfaceElevatedOf(_isDark),
+                                    borderRadius: BorderRadius.circular(
+                                      GameRadius.pill,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    comp.traitBadge,
+                                    style: TextStyle(
+                                      fontFamily: GameTextStyles.bodyFamily,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: isSelected
+                                          ? primaryCol
+                                          : textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: 3),
                             Text(
                               comp.temperament,
                               style: TextStyle(
                                 fontFamily: GameTextStyles.bodyFamily,
-                                fontSize: 11.5,
-                                height: 1.3,
+                                fontSize: 12,
+                                height: 1.35,
                                 color: textSecondary,
                               ),
                             ),
@@ -468,14 +555,16 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Icon(
-                        isSelected
-                            ? Icons.check_circle_rounded
-                            : Icons.radio_button_unchecked_rounded,
-                        size: 20,
-                        color: isSelected
-                            ? (_isDark ? GameTheme.primaryLight : GameTheme.primary)
-                            : borderSubtle,
+                      AnimatedScale(
+                        scale: isSelected ? 1.08 : 1.0,
+                        duration: const Duration(milliseconds: 180),
+                        child: Icon(
+                          isSelected
+                              ? Icons.check_circle_rounded
+                              : Icons.radio_button_unchecked_rounded,
+                          size: 22,
+                          color: isSelected ? primaryCol : borderSubtle,
+                        ),
                       ),
                     ],
                   ),
@@ -490,9 +579,15 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
 
   // ── Step 2: Name Your Companion ────────────────────────────────────────
 
-  Widget _buildStep2Name(Color textPrimary, Color textSecondary, Color borderSubtle) {
+  Widget _buildStep2Name(
+    Color textPrimary,
+    Color textSecondary,
+    Color borderSubtle,
+  ) {
+    final primaryCol = GameTheme.primaryOf(_isDark);
+
     return SingleChildScrollView(
-      physics: const ClampingScrollPhysics(),
+      physics: const BouncingScrollPhysics(),
       child: Column(
         key: const ValueKey('step_2'),
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -500,25 +595,57 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           const SizedBox(height: 8),
           Center(
             child: Container(
-              width: 100,
-              height: 100,
+              width: 104,
+              height: 104,
               decoration: BoxDecoration(
-                color: _isDark ? const Color(0xFF241E1C) : const Color(0xFFF3ECE3),
+                color: GameTheme.surfaceElevatedOf(_isDark),
                 shape: BoxShape.circle,
-                border: Border.all(color: borderSubtle, width: 1.0),
+                border: Border.all(
+                  color: primaryCol.withValues(alpha: 0.45),
+                  width: 1.5,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: primaryCol.withValues(alpha: _isDark ? 0.16 : 0.10),
+                    blurRadius: 18,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
               ),
               child: Center(
                 child: PetFaceAvatar(species: _selectedSpecies, size: 84),
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
+          // Clear stage expectations badge
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: GameTheme.amberFill(_isDark),
+              borderRadius: BorderRadius.circular(GameRadius.pill),
+              border: Border.all(
+                color: GameTheme.amberBorder(_isDark).withValues(alpha: 0.5),
+                width: 0.8,
+              ),
+            ),
+            child: Text(
+              'Adult Form Preview · Starts as Level 1 Egg',
+              style: TextStyle(
+                fontFamily: GameTextStyles.bodyFamily,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: GameTheme.amberText(_isDark),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           Text(
             'Name Your Companion',
             style: TextStyle(
               fontFamily: GameTextStyles.displayFamily,
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
+              fontSize: 23,
+              fontWeight: FontWeight.w800,
               letterSpacing: -0.4,
               color: textPrimary,
             ),
@@ -532,7 +659,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
               color: textSecondary,
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
 
           // Name Text Field
           Align(
@@ -551,6 +678,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           TextField(
             controller: _petNameCtl,
             textCapitalization: TextCapitalization.words,
+            onChanged: (_) => setState(() {}),
             style: TextStyle(
               fontFamily: GameTextStyles.displayFamily,
               fontSize: 16,
@@ -562,24 +690,27 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
               hintStyle: TextStyle(
                 fontFamily: GameTextStyles.bodyFamily,
                 fontSize: 14,
-                color: _isDark ? GameTheme.darkTextMuted : GameTheme.lightTextMuted,
+                color: GameTheme.textMutedOf(_isDark),
               ),
               filled: true,
-              fillColor: _isDark ? const Color(0xFF241E1C) : const Color(0xFFF3ECE3),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              fillColor: GameTheme.surfaceElevatedOf(_isDark),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
+              ),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: borderSubtle, width: 0.8),
+                borderRadius: BorderRadius.circular(GameRadius.lgSmall),
+                borderSide: BorderSide(color: borderSubtle, width: 1.0),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: borderSubtle, width: 0.8),
+                borderRadius: BorderRadius.circular(GameRadius.lgSmall),
+                borderSide: BorderSide(color: borderSubtle, width: 1.0),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(GameRadius.lgSmall),
                 borderSide: BorderSide(
-                  color: _isDark ? GameTheme.primaryLight : GameTheme.primary,
-                  width: 1.5,
+                  color: primaryCol,
+                  width: 1.6,
                 ),
               ),
             ),
@@ -605,24 +736,26 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
             spacing: 8,
             runSpacing: 8,
             children: _nameSuggestions.map((name) {
-              final isChosen = _petNameCtl.text == name;
+              final isChosen = _petNameCtl.text.trim() == name;
               return GestureDetector(
                 onTap: () {
                   FeedbackService.lightTap();
                   setState(() => _petNameCtl.text = name);
                 },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 7.5,
+                  ),
                   decoration: BoxDecoration(
                     color: isChosen
-                        ? (_isDark ? GameTheme.primaryLight : GameTheme.primary)
-                        : (_isDark ? const Color(0xFF241E1C) : const Color(0xFFF3ECE3)),
+                        ? primaryCol
+                        : GameTheme.surfaceElevatedOf(_isDark),
                     borderRadius: BorderRadius.circular(GameRadius.pill),
                     border: Border.all(
-                      color: isChosen
-                          ? (_isDark ? GameTheme.primaryLight : GameTheme.primary)
-                          : borderSubtle,
-                      width: 0.8,
+                      color: isChosen ? primaryCol : borderSubtle,
+                      width: 1.0,
                     ),
                   ),
                   child: Text(
@@ -630,8 +763,10 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                     style: TextStyle(
                       fontFamily: GameTextStyles.bodyFamily,
                       fontSize: 12.5,
-                      fontWeight: isChosen ? FontWeight.w700 : FontWeight.w500,
-                      color: isChosen ? Colors.white : textPrimary,
+                      fontWeight: isChosen ? FontWeight.w700 : FontWeight.w600,
+                      color: isChosen
+                          ? GameTheme.onPrimaryOf(_isDark)
+                          : textPrimary,
                     ),
                   ),
                 ),
@@ -645,7 +780,13 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
 
   // ── Step 3: Starter Rituals ────────────────────────────────────────────
 
-  Widget _buildStep3Habits(Color textPrimary, Color textSecondary, Color borderSubtle) {
+  Widget _buildStep3Habits(
+    Color textPrimary,
+    Color textSecondary,
+    Color borderSubtle,
+  ) {
+    final primaryCol = GameTheme.primaryOf(_isDark);
+
     return Column(
       key: const ValueKey('step_3'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -655,15 +796,15 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           'Starter Rituals',
           style: TextStyle(
             fontFamily: GameTextStyles.displayFamily,
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
+            fontSize: 23,
+            fontWeight: FontWeight.w800,
             letterSpacing: -0.4,
             color: textPrimary,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 3),
         Text(
-          'Choose small intentions to begin. You can change them anytime.',
+          'Choose small intentions to begin. You can customize them anytime.',
           style: TextStyle(
             fontFamily: GameTextStyles.bodyFamily,
             fontSize: 13,
@@ -676,18 +817,16 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           child: ListView.separated(
             physics: const BouncingScrollPhysics(),
             itemCount: _starterHabitList.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 9),
+            separatorBuilder: (_, __) => const SizedBox(height: 10),
             itemBuilder: (context, i) {
               final habit = _starterHabitList[i];
               final isChecked = _selectedHabits.contains(habit.id);
 
               final cardBg = isChecked
-                  ? (_isDark ? const Color(0xFF2D1E19) : const Color(0xFFFBECE6))
-                  : (_isDark ? const Color(0xFF1D1816) : Colors.white);
+                  ? GameTheme.selectedCardFill(_isDark)
+                  : GameTheme.surfaceOf(_isDark);
 
-              final cardBorder = isChecked
-                  ? (_isDark ? GameTheme.primaryLight : GameTheme.primary)
-                  : borderSubtle;
+              final cardBorder = isChecked ? primaryCol : borderSubtle;
 
               return GestureDetector(
                 onTap: () {
@@ -703,14 +842,27 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                 behavior: HitTestBehavior.opaque,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
                   decoration: BoxDecoration(
                     color: cardBg,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(GameRadius.lg),
                     border: Border.all(
                       color: cardBorder,
-                      width: isChecked ? 1.5 : 0.8,
+                      width: isChecked ? 1.5 : 1.0,
                     ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: isChecked
+                            ? GameTheme.primaryBottomOf(_isDark)
+                                .withValues(alpha: 0.4)
+                            : GameTheme.borderBottomOf(_isDark),
+                        offset: Offset(0, isChecked ? 2.2 : 1.5),
+                        blurRadius: 0,
+                      ),
+                    ],
                   ),
                   child: Row(
                     children: [
@@ -719,18 +871,14 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                         height: 42,
                         decoration: BoxDecoration(
                           color: isChecked
-                              ? (_isDark
-                                  ? GameTheme.primaryLight.withValues(alpha: 0.20)
-                                  : GameTheme.primary.withValues(alpha: 0.12))
-                              : (_isDark ? const Color(0xFF241E1C) : const Color(0xFFF3ECE3)),
-                          borderRadius: BorderRadius.circular(12),
+                              ? primaryCol.withValues(alpha: 0.16)
+                              : GameTheme.surfaceElevatedOf(_isDark),
+                          borderRadius: BorderRadius.circular(GameRadius.md),
                         ),
                         child: Icon(
                           habit.icon,
                           size: 21,
-                          color: isChecked
-                              ? (_isDark ? GameTheme.primaryLight : GameTheme.primary)
-                              : textSecondary,
+                          color: isChecked ? primaryCol : textSecondary,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -744,7 +892,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                               style: TextStyle(
                                 fontFamily: GameTextStyles.bodyFamily,
                                 fontSize: 14.5,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w700,
                                 color: textPrimary,
                               ),
                             ),
@@ -761,31 +909,48 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: _isDark ? const Color(0xFF241E1C) : const Color(0xFFF3ECE3),
-                          borderRadius: BorderRadius.circular(GameRadius.pill),
-                        ),
-                        child: Text(
-                          habit.timeLabel,
-                          style: TextStyle(
-                            fontFamily: GameTextStyles.bodyFamily,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                            color: textSecondary,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: GameTheme.surfaceElevatedOf(_isDark),
+                              borderRadius:
+                                  BorderRadius.circular(GameRadius.pill),
+                            ),
+                            child: Text(
+                              habit.timeLabel,
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: textSecondary,
+                              ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '+${GameConstants.xpMedium} XP',
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.monoFamily,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: GameTheme.amberText(_isDark),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(width: 8),
                       Icon(
                         isChecked
                             ? Icons.check_circle_rounded
                             : Icons.radio_button_unchecked_rounded,
-                        size: 20,
-                        color: isChecked
-                            ? (_isDark ? GameTheme.primaryLight : GameTheme.primary)
-                            : borderSubtle,
+                        size: 21,
+                        color: isChecked ? primaryCol : borderSubtle,
                       ),
                     ],
                   ),
@@ -803,12 +968,14 @@ class _CompanionData {
   final PetSpecies species;
   final String name;
   final String defaultName;
+  final String traitBadge;
   final String temperament;
 
   const _CompanionData({
     required this.species,
     required this.name,
     required this.defaultName,
+    required this.traitBadge,
     required this.temperament,
   });
 }

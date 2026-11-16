@@ -15,6 +15,7 @@ class PetCanvas extends StatefulWidget {
   final double size;
   final bool isFeeding;
   final bool isEvolving;
+  final bool showAmbientGlow;
   final double dailyCompletionRate;
 
   const PetCanvas({
@@ -23,6 +24,7 @@ class PetCanvas extends StatefulWidget {
     this.size = 200,
     this.isFeeding = false,
     this.isEvolving = false,
+    this.showAmbientGlow = true,
     this.dailyCompletionRate = 1.0,
   });
 
@@ -68,9 +70,9 @@ class _PetCanvasState extends State<PetCanvas> with TickerProviderStateMixin {
 
   /// Breathing cycle duration in milliseconds, varies with pet mood.
   int _moodBreathingDuration(double mood) {
-    if (mood >= 0.9) return 2800;
+    if (mood >= 0.9) return 2600;
     if (mood >= 0.4) return 2200;
-    return 3500;
+    return 3400;
   }
 
   @override
@@ -91,7 +93,7 @@ class _PetCanvasState extends State<PetCanvas> with TickerProviderStateMixin {
 
   void _emitParticles() {
     final rng = math.Random();
-    final count = 7 + rng.nextInt(4); // 7–10 particles
+    final count = 7 + rng.nextInt(4);
     _particles.clear();
     _particles.addAll(
       PetParticle.emit(
@@ -114,7 +116,6 @@ class _PetCanvasState extends State<PetCanvas> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final reducedMotion = MediaQuery.of(context).disableAnimations;
     final circadian = circadianColors();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return RepaintBoundary(
       child: Semantics(
@@ -129,8 +130,6 @@ class _PetCanvasState extends State<PetCanvas> with TickerProviderStateMixin {
             builder: (context, child) {
               final mood = widget.dailyCompletionRate;
 
-              // Breath amplitude varies with mood: gentle for happy,
-              // steady for neutral, shallow for drowsy.
               final breathAmplitude = mood >= 0.9
                   ? 4.0
                   : mood >= 0.4
@@ -140,12 +139,10 @@ class _PetCanvasState extends State<PetCanvas> with TickerProviderStateMixin {
                   ? 0.0
                   : math.sin(_controller.value * 2 * math.pi) * breathAmplitude;
 
-              // Drowsy pets get a slight head tilt applied on top of breathing.
               final drowsyTilt = (!reducedMotion && mood < 0.4)
                   ? math.sin(_controller.value * math.pi) * 0.025
                   : 0.0;
 
-              // Happy pets get a gentle periodic bounce layered onto the tap bounce.
               final happyBounce =
                   (!reducedMotion && mood >= 0.9 && _controller.value > 0.92)
                   ? math.sin(_controller.value * math.pi) * 3.0
@@ -160,7 +157,6 @@ class _PetCanvasState extends State<PetCanvas> with TickerProviderStateMixin {
                   ? 0.0
                   : math.sin(_petTapController.value * math.pi) * 12.0;
 
-              // Organic squish-and-stretch on touch
               final squishVal = math.sin(_petTapController.value * math.pi);
               final scaleX = reducedMotion ? 1.0 : (1.0 + squishVal * 0.11);
               final scaleY = reducedMotion ? 1.0 : (1.0 - squishVal * 0.08);
@@ -169,8 +165,8 @@ class _PetCanvasState extends State<PetCanvas> with TickerProviderStateMixin {
                 clipBehavior: Clip.none,
                 alignment: Alignment.center,
                 children: [
-                  // Ambient circadian atmosphere
-                  PetAmbientBackground(colors: circadian),
+                  if (widget.showAmbientGlow)
+                    PetAmbientBackground(colors: circadian),
 
                   // ── Tactile Animated Pet Creature ──
                   Transform.translate(
