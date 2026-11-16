@@ -369,7 +369,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       children: [
         const SizedBox(height: 4),
         Text(
-          'Choose Your Companion',
+          'Choose your companion',
           style: TextStyle(
             fontFamily: GameTextStyles.displayFamily,
             fontSize: 22,
