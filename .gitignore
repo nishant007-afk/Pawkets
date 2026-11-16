@@ -93,6 +93,9 @@ app.*.map.json
 /.claude/
 build_and_upload.py
 /skills-lock.json
+node_modules/
+.npm/
+
 
 # Widget Preview related
 .widget_preview/

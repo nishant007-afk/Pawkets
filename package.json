@@ -1,0 +1,10 @@
+{
+  "name": "pawkets",
+  "version": "1.0.0",
+  "description": "Pawkets - Mindful Habit Sanctuary",
+  "private": true,
+  "dependencies": {
+    "@ashutoshswamy/smoui": "^0.1.0",
+    "smoui": "npm:@ashutoshswamy/smoui@^0.1.0"
+  }
+}

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../core/theme/game_theme.dart';
+import '../../core/theme/smoui_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/app_providers.dart';
 import 'main_navigation_screen.dart';
@@ -14,6 +15,7 @@ import 'terms_of_service_page.dart';
 import '../widgets/google_logo.dart';
 import '../widgets/pawkets_button.dart';
 import '../widgets/otp_digit_input.dart';
+import '../widgets/smoui/smoui_widgets.dart';
 import '../../services/feedback_service.dart';
 
 class AuthPage extends ConsumerStatefulWidget {
@@ -41,6 +43,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
   static bool _isGoogleSignInInitialized = false;
 
   late final AnimationController _ambientCtl;
+  late final SmouiShakeController _smouiShake;
 
   // Login Controllers & Focus Nodes
   late final TextEditingController _loginEmailCtl;
@@ -75,6 +78,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
   void initState() {
     super.initState();
     _isSignUp = widget.initialSignUp;
+    _smouiShake = SmouiShakeController();
 
     _ambientCtl = AnimationController(
       vsync: this,
@@ -103,6 +107,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
 
   @override
   void dispose() {
+    _smouiShake.dispose();
     _ambientCtl.dispose();
     _loginEmailFocus.dispose();
     _loginPasswordFocus.dispose();
@@ -248,10 +253,12 @@ class _AuthPageState extends ConsumerState<AuthPage>
           _emailError != null ||
           _passwordError != null ||
           _confirmError != null) {
+        _smouiShake.shake();
         return;
       }
 
       if (!_acceptedPolicy) {
+        _smouiShake.shake();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             behavior: SnackBarBehavior.floating,
@@ -266,6 +273,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
       _validateLoginEmail();
       _validateLoginPassword();
       if (_emailError != null || _passwordError != null) {
+        _smouiShake.shake();
         return;
       }
     }
@@ -292,6 +300,8 @@ class _AuthPageState extends ConsumerState<AuthPage>
             _otpError = null;
             _otpCtl.clear();
           });
+        } else if (mounted) {
+          _smouiShake.shake();
         }
       } else {
         final email = _loginEmailCtl.text.trim();
@@ -300,8 +310,12 @@ class _AuthPageState extends ConsumerState<AuthPage>
         final success = await notifier.signInWithEmail(email, password);
         if (success && mounted) {
           _navigateToApp();
+        } else if (mounted) {
+          _smouiShake.shake();
         }
       }
+    } catch (_) {
+      if (mounted) _smouiShake.shake();
     } finally {
       if (mounted) {
         setState(() => _isSubmitting = false);
@@ -312,6 +326,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
   Future<void> _verifyOtp() async {
     final code = _otpCtl.text.trim();
     if (code.length != 6) {
+      _smouiShake.shake();
       setState(() => _otpError = 'Enter the 6-digit verification code');
       return;
     }
@@ -322,7 +337,11 @@ class _AuthPageState extends ConsumerState<AuthPage>
           .verifyOtpAndCompleteSignUp(code);
       if (success && mounted) {
         _navigateToApp();
+      } else if (mounted) {
+        _smouiShake.shake();
       }
+    } catch (_) {
+      if (mounted) _smouiShake.shake();
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -607,51 +626,141 @@ class _AuthPageState extends ConsumerState<AuthPage>
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
-              child: AnimatedSize(
-                duration: const Duration(milliseconds: 240),
-                curve: Curves.easeOutCubic,
-                alignment: Alignment.topCenter,
-                child: _awaitingOtp
-                    ? _buildOtpView(authState)
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Subtle Handle Bar
-                          Center(
-                            child: Container(
-                              width: 36,
-                              height: 4,
-                              decoration: BoxDecoration(
-                                color: _isDark ? Colors.white24 : Colors.black12,
-                                borderRadius: BorderRadius.circular(2),
+              child: SmouiShake(
+                controller: _smouiShake,
+                child: AnimatedSize(
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: _awaitingOtp
+                      ? _buildOtpView(authState)
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Subtle Handle Bar
+                            Center(
+                              child: Container(
+                                width: 36,
+                                height: 4,
+                                decoration: BoxDecoration(
+                                  color: _isDark ? Colors.white24 : Colors.black12,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 16),
+                            const SizedBox(height: 16),
 
-                          // Title & Subtitle
-                          Text(
-                            _isSignUp ? 'Create Account' : 'Welcome Back',
-                            style: TextStyle(
-                              fontFamily: GameTextStyles.displayFamily,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.4,
-                              color: _textPri,
+                            // Title & Subtitle
+                            Text(
+                              _isSignUp ? 'Create Account' : 'Welcome Back',
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.displayFamily,
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.4,
+                                color: _textPri,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            _isSignUp
-                                ? 'Begin your mindful journey with a companion'
-                                : 'Sign in and pick up where you left off',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontFamily: GameTextStyles.bodyFamily,
-                              color: _textSec,
+                            const SizedBox(height: 3),
+                            Text(
+                              _isSignUp
+                                  ? 'Begin your mindful journey with a companion'
+                                  : 'Sign in and pick up where you left off',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontFamily: GameTextStyles.bodyFamily,
+                                color: _textSec,
+                              ),
                             ),
-                          ),
+
+                            const SizedBox(height: 14),
+
+                            // smoui Flat Pill Tab Switcher
+                            Container(
+                              height: 42,
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                color: SmouiTheme.surfaceElevatedOf(_isDark),
+                                borderRadius: BorderRadius.circular(SmouiTheme.radiusPill),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: GestureDetector(
+                                      onTap: () => _switchTab(false),
+                                      behavior: HitTestBehavior.opaque,
+                                      child: AnimatedContainer(
+                                        duration: const Duration(milliseconds: 200),
+                                        curve: Curves.easeOutCubic,
+                                        decoration: BoxDecoration(
+                                          color: !_isSignUp
+                                              ? SmouiTheme.surfaceOf(_isDark)
+                                              : Colors.transparent,
+                                          borderRadius: BorderRadius.circular(SmouiTheme.radiusPill),
+                                          boxShadow: !_isSignUp
+                                              ? [
+                                                  BoxShadow(
+                                                    color: Colors.black.withValues(alpha: _isDark ? 0.25 : 0.05),
+                                                    blurRadius: 4,
+                                                    offset: const Offset(0, 1),
+                                                  ),
+                                                ]
+                                              : null,
+                                        ),
+                                        child: Center(
+                                          child: Text(
+                                            'Sign In',
+                                            style: TextStyle(
+                                              fontFamily: GameTextStyles.bodyFamily,
+                                              fontSize: 13,
+                                              fontWeight: !_isSignUp ? FontWeight.w700 : FontWeight.w500,
+                                              color: !_isSignUp ? _textPri : _textSec,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: GestureDetector(
+                                      onTap: () => _switchTab(true),
+                                      behavior: HitTestBehavior.opaque,
+                                      child: AnimatedContainer(
+                                        duration: const Duration(milliseconds: 200),
+                                        curve: Curves.easeOutCubic,
+                                        decoration: BoxDecoration(
+                                          color: _isSignUp
+                                              ? SmouiTheme.surfaceOf(_isDark)
+                                              : Colors.transparent,
+                                          borderRadius: BorderRadius.circular(SmouiTheme.radiusPill),
+                                          boxShadow: _isSignUp
+                                              ? [
+                                                  BoxShadow(
+                                                    color: Colors.black.withValues(alpha: _isDark ? 0.25 : 0.05),
+                                                    blurRadius: 4,
+                                                    offset: const Offset(0, 1),
+                                                  ),
+                                                ]
+                                              : null,
+                                        ),
+                                        child: Center(
+                                          child: Text(
+                                            'Create Account',
+                                            style: TextStyle(
+                                              fontFamily: GameTextStyles.bodyFamily,
+                                              fontSize: 13,
+                                              fontWeight: _isSignUp ? FontWeight.w700 : FontWeight.w500,
+                                              color: _isSignUp ? _textPri : _textSec,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
 
                           if (authState.errorMessage != null) ...[
                             const SizedBox(height: 12),
@@ -767,6 +876,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
                           ],
                         ],
                       ),
+                ),
               ),
             ),
           ),
@@ -948,7 +1058,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
     );
   }
 
-  // ── Form Section (Placeholder-Only Inputs) ────────────────────────────
+  // ── Form Section (smoui Flat-Fill Inputs & Spring Motion) ──────────────
 
   Widget _buildLoginForm(AuthState authState) {
     final bool canSubmit = _loginEmailCtl.text.trim().isNotEmpty &&
@@ -959,11 +1069,18 @@ class _AuthPageState extends ConsumerState<AuthPage>
       key: const ValueKey('login_form'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TextField(
+        SmouiInput(
           controller: _loginEmailCtl,
           focusNode: _loginEmailFocus,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
+          hint: 'Email address',
+          prefix: Icon(
+            Icons.mail_outline_rounded,
+            size: 19,
+            color: _textMut,
+          ),
+          error: _emailError,
           onChanged: (v) {
             setState(() {
               if (_emailError != null && v.trim().isNotEmpty) {
@@ -971,24 +1088,22 @@ class _AuthPageState extends ConsumerState<AuthPage>
               }
             });
           },
-          decoration: _cleanFieldDeco(
-            hint: 'Email address',
-            prefix: Icon(
-              Icons.mail_outline_rounded,
-              size: 19,
-              color: _textMut,
-            ),
-            error: _emailError,
-          ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: SmouiTheme.itemSpacing),
 
-        TextField(
+        SmouiInput(
           controller: _loginPasswordCtl,
           focusNode: _loginPasswordFocus,
           obscureText: _obscureLoginPassword,
           textInputAction: TextInputAction.done,
+          hint: 'Password',
+          prefix: Icon(
+            Icons.lock_outline_rounded,
+            size: 19,
+            color: _textMut,
+          ),
+          error: _passwordError,
           onSubmitted: (_) {
             if (canSubmit && !isLoading) _submit();
           },
@@ -997,26 +1112,17 @@ class _AuthPageState extends ConsumerState<AuthPage>
               if (_passwordError != null && v.isNotEmpty) _passwordError = null;
             });
           },
-          decoration: _cleanFieldDeco(
-            hint: 'Password',
-            prefix: Icon(
-              Icons.lock_outline_rounded,
-              size: 19,
+          suffix: IconButton(
+            icon: Icon(
+              _obscureLoginPassword
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
               color: _textMut,
+              size: 19,
             ),
-            error: _passwordError,
-            suffix: IconButton(
-              icon: Icon(
-                _obscureLoginPassword
-                    ? Icons.visibility_off_outlined
-                    : Icons.visibility_outlined,
-                color: _textMut,
-                size: 19,
-              ),
-              onPressed: () => setState(
-                  () => _obscureLoginPassword = !_obscureLoginPassword),
-              tooltip: 'Toggle password visibility',
-            ),
+            onPressed: () => setState(
+                () => _obscureLoginPassword = !_obscureLoginPassword),
+            tooltip: 'Toggle password visibility',
           ),
         ),
 
@@ -1071,18 +1177,18 @@ class _AuthPageState extends ConsumerState<AuthPage>
           ],
         ),
 
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
 
         Semantics(
           label: 'Log in',
           button: true,
-          child: PawketsButton(
-            text: 'Log In',
+          child: SmouiButton(
+            text: 'Sign In',
             icon: Icon(
               Icons.arrow_forward_rounded,
               size: 18,
               color: (canSubmit && !isLoading)
-                  ? GameTheme.onPrimaryOf(_isDark)
+                  ? SmouiTheme.onAccentOf(_isDark)
                   : _textMut,
             ),
             height: 50,
@@ -1106,11 +1212,18 @@ class _AuthPageState extends ConsumerState<AuthPage>
       key: const ValueKey('signup_form'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TextField(
+        SmouiInput(
           controller: _signupNameCtl,
           focusNode: _signupNameFocus,
           keyboardType: TextInputType.name,
           textInputAction: TextInputAction.next,
+          hint: 'Full name',
+          prefix: Icon(
+            Icons.person_outline_rounded,
+            size: 19,
+            color: _textMut,
+          ),
+          error: _nameError,
           onChanged: (v) {
             setState(() {
               if (_nameError != null && v.trim().isNotEmpty) {
@@ -1118,24 +1231,22 @@ class _AuthPageState extends ConsumerState<AuthPage>
               }
             });
           },
-          decoration: _cleanFieldDeco(
-            hint: 'Full name',
-            prefix: Icon(
-              Icons.person_outline_rounded,
-              size: 19,
-              color: _textMut,
-            ),
-            error: _nameError,
-          ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: SmouiTheme.itemSpacing),
 
-        TextField(
+        SmouiInput(
           controller: _signupEmailCtl,
           focusNode: _signupEmailFocus,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
+          hint: 'Email address',
+          prefix: Icon(
+            Icons.mail_outline_rounded,
+            size: 19,
+            color: _textMut,
+          ),
+          error: _emailError,
           onChanged: (v) {
             setState(() {
               if (_emailError != null && v.trim().isNotEmpty) {
@@ -1143,61 +1254,57 @@ class _AuthPageState extends ConsumerState<AuthPage>
               }
             });
           },
-          decoration: _cleanFieldDeco(
-            hint: 'Email address',
-            prefix: Icon(
-              Icons.mail_outline_rounded,
-              size: 19,
-              color: _textMut,
-            ),
-            error: _emailError,
-          ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: SmouiTheme.itemSpacing),
 
-        TextField(
+        SmouiInput(
           controller: _signupPasswordCtl,
           focusNode: _signupPasswordFocus,
           obscureText: _obscureSignupPassword,
           textInputAction: TextInputAction.next,
+          hint: 'Create password',
+          prefix: Icon(
+            Icons.lock_outline_rounded,
+            size: 19,
+            color: _textMut,
+          ),
+          error: _passwordError,
           onChanged: (v) {
             setState(() {
               if (_passwordError != null && v.isNotEmpty) _passwordError = null;
             });
           },
-          decoration: _cleanFieldDeco(
-            hint: 'Create password',
-            prefix: Icon(
-              Icons.lock_outline_rounded,
-              size: 19,
+          suffix: IconButton(
+            icon: Icon(
+              _obscureSignupPassword
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
               color: _textMut,
+              size: 19,
             ),
-            error: _passwordError,
-            suffix: IconButton(
-              icon: Icon(
-                _obscureSignupPassword
-                    ? Icons.visibility_off_outlined
-                    : Icons.visibility_outlined,
-                color: _textMut,
-                size: 19,
-              ),
-              onPressed: () => setState(
-                  () => _obscureSignupPassword = !_obscureSignupPassword),
-              tooltip: 'Toggle password visibility',
-            ),
+            onPressed: () => setState(
+                () => _obscureSignupPassword = !_obscureSignupPassword),
+            tooltip: 'Toggle password visibility',
           ),
         ),
 
-        _buildPasswordStrengthMeter(),
+        SmouiPasswordMeter(password: _signupPasswordCtl.text),
 
         const SizedBox(height: 10),
 
-        TextField(
+        SmouiInput(
           controller: _signupConfirmCtl,
           focusNode: _signupConfirmFocus,
           obscureText: _obscureSignupConfirm,
           textInputAction: TextInputAction.done,
+          hint: 'Confirm password',
+          prefix: Icon(
+            Icons.lock_outline_rounded,
+            size: 19,
+            color: _textMut,
+          ),
+          error: _confirmError,
           onSubmitted: (_) {
             if (canSubmit && !isLoading) _submit();
           },
@@ -1208,26 +1315,17 @@ class _AuthPageState extends ConsumerState<AuthPage>
               }
             });
           },
-          decoration: _cleanFieldDeco(
-            hint: 'Confirm password',
-            prefix: Icon(
-              Icons.lock_outline_rounded,
-              size: 19,
+          suffix: IconButton(
+            icon: Icon(
+              _obscureSignupConfirm
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
               color: _textMut,
+              size: 19,
             ),
-            error: _confirmError,
-            suffix: IconButton(
-              icon: Icon(
-                _obscureSignupConfirm
-                    ? Icons.visibility_off_outlined
-                    : Icons.visibility_outlined,
-                color: _textMut,
-                size: 19,
-              ),
-              onPressed: () => setState(
-                  () => _obscureSignupConfirm = !_obscureSignupConfirm),
-              tooltip: 'Toggle password visibility',
-            ),
+            onPressed: () => setState(
+                () => _obscureSignupConfirm = !_obscureSignupConfirm),
+            tooltip: 'Toggle password visibility',
           ),
         ),
 
@@ -1235,18 +1333,18 @@ class _AuthPageState extends ConsumerState<AuthPage>
 
         _buildPolicyRow(),
 
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
 
         Semantics(
           label: 'Create account',
           button: true,
-          child: PawketsButton(
+          child: SmouiButton(
             text: 'Create Account',
             icon: Icon(
               Icons.arrow_forward_rounded,
               size: 18,
               color: (canSubmit && !isLoading)
-                  ? GameTheme.onPrimaryOf(_isDark)
+                  ? SmouiTheme.onAccentOf(_isDark)
                   : _textMut,
             ),
             height: 50,
@@ -1696,9 +1794,9 @@ class _AuthPageState extends ConsumerState<AuthPage>
           onCompleted: (_) => _verifyOtp(),
         ),
         const SizedBox(height: 20),
-        PawketsButton(
+        SmouiButton(
           text: 'Verify & Create Account',
-          height: 48,
+          height: 50,
           loading: isLoading,
           onTap: isLoading ? null : _verifyOtp,
         ),
