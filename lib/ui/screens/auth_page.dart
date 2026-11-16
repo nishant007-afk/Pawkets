@@ -436,23 +436,23 @@ class _AuthPageState extends ConsumerState<AuthPage> {
       errorMaxLines: 2,
       filled: true,
       fillColor: _fieldFill,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide(color: _border, width: 0.8),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide(
           color: hasError ? GameTheme.accentRuby : _border,
           width: 0.8,
         ),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide(
           color: hasError ? GameTheme.accentRuby : GameTheme.primary,
-          width: 1.5,
+          width: 1.2,
         ),
       ),
     );
@@ -465,8 +465,8 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     final authState = ref.watch(authProvider);
     final size = MediaQuery.of(context).size;
     final screenHeight = size.height;
-    // Header occupies ~37% of screen height to give rich space to the horizon art
-    final headerHeight = (screenHeight * 0.37).clamp(240.0, 310.0);
+    // Header occupies ~40% of screen height to match TikTok aesthetic proportions
+    final headerHeight = (screenHeight * 0.40).clamp(250.0, 320.0);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Scaffold(
@@ -490,13 +490,13 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Space for the artwork minus the 26px overlap curve
-                  SizedBox(height: headerHeight - 26),
+                  // Space for the artwork minus the 28px overlap curve
+                  SizedBox(height: headerHeight - 28),
 
                   // Sheet starts at the top of its box (NO Center widget causing huge top voids!)
                   ConstrainedBox(
                     constraints: BoxConstraints(
-                      minHeight: (screenHeight - (headerHeight - 26) - bottomInset)
+                      minHeight: (screenHeight - (headerHeight - 28) - bottomInset)
                           .clamp(0.0, double.infinity),
                     ),
                     child: _buildSheetContainer(authState),
@@ -523,7 +523,34 @@ class _AuthPageState extends ConsumerState<AuthPage> {
             ),
           ),
 
-          // 2. Clean High-Contrast Back Button
+          // 2. Clean Brand Mark in Top Bar (Matching Farmly Video)
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 15),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const PawketsBrandLogo(size: 22, showShadow: false),
+                    const SizedBox(width: 7),
+                    Text(
+                      'Pawkets',
+                      style: TextStyle(
+                        fontFamily: GameTextStyles.displayFamily,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                        color: _textPri,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // 3. Clean High-Contrast Back Button
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.only(left: 16, top: 8),
@@ -589,8 +616,8 @@ class _AuthPageState extends ConsumerState<AuthPage> {
       decoration: BoxDecoration(
         color: _sheetBg,
         borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(28),
-          topRight: Radius.circular(28),
+          topLeft: Radius.circular(32),
+          topRight: Radius.circular(32),
         ),
         border: Border(
           top: BorderSide(
@@ -598,9 +625,16 @@ class _AuthPageState extends ConsumerState<AuthPage> {
             width: 0.8,
           ),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: _isDark ? 0.35 : 0.06),
+            blurRadius: 18,
+            offset: const Offset(0, -4),
+          ),
+        ],
       ),
-      // Clean padding with NO vertical centering void
-      padding: EdgeInsets.fromLTRB(22, 12, 22, 16 + bottomPadding),
+      // Clean padding matching TikTok screenshot with NO vertical void
+      padding: EdgeInsets.fromLTRB(24, 14, 24, 16 + bottomPadding),
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -614,98 +648,59 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                     // Subtle Handle Bar right at the top
                     Center(
                       child: Container(
-                        width: 32,
-                        height: 3.5,
+                        width: 36,
+                        height: 4,
                         decoration: BoxDecoration(
                           color: _isDark ? Colors.white24 : Colors.black12,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
-
-                    // Title & Subtitle
-                    AnimatedCrossFade(
-                      duration: const Duration(milliseconds: 250),
-                      firstCurve: Curves.easeInOutCubic,
-                      secondCurve: Curves.easeInOutCubic,
-                      sizeCurve: Curves.easeInOutCubic,
-                      crossFadeState: _isSignUp
-                          ? CrossFadeState.showSecond
-                          : CrossFadeState.showFirst,
-                      firstChild: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Welcome Back',
-                            style: TextStyle(
-                              fontFamily: GameTextStyles.displayFamily,
-                              fontSize: 23,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.4,
-                              color: _textPri,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Enter your credentials to continue your journey',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontFamily: GameTextStyles.bodyFamily,
-                              color: _textSec,
-                            ),
-                          ),
-                        ],
-                      ),
-                      secondChild: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Create Account',
-                            style: TextStyle(
-                              fontFamily: GameTextStyles.displayFamily,
-                              fontSize: 23,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.4,
-                              color: _textPri,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Build habits, grow your companion',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontFamily: GameTextStyles.bodyFamily,
-                              color: _textSec,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
                     const SizedBox(height: 14),
 
-                    // Smooth Animated Transition between Login and Signup Forms
-                    AnimatedCrossFade(
-                      duration: const Duration(milliseconds: 260),
-                      firstCurve: Curves.easeInOutCubic,
-                      secondCurve: Curves.easeInOutCubic,
-                      sizeCurve: Curves.easeInOutCubic,
-                      crossFadeState: _isSignUp
-                          ? CrossFadeState.showSecond
-                          : CrossFadeState.showFirst,
-                      firstChild: _buildLoginForm(authState),
-                      secondChild: _buildSignUpForm(authState),
+                    // Title & Subtitle (Clean TikTok/Farmly Display Typography)
+                    Text(
+                      _isSignUp ? 'Create Account' : 'Welcome Back',
+                      style: TextStyle(
+                        fontFamily: GameTextStyles.displayFamily,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.4,
+                        color: _textPri,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      _isSignUp
+                          ? 'Begin your mindful journey with a companion'
+                          : 'Sign in and pick up where you left off',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontFamily: GameTextStyles.bodyFamily,
+                        color: _textSec,
+                      ),
                     ),
 
-                    // Clean horizontal divider line with NO text
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
+
+                    // Smooth Transition between Login and Signup Forms (unmounts inactive to unblock keyboard)
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      child: _isSignUp
+                          ? _buildSignUpForm(authState)
+                          : _buildLoginForm(authState),
+                    ),
+
+                    // Clean horizontal divider line with subtle text
+                    const SizedBox(height: 14),
                     _buildDivider(),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     _buildGoogleBtn(authState),
 
                     // Switch tab link
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     Center(
                       child: GestureDetector(
                         onTap: () => _switchTab(!_isSignUp),
@@ -726,7 +721,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                                 TextSpan(
                                   text: _isSignUp
                                       ? 'Already have an account? '
-                                      : 'New to Pawkets? ',
+                                      : 'Don\'t have an account? ',
                                 ),
                                 TextSpan(
                                   text: _isSignUp ? 'Log In' : 'Sign Up',
@@ -745,7 +740,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                     ),
 
                     if (widget.isInitialAuth) ...[
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 6),
                       _buildGuestBtn(),
                     ],
                   ],
@@ -757,6 +752,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
 
   void _switchTab(bool signUp) {
     if (_isSignUp == signUp) return;
+    FocusManager.instance.primaryFocus?.unfocus();
     FeedbackService.lightTap();
     setState(() {
       _isSignUp = signUp;
@@ -1132,8 +1128,8 @@ class _AuthPageState extends ConsumerState<AuthPage> {
           label: 'Log in',
           button: true,
           child: PawketsButton(
-            text: 'Log In',
-            height: 46,
+            text: 'Log In  ->',
+            height: 50,
             loading: isLoading,
             onTap: (canSubmit && !isLoading) ? _submit : null,
           ),
@@ -1334,8 +1330,8 @@ class _AuthPageState extends ConsumerState<AuthPage> {
           label: 'Create account',
           button: true,
           child: PawketsButton(
-            text: 'Create Account',
-            height: 46,
+            text: 'Create Account  ->',
+            height: 50,
             loading: isLoading,
             onTap: (canSubmit && !isLoading) ? _submit : null,
           ),
@@ -1511,13 +1507,38 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     );
   }
 
-  // ── Clean Line-Only Divider (NO TEXT) ──────────────────────────────────
+  // ── Divider with subtle text (TikTok/Farmly style) ──────────────────
 
   Widget _buildDivider() {
-    return Divider(
-      color: _border,
-      thickness: 0.8,
-      height: 1,
+    return Row(
+      children: [
+        Expanded(
+          child: Divider(
+            color: _border,
+            thickness: 0.8,
+            height: 1,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text(
+            'Or continue with',
+            style: TextStyle(
+              fontFamily: GameTextStyles.bodyFamily,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+              color: _textMut,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Divider(
+            color: _border,
+            thickness: 0.8,
+            height: 1,
+          ),
+        ),
+      ],
     );
   }
 
@@ -1527,7 +1548,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
 
     return SizedBox(
       width: double.infinity,
-      height: 46,
+      height: 48,
       child: Semantics(
         label: 'Continue with Google',
         button: true,
@@ -1542,7 +1563,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
               width: 0.8,
             ),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(24),
             ),
             elevation: 0,
           ),
@@ -1893,6 +1914,58 @@ class _AuthWoodlandHillsPainter extends CustomPainter {
     _drawPineTree(canvas, pinePaint, w * 0.88, h * 0.55, 14, 25);
     _drawPineTree(canvas, pinePaint, w * 0.94, h * 0.52, 12, 20);
 
+    // Illustrated Sanctuary Cottage Barn on the ridge (matching TikTok Farmly style)
+    final barnX = w * 0.64;
+    final barnY = h * 0.52;
+
+    // Barn Body
+    final barnBodyPaint = Paint()
+      ..color = isDark ? const Color(0xFF3A1C12) : const Color(0xFFC85A32)
+      ..style = PaintingStyle.fill;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(barnX - 16, barnY - 14, 32, 20),
+        const Radius.circular(2),
+      ),
+      barnBodyPaint,
+    );
+
+    // Barn Roof
+    final roofPaint = Paint()
+      ..color = isDark ? const Color(0xFF24110A) : const Color(0xFFA64420)
+      ..style = PaintingStyle.fill;
+    final roofPath = Path()
+      ..moveTo(barnX - 19, barnY - 14)
+      ..lineTo(barnX - 9, barnY - 26)
+      ..lineTo(barnX + 9, barnY - 26)
+      ..lineTo(barnX + 19, barnY - 14)
+      ..close();
+    canvas.drawPath(roofPath, roofPaint);
+
+    // Barn Door
+    final doorPaint = Paint()
+      ..color = isDark ? const Color(0xFF160B06) : const Color(0xFF6B2B15);
+    canvas.drawRect(Rect.fromLTWH(barnX - 5, barnY - 2, 10, 8), doorPaint);
+
+    // Silo next to Barn
+    final siloPaint = Paint()
+      ..color = isDark ? const Color(0xFF28201D) : const Color(0xFFF3ECE3)
+      ..style = PaintingStyle.fill;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(barnX + 18, barnY - 18, 10, 24),
+        const Radius.circular(2),
+      ),
+      siloPaint,
+    );
+    canvas.drawArc(
+      Rect.fromLTWH(barnX + 18, barnY - 22, 10, 8),
+      math.pi,
+      math.pi,
+      true,
+      roofPaint,
+    );
+
     // 6. Layer 3: Foreground Sweeping Terracotta Hill
     final fgHillPaint = Paint()
       ..shader = LinearGradient(
@@ -1911,6 +1984,39 @@ class _AuthWoodlandHillsPainter extends CustomPainter {
       ..lineTo(0, h)
       ..close();
     canvas.drawPath(fgHillPath, fgHillPaint);
+
+    // Cute Companion Silhouette sitting on the foreground meadow
+    final petX = w * 0.22;
+    final petY = h * 0.65;
+    final compPaint = Paint()
+      ..color = isDark ? const Color(0xFFE87A54) : const Color(0xFFC85A32)
+      ..style = PaintingStyle.fill;
+
+    // Body
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(petX, petY), width: 18, height: 16),
+      compPaint,
+    );
+    // Head
+    canvas.drawCircle(Offset(petX + 2, petY - 10), 8, compPaint);
+    // Ears
+    final earPath = Path()
+      ..moveTo(petX - 3, petY - 16)
+      ..lineTo(petX - 1, petY - 21)
+      ..lineTo(petX + 2, petY - 17)
+      ..close()
+      ..moveTo(petX + 4, petY - 17)
+      ..lineTo(petX + 7, petY - 21)
+      ..lineTo(petX + 9, petY - 16)
+      ..close();
+    canvas.drawPath(earPath, compPaint);
+    // Fluffy Tail
+    final tailPath = Path()
+      ..moveTo(petX - 8, petY + 2)
+      ..quadraticBezierTo(petX - 15, petY - 4, petX - 12, petY - 12)
+      ..quadraticBezierTo(petX - 7, petY - 8, petX - 6, petY - 2)
+      ..close();
+    canvas.drawPath(tailPath, compPaint);
 
     // 7. Atmospheric Details: Stars & Fireflies in Dark Mode, Wildflowers in Light Mode
     if (isDark) {
