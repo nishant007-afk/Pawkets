@@ -516,41 +516,14 @@ class _AuthPageState extends ConsumerState<AuthPage> {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // 1. Custom Horizon Art Painter
+          // 1. Custom Horizon Art Painter (Cozy Sanctuary Landscape)
           Positioned.fill(
             child: CustomPaint(
               painter: _AuthWoodlandHillsPainter(isDark: _isDark),
             ),
           ),
 
-          // 2. Clean Brand Mark in Top Bar (Matching Farmly Video)
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 15),
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const PawketsBrandLogo(size: 22, showShadow: false),
-                    const SizedBox(width: 7),
-                    Text(
-                      'Pawkets',
-                      style: TextStyle(
-                        fontFamily: GameTextStyles.displayFamily,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.2,
-                        color: _textPri,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // 3. Clean High-Contrast Back Button
+          // 2. Clean High-Contrast Back Button on Top-Left
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.only(left: 16, top: 8),
@@ -1984,39 +1957,6 @@ class _AuthWoodlandHillsPainter extends CustomPainter {
       ..lineTo(0, h)
       ..close();
     canvas.drawPath(fgHillPath, fgHillPaint);
-
-    // Cute Companion Silhouette sitting on the foreground meadow
-    final petX = w * 0.22;
-    final petY = h * 0.65;
-    final compPaint = Paint()
-      ..color = isDark ? const Color(0xFFE87A54) : const Color(0xFFC85A32)
-      ..style = PaintingStyle.fill;
-
-    // Body
-    canvas.drawOval(
-      Rect.fromCenter(center: Offset(petX, petY), width: 18, height: 16),
-      compPaint,
-    );
-    // Head
-    canvas.drawCircle(Offset(petX + 2, petY - 10), 8, compPaint);
-    // Ears
-    final earPath = Path()
-      ..moveTo(petX - 3, petY - 16)
-      ..lineTo(petX - 1, petY - 21)
-      ..lineTo(petX + 2, petY - 17)
-      ..close()
-      ..moveTo(petX + 4, petY - 17)
-      ..lineTo(petX + 7, petY - 21)
-      ..lineTo(petX + 9, petY - 16)
-      ..close();
-    canvas.drawPath(earPath, compPaint);
-    // Fluffy Tail
-    final tailPath = Path()
-      ..moveTo(petX - 8, petY + 2)
-      ..quadraticBezierTo(petX - 15, petY - 4, petX - 12, petY - 12)
-      ..quadraticBezierTo(petX - 7, petY - 8, petX - 6, petY - 2)
-      ..close();
-    canvas.drawPath(tailPath, compPaint);
 
     // 7. Atmospheric Details: Stars & Fireflies in Dark Mode, Wildflowers in Light Mode
     if (isDark) {
