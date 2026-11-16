@@ -25,6 +25,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
   bool _isSearchOpen = false;
   String _searchQuery = '';
   late final TextEditingController _searchController;
+  late final FocusNode _searchFocusNode;
   DateTime _selectedDate = DateTime.now();
   late DateTime _calendarMonth;
 
@@ -32,6 +33,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
   void initState() {
     super.initState();
     _searchController = TextEditingController();
+    _searchFocusNode = FocusNode();
     final now = DateTime.now();
     _calendarMonth = DateTime(now.year, now.month, 1);
   }
