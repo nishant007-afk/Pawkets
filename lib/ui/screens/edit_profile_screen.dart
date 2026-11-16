@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/game_constants.dart';
 import '../../core/theme/game_theme.dart';
-import '../../models/pet.dart';
-import '../../models/user_profile.dart';
 import '../../providers/app_providers.dart';
 import '../../services/feedback_service.dart';
 import '../widgets/pet_face_avatar.dart';
@@ -56,7 +54,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     _woodlandTitleCtl = TextEditingController(text: profile.woodlandTitle);
     _companionNameCtl = TextEditingController(text: pet.name);
 
-    _selectedAvatarPreset = profile.avatarPreset;
+    _selectedAvatarPreset =
+        profile.avatarPreset == 'leopard' ? 'snow' : profile.avatarPreset;
     _selectedSpecies = pet.species;
     _selectedGoal = profile.dailyRitualGoal;
   }
@@ -112,6 +111,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     );
     storage.savePet(updatedPet);
     ref.read(petProvider.notifier).reload(updatedPet);
+    ref.invalidate(liveLeaderboardProvider);
 
     // 3. Trigger Async Sync
     ref.read(syncServiceProvider).backupUserData(
@@ -134,17 +134,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bg = _isDark ? GameTheme.darkBackground : GameTheme.canvas;
-    final surfaceCard = _isDark ? const Color(0xFF241E1C) : const Color(0xFFF3ECE3);
-    final textPrimary = _isDark
-        ? GameTheme.darkTextPrimary
-        : GameTheme.lightTextPrimary;
-    final textSecondary = _isDark
-        ? GameTheme.darkTextSecondary
-        : GameTheme.lightTextSecondary;
-    final borderSubtle = _isDark
-        ? const Color(0xFF2C2522)
-        : const Color(0xFFEAE3D9);
+    final bg = GameTheme.canvasOf(_isDark);
+    final surfaceCard = GameTheme.surfaceElevatedOf(_isDark);
+    final textPrimary = GameTheme.textPrimaryOf(_isDark);
+    final textSecondary = GameTheme.textSecondaryOf(_isDark);
+    final borderSubtle = GameTheme.borderOf(_isDark);
+    final primaryCol = GameTheme.primaryOf(_isDark);
+    final onPrimaryCol = GameTheme.onPrimaryOf(_isDark);
 
     return Scaffold(
       backgroundColor: bg,
@@ -181,9 +177,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 ),
               ),
               style: TextButton.styleFrom(
-                foregroundColor: Colors.white,
-                backgroundColor: _isDark ? GameTheme.primaryLight : GameTheme.primary,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                foregroundColor: onPrimaryCol,
+                backgroundColor: primaryCol,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(GameRadius.pill),
                 ),
@@ -207,14 +204,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: surfaceCard,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: borderSubtle, width: 0.8),
+                  borderRadius: BorderRadius.circular(GameRadius.lg),
+                  border: Border.all(color: borderSubtle, width: 1.0),
                 ),
                 child: Column(
                   children: [
-                    // Main Avatar Preview
                     _buildAvatarPreview(),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                     Text(
                       'Choose woodland avatar preset',
                       style: TextStyle(
@@ -243,7 +239,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                               shape: BoxShape.circle,
                               border: Border.all(
                                 color: isSelected
-                                    ? (_isDark ? GameTheme.primaryLight : GameTheme.primary)
+                                    ? primaryCol
                                     : Colors.transparent,
                                 width: 2.5,
                               ),
@@ -270,8 +266,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: surfaceCard,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: borderSubtle, width: 0.8),
+                  borderRadius: BorderRadius.circular(GameRadius.lg),
+                  border: Border.all(color: borderSubtle, width: 1.0),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -304,16 +300,21 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  PetFaceAvatar(species: comp.species, size: 38),
+                                  PetFaceAvatar(
+                                    species: comp.species,
+                                    size: 38,
+                                  ),
                                   const SizedBox(height: 6),
                                   Text(
                                     comp.label.split(' ').first,
                                     style: TextStyle(
                                       fontFamily: GameTextStyles.bodyFamily,
                                       fontSize: 11.5,
-                                      fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
                                       color: isSelected
-                                          ? (_isDark ? GameTheme.selectedCardTitle(true) : GameTheme.primary)
+                                          ? primaryCol
                                           : textPrimary,
                                     ),
                                   ),
@@ -348,8 +349,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: surfaceCard,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: borderSubtle, width: 0.8),
+                  borderRadius: BorderRadius.circular(GameRadius.lg),
+                  border: Border.all(color: borderSubtle, width: 1.0),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -387,28 +388,46 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       surfaceCard: surfaceCard,
                       borderSubtle: borderSubtle,
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
                     Wrap(
                       spacing: 6,
                       runSpacing: 6,
                       children: _woodlandTitleSuggestions.map((title) {
-                        return ActionChip(
-                          label: Text(title),
-                          labelStyle: TextStyle(
-                            fontFamily: GameTextStyles.bodyFamily,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: textSecondary,
-                          ),
-                          backgroundColor: _isDark ? const Color(0xFF16221B) : const Color(0xFFF1F5F2),
-                          side: BorderSide(color: borderSubtle, width: 0.8),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(GameRadius.pill),
-                          ),
-                          onPressed: () {
+                        final isChosen = _woodlandTitleCtl.text.trim() == title;
+                        return GestureDetector(
+                          onTap: () {
                             FeedbackService.lightTap();
                             setState(() => _woodlandTitleCtl.text = title);
                           },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 160),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isChosen
+                                  ? primaryCol
+                                  : GameTheme.surfaceOf(_isDark),
+                              borderRadius:
+                                  BorderRadius.circular(GameRadius.pill),
+                              border: Border.all(
+                                color: isChosen ? primaryCol : borderSubtle,
+                                width: 0.9,
+                              ),
+                            ),
+                            child: Text(
+                              title,
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
+                                fontSize: 11.5,
+                                fontWeight: isChosen
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                                color: isChosen ? onPrimaryCol : textSecondary,
+                              ),
+                            ),
+                          ),
                         );
                       }).toList(),
                     ),
@@ -426,8 +445,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: surfaceCard,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: borderSubtle, width: 0.8),
+                  borderRadius: BorderRadius.circular(GameRadius.lg),
+                  border: Border.all(color: borderSubtle, width: 1.0),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -470,10 +489,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                 style: TextStyle(
                                   fontFamily: GameTextStyles.monoFamily,
                                   fontSize: 13,
-                                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                                  color: isSelected
-                                      ? (_isDark ? GameTheme.selectedCardTitle(true) : GameTheme.primary)
-                                      : textPrimary,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                  color: isSelected ? primaryCol : textPrimary,
                                 ),
                               ),
                             ),
@@ -488,7 +507,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               const SizedBox(height: 28),
 
               TactileButton(
-                text: 'SAVE CHANGES',
+                text: 'Save Changes',
                 height: 52,
                 onPressed: _save,
               ),
@@ -501,24 +520,26 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   }
 
   Widget _buildAvatarPreview() {
-    final species = _avatarPresets.firstWhere(
-      (p) => p.id == _selectedAvatarPreset,
-      orElse: () => _avatarPresets.first,
-    ).species;
+    final species = _avatarPresets
+        .firstWhere(
+          (p) => p.id == _selectedAvatarPreset,
+          orElse: () => _avatarPresets.first,
+        )
+        .species;
 
     return Container(
-      width: 80,
-      height: 80,
+      width: 82,
+      height: 82,
       decoration: BoxDecoration(
-        color: _isDark ? const Color(0xFF222C26) : const Color(0xFFE8F3ED),
+        color: GameTheme.primarySurfaceOf(_isDark),
         shape: BoxShape.circle,
         border: Border.all(
-          color: _isDark ? GameTheme.primaryLight : GameTheme.primary,
-          width: 2.5,
+          color: GameTheme.primaryOf(_isDark),
+          width: 2.2,
         ),
       ),
       alignment: Alignment.center,
-      child: PetFaceAvatar(species: species, size: 60),
+      child: PetFaceAvatar(species: species, size: 62),
     );
   }
 
@@ -546,6 +567,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     String? prefixText,
     int? maxLength,
   }) {
+    final primaryCol = GameTheme.primaryOf(_isDark);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -584,8 +606,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             ),
             counterText: '',
             filled: true,
-            fillColor: _isDark ? const Color(0xFF141D17) : const Color(0xFFF9FAF9),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            fillColor: GameTheme.surfaceOf(_isDark),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(GameRadius.md),
               borderSide: BorderSide(color: borderSubtle, width: 1.0),
@@ -597,7 +620,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(GameRadius.md),
               borderSide: BorderSide(
-                color: _isDark ? GameTheme.primaryLight : GameTheme.primary,
+                color: primaryCol,
                 width: 1.8,
               ),
             ),

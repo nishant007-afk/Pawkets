@@ -508,7 +508,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                                     }
                                   },
                             child: submitting
-                                ? const SizedBox(
+                                ? SizedBox(
                                     width: 16,
                                     height: 16,
                                     child: CircularProgressIndicator(
@@ -820,7 +820,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                                     }
                                   },
                             child: submitting
-                                ? const SizedBox(
+                                ? SizedBox(
                                     width: 16,
                                     height: 16,
                                     child: CircularProgressIndicator(

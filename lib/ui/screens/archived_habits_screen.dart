@@ -14,28 +14,22 @@ class ArchivedHabitsScreen extends ConsumerWidget {
         .where((h) => h.isArchived)
         .toList();
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary = isDark
-        ? GameTheme.darkTextPrimary
-        : GameTheme.lightTextPrimary;
-    final textSecondary = isDark
-        ? GameTheme.darkTextSecondary
-        : GameTheme.lightTextSecondary;
-    final surface = isDark
-        ? GameTheme.darkSurfaceCard
-        : GameTheme.surfaceOf(false);
-    final border = isDark
-        ? GameTheme.darkSurfaceBorder
-        : GameTheme.borderOf(false);
+    final textPrimary = GameTheme.textPrimaryOf(isDark);
+    final textSecondary = GameTheme.textSecondaryOf(isDark);
+    final surface = GameTheme.surfaceOf(isDark);
+    final border = GameTheme.borderOf(isDark);
+    final primaryCol = GameTheme.primaryOf(isDark);
 
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          'Archived',
+          'Archived Habits',
           style: TextStyle(
+            fontFamily: GameTextStyles.displayFamily,
             fontSize: 20,
             fontWeight: FontWeight.w700,
             color: textPrimary,
@@ -46,7 +40,7 @@ class ArchivedHabitsScreen extends ConsumerWidget {
           ? Center(
               child: Container(
                 margin: const EdgeInsets.all(24),
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(26),
                 decoration: BoxDecoration(
                   color: surface,
                   borderRadius: BorderRadius.circular(GameRadius.xl),
@@ -59,16 +53,12 @@ class ArchivedHabitsScreen extends ConsumerWidget {
                       width: 72,
                       height: 72,
                       decoration: BoxDecoration(
-                        color: isDark
-                            ? const Color(0xFF1E3528)
-                            : const Color(0xFFDDE7E0),
+                        color: GameTheme.primarySurfaceOf(isDark),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         Icons.inventory_2_outlined,
-                        color: isDark
-                            ? const Color(0xFF58B37C)
-                            : const Color(0xFF1B4332),
+                        color: primaryCol,
                         size: 30,
                       ),
                     ),
@@ -76,6 +66,7 @@ class ArchivedHabitsScreen extends ConsumerWidget {
                     Text(
                       'Nothing archived',
                       style: TextStyle(
+                        fontFamily: GameTextStyles.displayFamily,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         color: textPrimary,
@@ -83,20 +74,21 @@ class ArchivedHabitsScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Archived habits show up here. You can bring them back anytime.',
+                      'Archived habits rest quietly here. You can restore them to your active routines anytime.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
+                        fontFamily: GameTextStyles.bodyFamily,
                         fontSize: 13,
                         color: textSecondary,
                         height: 1.4,
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 18),
                     OutlinedButton(
                       onPressed: () => Navigator.pop(context),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: GameTheme.primary,
-                        side: const BorderSide(color: GameTheme.primary),
+                        foregroundColor: primaryCol,
+                        side: BorderSide(color: primaryCol, width: 1.4),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(GameRadius.pill),
                         ),
@@ -139,6 +131,7 @@ class ArchivedHabitsScreen extends ConsumerWidget {
                             Text(
                               h.title,
                               style: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
                                 color: textPrimary,
@@ -148,6 +141,7 @@ class ArchivedHabitsScreen extends ConsumerWidget {
                             Text(
                               '${h.category.name} · ${h.frequency.displayName}',
                               style: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
                                 fontSize: 12,
                                 color: textSecondary,
                               ),
@@ -155,7 +149,7 @@ class ArchivedHabitsScreen extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      TextButton(
+                      TextButton.icon(
                         onPressed: () {
                           ref
                               .read(habitsProvider.notifier)
@@ -165,7 +159,19 @@ class ArchivedHabitsScreen extends ConsumerWidget {
                             const SnackBar(content: Text('Habit restored')),
                           );
                         },
-                        child: const Text('Restore'),
+                        icon: Icon(
+                          Icons.unarchive_outlined,
+                          size: 16,
+                          color: primaryCol,
+                        ),
+                        label: Text(
+                          'Restore',
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.bodyFamily,
+                            fontWeight: FontWeight.w700,
+                            color: primaryCol,
+                          ),
+                        ),
                       ),
                     ],
                   ),

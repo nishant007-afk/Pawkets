@@ -432,7 +432,7 @@ class _ContactPageState extends State<ContactPage> {
                     ),
                   ),
                   child: _isSending
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(

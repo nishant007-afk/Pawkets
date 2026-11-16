@@ -130,17 +130,13 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
 
   void _confirmDelete() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textMuted = isDark
-        ? GameTheme.darkTextMuted
-        : GameTheme.lightTextMuted;
+    final textMuted = GameTheme.textMutedOf(isDark);
 
     showDialog(
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: isDark
-              ? GameTheme.darkSurfaceCard
-              : GameTheme.surface,
+          backgroundColor: GameTheme.surfaceOf(isDark),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(GameRadius.lg),
           ),
@@ -193,13 +189,11 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surface = isDark ? GameTheme.darkSurfaceCard : Colors.white;
-    final border = isDark
-        ? GameTheme.darkSurfaceBorder
-        : const Color(0xFFE2E8F0);
-    final textSecondary = isDark
-        ? GameTheme.darkTextSecondary
-        : GameTheme.lightTextSecondary;
+    final surface = GameTheme.surfaceElevatedOf(isDark);
+    final border = GameTheme.borderOf(isDark);
+    final textSecondary = GameTheme.textSecondaryOf(isDark);
+    final primaryCol = GameTheme.primaryOf(isDark);
+    final onPrimaryCol = GameTheme.onPrimaryOf(isDark);
 
     final canSave = _titleController.text.trim().isNotEmpty;
 
@@ -248,14 +242,15 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
                     FeedbackService.lightTap();
                     setState(() => _timeOfDay = tod);
                   },
-                  child: Container(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: isSelected ? GameTheme.primary : surface,
+                      color: isSelected ? primaryCol : surface,
                       borderRadius: BorderRadius.circular(GameRadius.md),
                       border: Border.all(
-                        color: isSelected ? GameTheme.primary : border,
+                        color: isSelected ? primaryCol : border,
                       ),
                     ),
                     child: Row(
@@ -264,16 +259,19 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
                         Icon(
                           tod.icon,
                           size: 14,
-                          color: isSelected ? Colors.white : textSecondary,
+                          color: isSelected ? onPrimaryCol : textSecondary,
                         ),
                         const SizedBox(width: 4),
-                        Text(
-                          tod.label,
-                          style: TextStyle(
-                            fontFamily: GameTextStyles.bodyFamily,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: isSelected ? Colors.white : textSecondary,
+                        Flexible(
+                          child: Text(
+                            tod.label,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.bodyFamily,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: isSelected ? onPrimaryCol : textSecondary,
+                            ),
                           ),
                         ),
                       ],
@@ -286,17 +284,17 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
         ),
         const SizedBox(height: 16),
 
-        // Action Buttons Row: Save Habit (grey if title empty)
+        // Action Buttons Row: Save Habit
         SizedBox(
           width: double.infinity,
           height: 48,
           child: ElevatedButton(
             onPressed: canSave ? _save : null,
             style: ElevatedButton.styleFrom(
-              backgroundColor: GameTheme.primary,
-              foregroundColor: Colors.white,
-              disabledBackgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
-              disabledForegroundColor: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+              backgroundColor: primaryCol,
+              foregroundColor: onPrimaryCol,
+              disabledBackgroundColor: GameTheme.disabledFillOf(isDark),
+              disabledForegroundColor: GameTheme.textMutedOf(isDark),
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(GameRadius.pill),

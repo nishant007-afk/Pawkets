@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../models/pet.dart';
 import '../../core/constants/game_constants.dart';
-import 'pet_canvas.dart';
+import 'pet_painter.dart';
 
 class PetFaceAvatar extends StatelessWidget {
   final PetSpecies species;
@@ -12,25 +11,30 @@ class PetFaceAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final paintSize = size * 2.15;
     return SizedBox(
       width: size,
       height: size,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(size / 2),
         child: OverflowBox(
-          minWidth: size * 2.2,
-          maxWidth: size * 2.2,
-          minHeight: size * 2.2,
-          maxHeight: size * 2.2,
-          alignment: const Alignment(0.0, -0.45),
-          child: PetCanvas(
-            pet: Pet(
-              id: 'face_${species.id}',
-              name: species.name,
+          minWidth: paintSize,
+          maxWidth: paintSize,
+          minHeight: paintSize,
+          maxHeight: paintSize,
+          alignment: const Alignment(0.0, -0.44),
+          child: CustomPaint(
+            size: Size(paintSize, paintSize),
+            painter: PetPainter(
               species: species,
-              level: 15,
+              stage: PetStage.adult,
+              xpProgress: 0.0,
+              breathOffset: 0.0,
+              animValue: 0.25,
+              isBlinking: false,
+              isFeeding: false,
+              isEvolving: false,
             ),
-            size: size * 2.2,
           ),
         ),
       ),

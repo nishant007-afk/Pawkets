@@ -61,10 +61,10 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
   void _showStreakSheet(BuildContext context) {
     FeedbackService.lightTap();
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary =
-        isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
-    final textSecondary =
-        isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary;
+    final textPrimary = GameTheme.textPrimaryOf(isDark);
+    final textSecondary = GameTheme.textSecondaryOf(isDark);
+    final primaryCol = GameTheme.primaryOf(isDark);
+    final onPrimaryCol = GameTheme.onPrimaryOf(isDark);
 
     showModalBottomSheet(
       context: context,
@@ -72,8 +72,10 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
       builder: (ctx) {
         return Container(
           decoration: BoxDecoration(
-            color: isDark ? GameTheme.darkSurfaceCard : Colors.white,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(GameRadius.xxl)),
+            color: GameTheme.surfaceOf(isDark),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(GameRadius.xxl),
+            ),
           ),
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
           child: Column(
@@ -83,7 +85,7 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
+                  color: isDark ? Colors.white24 : Colors.black12,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -137,16 +139,13 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
               ),
               const SizedBox(height: 18),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? GameTheme.darkSurfaceElevated
-                      : GameTheme.surfaceRaised,
+                  color: GameTheme.surfaceElevatedOf(isDark),
                   borderRadius: BorderRadius.circular(GameRadius.lg),
                   border: Border.all(
-                    color: isDark
-                        ? GameTheme.darkSurfaceBorder
-                        : GameTheme.surfaceBorder,
+                    color: GameTheme.borderOf(isDark),
                   ),
                 ),
                 child: Row(
@@ -155,12 +154,12 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: GameTheme.primary.withValues(alpha: 0.15),
+                        color: primaryCol.withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.shield_rounded,
-                        color: GameTheme.primary,
+                        color: primaryCol,
                         size: 20,
                       ),
                     ),
@@ -200,8 +199,8 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(ctx),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: GameTheme.primary,
-                    foregroundColor: Colors.white,
+                    backgroundColor: primaryCol,
+                    foregroundColor: onPrimaryCol,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(GameRadius.pill),
@@ -231,21 +230,19 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
 
     final flameColor = hasStreak
         ? const Color(0xFFF97316)
-        : (isDark ? Colors.white38 : const Color(0xFF94A3B8));
+        : GameTheme.textMutedOf(isDark);
 
     final pillBg = hasStreak
-        ? (isDark
-            ? const Color(0xFFEA580C).withValues(alpha: 0.22)
-            : const Color(0xFFFFF7ED))
-        : (isDark ? Colors.white10 : const Color(0xFFF1F5F9));
+        ? GameTheme.amberFill(isDark)
+        : GameTheme.surfaceElevatedOf(isDark);
 
     final borderColor = hasStreak
-        ? const Color(0xFFF97316).withValues(alpha: 0.45)
-        : (isDark ? Colors.white12 : const Color(0xFFE2E8F0));
+        ? GameTheme.amberBorder(isDark).withValues(alpha: 0.65)
+        : GameTheme.borderOf(isDark);
 
     final textPrimary = hasStreak
-        ? (isDark ? const Color(0xFFFDBA74) : const Color(0xFFC2410C))
-        : (isDark ? GameTheme.darkTextMuted : GameTheme.lightTextMuted);
+        ? GameTheme.amberText(isDark)
+        : GameTheme.textMutedOf(isDark);
 
     return Semantics(
       label: '${widget.streakDays} day streak',
@@ -267,7 +264,7 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
             boxShadow: hasStreak
                 ? [
                     BoxShadow(
-                      color: const Color(0xFFF97316).withValues(alpha: 0.18),
+                      color: const Color(0xFFF97316).withValues(alpha: 0.14),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),
@@ -305,10 +302,10 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
                   color: borderColor,
                 ),
                 const SizedBox(width: 5),
-                const Icon(
+                Icon(
                   Icons.shield_rounded,
                   size: 13,
-                  color: GameTheme.primary,
+                  color: GameTheme.primaryOf(isDark),
                 ),
               ],
             ],
@@ -319,7 +316,6 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
   }
 }
 
-// Keep StreakBadge as a compatibility wrapper
 class StreakBadge extends StatelessWidget {
   final int streakDays;
   final int shields;

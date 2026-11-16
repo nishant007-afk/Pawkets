@@ -64,14 +64,15 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
         ref.watch(syncServiceProvider).status;
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary = isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary;
-    final textSecondary = isDark ? GameTheme.darkTextSecondary : GameTheme.lightTextSecondary;
-    final dividerColor = isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder;
+    final textPrimary = GameTheme.textPrimaryOf(isDark);
+    final textSecondary = GameTheme.textSecondaryOf(isDark);
+    final dividerColor = GameTheme.borderOf(isDark);
+    final primaryCol = GameTheme.primaryOf(isDark);
 
     final isOffline = syncStatus == SyncStatus.offlineCached;
 
     return Scaffold(
-      backgroundColor: isDark ? GameTheme.darkBackground : GameTheme.canvas,
+      backgroundColor: GameTheme.canvasOf(isDark),
       body: SafeArea(
         child: Column(
           children: [
@@ -88,18 +89,41 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                         'Community',
                         style: TextStyle(
                           fontFamily: GameTextStyles.displayFamily,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 25,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.4,
                           color: textPrimary,
                         ),
                       ),
-                      Text(
-                        _timeLeft,
-                        style: TextStyle(
-                          fontFamily: GameTextStyles.bodyFamily,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: textSecondary,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: GameTheme.surfaceElevatedOf(isDark),
+                          borderRadius: BorderRadius.circular(GameRadius.pill),
+                          border: Border.all(color: dividerColor, width: 0.8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.schedule_rounded,
+                              size: 13,
+                              color: textSecondary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              _timeLeft,
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: textSecondary,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -124,7 +148,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
             // ── Standings List ───────────────────────────────────────────
             Expanded(
               child: RefreshIndicator(
-                color: GameTheme.primary,
+                color: primaryCol,
                 onRefresh: () {
                   FeedbackService.lightTap();
                   return ref.refresh(liveLeaderboardProvider.future);
@@ -135,7 +159,10 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                         child: LeaderboardSkeleton(),
                       )
                     : ListView.separated(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 8,
+                        ),
                         itemCount: entries.length,
                         separatorBuilder: (_, __) => Divider(
                           height: 1,
@@ -171,9 +198,10 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
   }) {
     final isTop3 = rank <= 3;
     final isUser = entry.isCurrentUser;
+    final primaryCol = GameTheme.primaryOf(isDark);
     final rankColor = isUser
-        ? (isDark ? GameTheme.primaryLight : GameTheme.primary)
-        : (isTop3 ? (isDark ? GameTheme.accentAmberTextDark : GameTheme.accentAmberTextLight) : textSecondary);
+        ? primaryCol
+        : (isTop3 ? GameTheme.amberText(isDark) : textSecondary);
 
     final rowContent = Padding(
       padding: EdgeInsets.symmetric(
@@ -182,11 +210,21 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
       ),
       child: Row(
         children: [
-          // Sleek custom metallic rank badge for top 3, or numeric label
-          _buildRankBadge(rank, rankColor),
+          _buildRankBadge(rank, rankColor, isDark),
           const SizedBox(width: 10),
 
-          PetFaceAvatar(species: entry.petSpecies, size: 38),
+          Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: GameTheme.surfaceElevatedOf(isDark),
+              border: Border.all(
+                color: isUser ? primaryCol : GameTheme.borderOf(isDark),
+                width: 1.0,
+              ),
+            ),
+            padding: const EdgeInsets.all(2),
+            child: PetFaceAvatar(species: entry.petSpecies, size: 38),
+          ),
           const SizedBox(width: 12),
 
           Expanded(
@@ -203,7 +241,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                         style: TextStyle(
                           fontFamily: GameTextStyles.bodyFamily,
                           fontSize: 14.5,
-                          fontWeight: isUser || isTop3 ? FontWeight.w700 : FontWeight.w500,
+                          fontWeight: isUser || isTop3
+                              ? FontWeight.w700
+                              : FontWeight.w500,
                           color: isUser
                               ? GameTheme.selectedCardTitle(isDark)
                               : textPrimary,
@@ -213,18 +253,21 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                     if (isUser) ...[
                       const SizedBox(width: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6.5,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
-                          color: isDark ? GameTheme.primaryLight : GameTheme.primary,
+                          color: primaryCol,
                           borderRadius: BorderRadius.circular(GameRadius.pill),
                         ),
-                        child: const Text(
+                        child: Text(
                           'YOU',
                           style: TextStyle(
                             fontFamily: GameTextStyles.bodyFamily,
                             fontSize: 9.5,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            color: GameTheme.onPrimaryOf(isDark),
                           ),
                         ),
                       ),
@@ -279,33 +322,33 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     return rowContent;
   }
 
-  Widget _buildRankBadge(int rank, Color fallbackColor) {
+  Widget _buildRankBadge(int rank, Color fallbackColor, bool isDark) {
     if (rank == 1) {
       return Container(
         height: 26,
         padding: const EdgeInsets.symmetric(horizontal: 7),
         decoration: BoxDecoration(
-          color: const Color(0xFFFEF3C7),
+          color: GameTheme.amberFill(isDark),
           borderRadius: BorderRadius.circular(GameRadius.pill),
-          border: Border.all(color: const Color(0xFFF59E0B), width: 1.5),
+          border: Border.all(color: GameTheme.amberBorder(isDark), width: 1.4),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
-          children: const [
+          children: [
             Icon(
               Icons.workspace_premium_rounded,
               size: 14,
-              color: Color(0xFFB45309),
+              color: GameTheme.amberText(isDark),
             ),
-            SizedBox(width: 2),
+            const SizedBox(width: 2),
             Text(
               '1',
               style: TextStyle(
                 fontFamily: GameTextStyles.monoFamily,
                 fontSize: 13,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFFB45309),
+                color: GameTheme.amberText(isDark),
               ),
             ),
           ],
@@ -316,18 +359,21 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
         height: 26,
         padding: const EdgeInsets.symmetric(horizontal: 9),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F5F9),
+          color: isDark ? const Color(0xFF282422) : const Color(0xFFF3EFEA),
           borderRadius: BorderRadius.circular(GameRadius.pill),
-          border: Border.all(color: const Color(0xFF94A3B8), width: 1.5),
+          border: Border.all(
+            color: isDark ? const Color(0xFF6B6059) : const Color(0xFFB5A99F),
+            width: 1.4,
+          ),
         ),
         alignment: Alignment.center,
-        child: const Text(
+        child: Text(
           '2',
           style: TextStyle(
             fontFamily: GameTextStyles.monoFamily,
             fontSize: 13,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF475569),
+            color: isDark ? const Color(0xFFD6CCC2) : const Color(0xFF574E47),
           ),
         ),
       );
@@ -336,18 +382,21 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
         height: 26,
         padding: const EdgeInsets.symmetric(horizontal: 9),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFEDD5),
+          color: GameTheme.primarySurfaceOf(isDark),
           borderRadius: BorderRadius.circular(GameRadius.pill),
-          border: Border.all(color: const Color(0xFFD97706), width: 1.5),
+          border: Border.all(
+            color: GameTheme.primaryOf(isDark).withValues(alpha: 0.65),
+            width: 1.4,
+          ),
         ),
         alignment: Alignment.center,
-        child: const Text(
+        child: Text(
           '3',
           style: TextStyle(
             fontFamily: GameTextStyles.monoFamily,
             fontSize: 13,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF9A3412),
+            color: GameTheme.primaryOf(isDark),
           ),
         ),
       );

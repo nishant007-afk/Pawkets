@@ -11,9 +11,6 @@ import '../../providers/app_providers.dart';
 import '../../core/theme/game_theme.dart';
 import '../widgets/pet_canvas.dart';
 import '../widgets/streak_badge.dart';
-import '../widgets/duo_progress_bar.dart';
-import '../widgets/rank_badge.dart';
-import '../widgets/rewarded_ad_dialog.dart';
 import '../widgets/pet_evolution_dialog.dart';
 import '../widgets/shimmer_skeleton.dart';
 import '../widgets/habit_toggle_toast.dart';
@@ -21,6 +18,7 @@ import '../widgets/habit_quick_action_sheet.dart';
 import '../widgets/tactile_widgets.dart';
 import '../dialogs/adventure_discovery_dialog.dart';
 import '../../services/adventure_service.dart';
+import 'create_habit_page.dart';
 import 'pet_garden_screen.dart';
 import '../../services/feedback_service.dart';
 
@@ -39,9 +37,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   bool _isFeeding = false;
   int _lastFedAmount = 0;
   bool _isCompletedExpanded = true;
-          final ScrollController _scrollController = ScrollController();
+  final ScrollController _scrollController = ScrollController();
   HabitTimeOfDay? _timeFilter;
   late final AnimationController _feedAnimCtl;
+  late final AnimationController _ambientStageCtl;
   late final Animation<double> _jumpAnim;
 
   @override
@@ -51,6 +50,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       vsync: this,
       duration: const Duration(milliseconds: 650),
     );
+    _ambientStageCtl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 5600),
+    )..repeat(reverse: true);
     _jumpAnim = TweenSequence<double>([
       TweenSequenceItem(
         tween: Tween<double>(begin: 0.0, end: -16.0)
@@ -77,6 +80,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   @override
   void dispose() {
     _feedAnimCtl.dispose();
+    _ambientStageCtl.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -86,18 +90,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     if (!storage.loadHasSelectedStarterPet() && !storage.loadHasSeenTutorial()) {
       Navigator.push(
         context,
-        MaterialPageRoute(
-          builder: (_) => const PetGardenScreen(isStarterSelection: true),
+        GameTheme.smoothRoute(
+          const PetGardenScreen(isStarterSelection: true),
         ),
       );
     }
   }
 
-  // ── Inline recovery messaging (replaces the blocking make-up dialog) ────
-  //
-  // Runs once per day after the rollover has already spent any available
-  // shield. Two calm cases, rendered as a dismissible banner instead of a
-  // modal: yesterday was shielded (positive), or the streak broke (gentle).
+  // ── Inline recovery messaging ──────────────────────────────────────────
 
   String? _recoveryMessage;
   String? _recoveryHabitId;
@@ -120,7 +120,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         .read(habitsProvider)
         .where((h) => !h.isArchived && h.frequency == HabitFrequency.daily);
 
-    // A shield already absorbed the miss - say so, once, quietly.
     for (final h in dailyHabits) {
       if (h.shieldedDates.contains(yesterdayKey)) {
         storage.prefs.setBool(markerKey, true);
@@ -135,7 +134,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       }
     }
 
-    // The streak broke. Offer a manual shield only if one is available.
     for (final h in dailyHabits) {
       if (h.currentStreak == 0 &&
           h.completedDates.contains(dayBeforeKey) &&
@@ -289,21 +287,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
   String _getPetSpeech(Pet pet, int completedToday, int totalToday) {
     if (totalToday > 0 && completedToday == totalToday) {
-      return "All done for today! We're unstoppable today.";
+      return "All done for today! We're unstoppable together.";
     }
     if (pet.availableFoodXp >= 30) {
-      return "I smell points in storage! Offer them to help me grow.";
+      return "I smell treats ready! Feed me to help me grow.";
     }
     if (completedToday > 0) {
-      return "Nice work. One good choice makes the next one easier.";
+      return "Nice work! One small ritual makes the next one easier.";
     }
     final hour = DateTime.now().hour;
-    if (hour >= 5 && hour < 8) {
-      return "Good morning! Ready to start the day?";
-    } else if (hour >= 8 && hour < 12) {
-      return "Morning! Let's build something great today.";
+    if (hour >= 5 && hour < 12) {
+      return "Good morning! Ready for our first ritual?";
     } else if (hour >= 12 && hour < 17) {
-      return "A small step now keeps today moving.";
+      return "A mindful step now keeps today moving.";
     } else if (hour >= 17 && hour < 21) {
       return "Evening reflection. How did today go?";
     } else {
@@ -334,34 +330,21 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         .where((h) => h.isCompletedToday)
         .toList();
 
-    final todayFormatted = DateFormat('EEEE, MMM d').format(DateTime.now());
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final textPrimary = isDark
-        ? GameTheme.darkTextPrimary
-        : GameTheme.lightTextPrimary;
-    final textSecondary = isDark
-        ? GameTheme.darkTextSecondary
-        : GameTheme.lightTextSecondary;
-    final textMuted = isDark
-        ? GameTheme.darkTextMuted
-        : GameTheme.lightTextMuted;
-    final surfaceRaised = isDark
-        ? GameTheme.darkSurfaceElevated
-        : GameTheme.surfaceRaised;
-    final borderSubtle = isDark
-        ? GameTheme.darkSurfaceBorder
-        : GameTheme.surfaceBorderSubtle;
+    final textPrimary = GameTheme.textPrimaryOf(isDark);
+    final textSecondary = GameTheme.textSecondaryOf(isDark);
+    final textMuted = GameTheme.textMutedOf(isDark);
+    final surfaceRaised = GameTheme.surfaceElevatedOf(isDark);
+    final borderSubtle = GameTheme.borderOf(isDark);
 
     final maxStreak = allHabits.fold<int>(
       0,
       (prev, h) => h.currentStreak > prev ? h.currentStreak : prev,
     );
 
-
-
     return Scaffold(
-      backgroundColor: isDark ? GameTheme.darkBackground : GameTheme.canvas,
+      backgroundColor: GameTheme.canvasOf(isDark),
       body: Stack(
         children: [
           AnimatedSwitcher(
@@ -406,7 +389,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     ],
                   ),
           ),
-
         ],
       ),
     );
@@ -424,6 +406,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     required Color textMuted,
     required bool isDark,
   }) {
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final primaryCol = GameTheme.primaryOf(isDark);
+
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -437,14 +422,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       ),
       child: Stack(
         children: [
-          // Background Woodland Illustration Layers
+          // Background Woodland Illustration Layers (Continuously Animated)
           Positioned.fill(
             child: AnimatedBuilder(
-              animation: _feedAnimCtl,
+              animation: _ambientStageCtl,
               builder: (context, _) => CustomPaint(
                 painter: _WoodlandStagePainter(
                   isDark: isDark,
-                  animValue: _feedAnimCtl.value,
+                  animValue: reduceMotion ? 0.5 : _ambientStageCtl.value,
                 ),
               ),
             ),
@@ -456,38 +441,43 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
               child: Column(
                 children: [
-                  // Top Bar: Greeting & Streak / Shield Pills
+                  // Top Bar: Greeting & Honest Streak / Shield Pills
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Good day, ${profile.effectiveDisplayName}!',
-                            style: TextStyle(
-                              fontFamily: GameTextStyles.displayFamily,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                              color: textPrimary,
-                              letterSpacing: -0.3,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Good day, ${profile.effectiveDisplayName}!',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.displayFamily,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                                color: textPrimary,
+                                letterSpacing: -0.3,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 1),
-                          Text(
-                            DateFormat('EEEE, MMM d').format(DateTime.now()),
-                            style: TextStyle(
-                              fontFamily: GameTextStyles.bodyFamily,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                              color: textSecondary,
+                            const SizedBox(height: 1),
+                            Text(
+                              DateFormat('EEEE, MMM d').format(DateTime.now()),
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                                color: textSecondary,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       DuoStreakFlameBadge(
-                        streakDays: maxStreak > 0 ? maxStreak : 1,
+                        streakDays: maxStreak,
                         shields: profile.streakShields,
                       ),
                     ],
@@ -495,9 +485,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
                   const SizedBox(height: 10),
 
-                  // Center Stage: Circular XP Halo & Companion (Spotlight Target)
+                  // Center Stage: Circular XP Halo & Companion
                   SizedBox(
-                                        width: 175,
+                    width: 175,
                     height: 175,
                     child: Stack(
                       alignment: Alignment.center,
@@ -520,6 +510,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                               pet: pet,
                               size: 155,
                               isFeeding: _isFeeding,
+                              showAmbientGlow: false,
                               dailyCompletionRate: totalCount > 0
                                   ? completedCount / totalCount
                                   : 1.0,
@@ -533,17 +524,23 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                             animation: _feedAnimCtl,
                             builder: (context, child) {
                               final progress = _feedAnimCtl.value;
-                              final opacity = (1.0 - (progress * 1.5)).clamp(0.0, 1.0);
+                              final opacity =
+                                  (1.0 - (progress * 1.5)).clamp(0.0, 1.0);
                               final floatY = -25.0 - (progress * 35.0);
                               return Transform.translate(
                                 offset: Offset(0, floatY),
                                 child: Opacity(
                                   opacity: opacity,
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: const Color(0xFFF59E0B),
-                                      borderRadius: BorderRadius.circular(GameRadius.pill),
+                                      borderRadius: BorderRadius.circular(
+                                        GameRadius.pill,
+                                      ),
                                       boxShadow: const [
                                         BoxShadow(
                                           color: Colors.black26,
@@ -570,44 +567,84 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     ),
                   ),
 
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
 
-                  // Companion Name & Level Pill
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        pet.name,
-                        style: TextStyle(
-                          fontFamily: GameTextStyles.displayFamily,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w700,
-                          color: textPrimary,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: (isDark ? GameTheme.primaryLight : GameTheme.primary).withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(GameRadius.pill),
-                        ),
-                        child: Text(
-                          'Lv. ${pet.level}',
+                  // Companion Name & Tappable Level / Evolution Pill
+                  GestureDetector(
+                    onTap: () {
+                      FeedbackService.lightTap();
+                      Navigator.push(
+                        context,
+                        GameTheme.smoothRoute(const PetGardenScreen()),
+                      );
+                    },
+                    behavior: HitTestBehavior.opaque,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          pet.name,
                           style: TextStyle(
-                            fontFamily: GameTextStyles.monoFamily,
-                            fontSize: 11,
+                            fontFamily: GameTextStyles.displayFamily,
+                            fontSize: 19,
                             fontWeight: FontWeight.w700,
-                            color: isDark ? GameTheme.primaryLight : GameTheme.primary,
+                            color: textPrimary,
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: primaryCol.withValues(alpha: 0.18),
+                            borderRadius:
+                                BorderRadius.circular(GameRadius.pill),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Lv. ${pet.level}',
+                                style: TextStyle(
+                                  fontFamily: GameTextStyles.monoFamily,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: primaryCol,
+                                ),
+                              ),
+                              const SizedBox(width: 2),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                size: 14,
+                                color: primaryCol,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 4),
+                  Text(
+                    _getPetSpeech(pet, completedCount, totalCount),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: GameTextStyles.bodyFamily,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: textSecondary,
+                    ),
                   ),
 
                   const SizedBox(height: 10),
 
-                  // Full-Width Smooth XP Progress Bar (Clean Gray Empty Track filling left-to-right)
+                  // Full-Width Smooth XP Progress Bar
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -638,12 +675,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       height: 7,
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF233028) : const Color(0xFFE2E8F0),
+                        color: GameTheme.xpTrackOf(isDark),
                         borderRadius: BorderRadius.circular(GameRadius.pill),
                       ),
                       child: LayoutBuilder(
                         builder: (context, constraints) {
-                          final fillWidth = constraints.maxWidth * pet.progressToNextLevel.clamp(0.0, 1.0);
+                          final fillWidth = constraints.maxWidth *
+                              pet.progressToNextLevel.clamp(0.0, 1.0);
                           return Stack(
                             children: [
                               AnimatedContainer(
@@ -652,8 +690,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                 width: fillWidth,
                                 height: 7,
                                 decoration: BoxDecoration(
-                                  color: isDark ? GameTheme.primaryLight : GameTheme.primary,
-                                  borderRadius: BorderRadius.circular(GameRadius.pill),
+                                  color: primaryCol,
+                                  borderRadius:
+                                      BorderRadius.circular(GameRadius.pill),
                                 ),
                               ),
                             ],
@@ -665,37 +704,48 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
                   const SizedBox(height: 12),
 
-                  // Feed Button
+                  // Feed Button (Warm Terracotta & Oat Tokens)
                   if (pet.availableFoodXp > 0)
                     TactileButton(
-                                            text: 'Feed ${pet.name} (+${pet.availableFoodXp} XP)',
-                      icon: const Icon(
+                      text: 'Feed ${pet.name} (+${pet.availableFoodXp} XP)',
+                      icon: Icon(
                         Icons.restaurant_rounded,
                         size: 18,
-                        color: Colors.white,
+                        color: GameTheme.onPrimaryOf(isDark),
                       ),
                       height: 48,
-                      color: isDark ? GameTheme.primaryLight : GameTheme.primary,
-                      textColor: isDark ? const Color(0xFF0E1712) : Colors.white,
-                      bottomLipColor: isDark ? const Color(0xFF3B7A56) : const Color(0xFF1B4332),
+                      color: primaryCol,
+                      textColor: GameTheme.onPrimaryOf(isDark),
+                      bottomLipColor: GameTheme.primaryBottomOf(isDark),
                       onPressed: () => _feedPet(pet.availableFoodXp),
                     )
                   else
                     Container(
-                                            width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 11,
+                      ),
                       decoration: BoxDecoration(
-                        color: isDark ? Colors.black26 : Colors.white60,
+                        color: isDark
+                            ? Colors.black.withValues(alpha: 0.28)
+                            : Colors.white.withValues(alpha: 0.68),
                         borderRadius: BorderRadius.circular(GameRadius.lg),
                         border: Border.all(
-                          color: isDark ? Colors.white10 : Colors.white60,
+                          color: isDark
+                              ? Colors.white.withValues(alpha: 0.08)
+                              : Colors.white.withValues(alpha: 0.7),
                         ),
                       ),
                       child: Center(
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.restaurant_rounded, size: 16, color: textMuted),
+                            Icon(
+                              Icons.restaurant_rounded,
+                              size: 16,
+                              color: textMuted,
+                            ),
                             const SizedBox(width: 8),
                             Text(
                               'No treats stored · Complete a habit',
@@ -710,6 +760,22 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         ),
                       ),
                     ),
+
+                  // Adventure Discovery / Exploration Banner
+                  if (pet.pendingDiscoveryId != null) ...[
+                    const SizedBox(height: 10),
+                    _DiscoveryReadyBanner(
+                      petName: pet.name,
+                      textSecondary: textSecondary,
+                    ),
+                  ] else if (pet.isExploring) ...[
+                    const SizedBox(height: 10),
+                    _AdventureStatusBanner(
+                      pet: pet,
+                      textSecondary: textSecondary,
+                      textMuted: textMuted,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -738,14 +804,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       child: Container(
         width: double.infinity,
         decoration: BoxDecoration(
-          color: isDark ? GameTheme.darkSurface : GameTheme.surface,
+          color: GameTheme.surfaceOf(isDark),
           borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(32),
             topRight: Radius.circular(32),
           ),
           border: Border(
             top: BorderSide(
-              color: isDark ? const Color(0xFF2C2522) : const Color(0xFFEAE3D9),
+              color: borderSubtle,
               width: 0.8,
             ),
           ),
@@ -760,7 +826,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 width: 38,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: (isDark ? Colors.white24 : Colors.black12),
+                  color: isDark ? Colors.white24 : Colors.black12,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -804,10 +870,25 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     ),
                   ],
                 ),
+                IconButton(
+                  icon: Icon(
+                    Icons.add_circle_outline_rounded,
+                    color: GameTheme.primaryOf(isDark),
+                    size: 22,
+                  ),
+                  tooltip: 'New Habit',
+                  onPressed: () {
+                    FeedbackService.lightTap();
+                    Navigator.push(
+                      context,
+                      GameTheme.smoothRoute(const CreateHabitPage()),
+                    );
+                  },
+                ),
               ],
             ),
 
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
 
             // Habits segment filters
             SingleChildScrollView(
@@ -880,8 +961,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   borderSubtle: borderSubtle,
                   isDark: isDark,
                 ),
-                if (i < pendingHabits.length - 1)
-                  const SizedBox(height: 8),
+                if (i < pendingHabits.length - 1) const SizedBox(height: 8),
               ],
             ] else if (totalCount > 0 && pendingHabits.isEmpty) ...[
               Padding(
@@ -914,15 +994,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: GameTheme.primary.withValues(
-                          alpha: 0.1,
-                        ),
+                        color: GameTheme.primarySurfaceOf(isDark),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.spa_outlined,
                         size: 30,
-                        color: GameTheme.primary,
+                        color: GameTheme.primaryOf(isDark),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -947,10 +1025,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     ),
                     const SizedBox(height: 12),
                     ElevatedButton(
-                      onPressed: widget.onNavigateToHabits,
+                      onPressed: () {
+                        FeedbackService.lightTap();
+                        Navigator.push(
+                          context,
+                          GameTheme.smoothRoute(const CreateHabitPage()),
+                        );
+                      },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: GameTheme.primary,
-                        foregroundColor: Colors.white,
+                        backgroundColor: GameTheme.primaryOf(isDark),
+                        foregroundColor: GameTheme.onPrimaryOf(isDark),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(
                             GameRadius.pill,
@@ -965,59 +1049,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         'Add Habit',
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                         ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ] else ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 16,
-                  horizontal: 4,
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: GameTheme.accentGold.withValues(
-                          alpha: 0.15,
-                        ),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.auto_awesome_rounded,
-                        color: GameTheme.accentGold,
-                        size: 18,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'All Done for Today',
-                            style: TextStyle(
-                              fontFamily: GameTextStyles.displayFamily,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Rest well, friend. Your consistency nourishes ${pet.name}.',
-                            style: TextStyle(
-                              fontFamily: GameTextStyles.bodyFamily,
-                              fontSize: 12.5,
-                              color: textSecondary,
-                            ),
-                          ),
-                        ],
                       ),
                     ),
                   ],
@@ -1083,8 +1116,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     borderSubtle: borderSubtle,
                     isDark: isDark,
                   ),
-                  if (i < completedHabits.length - 1)
-                    const SizedBox(height: 8),
+                  if (i < completedHabits.length - 1) const SizedBox(height: 8),
                 ],
               ],
             ],
@@ -1104,23 +1136,24 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     required Color textMuted,
   }) {
     final isSelected = _timeFilter == timeOfDay;
+    final primaryCol = GameTheme.primaryOf(isDark);
     return GestureDetector(
-        onTap: () {
-          FeedbackService.lightTap();
-          setState(() => _timeFilter = timeOfDay);
-        },
-        child: AnimatedContainer(
+      onTap: () {
+        FeedbackService.lightTap();
+        setState(() => _timeFilter = timeOfDay);
+      },
+      child: AnimatedContainer(
         duration: GameMotion.base,
         curve: GameMotion.standard,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(
           color: isSelected
-              ? GameTheme.primary.withValues(alpha: isDark ? 0.24 : 0.12)
+              ? primaryCol.withValues(alpha: isDark ? 0.22 : 0.14)
               : surfaceRaised,
           borderRadius: BorderRadius.circular(GameRadius.pill),
           border: Border.all(
             color: isSelected
-                ? GameTheme.primary.withValues(alpha: 0.45)
+                ? primaryCol.withValues(alpha: 0.45)
                 : Colors.transparent,
             width: 1,
           ),
@@ -1131,7 +1164,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             fontFamily: GameTextStyles.bodyFamily,
             fontSize: 11.5,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? GameTheme.primary : textMuted,
+            color: isSelected ? primaryCol : textMuted,
           ),
         ),
       ),
@@ -1231,31 +1264,16 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
   Widget build(BuildContext context) {
     final habit = widget.habit;
     final isDone = habit.isCompletedToday;
+    final isDark = widget.isDark;
 
-    // Clean, modern soft-pill styling matching auth input boxes
-    final Color cardBg;
-    final Color cardBorder;
-    final Color titleColor;
-
-    if (isDone) {
-      cardBg = widget.isDark
-          ? const Color(0xFF16271E)
-          : const Color(0xFFEDF7F1);
-      cardBorder = widget.isDark
-          ? const Color(0xFF254131)
-          : const Color(0xFFD3E8DC);
-      titleColor = widget.isDark
-          ? GameTheme.darkTextPrimary
-          : GameTheme.lightTextPrimary;
-    } else {
-      cardBg = widget.isDark
-          ? const Color(0xFF241E1C)
-          : const Color(0xFFF3ECE3);
-      cardBorder = widget.isDark
-          ? const Color(0xFF2C2522)
-          : const Color(0xFFEAE3D9);
-      titleColor = widget.textPrimary;
-    }
+    final Color cardBg = isDone
+        ? GameTheme.completedRowFill(isDark)
+        : GameTheme.surfaceElevatedOf(isDark);
+    final Color cardBorder = isDone
+        ? GameTheme.completedRowBorder(isDark)
+        : GameTheme.borderOf(isDark);
+    final Color titleColor = widget.textPrimary;
+    final Color checkColor = GameTheme.forestOf(isDark);
 
     return Semantics(
       label:
@@ -1273,183 +1291,197 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
           FeedbackService.lightTap();
           HabitQuickActionSheet.show(context, habit);
         },
-        child: Container(
-          decoration: BoxDecoration(
-            color: cardBg,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: cardBorder,
-              width: 0.8,
+        child: AnimatedScale(
+          scale: _isPressed ? 0.985 : 1.0,
+          duration: const Duration(milliseconds: 80),
+          curve: Curves.easeOutCubic,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            decoration: BoxDecoration(
+              color: cardBg,
+              borderRadius: BorderRadius.circular(GameRadius.lg),
+              border: Border.all(
+                color: cardBorder,
+                width: 1.0,
+              ),
             ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
-            child: Row(
-              children: [
-                // Spring scale animated checkbox
-                AnimatedBuilder(
-                  animation: _bounceController,
-                  builder: (context, child) {
-                    final scale = _bounceController.isAnimating
-                        ? _scaleAnimation.value
-                        : (isDone ? 1.0 : 0.85);
-                    return Transform.scale(
-                      scale: scale,
-                      child: child,
-                    );
-                  },
-                  child: Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: isDone ? GameTheme.accentForest : Colors.transparent,
-                      border: Border.all(
-                        color: isDone
-                            ? GameTheme.accentForest
-                            : (widget.isDark
-                                ? GameTheme.darkTextMuted.withValues(alpha: 0.5)
-                                : const Color(0xFFCBD5E1)),
-                        width: 2.0,
-                      ),
-                    ),
-                    child: Center(
-                      child: isDone
-                          ? const Icon(
-                              Icons.check_rounded,
-                              size: 18,
-                              color: Colors.white,
-                            )
-                          : null,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        habit.title,
-                        style: TextStyle(
-                          fontFamily: GameTextStyles.bodyFamily,
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w600,
-                          color: isDone
-                              ? titleColor.withValues(alpha: 0.65)
-                              : titleColor,
-                          decoration: isDone ? TextDecoration.lineThrough : null,
-                          decorationColor: titleColor.withValues(alpha: 0.65),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Row(
-                        children: [
-                          Text(
-                            habit.category.name,
-                            style: TextStyle(
-                              fontFamily: GameTextStyles.bodyFamily,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: widget.textSecondary,
-                            ),
-                          ),
-                          Text(
-                            ' · +${habit.xpReward} XP',
-                            style: TextStyle(
-                              fontFamily: GameTextStyles.bodyFamily,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: GameTheme.accent,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                if (_showFloatingXp)
-                  TweenAnimationBuilder<double>(
-                    tween: Tween<double>(begin: 0.0, end: 1.0),
-                    duration: const Duration(milliseconds: 700),
-                    curve: Curves.easeOutCubic,
-                    builder: (context, value, child) {
-                      return Transform.translate(
-                        offset: Offset(0, -18 * value),
-                        child: Opacity(
-                          opacity: (1.0 - value).clamp(0.0, 1.0),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: GameTheme.amberFill(widget.isDark),
-                              borderRadius:
-                                  BorderRadius.circular(GameRadius.pill),
-                            ),
-                            child: Text(
-                              '+${habit.xpReward} XP',
-                              style: const TextStyle(
-                                fontFamily: GameTextStyles.monoFamily,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF16241C),
-                              ),
-                            ),
-                          ),
-                        ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+              child: Row(
+                children: [
+                  // Spring scale animated checkbox
+                  AnimatedBuilder(
+                    animation: _bounceController,
+                    builder: (context, child) {
+                      final scale = _bounceController.isAnimating
+                          ? _scaleAnimation.value
+                          : (isDone ? 1.0 : 0.88);
+                      return Transform.scale(
+                        scale: scale,
+                        child: child,
                       );
                     },
-                  )
-                else if (habit.currentStreak > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: GameTheme.accent
-                          .withValues(alpha: widget.isDark ? 0.2 : 0.12),
-                      borderRadius: BorderRadius.circular(GameRadius.pill),
-                      border: Border.all(
-                        color: GameTheme.accent.withValues(alpha: 0.3),
-                        width: 0.8,
+                    child: Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: isDone ? checkColor : Colors.transparent,
+                        border: Border.all(
+                          color: isDone
+                              ? checkColor
+                              : GameTheme.textMutedOf(isDark)
+                                  .withValues(alpha: 0.55),
+                          width: 2.0,
+                        ),
+                      ),
+                      child: Center(
+                        child: isDone
+                            ? const Icon(
+                                Icons.check_rounded,
+                                size: 18,
+                                color: Colors.white,
+                              )
+                            : null,
                       ),
                     ),
-                    child: Row(
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
-                          Icons.local_fire_department_rounded,
-                          size: 13,
-                          color: GameTheme.accent,
-                        ),
-                        const SizedBox(width: 2),
                         Text(
-                          '${habit.currentStreak}',
-                          style: const TextStyle(
-                            fontFamily: GameTextStyles.monoFamily,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: GameTheme.accent,
+                          habit.title,
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.bodyFamily,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                            color: isDone
+                                ? titleColor.withValues(alpha: 0.65)
+                                : titleColor,
+                            decoration:
+                                isDone ? TextDecoration.lineThrough : null,
+                            decorationColor: titleColor.withValues(alpha: 0.65),
                           ),
+                        ),
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            Text(
+                              habit.category.name,
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: widget.textSecondary,
+                              ),
+                            ),
+                            Text(
+                              ' · +${habit.xpReward} XP',
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: GameTheme.amberText(isDark),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
                   ),
-                const SizedBox(width: 4),
-                IconButton(
-                  icon: const Icon(Icons.more_vert_rounded, size: 18),
-                  color: widget.textSecondary.withValues(alpha: 0.6),
-                  padding: EdgeInsets.zero,
-                  constraints:
-                      const BoxConstraints(minWidth: 28, minHeight: 28),
-                  tooltip: 'Quick adjust',
-                  onPressed: () {
-                    FeedbackService.lightTap();
-                    HabitQuickActionSheet.show(context, habit);
-                  },
-                ),
-              ],
+                  if (_showFloatingXp)
+                    TweenAnimationBuilder<double>(
+                      tween: Tween<double>(begin: 0.0, end: 1.0),
+                      duration: const Duration(milliseconds: 700),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, value, child) {
+                        return Transform.translate(
+                          offset: Offset(0, -18 * value),
+                          child: Opacity(
+                            opacity: (1.0 - value).clamp(0.0, 1.0),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: GameTheme.amberFill(isDark),
+                                borderRadius:
+                                    BorderRadius.circular(GameRadius.pill),
+                                border: Border.all(
+                                  color: GameTheme.amberBorder(isDark)
+                                      .withValues(alpha: 0.5),
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: Text(
+                                '+${habit.xpReward} XP',
+                                style: TextStyle(
+                                  fontFamily: GameTextStyles.monoFamily,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: GameTheme.amberText(isDark),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    )
+                  else if (habit.currentStreak > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: GameTheme.amberFill(isDark),
+                        borderRadius: BorderRadius.circular(GameRadius.pill),
+                        border: Border.all(
+                          color: GameTheme.amberBorder(isDark)
+                              .withValues(alpha: 0.45),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.local_fire_department_rounded,
+                            size: 13,
+                            color: GameTheme.amberText(isDark),
+                          ),
+                          const SizedBox(width: 2),
+                          Text(
+                            '${habit.currentStreak}',
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.monoFamily,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: GameTheme.amberText(isDark),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    icon: const Icon(Icons.more_vert_rounded, size: 18),
+                    color: widget.textSecondary.withValues(alpha: 0.6),
+                    padding: EdgeInsets.zero,
+                    constraints:
+                        const BoxConstraints(minWidth: 28, minHeight: 28),
+                    tooltip: 'Quick adjust',
+                    onPressed: () {
+                      FeedbackService.lightTap();
+                      HabitQuickActionSheet.show(context, habit);
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1478,15 +1510,15 @@ class _AdventureStatusBanner extends StatelessWidget {
         : Duration.zero;
     final remaining =
         Duration(hours: AdventureService.explorationDurationHours) - elapsed;
-    final hoursLeft = remaining.inHours;
-    final minsLeft = remaining.inMinutes % 60;
+    final hoursLeft = remaining.inHours.clamp(0, 24);
+    final minsLeft = (remaining.inMinutes % 60).clamp(0, 59);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: GameTheme.accentCyan.withValues(alpha: 0.1),
+        color: GameTheme.accentCyan.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(GameRadius.lg),
-        border: Border.all(color: GameTheme.accentCyan.withValues(alpha: 0.2)),
+        border: Border.all(color: GameTheme.accentCyan.withValues(alpha: 0.28)),
       ),
       child: Row(
         children: [
@@ -1498,9 +1530,9 @@ class _AdventureStatusBanner extends StatelessWidget {
               valueColor: const AlwaysStoppedAnimation<Color>(
                 GameTheme.accentCyan,
               ),
-              value:
-                  elapsed.inMinutes /
-                  (AdventureService.explorationDurationHours * 60),
+              value: (elapsed.inMinutes /
+                      (AdventureService.explorationDurationHours * 60))
+                  .clamp(0.05, 1.0),
             ),
           ),
           const SizedBox(width: 10),
@@ -1510,7 +1542,7 @@ class _AdventureStatusBanner extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  '${pet.name} is exploring...',
+                  '${pet.name} is exploring the woodland...',
                   style: TextStyle(
                     fontFamily: GameTextStyles.bodyFamily,
                     fontSize: 12,
@@ -1526,7 +1558,7 @@ class _AdventureStatusBanner extends StatelessWidget {
                   style: const TextStyle(
                     fontFamily: GameTextStyles.monoFamily,
                     fontSize: 11,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w600,
                     color: GameTheme.accentCyan,
                   ),
                 ),
@@ -1536,7 +1568,7 @@ class _AdventureStatusBanner extends StatelessWidget {
           Icon(
             Icons.explore_rounded,
             size: 18,
-            color: GameTheme.accentCyan.withValues(alpha: 0.6),
+            color: GameTheme.accentCyan.withValues(alpha: 0.7),
           ),
         ],
       ),
@@ -1555,6 +1587,7 @@ class _DiscoveryReadyBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: () {
         final petNotifier = ProviderScope.containerOf(context)
@@ -1582,18 +1615,18 @@ class _DiscoveryReadyBanner extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: GameTheme.accentGold.withValues(alpha: 0.1),
+          color: GameTheme.amberFill(isDark),
           borderRadius: BorderRadius.circular(GameRadius.lg),
           border: Border.all(
-            color: GameTheme.accentGold.withValues(alpha: 0.25),
+            color: GameTheme.amberBorder(isDark).withValues(alpha: 0.6),
           ),
         ),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.card_giftcard_rounded,
               size: 18,
-              color: GameTheme.accentGold,
+              color: GameTheme.amberText(isDark),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -1602,22 +1635,22 @@ class _DiscoveryReadyBanner extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    '$petName found something!',
+                    '$petName found a sanctuary treasure!',
                     style: TextStyle(
                       fontFamily: GameTextStyles.bodyFamily,
                       fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: textSecondary,
+                      fontWeight: FontWeight.w700,
+                      color: GameTheme.textPrimaryOf(isDark),
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  const Text(
-                    'Tap to see discovery',
+                  const SizedBox(height: 1),
+                  Text(
+                    'Tap to claim your discovery reward',
                     style: TextStyle(
                       fontFamily: GameTextStyles.bodyFamily,
                       fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: GameTheme.accentGold,
+                      fontWeight: FontWeight.w600,
+                      color: GameTheme.amberText(isDark),
                     ),
                   ),
                 ],
@@ -1626,93 +1659,10 @@ class _DiscoveryReadyBanner extends StatelessWidget {
             Icon(
               Icons.chevron_right_rounded,
               size: 18,
-              color: GameTheme.accentGold.withValues(alpha: 0.6),
+              color: GameTheme.amberText(isDark),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _EnergyBarBanner extends StatelessWidget {
-  final int energy;
-  final int maxEnergy;
-  final Color textMuted;
-  final bool isDark;
-
-  const _EnergyBarBanner({
-    required this.energy,
-    required this.maxEnergy,
-    required this.textMuted,
-    required this.isDark,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final progress = energy / maxEnergy;
-    final percentage = (progress * 100).round();
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withValues(alpha: 0.04)
-            : Colors.black.withValues(alpha: 0.03),
-        borderRadius: BorderRadius.circular(GameRadius.md),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.bolt_rounded,
-            size: 14,
-            color: GameTheme.primary.withValues(alpha: 0.7),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Adventure Energy',
-                      style: TextStyle(
-                        fontFamily: GameTextStyles.bodyFamily,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: textMuted,
-                      ),
-                    ),
-                    Text(
-                      '$percentage%',
-                      style: const TextStyle(
-                        fontFamily: GameTextStyles.monoFamily,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: GameTheme.primary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 3,
-                    backgroundColor: isDark ? Colors.white12 : Colors.black12,
-                    valueColor: const AlwaysStoppedAnimation<Color>(
-                      GameTheme.primary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -1728,6 +1678,8 @@ class _WoodlandStagePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
+    final wave = math.sin(animValue * math.pi);
+    final sway = (animValue - 0.5) * 2.0;
 
     // 1. Warm Terracotta Horizon Sky Gradient
     final skyPaint = Paint()
@@ -1735,69 +1687,102 @@ class _WoodlandStagePainter extends CustomPainter {
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: isDark
-            ? const [Color(0xFF0F0D0C), Color(0xFF191412), Color(0xFF261D19)]
-            : const [Color(0xFFFBF4ED), Color(0xFFF6E3D5), Color(0xFFFAE8D3)],
+            ? const [
+                Color(0xFF0F0D0C),
+                Color(0xFF191412),
+                Color(0xFF261D19),
+                Color(0xFF30221C),
+              ]
+            : const [
+                Color(0xFFFBF4ED),
+                Color(0xFFF6E3D5),
+                Color(0xFFFAE8D3),
+                Color(0xFFFCE7CE),
+              ],
+        stops: const [0.0, 0.38, 0.72, 1.0],
       ).createShader(Rect.fromLTWH(0, 0, w, h));
     canvas.drawRect(Rect.fromLTWH(0, 0, w, h), skyPaint);
 
-    // 2. Soft Ambient Sanctuary Sun Glow
+    // 2. Soft Ambient Sanctuary Sun / Moon Glow & Celestial Disc
+    final sunCenter = Offset(w * 0.80, h * 0.20 - 2.0 * wave);
     final glowPaint = Paint()
       ..shader = RadialGradient(
         colors: [
           (isDark ? const Color(0xFFE87A54) : const Color(0xFFF5B041))
-              .withValues(alpha: isDark ? 0.22 : 0.38),
+              .withValues(alpha: (isDark ? 0.22 : 0.34) + 0.06 * wave),
           Colors.transparent,
         ],
       ).createShader(
         Rect.fromCircle(
-          center: Offset(w * 0.42, h * 0.24),
-          radius: w * 0.46,
+          center: sunCenter,
+          radius: 56 + 6 * wave,
         ),
       );
-    canvas.drawCircle(Offset(w * 0.42, h * 0.24), w * 0.46, glowPaint);
+    canvas.drawCircle(sunCenter, 56 + 6 * wave, glowPaint);
+
+    final discPaint = Paint()
+      ..color = (isDark ? const Color(0xFFFDEBD0) : const Color(0xFFFFFBF4))
+          .withValues(alpha: 0.88)
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(sunCenter, 14, discPaint);
+
+    // Drifting horizon clouds
+    final cloudPaint = Paint()
+      ..color = (isDark ? const Color(0xFF332620) : Colors.white)
+          .withValues(alpha: isDark ? 0.24 : 0.45)
+      ..style = PaintingStyle.fill;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset(w * 0.22 + 8 * animValue, h * 0.19),
+          width: 44,
+          height: 11,
+        ),
+        const Radius.circular(6),
+      ),
+      cloudPaint,
+    );
 
     // 3. Far Distant Misty Ridge
     final farRidgePaint = Paint()
-      ..color = (isDark ? const Color(0xFF1E1715) : const Color(0xFFE8DCD0))
-          .withValues(alpha: isDark ? 0.35 : 0.60)
+      ..color = (isDark ? const Color(0xFF1E1715) : const Color(0xFFE5D2C4))
+          .withValues(alpha: isDark ? 0.48 : 0.65)
       ..style = PaintingStyle.fill;
     final farRidge = Path()
-      ..moveTo(0, h * 0.48)
-      ..quadraticBezierTo(w * 0.32, h * 0.43, w * 0.60, h * 0.46)
-      ..quadraticBezierTo(w * 0.82, h * 0.43, w, h * 0.47)
+      ..moveTo(0, h * 0.46)
+      ..quadraticBezierTo(w * 0.30, h * 0.40, w * 0.58, h * 0.45)
+      ..quadraticBezierTo(w * 0.82, h * 0.41, w, h * 0.46)
       ..lineTo(w, h)
       ..lineTo(0, h)
       ..close();
     canvas.drawPath(farRidge, farRidgePaint);
 
-    // 4. Clustered Organic Pine Groves (Olive Sage — leaving center open for companion)
+    // 4. Clustered Organic Pine Groves with gentle wind sway
     final pinePaint = Paint()
-      ..color = (isDark ? const Color(0xFF1B281E) : const Color(0xFF4E6E52))
-          .withValues(alpha: isDark ? 0.60 : 0.45)
+      ..color = (isDark ? const Color(0xFF1D2B20) : const Color(0xFF4E6E52))
+          .withValues(alpha: isDark ? 0.70 : 0.55)
       ..style = PaintingStyle.fill;
 
-    void drawTree(double cx, double cy, double scale) {
+    void drawTree(double cx, double cy, double scale, double treeSway) {
       final tree = Path()
-        ..moveTo(cx, cy - 30 * scale)
+        ..moveTo(cx + treeSway, cy - 42 * scale)
+        ..lineTo(cx + 11 * scale + treeSway * 0.4, cy - 14 * scale)
+        ..lineTo(cx - 11 * scale + treeSway * 0.4, cy - 14 * scale)
+        ..close()
+        ..moveTo(cx + treeSway * 0.5, cy - 28 * scale)
         ..lineTo(cx + 14 * scale, cy + 4 * scale)
         ..lineTo(cx - 14 * scale, cy + 4 * scale)
-        ..close()
-        ..moveTo(cx, cy - 44 * scale)
-        ..lineTo(cx + 11 * scale, cy - 14 * scale)
-        ..lineTo(cx - 11 * scale, cy - 14 * scale)
         ..close();
       canvas.drawPath(tree, pinePaint);
     }
 
-    // Left Grove (3 trees of varied scale)
-    drawTree(w * 0.08, h * 0.53, 0.85);
-    drawTree(w * 0.16, h * 0.50, 1.15);
-    drawTree(w * 0.24, h * 0.54, 0.80);
+    drawTree(w * 0.08, h * 0.52, 0.85, sway);
+    drawTree(w * 0.15, h * 0.49, 1.12, -sway * 0.8);
+    drawTree(w * 0.23, h * 0.53, 0.78, sway);
 
-    // Right Grove (3 trees of varied scale)
-    drawTree(w * 0.76, h * 0.51, 1.10);
-    drawTree(w * 0.85, h * 0.53, 0.85);
-    drawTree(w * 0.93, h * 0.55, 0.70);
+    drawTree(w * 0.78, h * 0.50, 1.05, -sway);
+    drawTree(w * 0.86, h * 0.52, 0.85, sway * 0.9);
+    drawTree(w * 0.93, h * 0.54, 0.70, -sway);
 
     // 5. Midground Dune (Warm Ochre / Terracotta)
     final midHillPaint = Paint()
@@ -1839,11 +1824,11 @@ class _WoodlandStagePainter extends CustomPainter {
     // 7. Gentle Floating Amber Particles / Fireflies
     final particlePaint = Paint()
       ..color = (isDark ? const Color(0xFFF5B041) : const Color(0xFFE5A93C))
-          .withValues(alpha: isDark ? 0.65 : 0.35);
+          .withValues(alpha: (isDark ? 0.55 : 0.32) + 0.15 * wave);
     for (int i = 0; i < 6; i++) {
-      final angle = animValue * 2 * math.pi + (i * 1.05);
-      final px = (w * 0.15) + (i * (w * 0.14)) + math.cos(angle) * 12;
-      final py = (h * 0.25) + math.sin(angle * 1.3) * 20;
+      final angle = animValue * math.pi + (i * 1.05);
+      final px = (w * 0.14) + (i * (w * 0.14)) + math.cos(angle) * 8;
+      final py = (h * 0.28) + math.sin(angle * 1.3) * 12;
       canvas.drawCircle(Offset(px, py), 2.2, particlePaint);
     }
   }
@@ -1864,9 +1849,16 @@ class _XpHaloPainter extends CustomPainter {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = (size.width / 2) - 4;
 
+    // Soft sanctuary grounding pad inside the halo
+    final padPaint = Paint()
+      ..color = (isDark ? const Color(0xFF1D1614) : const Color(0xFFFBF6EE))
+          .withValues(alpha: isDark ? 0.55 : 0.65)
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(center, radius - 3, padPaint);
+
     // Track
     final trackPaint = Paint()
-      ..color = Colors.white.withValues(alpha: isDark ? 0.12 : 0.60)
+      ..color = Colors.white.withValues(alpha: isDark ? 0.14 : 0.65)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4.0;
     canvas.drawCircle(center, radius, trackPaint);
@@ -1876,7 +1868,7 @@ class _XpHaloPainter extends CustomPainter {
       final progressPaint = Paint()
         ..color = isDark ? GameTheme.primaryLight : GameTheme.primary
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 4.5
+        ..strokeWidth = 4.8
         ..strokeCap = StrokeCap.round;
 
       canvas.drawArc(
