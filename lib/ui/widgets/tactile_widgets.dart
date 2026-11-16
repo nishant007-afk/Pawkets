@@ -72,7 +72,13 @@ class _TactileButtonState extends State<TactileButton> {
     Color textCol;
     Color borderColor;
 
-    if (!enabled) {
+    if (widget.loading) {
+      // Modern smooth muted grey loading state with spinner
+      fill = isDark ? const Color(0xFF382E28) : const Color(0xFFC4BBB1);
+      bottomLip = fill;
+      borderColor = fill;
+      textCol = Colors.white;
+    } else if (!enabled) {
       fill = isDark ? GameTheme.darkSurfaceElevated : GameTheme.surfaceRaised;
       bottomLip = isDark ? GameTheme.darkSurfaceBorderBottom : GameTheme.surfaceBorderBottom;
       textCol = isDark ? GameTheme.darkTextMuted : GameTheme.lightTextMuted;
@@ -94,15 +100,14 @@ class _TactileButtonState extends State<TactileButton> {
       textCol = widget.textColor ?? (isDark ? GameTheme.darkTextPrimary : GameTheme.lightTextPrimary);
     }
 
-    final double translateY = _isPressed ? 2.5 : 0.0;
-    final double currentBottomWidth = _isPressed ? 1.0 : 3.5;
+    final double translateY = _isPressed ? 1.5 : 0.0;
 
     Widget content = widget.loading
-        ? SizedBox.square(
+        ? const SizedBox.square(
             dimension: 20,
             child: CircularProgressIndicator(
               strokeWidth: 2.2,
-              valueColor: AlwaysStoppedAnimation<Color>(textCol),
+              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
             ),
           )
         : Row(
@@ -142,7 +147,7 @@ class _TactileButtonState extends State<TactileButton> {
           decoration: BoxDecoration(
             color: fill,
             borderRadius: BorderRadius.circular(GameRadius.pill),
-            border: Border.all(color: borderColor, width: 1.5),
+            border: Border.all(color: borderColor, width: 1.0),
           ),
           alignment: Alignment.center,
           child: content,
