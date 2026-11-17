@@ -9,6 +9,7 @@ import '../../models/pet.dart';
 import '../../models/user_profile.dart';
 import '../../providers/app_providers.dart';
 import '../../core/theme/game_theme.dart';
+import '../widgets/sanctuary_scenery_painter.dart';
 import '../widgets/pet_canvas.dart';
 import '../widgets/streak_badge.dart';
 import '../widgets/pet_evolution_dialog.dart';
@@ -41,6 +42,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   HabitTimeOfDay? _timeFilter;
   late final AnimationController _feedAnimCtl;
   late final AnimationController _ambientStageCtl;
+  late final AnimationController _entranceCtl;
+  late final Animation<double> _entranceFade;
+  late final Animation<Offset> _entranceSlide;
   late final Animation<double> _jumpAnim;
 
   @override
@@ -54,6 +58,24 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       vsync: this,
       duration: const Duration(milliseconds: 5600),
     )..repeat(reverse: true);
+    _entranceCtl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 550),
+    );
+    _entranceFade = CurvedAnimation(
+      parent: _entranceCtl,
+      curve: Curves.easeOutCubic,
+    );
+    _entranceSlide = Tween<Offset>(
+      begin: const Offset(0, 0.03),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _entranceCtl,
+        curve: Curves.easeOutCubic,
+      ),
+    );
+    _entranceCtl.forward();
     _jumpAnim = TweenSequence<double>([
       TweenSequenceItem(
         tween: Tween<double>(begin: 0.0, end: -16.0)
@@ -81,6 +103,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   void dispose() {
     _feedAnimCtl.dispose();
     _ambientStageCtl.dispose();
+    _entranceCtl.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -351,9 +374,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             duration: GameMotion.slow,
             child: _isLoading
                 ? const DashboardSkeleton(key: ValueKey('dashboard-skeleton'))
-                : CustomScrollView(
+                : FadeTransition(
                     key: const ValueKey('dashboard-content'),
-                    controller: _scrollController,
+                    opacity: MediaQuery.of(context).disableAnimations
+                        ? const AlwaysStoppedAnimation(1.0)
+                        : _entranceFade,
+                    child: SlideTransition(
+                      position: MediaQuery.of(context).disableAnimations
+                          ? const AlwaysStoppedAnimation(Offset.zero)
+                          : _entranceSlide,
+                      child: CustomScrollView(
+                        controller: _scrollController,
                     physics: const ClampingScrollPhysics(),
                     slivers: [
                       SliverToBoxAdapter(
@@ -387,6 +418,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         ),
                       ),
                     ],
+                  ),
+                    ),
                   ),
           ),
         ],
@@ -943,7 +976,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   ),
                   const SizedBox(width: 8),
                   _buildSegmentPill(
-                    label: 'Afternoon',
+                    label: 'Noon',
                     timeOfDay: HabitTimeOfDay.afternoon,
                     isDark: isDark,
                     surfaceRaised: surfaceRaised,
@@ -1148,7 +1181,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 ],
               ],
             ],
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
           ],
         ),
       ),
@@ -1497,11 +1530,11 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
                     ),
                   const SizedBox(width: 4),
                   IconButton(
-                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    icon: const Icon(Icons.edit_outlined, size: 19),
                     color: widget.textSecondary.withValues(alpha: 0.6),
-                    padding: EdgeInsets.zero,
+                    padding: const EdgeInsets.all(10),
                     constraints:
-                        const BoxConstraints(minWidth: 28, minHeight: 28),
+                        const BoxConstraints(minWidth: 44, minHeight: 44),
                     tooltip: 'Quick adjust',
                     onPressed: () {
                       FeedbackService.lightTap();
@@ -1704,153 +1737,14 @@ class _WoodlandStagePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final wave = math.sin(animValue * math.pi);
-    final sway = (animValue - 0.5) * 2.0;
-
-    // 1. Soft Botanical Mist Sky Gradient (~20% opacity feel)
-    final skyPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: isDark
-            ? [
-                GameTheme.darkBackground,
-                GameTheme.primaryLight.withValues(alpha: 0.08),
-                GameTheme.primaryLight.withValues(alpha: 0.14),
-                GameTheme.darkSurface,
-              ]
-            : [
-                GameTheme.canvas,
-                GameTheme.primary.withValues(alpha: 0.06),
-                GameTheme.primary.withValues(alpha: 0.12),
-                GameTheme.surfaceRaised,
-              ],
-        stops: const [0.0, 0.38, 0.72, 1.0],
-      ).createShader(Rect.fromLTWH(0, 0, w, h));
-    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), skyPaint);
-
-    // 2. Soft Ambient Sanctuary Sun / Moon Glow & Celestial Disc
-    final sunCenter = Offset(w * 0.80, h * 0.20 - 2.0 * wave);
-    final glowPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          (isDark ? GameTheme.primaryLight : GameTheme.primary)
-              .withValues(alpha: (isDark ? 0.16 : 0.18) + 0.04 * wave),
-          Colors.transparent,
-        ],
-      ).createShader(
-        Rect.fromCircle(
-          center: sunCenter,
-          radius: 56 + 6 * wave,
-        ),
-      );
-    canvas.drawCircle(sunCenter, 56 + 6 * wave, glowPaint);
-
-    final discPaint = Paint()
-      ..color = (isDark ? GameTheme.darkTextPrimary : Colors.white)
-          .withValues(alpha: isDark ? 0.22 : 0.68)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(sunCenter, 13, discPaint);
-
-    // Drifting horizon clouds
-    final cloudPaint = Paint()
-      ..color = (isDark ? GameTheme.primaryLight : Colors.white)
-          .withValues(alpha: isDark ? 0.10 : 0.36)
-      ..style = PaintingStyle.fill;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: Offset(w * 0.22 + 8 * animValue, h * 0.19),
-          width: 44,
-          height: 11,
-        ),
-        const Radius.circular(6),
-      ),
-      cloudPaint,
+    SanctuarySceneryPainter.paintAtmosphere(
+      canvas,
+      size,
+      isDark: isDark,
+      phase: animValue,
+      horizonBias: 0.50,
+      opacityScale: isDark ? 1.15 : 1.0,
     );
-
-    // 3. Far Distant Misty Ridge (~14% opacity)
-    final farRidgePaint = Paint()
-      ..color = (isDark ? GameTheme.primaryLight : GameTheme.primary)
-          .withValues(alpha: isDark ? 0.10 : 0.12)
-      ..style = PaintingStyle.fill;
-    final farRidge = Path()
-      ..moveTo(0, h * 0.46)
-      ..quadraticBezierTo(w * 0.30, h * 0.40, w * 0.58, h * 0.45)
-      ..quadraticBezierTo(w * 0.82, h * 0.41, w, h * 0.46)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(farRidge, farRidgePaint);
-
-    // 4. Clustered Organic Pine Groves with gentle wind sway (~20% opacity)
-    final pinePaint = Paint()
-      ..color = (isDark ? GameTheme.primaryLight : GameTheme.primary)
-          .withValues(alpha: isDark ? 0.18 : 0.18)
-      ..style = PaintingStyle.fill;
-
-    void drawTree(double cx, double cy, double scale, double treeSway) {
-      final tree = Path()
-        ..moveTo(cx + treeSway, cy - 42 * scale)
-        ..lineTo(cx + 11 * scale + treeSway * 0.4, cy - 14 * scale)
-        ..lineTo(cx - 11 * scale + treeSway * 0.4, cy - 14 * scale)
-        ..close()
-        ..moveTo(cx + treeSway * 0.5, cy - 28 * scale)
-        ..lineTo(cx + 14 * scale, cy + 4 * scale)
-        ..lineTo(cx - 14 * scale, cy + 4 * scale)
-        ..close();
-      canvas.drawPath(tree, pinePaint);
-    }
-
-    drawTree(w * 0.08, h * 0.52, 0.85, sway);
-    drawTree(w * 0.15, h * 0.49, 1.12, -sway * 0.8);
-    drawTree(w * 0.23, h * 0.53, 0.78, sway);
-
-    drawTree(w * 0.78, h * 0.50, 1.05, -sway);
-    drawTree(w * 0.86, h * 0.52, 0.85, sway * 0.9);
-    drawTree(w * 0.93, h * 0.54, 0.70, -sway);
-
-    // 5. Midground Sage Dune (~18% opacity)
-    final midHillPaint = Paint()
-      ..color = (isDark ? GameTheme.primaryLight : GameTheme.primary)
-          .withValues(alpha: isDark ? 0.14 : 0.16)
-      ..style = PaintingStyle.fill;
-    final midHill = Path()
-      ..moveTo(0, h * 0.53)
-      ..quadraticBezierTo(w * 0.28, h * 0.58, w * 0.58, h * 0.52)
-      ..quadraticBezierTo(w * 0.82, h * 0.48, w, h * 0.52)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(midHill, midHillPaint);
-
-    // 6. Foreground Rolling Sage Meadow (~22% opacity)
-    final hillPaint = Paint()
-      ..color = (isDark ? GameTheme.primaryLight : GameTheme.primary)
-          .withValues(alpha: isDark ? 0.20 : 0.22)
-      ..style = PaintingStyle.fill;
-
-    final hillPath = Path()
-      ..moveTo(0, h * 0.59)
-      ..quadraticBezierTo(w * 0.25, h * 0.52, w * 0.52, h * 0.56)
-      ..quadraticBezierTo(w * 0.78, h * 0.60, w, h * 0.53)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(hillPath, hillPaint);
-
-    // 7. Gentle Floating Botanical Fireflies
-    final particlePaint = Paint()
-      ..color = (isDark ? GameTheme.primaryLight : GameTheme.primary)
-          .withValues(alpha: (isDark ? 0.35 : 0.24) + 0.10 * wave);
-    for (int i = 0; i < 6; i++) {
-      final angle = animValue * math.pi + (i * 1.05);
-      final px = (w * 0.14) + (i * (w * 0.14)) + math.cos(angle) * 8;
-      final py = (h * 0.28) + math.sin(angle * 1.3) * 12;
-      canvas.drawCircle(Offset(px, py), 2.0, particlePaint);
-    }
   }
 
   @override

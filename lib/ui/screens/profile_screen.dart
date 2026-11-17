@@ -112,112 +112,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     bool isDark, {
     double size = 48,
   }) {
-    final preset = profile.avatarPreset;
-    if (UserAvatarBadge.findPreset(preset) != null) {
-      return UserAvatarBadge(
-        presetId: preset,
-        size: size,
-        fallbackInitial: profile.effectiveDisplayName,
-      );
-    }
-    switch (preset) {
-      case 'fox':
-        return PetFaceAvatar(species: PetSpecies.forestFox, size: size);
-      case 'panda':
-        return PetFaceAvatar(species: PetSpecies.redPanda, size: size);
-      case 'snow':
-      case 'leopard':
-        return PetFaceAvatar(species: PetSpecies.snowLeopard, size: size);
-      case 'bear':
-        return PetFaceAvatar(species: PetSpecies.ironBear, size: size);
-      case 'amber':
-        return Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: GameTheme.amberFill(isDark),
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: GameTheme.amberBorder(isDark),
-              width: 1.5,
-            ),
-          ),
-          alignment: Alignment.center,
-          child: Icon(
-            Icons.local_fire_department_rounded,
-            color: GameTheme.amberText(isDark),
-            size: size * 0.55,
-          ),
-        );
-      case 'emerald':
-        return Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: GameTheme.completedRowFill(isDark),
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: GameTheme.forestOf(isDark),
-              width: 1.5,
-            ),
-          ),
-          alignment: Alignment.center,
-          child: Icon(
-            Icons.park_rounded,
-            color: GameTheme.forestOf(isDark),
-            size: size * 0.55,
-          ),
-        );
-      case 'violet':
-        return Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: const Color(0xFFEDE9FE),
-            shape: BoxShape.circle,
-            border: Border.all(color: const Color(0xFF8B5CF6), width: 1.5),
-          ),
-          alignment: Alignment.center,
-          child: Icon(
-            Icons.auto_awesome_rounded,
-            color: const Color(0xFF7C3AED),
-            size: size * 0.55,
-          ),
-        );
-      case 'ocean':
-        return Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: const Color(0xFFE0F2FE),
-            shape: BoxShape.circle,
-            border: Border.all(color: const Color(0xFF0EA5E9), width: 1.5),
-          ),
-          alignment: Alignment.center,
-          child: Icon(
-            Icons.water_drop_rounded,
-            color: const Color(0xFF0284C7),
-            size: size * 0.55,
-          ),
-        );
-      default:
-        final letter = (profile.displayName.isNotEmpty
-            ? profile.displayName
-            : profile.username);
-        return CircleAvatar(
-          radius: size / 2,
-          backgroundColor: GameTheme.primarySurfaceOf(isDark),
-          child: Text(
-            letter.isNotEmpty ? letter[0].toUpperCase() : 'P',
-            style: TextStyle(
-              fontFamily: GameTextStyles.displayFamily,
-              fontSize: size * 0.42,
-              fontWeight: FontWeight.w700,
-              color: GameTheme.primaryOf(isDark),
-            ),
-          ),
-        );
-    }
+    final mappedPreset = switch (profile.avatarPreset) {
+      'panda' => 'leaf',
+      'fox' => 'sun',
+      'snow' || 'leopard' => 'moon',
+      'bear' => 'mountain',
+      _ => profile.avatarPreset,
+    };
+    return UserAvatarBadge(
+      presetId: mappedPreset,
+      size: size,
+      fallbackInitial: profile.effectiveDisplayName,
+    );
   }
 
   void _navigateToEditProfile() {
@@ -751,7 +657,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ],
 
-              const SizedBox(height: 40),
+              const SizedBox(height: 16),
             ],
           ),
         ),
@@ -1059,20 +965,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     required bool isDark,
     required List<Widget> children,
   }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: GameTheme.surfaceElevatedOf(isDark),
-        borderRadius: BorderRadius.circular(GameRadius.lg),
-        border: Border.all(
-          color: GameTheme.borderOf(isDark),
-          width: 1.0,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: children,
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Divider(height: 1, thickness: 0.6, color: GameTheme.borderOf(isDark)),
+        ...children,
+        Divider(height: 1, thickness: 0.6, color: GameTheme.borderOf(isDark)),
+      ],
     );
   }
 
@@ -1081,7 +980,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       height: 1,
       thickness: 0.5,
       color: GameTheme.borderOf(isDark),
-      indent: 16,
+      indent: 4,
       endIndent: 0,
     );
   }
@@ -1099,7 +998,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 13),
           child: Row(
             children: [
               Expanded(

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/game_constants.dart';
 import '../../core/theme/game_theme.dart';
+import '../widgets/sanctuary_scenery_painter.dart';
 import '../../models/pet.dart';
 import '../../providers/app_providers.dart';
 import '../widgets/pet_canvas.dart';
@@ -509,91 +510,16 @@ class _SanctuaryPedestalBackdropPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    SanctuarySceneryPainter.paintAtmosphere(
+      canvas,
+      size,
+      isDark: isDark,
+      phase: 0.25,
+      horizonBias: 0.62,
+      drawMotes: false,
+    );
     final w = size.width;
     final h = size.height;
-
-    final skyPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: isDark
-            ? [
-                GameTheme.darkSurface,
-                GameTheme.primaryLight.withValues(alpha: 0.10),
-              ]
-            : [
-                GameTheme.surface,
-                GameTheme.primary.withValues(alpha: 0.08),
-              ],
-      ).createShader(Rect.fromLTWH(0, 0, w, h));
-    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), skyPaint);
-
-    // Soft calm radial halo behind the companion (~14% opacity)
-    final haloPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          (isDark ? GameTheme.primaryLight : GameTheme.primary)
-              .withValues(alpha: isDark ? 0.14 : 0.12),
-          Colors.transparent,
-        ],
-      ).createShader(
-        Rect.fromCircle(center: Offset(w * 0.5, h * 0.42), radius: w * 0.42),
-      );
-    canvas.drawCircle(Offset(w * 0.5, h * 0.42), w * 0.42, haloPaint);
-
-    // Distant misty ridge (~12% opacity)
-    final ridgePaint = Paint()
-      ..color = (isDark ? GameTheme.primaryLight : GameTheme.primary)
-          .withValues(alpha: isDark ? 0.10 : 0.11);
-    final ridgePath = Path()
-      ..moveTo(0, h * 0.68)
-      ..quadraticBezierTo(w * 0.28, h * 0.60, w * 0.55, h * 0.66)
-      ..quadraticBezierTo(w * 0.80, h * 0.70, w, h * 0.63)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(ridgePath, ridgePaint);
-
-    // Grounded calm sage hill pedestal (~18% opacity)
-    final hillPaint = Paint()
-      ..color = (isDark ? GameTheme.primaryLight : GameTheme.primary)
-          .withValues(alpha: isDark ? 0.16 : 0.17);
-    final hillPath = Path()
-      ..moveTo(0, h * 0.74)
-      ..quadraticBezierTo(w * 0.5, h * 0.66, w, h * 0.74)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(hillPath, hillPaint);
-
-    // Subtle botanical stone ring under companion feet
-    final padPaint = Paint()
-      ..color = (isDark ? GameTheme.primaryLight : GameTheme.primary)
-          .withValues(alpha: isDark ? 0.20 : 0.18);
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(w * 0.5, h * 0.67),
-        width: w * 0.44,
-        height: 22,
-      ),
-      padPaint,
-    );
-
-    // Subtle pine silhouettes on left & right edges (~18% opacity)
-    final treePaint = Paint()
-      ..color = (isDark ? GameTheme.primaryLight : GameTheme.primary)
-          .withValues(alpha: isDark ? 0.18 : 0.18);
-    for (final tx in [w * 0.12, w * 0.88]) {
-      final ty = h * 0.70;
-      final tree = Path()
-        ..moveTo(tx, ty - 28)
-        ..lineTo(tx + 10, ty)
-        ..lineTo(tx - 10, ty)
-        ..close();
-      canvas.drawPath(tree, treePaint);
-    }
-
-    // Subtle border around the stage card
     final borderPaint = Paint()
       ..color = isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder
       ..style = PaintingStyle.stroke

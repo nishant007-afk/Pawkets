@@ -529,13 +529,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 ),
               ),
 
-              const SizedBox(height: 28),
 
-              TactileButton(
-                text: 'Save Changes',
-                height: 52,
-                onPressed: _save,
-              ),
               const SizedBox(height: 16),
             ],
           ),

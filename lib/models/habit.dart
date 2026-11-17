@@ -82,7 +82,7 @@ enum HabitFrequency {
 enum HabitTimeOfDay {
   anytime(label: 'Anytime', icon: Icons.schedule_rounded),
   morning(label: 'Morning', icon: Icons.wb_twilight_rounded),
-  afternoon(label: 'Afternoon', icon: Icons.wb_sunny_rounded),
+  afternoon(label: 'Noon', icon: Icons.wb_sunny_rounded),
   evening(label: 'Evening', icon: Icons.bedtime_rounded);
 
   const HabitTimeOfDay({required this.label, required this.icon});
