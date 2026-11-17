@@ -72,6 +72,50 @@ class ProfileNotifier extends Notifier<UserProfile> {
     ref.read(storageServiceProvider).saveProfile(state);
   }
 
+  void addDewdrops(int amount) {
+    if (amount == 0) return;
+    final next = (state.dewdrops + amount).clamp(0, 999999);
+    state = state.copyWith(dewdrops: next);
+    ref.read(storageServiceProvider).saveProfile(state);
+  }
+
+  bool purchaseWithDewdrops(
+    String itemId,
+    int cost, {
+    bool isConsumable = false,
+  }) {
+    if (cost <= 0 || state.dewdrops < cost) return false;
+    if (!isConsumable && state.unlockedShopIds.contains(itemId)) return false;
+    if (itemId == 'perk_streak_shield' && state.streakShields >= 5) return false;
+
+    final nextIds = isConsumable
+        ? state.unlockedShopIds
+        : [...state.unlockedShopIds, itemId];
+    final nextShields = itemId == 'perk_streak_shield'
+        ? (state.streakShields + 1).clamp(0, 5)
+        : state.streakShields;
+
+    state = state.copyWith(
+      dewdrops: state.dewdrops - cost,
+      unlockedShopIds: nextIds,
+      streakShields: nextShields,
+    );
+    ref.read(storageServiceProvider).saveProfile(state);
+    return true;
+  }
+
+  void unlockWithAd(String itemId) {
+    if (itemId == 'reward_dewdrop_pouch') {
+      addDewdrops(25);
+      return;
+    }
+    if (state.unlockedShopIds.contains(itemId)) return;
+    state = state.copyWith(
+      unlockedShopIds: [...state.unlockedShopIds, itemId],
+    );
+    ref.read(storageServiceProvider).saveProfile(state);
+  }
+
   bool useStreakShield() {
     if (state.streakShields <= 0) return false;
     state = state.copyWith(streakShields: state.streakShields - 1);

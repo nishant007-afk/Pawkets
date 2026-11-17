@@ -6,7 +6,9 @@ import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
 import '../../services/feedback_service.dart';
 import '../widgets/pet_face_avatar.dart';
+import '../../models/shop_item.dart';
 import '../widgets/user_avatar_badge.dart';
+import 'sanctuary_shop_screen.dart';
 import '../widgets/tactile_widgets.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
@@ -225,11 +227,25 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       spacing: 12,
                       runSpacing: 12,
                       alignment: WrapAlignment.center,
-                      children: UserAvatarBadge.presets.map((preset) {
+                      children: UserAvatarBadge.allPresets.map((preset) {
+                        final profileState = ref.watch(profileProvider);
+                        final shopItem =
+                            SanctuaryShopCatalog.findByAvatarPreset(preset.id);
+                        final isLocked = shopItem != null &&
+                            !profileState.isShopItemUnlocked(shopItem.id);
                         final isSelected = _selectedAvatarPreset == preset.id;
                         return GestureDetector(
                           onTap: () {
                             FeedbackService.lightTap();
+                            if (isLocked) {
+                              Navigator.push(
+                                context,
+                                GameTheme.smoothRoute(
+                                  const SanctuaryShopScreen(),
+                                ),
+                              );
+                              return;
+                            }
                             setState(() {
                               _selectedAvatarPreset = preset.id;
                             });
@@ -237,22 +253,61 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 200),
-                                padding: const EdgeInsets.all(3),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: isSelected
-                                        ? primaryCol
-                                        : Colors.transparent,
-                                    width: 2.2,
+                              Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  AnimatedOpacity(
+                                    opacity: isLocked ? 0.55 : 1.0,
+                                    duration: const Duration(milliseconds: 180),
+                                    child: AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 200),
+                                      padding: const EdgeInsets.all(3),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: isSelected
+                                              ? primaryCol
+                                              : Colors.transparent,
+                                          width: 2.2,
+                                        ),
+                                      ),
+                                      child: UserAvatarBadge(
+                                        presetId: preset.id,
+                                        size: 46,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                                child: UserAvatarBadge(
-                                  presetId: preset.id,
-                                  size: 46,
-                                ),
+                                  if (isLocked)
+                                    Positioned(
+                                      right: -2,
+                                      bottom: -2,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 5,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: shopItem.adLocked
+                                              ? GameTheme.amberText(_isDark)
+                                              : primaryCol,
+                                          borderRadius: BorderRadius.circular(
+                                            GameRadius.pill,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          shopItem.adLocked
+                                              ? 'Ad'
+                                              : '${shopItem.dewdropCost}',
+                                          style: const TextStyle(
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w800,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                               const SizedBox(height: 4),
                               Text(

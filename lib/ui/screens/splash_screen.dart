@@ -70,7 +70,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   void _scheduleNavigation() {
     if (!widget.autoNavigate) return;
-    _navigationTimer = Timer(const Duration(milliseconds: 2750), () {
+    _navigationTimer = Timer(const Duration(milliseconds: 2800), () {
       if (!mounted) return;
 
       final storage = ref.read(storageServiceProvider);

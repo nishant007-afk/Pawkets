@@ -422,13 +422,17 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-              AnimatedSize(
-                duration: GameMotion.slow,
-                curve: GameMotion.standard,
-                alignment: Alignment.topCenter,
-                child: hideCalendar
-                    ? const SizedBox.shrink()
-                    : Column(
+              ClipRect(
+                child: AnimatedSize(
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: AnimatedOpacity(
+                    opacity: hideCalendar ? 0.0 : 1.0,
+                    duration: const Duration(milliseconds: 180),
+                    child: hideCalendar
+                        ? const SizedBox(width: double.infinity, height: 0)
+                        : Column(
                         children: [
                 const SizedBox(height: 16),
 
@@ -529,6 +533,8 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                 ),
                         ],
                       ),
+                  ),
+                ),
               ),
 
               const SizedBox(height: 14),

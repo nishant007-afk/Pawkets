@@ -19,6 +19,8 @@ class UserProfile {
   /// Kept separately so the leaderboard can show an honest weekly figure.
   final int weekXp;
   final String weekStartKey;
+  final int dewdrops;
+  final List<String> unlockedShopIds;
 
   const UserProfile({
     required this.id,
@@ -35,6 +37,8 @@ class UserProfile {
     this.doubleXpUntil,
     this.weekXp = 0,
     this.weekStartKey = '',
+    this.dewdrops = 30,
+    this.unlockedShopIds = const [],
   });
 
   String get effectiveDisplayName =>
@@ -44,6 +48,8 @@ class UserProfile {
       handle.isNotEmpty ? handle : '@${username.toLowerCase()}';
 
   RankTier get rankTier => RankTier.fromXp(totalLifetimeXp);
+
+  bool isShopItemUnlocked(String itemId) => unlockedShopIds.contains(itemId);
 
   bool get isDoubleXpActive =>
       doubleXpUntil != null && doubleXpUntil!.isAfter(DateTime.now());
@@ -70,6 +76,8 @@ class UserProfile {
     bool clearDoubleXp = false,
     int? weekXp,
     String? weekStartKey,
+    int? dewdrops,
+    List<String>? unlockedShopIds,
   }) {
     return UserProfile(
       id: id ?? this.id,
@@ -88,6 +96,8 @@ class UserProfile {
           : (doubleXpUntil ?? this.doubleXpUntil),
       weekXp: weekXp ?? this.weekXp,
       weekStartKey: weekStartKey ?? this.weekStartKey,
+      dewdrops: dewdrops ?? this.dewdrops,
+      unlockedShopIds: unlockedShopIds ?? this.unlockedShopIds,
     );
   }
 
@@ -107,6 +117,8 @@ class UserProfile {
       'doubleXpUntil': doubleXpUntil?.toIso8601String(),
       'weekXp': weekXp,
       'weekStartKey': weekStartKey,
+      'dewdrops': dewdrops,
+      'unlockedShopIds': unlockedShopIds,
     };
   }
 
@@ -132,6 +144,11 @@ class UserProfile {
       doubleXpUntil: doubleXpUntil,
       weekXp: (json['weekXp'] as num?)?.toInt() ?? 0,
       weekStartKey: json['weekStartKey'] as String? ?? '',
+      dewdrops: (json['dewdrops'] as num?)?.toInt() ?? 30,
+      unlockedShopIds: (json['unlockedShopIds'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
     );
   }
 }

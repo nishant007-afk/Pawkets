@@ -73,6 +73,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   ];
 
   late final TextEditingController _titleController;
+  final FocusNode _titleFocusNode = FocusNode();
   late final TextEditingController _notesController;
   late HabitFrequency _chosenFrequency;
   HabitTimeOfDay _chosenTimeOfDay = HabitTimeOfDay.anytime;
@@ -441,6 +442,9 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   void initState() {
     super.initState();
     _titleController = TextEditingController();
+    Future.delayed(const Duration(milliseconds: 300), () {
+      if (mounted) _titleFocusNode.requestFocus();
+    });
     _notesController = TextEditingController();
     _chosenFrequency = widget.initialFrequency;
   }
@@ -448,6 +452,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   @override
   void dispose() {
     _titleController.dispose();
+    _titleFocusNode.dispose();
     _notesController.dispose();
     super.dispose();
   }
@@ -669,7 +674,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 // Habit Name Input
                 TextField(
                   controller: _titleController,
-                  autofocus: true,
+                  focusNode: _titleFocusNode,
                   style: TextStyle(
                     fontFamily: GameTextStyles.bodyFamily,
                     fontSize: 16,

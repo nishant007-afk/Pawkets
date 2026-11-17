@@ -659,6 +659,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
               child: SmouiShake(
                 controller: _smouiShake,
                 child: AnimatedSize(
+                  clipBehavior: Clip.none,
                   duration: const Duration(milliseconds: 240),
                   curve: Curves.easeOutCubic,
                   alignment: Alignment.topCenter,
@@ -741,26 +742,30 @@ class _AuthPageState extends ConsumerState<AuthPage>
 
                           // Smooth Transition between Login and Signup Forms
                           AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 200),
+                            duration: const Duration(milliseconds: 260),
                             switchInCurve: Curves.easeOutCubic,
                             switchOutCurve: Curves.easeInCubic,
                             layoutBuilder: (currentChild, previousChildren) =>
-                                currentChild ?? const SizedBox.shrink(),
-                            transitionBuilder: (child, animation) {
-                              return FadeTransition(
-                                opacity: animation,
-                                child: SlideTransition(
-                                  position: Tween<Offset>(
-                                    begin: const Offset(0.0, 0.03),
-                                    end: Offset.zero,
-                                  ).animate(animation),
-                                  child: child,
-                                ),
-                              );
-                            },
+                                Stack(
+                              alignment: Alignment.topCenter,
+                              children: [
+                                if (currentChild != null) currentChild,
+                              ],
+                            ),
+                            transitionBuilder: (child, animation) =>
+                                FadeTransition(
+                              opacity: animation,
+                              child: child,
+                            ),
                             child: _isSignUp
-                                ? _buildSignUpForm(authState)
-                                : _buildLoginForm(authState),
+                                ? KeyedSubtree(
+                                    key: const ValueKey('signup_form'),
+                                    child: _buildSignUpForm(authState),
+                                  )
+                                : KeyedSubtree(
+                                    key: const ValueKey('login_form'),
+                                    child: _buildLoginForm(authState),
+                                  ),
                           ),
 
                           const SizedBox(height: 16),

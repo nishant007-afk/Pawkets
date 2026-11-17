@@ -20,6 +20,7 @@ import 'auth_page.dart';
 import 'contact_page.dart';
 import 'edit_profile_screen.dart';
 import 'pet_garden_screen.dart';
+import 'sanctuary_shop_screen.dart';
 import 'privacy_policy_page.dart';
 import 'terms_of_service_page.dart';
 
@@ -413,6 +414,61 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               _buildInsetContainer(
                 isDark: isDark,
                 children: [
+                  _buildCleanTile(
+                    title: 'Sanctuary Shop',
+                    subtitle: '${profile.dewdrops} Dewdrops · Avatars & Shields',
+                    tp: tp,
+                    ts: ts,
+                    onTap: () {
+                      FeedbackService.lightTap();
+                      Navigator.push(
+                        context,
+                        GameTheme.smoothRoute(const SanctuaryShopScreen()),
+                      );
+                    },
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: GameTheme.primarySurfaceOf(isDark),
+                            borderRadius: BorderRadius.circular(GameRadius.pill),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.water_drop_rounded,
+                                size: 12,
+                                color: primaryCol,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                '${profile.dewdrops}',
+                                style: TextStyle(
+                                  fontFamily: GameTextStyles.monoFamily,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: primaryCol,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: tm,
+                        ),
+                      ],
+                    ),
+                  ),
+                  _buildHairlineDivider(isDark),
                   _buildCleanTile(
                     title: 'Companion Sanctuary',
                     subtitle:
