@@ -396,8 +396,8 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               ),
 
               AnimatedSize(
-                duration: GameMotion.standard,
-                curve: Curves.easeOutCubic,
+                duration: GameMotion.slow,
+                curve: GameMotion.standard,
                 alignment: Alignment.topCenter,
                 child: hideCalendar
                     ? const SizedBox.shrink()
