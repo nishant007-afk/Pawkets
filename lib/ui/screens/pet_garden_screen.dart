@@ -516,7 +516,6 @@ class _SanctuaryPedestalBackdropPainter extends CustomPainter {
       isDark: isDark,
       phase: 0.25,
       horizonBias: 0.62,
-      drawMotes: false,
     );
     final w = size.width;
     final h = size.height;

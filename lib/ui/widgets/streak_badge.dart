@@ -94,8 +94,10 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
                 width: 72,
                 height: 72,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: widget.streakDays > 0 ? const [Color(0xFFD6A043), Color(0xFFB7791F)] : const [GameTheme.primaryLight, GameTheme.primary],
+                  gradient: LinearGradient(
+                    colors: widget.streakDays > 0
+                        ? const [Color(0xFFD6A043), Color(0xFFB7791F)]
+                        : const [Color(0xFF73A983), Color(0xFF4A7C59)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
