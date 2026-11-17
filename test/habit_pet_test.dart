@@ -656,6 +656,8 @@ void main() {
           find.ancestor(of: submitFinder, matching: find.byType(ElevatedButton)),
         );
         expect(submitButton.onPressed, isNull);
+
+        await tester.pump(const Duration(milliseconds: 350));
       },
     );
 
