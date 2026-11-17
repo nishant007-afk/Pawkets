@@ -95,7 +95,7 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
                 height: 72,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFFF97316), Color(0xFFEA580C)],
+                    colors: widget.streakDays > 0 ? const [Color(0xFFD6A043), Color(0xFFB7791F)] : const [GameTheme.primaryLight, GameTheme.primary],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -229,7 +229,7 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
     final hasStreak = widget.streakDays > 0;
 
     final flameColor = hasStreak
-        ? const Color(0xFFF97316)
+        ? GameTheme.primary
         : GameTheme.textMutedOf(isDark);
 
     final pillBg = hasStreak
@@ -264,7 +264,7 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
             boxShadow: hasStreak
                 ? [
                     BoxShadow(
-                      color: const Color(0xFFF97316).withValues(alpha: 0.14),
+                      color: GameTheme.primary.withValues(alpha: 0.14),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),

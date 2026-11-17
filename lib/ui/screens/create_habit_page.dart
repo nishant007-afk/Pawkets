@@ -238,7 +238,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     FeedbackService.lightTap();
     showPawketsSheet(
       context,
-      title: 'Curated Routines & Bundles',
+      title: 'Habit Templates',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -622,7 +622,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
         body: SafeArea(
           child: SingleChildScrollView(
             physics: const ClampingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -649,12 +649,12 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                     TextButton.icon(
                       onPressed: _showCuratedBundlesSheet,
                       icon: Icon(
-                        Icons.auto_awesome_outlined,
+                        Icons.dashboard_customize_outlined,
                         size: 16,
                         color: primaryCol,
                       ),
                       label: Text(
-                        'Bundles',
+                        'Templates',
                         style: TextStyle(
                           fontFamily: GameTextStyles.bodyFamily,
                           fontSize: 12.5,
@@ -867,36 +867,77 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 ),
                 const SizedBox(height: 8),
                 Container(
+                  height: 44,
                   decoration: BoxDecoration(
                     color: GameTheme.surfaceElevatedOf(isDark),
-                    borderRadius: BorderRadius.circular(GameRadius.md),
+                    borderRadius: BorderRadius.circular(GameRadius.lg),
                     border: Border.all(color: borderColor, width: 0.8),
                   ),
-                  padding: const EdgeInsets.all(3),
-                  child: Row(
-                    children: [
-                      _buildFrequencyTab(
-                        'Daily',
-                        HabitFrequency.daily,
-                        isDark,
-                        textPrimary,
-                        textSecondary,
-                      ),
-                      _buildFrequencyTab(
-                        'Specific Days',
-                        HabitFrequency.weekly,
-                        isDark,
-                        textPrimary,
-                        textSecondary,
-                      ),
-                      _buildFrequencyTab(
-                        'Monthly',
-                        HabitFrequency.monthly,
-                        isDark,
-                        textPrimary,
-                        textSecondary,
-                      ),
-                    ],
+                  padding: const EdgeInsets.all(4),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final pillWidth = constraints.maxWidth / 3;
+                      final selectedIndex = _chosenFrequency.index;
+                      final primaryCol = GameTheme.primaryOf(isDark);
+                      final onPrimaryCol = GameTheme.onPrimaryOf(isDark);
+
+                      return Stack(
+                        children: [
+                          AnimatedPositioned(
+                            duration: const Duration(milliseconds: 240),
+                            curve: Curves.easeOutCubic,
+                            left: selectedIndex * pillWidth,
+                            top: 0,
+                            width: pillWidth,
+                            height: 36,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: primaryCol,
+                                borderRadius:
+                                    BorderRadius.circular(GameRadius.md),
+                              ),
+                            ),
+                          ),
+                          Row(
+                            children: [
+                              for (final entry in const [
+                                (HabitFrequency.daily, 'Daily'),
+                                (HabitFrequency.weekly, 'Specific Days'),
+                                (HabitFrequency.monthly, 'Monthly'),
+                              ])
+                                Expanded(
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () {
+                                      FeedbackService.lightTap();
+                                      setState(() => _chosenFrequency = entry.$1);
+                                    },
+                                    child: Container(
+                                      height: 36,
+                                      alignment: Alignment.center,
+                                      child: AnimatedDefaultTextStyle(
+                                        duration:
+                                            const Duration(milliseconds: 180),
+                                        style: TextStyle(
+                                          fontFamily: GameTextStyles.bodyFamily,
+                                          fontSize: 12.5,
+                                          fontWeight: _chosenFrequency == entry.$1
+                                              ? FontWeight.w700
+                                              : FontWeight.w600,
+                                          color: _chosenFrequency == entry.$1
+                                              ? onPrimaryCol
+                                              : textSecondary,
+                                        ),
+                                        child: Text(entry.$2),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
 
@@ -1114,6 +1155,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 28),
               ],
             ),
           ),

@@ -76,6 +76,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
 
   void _save() {
+    FocusManager.instance.primaryFocus?.unfocus();
     final storage = ref.read(storageServiceProvider);
     final profile = ref.read(profileProvider);
     final pet = ref.read(petProvider);
@@ -205,12 +206,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               const SizedBox(height: 8),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: surfaceCard,
-                  borderRadius: BorderRadius.circular(GameRadius.lg),
-                  border: Border.all(color: borderSubtle, width: 1.0),
-                ),
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Column(
                   children: [
                     _buildAvatarPreview(),
@@ -288,12 +284,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               const SizedBox(height: 8),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: surfaceCard,
-                  borderRadius: BorderRadius.circular(GameRadius.lg),
-                  border: Border.all(color: borderSubtle, width: 1.0),
-                ),
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -371,12 +362,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               const SizedBox(height: 8),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: surfaceCard,
-                  borderRadius: BorderRadius.circular(GameRadius.lg),
-                  border: Border.all(color: borderSubtle, width: 1.0),
-                ),
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -467,12 +453,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               const SizedBox(height: 8),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: surfaceCard,
-                  borderRadius: BorderRadius.circular(GameRadius.lg),
-                  border: Border.all(color: borderSubtle, width: 1.0),
-                ),
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

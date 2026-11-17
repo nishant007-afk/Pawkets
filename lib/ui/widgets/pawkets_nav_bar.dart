@@ -70,7 +70,8 @@ class PawketsNavBar extends StatelessWidget {
               color: Colors.transparent,
               child: InkWell(
                 borderRadius: BorderRadius.circular(GameRadius.lg),
-                splashColor: activeColor.withValues(alpha: 0.1),
+                splashColor: Colors.transparent,
+                splashFactory: NoSplash.splashFactory,
                 highlightColor: Colors.transparent,
                 onTap: () {
                   FeedbackService.lightTap();

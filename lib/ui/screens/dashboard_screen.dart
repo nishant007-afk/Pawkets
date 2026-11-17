@@ -367,7 +367,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     );
 
     return Scaffold(
-      backgroundColor: GameTheme.canvasOf(isDark),
+      backgroundColor: GameTheme.surfaceOf(isDark),
       body: Stack(
         children: [
           AnimatedSwitcher(
@@ -401,7 +401,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                           isDark: isDark,
                         ),
                       ),
-                      SliverToBoxAdapter(
+                      SliverFillRemaining(
+                        hasScrollBody: false,
                         child: _buildOverlappingHabitsSheet(
                           context: context,
                           pendingHabits: pendingHabits,
@@ -823,6 +824,29 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               ),
             ),
           ),
+
+          // 4. Seamless rounded top cap for the habits sheet below (no Transform.translate gap)
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            height: 24,
+            child: Container(
+              decoration: BoxDecoration(
+                color: GameTheme.surfaceOf(isDark),
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(32),
+                  topRight: Radius.circular(32),
+                ),
+                border: Border(
+                  top: BorderSide(
+                    color: GameTheme.borderOf(isDark),
+                    width: 0.8,
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -842,24 +866,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     required bool isDark,
     required Pet pet,
   }) {
-    return Transform.translate(
-      offset: const Offset(0, -20),
-      child: Container(
+    return Container(
         width: double.infinity,
-        decoration: BoxDecoration(
-          color: GameTheme.surfaceOf(isDark),
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(32),
-            topRight: Radius.circular(32),
-          ),
-          border: Border(
-            top: BorderSide(
-              color: borderSubtle,
-              width: 0.8,
-            ),
-          ),
-        ),
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 60),
+        color: GameTheme.surfaceOf(isDark),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1184,7 +1194,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             const SizedBox(height: 12),
           ],
         ),
-      ),
     );
   }
 

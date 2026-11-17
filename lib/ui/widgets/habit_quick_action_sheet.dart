@@ -57,6 +57,7 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
   }
 
   void _save() {
+    FocusManager.instance.primaryFocus?.unfocus();
     final newTitle = SecurityUtils.sanitizeText(
       _titleController.text,
       maxLength: 80,
