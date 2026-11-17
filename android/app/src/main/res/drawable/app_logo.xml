@@ -23,12 +23,12 @@
         </aapt:attr>
     </path>
 
-    <!-- Soft Ambient Center Glow -->
-    <path android:pathData="M48,22 A26,26 0 1,1 47.9,22 Z">
+    <!-- Soft Inner Glow -->
+    <path android:pathData="M48,24 A26,26 0 1,1 47.9,24 Z">
         <aapt:attr name="android:fillColor">
             <gradient
                 android:centerX="48"
-                android:centerY="50"
+                android:centerY="52"
                 android:gradientRadius="26"
                 android:type="radial">
                 <item android:offset="0.0" android:color="#2EFFFFFF" />
@@ -37,33 +37,40 @@
         </aapt:attr>
     </path>
 
-    <!-- Mascot Ears (centered at x=48) -->
-    <path android:fillColor="#F5F6F2" android:pathData="M29,43 A8,8 0 1,1 28.9,43 Z" />
-    <path android:fillColor="#F5F6F2" android:pathData="M67,43 A8,8 0 1,1 66.9,43 Z" />
-    <path android:fillColor="#8EB99A" android:pathData="M29,43 A4.5,4.5 0 1,1 28.9,43 Z" />
-    <path android:fillColor="#8EB99A" android:pathData="M67,43 A4.5,4.5 0 1,1 66.9,43 Z" />
+    <!-- Mascot Ears -->
+    <path android:fillColor="#F5F6F2" android:pathData="M29,47 A7.5,7.5 0 1,1 28.9,47 Z" />
+    <path android:fillColor="#F5F6F2" android:pathData="M67,47 A7.5,7.5 0 1,1 66.9,47 Z" />
+    <path android:fillColor="#8EB99A" android:pathData="M29,47 A4.2,4.2 0 1,1 28.9,47 Z" />
+    <path android:fillColor="#8EB99A" android:pathData="M67,47 A4.2,4.2 0 1,1 66.9,47 Z" />
 
-    <!-- Mascot Head (centered at x=48, y=56) -->
+    <!-- Mascot Head -->
     <path
         android:fillColor="#F5F6F2"
-        android:pathData="M26,57 C26,44 36,37 48,37 C60,37 70,44 70,57 C70,69 60,76 48,76 C36,76 26,69 26,57 Z" />
+        android:pathData="M26,59 C26,46 36,39 48,39 C60,39 70,46 70,59 C70,71 60,77 48,77 C36,77 26,71 26,59 Z" />
 
-    <!-- Festive Santa Hat -->
+    <!-- Plush Curved Santa Hat -->
+    <!-- Back drooping tail shadow -->
     <path
-        android:fillColor="#C94A4A"
-        android:pathData="M31,39 C35,23 50,18 63,22 C66,23 68,26 67,29 C62,28 57,33 59,39 Z" />
+        android:fillColor="#A93333"
+        android:pathData="M55,23 C64,23 70,29 69,36 C65,36 62,33 59,30 Z" />
+    <!-- Main draped red felt cone -->
+    <path
+        android:fillColor="#D14747"
+        android:pathData="M30,41 C31,26 42,18 54,19 C63,20 69,26 68,34 C63,31 58,34 61,41 Z" />
+    <!-- Curved fluffy white brim hugging forehead -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M66,24 A4.8,4.8 0 1,1 65.9,24 Z" />
+        android:pathData="M28,42 C34,37 60,37 66,42 C67,44 65,46 62,45.5 C54,43 40,43 32,45.5 C29,46 27,44 28,42 Z" />
+    <!-- Fluffy white pom-pom -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M29,39 C29,36 65,36 65,39 C65,42.5 29,42.5 29,39 Z" />
+        android:pathData="M68.5,31 A4.6,4.6 0 1,1 68.4,31 Z" />
 
     <!-- Calm Smiling Eyes -->
-    <path android:strokeColor="#233329" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M36,56 Q40,51.5 44,56" />
-    <path android:strokeColor="#233329" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M52,56 Q56,51.5 60,56" />
+    <path android:strokeColor="#233329" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M36,57.5 Q40,53 44,57.5" />
+    <path android:strokeColor="#233329" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M52,57.5 Q56,53 60,57.5" />
 
     <!-- Nose & Gentle Smile -->
-    <path android:fillColor="#233329" android:pathData="M46,60 L50,60 L48,62.5 Z" />
-    <path android:strokeColor="#233329" android:strokeWidth="1.8" android:strokeLineCap="round" android:pathData="M44,64 Q46,66 48,64 Q50,66 52,64" />
+    <path android:fillColor="#233329" android:pathData="M46,61.5 L50,61.5 L48,64 Z" />
+    <path android:strokeColor="#233329" android:strokeWidth="1.8" android:strokeLineCap="round" android:pathData="M44,65.5 Q46,67.5 48,65.5 Q50,67.5 52,65.5" />
 </vector>

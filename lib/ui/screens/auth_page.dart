@@ -638,7 +638,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
         child: SingleChildScrollView(
           controller: _sheetScrollCtl,
           physics: const ClampingScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(24, 14, 24, 32 + bottomPadding),
+          padding: EdgeInsets.fromLTRB(24, 22, 24, 32 + bottomPadding),
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
@@ -655,18 +655,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            // Subtle Handle Bar
-                            Center(
-                              child: Container(
-                                width: 36,
-                                height: 4,
-                                decoration: BoxDecoration(
-                                  color: _isDark ? Colors.white24 : Colors.black12,
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
+
 
                             // Title & Subtitle
                             Text(

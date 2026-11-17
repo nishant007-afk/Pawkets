@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -164,16 +166,18 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               ),
             ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          key: const ValueKey('habits-content'),
-          physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(
-            horizontal: 20,
-            vertical: 16,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+        child: Column(
+          children: [
+            // Pinned Header (has Search, Archive & Jump to Today controls)
+            ClipRect(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                child: Container(
+                  color: GameTheme.canvasOf(isDark).withValues(alpha: 0.88),
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
               // ── Header Title & Actions ─────────────────────────────
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -405,7 +409,19 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                 secondChild:
                     const SizedBox(width: double.infinity, height: 0),
               ),
-
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                key: const ValueKey('habits-content'),
+                physics: const ClampingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
               AnimatedSize(
                 duration: GameMotion.slow,
                 curve: GameMotion.standard,
@@ -637,6 +653,9 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               const SizedBox(height: 14),
             ],
           ),
+        ),
+            ),
+          ],
         ),
       ),
     );

@@ -423,6 +423,27 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     ),
                   ),
           ),
+          // Status bar fade gradient (non-blocking) so scrolling content fades before the clock
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: MediaQuery.paddingOf(context).top + 16,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      GameTheme.canvasOf(isDark).withValues(alpha: 0.85),
+                      GameTheme.canvasOf(isDark).withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -472,7 +493,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           SafeArea(
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
+              padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top > 0 ? 8 : 16, 20, 36),
               child: Column(
                 children: [
                   // Top Bar: Compact Streak / Shield Pill on Right (keeps scenery open)
@@ -827,29 +848,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Center sheet handle indicator
-            Center(
-              child: Container(
-                width: 38,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white24 : Colors.black12,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Inline streak recovery banner
-            if (_recoveryMessage != null) ...[
-              _buildRecoveryBanner(
-                textPrimary: textPrimary,
-                textSecondary: textSecondary,
-                surfaceRaised: surfaceRaised,
-                borderSubtle: borderSubtle,
-              ),
-              const SizedBox(height: 14),
-            ],
+            const SizedBox(height: 4),
 
             // Section Header
             Row(
@@ -1088,7 +1087,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               ),
             ],
 
-            // ── Completed Today (Collapsible Accordion) ───────────
+            // ── Completed Today (Animated Collapsible Accordion) ──
             if (completedHabits.isNotEmpty) ...[
               const SizedBox(height: 18),
               GestureDetector(
@@ -1111,44 +1110,61 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                           color: textPrimary,
                         ),
                       ),
-                      Icon(
-                        _isCompletedExpanded
-                            ? Icons.keyboard_arrow_up_rounded
-                            : Icons.keyboard_arrow_down_rounded,
-                        color: textSecondary,
-                        size: 22,
+                      AnimatedRotation(
+                        turns: _isCompletedExpanded ? 0.5 : 0.0,
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        child: Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: textSecondary,
+                          size: 22,
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
-              if (_isCompletedExpanded) ...[
-                for (int i = 0; i < completedHabits.length; i++) ...[
-                  _buildDashboardHabitItem(
-                    key: ValueKey(completedHabits[i].id),
-                    habit: completedHabits[i],
-                    onToggle: () {
-                      FeedbackService.habitCompleted();
-                      final habit = completedHabits[i];
-                      final result = ref
-                          .read(habitsProvider.notifier)
-                          .toggleHabit(habit.id);
-                      HabitToggleFeedback.afterToggle(
-                        context,
-                        ref,
-                        habitId: habit.id,
-                        result: result,
-                      );
-                    },
-                    textPrimary: textPrimary,
-                    textSecondary: textSecondary,
-                    borderSubtle: borderSubtle,
-                    isDark: isDark,
-                  ),
-                  if (i < completedHabits.length - 1) const SizedBox(height: 8),
-                ],
-              ],
+              const SizedBox(height: 6),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: AnimatedOpacity(
+                  opacity: _isCompletedExpanded ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 180),
+                  child: _isCompletedExpanded
+                      ? Column(
+                          children: [
+                            for (int i = 0; i < completedHabits.length; i++) ...[
+                              _buildDashboardHabitItem(
+                                key: ValueKey(completedHabits[i].id),
+                                habit: completedHabits[i],
+                                onToggle: () {
+                                  FeedbackService.habitCompleted();
+                                  final habit = completedHabits[i];
+                                  final result = ref
+                                      .read(habitsProvider.notifier)
+                                      .toggleHabit(habit.id);
+                                  HabitToggleFeedback.afterToggle(
+                                    context,
+                                    ref,
+                                    habitId: habit.id,
+                                    result: result,
+                                  );
+                                },
+                                textPrimary: textPrimary,
+                                textSecondary: textSecondary,
+                                borderSubtle: borderSubtle,
+                                isDark: isDark,
+                              ),
+                              if (i < completedHabits.length - 1)
+                                const SizedBox(height: 8),
+                            ],
+                          ],
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ),
             ],
                 ],
               ),
