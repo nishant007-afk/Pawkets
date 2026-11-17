@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/game_theme.dart';
 
-/// Draws a calm, organic atmospheric Botanical Sage sanctuary landscape
-/// using smooth cubic-Bezier mist layers, soft radial light blooms,
-/// and rounded botanical canopies (~18-22% opacity).
+/// Draws a calm Botanical Sage sanctuary landscape:
+/// - Soft clouds floating high in the sky ABOVE the hills
+/// - Subtle pine trees nestled along the distant ridge
+/// - Smooth continuous rolling sage hills (~18% opacity)
 class SanctuarySceneryPainter {
   SanctuarySceneryPainter._();
 
@@ -16,13 +17,13 @@ class SanctuarySceneryPainter {
     required double phase,
     double horizonBias = 0.62,
     double opacityScale = 1.0,
-    bool drawCanopies = true,
-    bool drawMotes = true,
+    bool drawTrees = true,
+    bool drawClouds = true,
   }) {
     final w = size.width;
     final h = size.height;
     final wave = math.sin(phase * math.pi * 2);
-    final drift = (phase - 0.5) * 10.0;
+    final drift = (phase - 0.5) * 14.0;
     final sage = isDark ? GameTheme.primaryLight : GameTheme.primary;
     final baseCanvas = GameTheme.canvasOf(isDark);
 
@@ -33,58 +34,91 @@ class SanctuarySceneryPainter {
         end: Alignment.bottomCenter,
         colors: [
           baseCanvas,
-          sage.withValues(alpha: (isDark ? 0.06 : 0.05) * opacityScale),
-          sage.withValues(alpha: (isDark ? 0.13 : 0.10) * opacityScale),
+          sage.withValues(alpha: (isDark ? 0.05 : 0.04) * opacityScale),
+          sage.withValues(alpha: (isDark ? 0.11 : 0.09) * opacityScale),
         ],
-        stops: const [0.0, 0.52, 1.0],
+        stops: const [0.0, 0.55, 1.0],
       ).createShader(Rect.fromLTWH(0, 0, w, h));
     canvas.drawRect(Rect.fromLTWH(0, 0, w, h), skyPaint);
 
-    // 2. Soft diffused radial glow (sun/moon aura without hard circles)
-    final auraCenter = Offset(w * 0.78 + drift * 0.3, h * (horizonBias - 0.34));
+    // 2. Single subtle radial sky glow high above the ridge
+    final auraCenter = Offset(w * 0.76, h * (horizonBias - 0.30).clamp(0.08, 0.45));
     final auraRadius = w * 0.42;
-    final auraPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          sage.withValues(alpha: (isDark ? 0.16 : 0.13) * opacityScale),
-          sage.withValues(alpha: (isDark ? 0.05 : 0.04) * opacityScale),
-          Colors.transparent,
-        ],
-        stops: const [0.0, 0.48, 1.0],
-      ).createShader(Rect.fromCircle(center: auraCenter, radius: auraRadius));
-    canvas.drawCircle(auraCenter, auraRadius, auraPaint);
+    canvas.drawCircle(
+      auraCenter,
+      auraRadius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            sage.withValues(alpha: (isDark ? 0.12 : 0.10) * opacityScale),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromCircle(center: auraCenter, radius: auraRadius)),
+    );
 
-    // Secondary soft warm-mist bloom on left
-    final leftBloomCenter = Offset(w * 0.18 - drift * 0.25, h * (horizonBias - 0.24));
-    final leftBloomPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          (isDark ? GameTheme.accentAmber : sage)
-              .withValues(alpha: (isDark ? 0.07 : 0.08) * opacityScale),
-          Colors.transparent,
-        ],
-      ).createShader(Rect.fromCircle(center: leftBloomCenter, radius: w * 0.32));
-    canvas.drawCircle(leftBloomCenter, w * 0.32, leftBloomPaint);
-
-    // 3. Distant organic misty ridge (smooth cubic Beziers)
+    // 3. Soft minimal clouds HIGH in the sky (strictly above farY)
     final farY = h * horizonBias;
+    if (drawClouds) {
+      final cloudColor = (isDark ? GameTheme.primaryLight : Colors.white)
+          .withValues(alpha: (isDark ? 0.08 : 0.55) * opacityScale);
+      final cloudPaint = Paint()..color = cloudColor;
+
+      void drawSoftCloud(double cx, double cy, double cw) {
+        final r = cw * 0.22;
+        final path = Path()
+          ..addRRect(RRect.fromRectAndRadius(
+            Rect.fromCenter(center: Offset(cx, cy), width: cw, height: r * 1.4),
+            Radius.circular(r),
+          ))
+          ..addOval(Rect.fromCircle(
+            center: Offset(cx - cw * 0.16, cy - r * 0.45),
+            radius: r * 0.85,
+          ))
+          ..addOval(Rect.fromCircle(
+            center: Offset(cx + cw * 0.12, cy - r * 0.65),
+            radius: r * 1.05,
+          ));
+        canvas.drawPath(path, cloudPaint);
+      }
+
+      drawSoftCloud(w * 0.22 + drift * 0.5, (farY * 0.36).clamp(18.0, farY - 48), 52);
+      drawSoftCloud(w * 0.72 - drift * 0.4, (farY * 0.26).clamp(14.0, farY - 58), 42);
+    }
+
+    // 4. Pine trees standing along the distant ridge
+    if (drawTrees) {
+      final treePaint = Paint()
+        ..color = sage.withValues(alpha: (isDark ? 0.18 : 0.16) * opacityScale);
+
+      void drawPine(double tx, double baseY, double scale) {
+        final tree = Path()
+          ..moveTo(tx, baseY - 34 * scale)
+          ..lineTo(tx + 9 * scale, baseY - 12 * scale)
+          ..lineTo(tx - 9 * scale, baseY - 12 * scale)
+          ..close()
+          ..moveTo(tx, baseY - 22 * scale)
+          ..lineTo(tx + 12 * scale, baseY + 4 * scale)
+          ..lineTo(tx - 12 * scale, baseY + 4 * scale)
+          ..close();
+        canvas.drawPath(tree, treePaint);
+      }
+
+      drawPine(w * 0.09, farY + 4, 0.85);
+      drawPine(w * 0.16, farY + 1, 1.05);
+      drawPine(w * 0.82, farY - 2, 0.95);
+      drawPine(w * 0.90, farY + 2, 0.78);
+    }
+
+    // 5. Distant smooth misty ridge
     final farRidge = Path()
-      ..moveTo(0, farY)
+      ..moveTo(0, farY + 6)
       ..cubicTo(
-        w * 0.22,
-        farY - 26 + wave * 2.5,
-        w * 0.46,
-        farY + 14 - wave * 2.0,
-        w * 0.72,
-        farY - 18 + wave * 2.0,
-      )
-      ..cubicTo(
-        w * 0.86,
-        farY - 32,
-        w * 0.94,
-        farY - 10,
+        w * 0.28,
+        farY - 18 + wave * 1.8,
+        w * 0.62,
+        farY + 10 - wave * 1.4,
         w,
-        farY - 14,
+        farY - 10,
       )
       ..lineTo(w, h)
       ..lineTo(0, h)
@@ -92,46 +126,20 @@ class SanctuarySceneryPainter {
     canvas.drawPath(
       farRidge,
       Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            sage.withValues(alpha: (isDark ? 0.12 : 0.11) * opacityScale),
-            sage.withValues(alpha: (isDark ? 0.05 : 0.04) * opacityScale),
-          ],
-        ).createShader(Rect.fromLTWH(0, farY - 32, w, h - farY + 32)),
+        ..color = sage.withValues(alpha: (isDark ? 0.10 : 0.09) * opacityScale),
     );
 
-    // 4. Organic rounded botanical canopies along the ridge (no rigid triangles)
-    if (drawCanopies) {
-      final canopyPaint = Paint()
-        ..color = sage.withValues(alpha: (isDark ? 0.15 : 0.14) * opacityScale);
-
-      void drawCanopyCluster(double cx, double cy, double r) {
-        final path = Path()
-          ..addOval(Rect.fromCircle(center: Offset(cx, cy), radius: r))
-          ..addOval(Rect.fromCircle(center: Offset(cx - r * 0.72, cy + r * 0.28), radius: r * 0.72))
-          ..addOval(Rect.fromCircle(center: Offset(cx + r * 0.76, cy + r * 0.32), radius: r * 0.68));
-        canvas.drawPath(path, canopyPaint);
-      }
-
-      drawCanopyCluster(w * 0.10, farY + 4, 15);
-      drawCanopyCluster(w * 0.24, farY - 4, 11);
-      drawCanopyCluster(w * 0.84, farY - 6, 16);
-      drawCanopyCluster(w * 0.94, farY + 3, 12);
-    }
-
-    // 5. Midground rolling meadow
-    final midY = h * (horizonBias + 0.09);
+    // 6. Midground rolling sage meadow
+    final midY = h * (horizonBias + 0.10);
     final midHill = Path()
-      ..moveTo(0, midY + 8)
+      ..moveTo(0, midY + 4)
       ..cubicTo(
-        w * 0.28,
-        midY - 22 - wave * 1.5,
-        w * 0.56,
-        midY + 20 + wave * 1.5,
+        w * 0.32,
+        midY - 18 - wave * 1.4,
+        w * 0.66,
+        midY + 14 + wave * 1.4,
         w,
-        midY - 12,
+        midY - 8,
       )
       ..lineTo(w, h)
       ..lineTo(0, h)
@@ -139,25 +147,18 @@ class SanctuarySceneryPainter {
     canvas.drawPath(
       midHill,
       Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            sage.withValues(alpha: (isDark ? 0.17 : 0.15) * opacityScale),
-            sage.withValues(alpha: (isDark ? 0.09 : 0.08) * opacityScale),
-          ],
-        ).createShader(Rect.fromLTWH(0, midY - 22, w, h - midY + 22)),
+        ..color = sage.withValues(alpha: (isDark ? 0.15 : 0.13) * opacityScale),
     );
 
-    // 6. Foreground gentle sanctuary slope
-    final foreY = h * (horizonBias + 0.18);
+    // 7. Foreground gentle sanctuary slope
+    final foreY = h * (horizonBias + 0.20);
     final foreHill = Path()
-      ..moveTo(0, foreY - 6)
+      ..moveTo(0, foreY - 4)
       ..cubicTo(
-        w * 0.34,
-        foreY + 18,
-        w * 0.68,
-        foreY - 20,
+        w * 0.36,
+        foreY + 14,
+        w * 0.72,
+        foreY - 14,
         w,
         foreY + 4,
       )
@@ -167,32 +168,7 @@ class SanctuarySceneryPainter {
     canvas.drawPath(
       foreHill,
       Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            sage.withValues(alpha: (isDark ? 0.22 : 0.20) * opacityScale),
-            sage.withValues(alpha: (isDark ? 0.14 : 0.12) * opacityScale),
-          ],
-        ).createShader(Rect.fromLTWH(0, foreY - 20, w, h - foreY + 20)),
+        ..color = sage.withValues(alpha: (isDark ? 0.20 : 0.18) * opacityScale),
     );
-
-    // 7. Soft floating botanical motes
-    if (drawMotes) {
-      for (int i = 0; i < 6; i++) {
-        final angle = phase * math.pi * 2 + (i * 1.15);
-        final mx = (w * 0.12) + (i * w * 0.15) + math.cos(angle) * 7;
-        final my = (h * (horizonBias - 0.26)) + math.sin(angle * 1.2) * 10;
-        final r = 1.8 + (i % 2) * 0.9;
-        canvas.drawCircle(
-          Offset(mx, my),
-          r,
-          Paint()
-            ..color = sage.withValues(
-              alpha: ((isDark ? 0.28 : 0.22) + 0.06 * wave) * opacityScale,
-            ),
-        );
-      }
-    }
   }
 }

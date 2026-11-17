@@ -44,6 +44,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
   static bool _isGoogleSignInInitialized = false;
 
   late final AnimationController _ambientCtl;
+  final ScrollController _sheetScrollCtl = ScrollController();
   late final SmouiShakeController _smouiShake;
 
   // Login Controllers & Focus Nodes
@@ -110,6 +111,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
   void dispose() {
     _smouiShake.dispose();
     _ambientCtl.dispose();
+    _sheetScrollCtl.dispose();
     _loginEmailFocus.dispose();
     _loginPasswordFocus.dispose();
     _signupNameFocus.dispose();
@@ -503,26 +505,23 @@ class _AuthPageState extends ConsumerState<AuthPage>
         }
       },
       child: Scaffold(
-      backgroundColor: _canvasBg,
+      backgroundColor: _sheetBg,
       resizeToAvoidBottomInset: true,
-      body: Column(
+      body: Stack(
         children: [
-          // 1. Fixed Calm Gamified Scenery Header (never covered when sheet scrolls)
-          SizedBox(
+          // 1. Fixed Calm Scenery Header at Top
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
             height: headerHeight,
-            width: double.infinity,
             child: _buildHeader(context, headerHeight),
           ),
 
-          // 2. Scrollable Rounded Auth Sheet below the scenery
-          Expanded(
-            child: Transform.translate(
-              offset: const Offset(0, -24),
-              child: SizedBox(
-                height: double.infinity,
-                child: _buildSheetContainer(authState),
-              ),
-            ),
+          // 2. Rounded Auth Sheet filling 100% down to bottom edge (zero color gap)
+          Positioned.fill(
+            top: headerHeight - 24,
+            child: _buildSheetContainer(authState),
           ),
         ],
       ),
@@ -636,6 +635,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
           topRight: Radius.circular(GameRadius.xxl),
         ),
         child: SingleChildScrollView(
+          controller: _sheetScrollCtl,
           physics: const ClampingScrollPhysics(),
           padding: EdgeInsets.fromLTRB(24, 14, 24, 32 + bottomPadding),
           child: Align(

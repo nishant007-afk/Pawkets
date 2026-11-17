@@ -260,14 +260,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               if (isGuest) ...[
                 const SizedBox(height: 14),
                 Container(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                   decoration: BoxDecoration(
                     color: GameTheme.primarySurfaceOf(isDark),
-                    borderRadius: BorderRadius.circular(GameRadius.lg),
-                    border: Border.all(
-                      color: primaryCol.withValues(alpha: 0.35),
-                      width: 1,
-                    ),
+                    borderRadius: BorderRadius.circular(GameRadius.md),
                   ),
                   child: Row(
                     children: [
