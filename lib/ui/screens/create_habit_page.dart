@@ -335,7 +335,6 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                   const SizedBox(height: 14),
                   PawketsButton(
                     text: 'Adopt Entire Routine',
-                    outlined: true,
                     onTap: () {
                       Navigator.pop(context);
                       _adoptEntireRoutine(template);
