@@ -37,7 +37,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
     _sproutAnim = CurvedAnimation(
       parent: _animCtl,
-      curve: const Interval(0.0, 0.85, curve: Curves.easeOutCubic),
+      curve: const Interval(0.08, 0.92, curve: Curves.easeOutCubic),
     );
 
     _badgeScaleAnim = Tween<double>(begin: 0.78, end: 1.0).animate(
@@ -59,8 +59,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       ),
     );
 
-    _animCtl.forward();
-    _scheduleNavigation();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future.delayed(const Duration(milliseconds: 220), () {
+        if (!mounted) return;
+        _animCtl.forward();
+        _scheduleNavigation();
+      });
+    });
   }
 
   void _scheduleNavigation() {
@@ -113,6 +118,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
             child: AnimatedBuilder(
               animation: _animCtl,
               builder: (context, _) => CustomPaint(
+                isComplex: true,
+                willChange: true,
                 painter: _SanctuarySplashLandscapePainter(
                   isDark: isDark,
                   progress: reduceMotion ? 1.0 : _sproutAnim.value,
@@ -134,8 +141,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     return Transform.scale(
                       scale: scale,
                       child: Container(
-                        width: 118,
-                        height: 118,
+                        width: 128,
+                        height: 128,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: (isDark
@@ -158,7 +165,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                           ],
                         ),
                         child: CustomPaint(
-                          size: const Size(118, 118),
+                          size: const Size(128, 128),
                           painter: _SanctuaryGrowingSproutPainter(
                             progress: progress,
                             isDark: isDark,
@@ -312,13 +319,13 @@ class _SanctuaryGrowingSproutPainter extends CustomPainter {
     if (progress <= 0.05) return;
 
     final stemT = (progress / 0.58).clamp(0.0, 1.0);
-    final stemHeight = 44.0 * stemT;
+    final stemHeight = 50.0 * stemT;
     final stemTop = groundY - stemHeight;
 
     final stemPaint = Paint()
       ..color = GameTheme.primaryOf(isDark)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 4.2
+      ..strokeWidth = 4.6
       ..strokeCap = StrokeCap.round;
 
     final stemPath = Path()
