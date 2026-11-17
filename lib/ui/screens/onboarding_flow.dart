@@ -78,7 +78,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       description: '5 minutes of quiet reflection',
       category: 'mindfulness',
       timeOfDay: HabitTimeOfDay.afternoon,
-      timeLabel: 'Afternoon',
+      timeLabel: 'Noon',
       icon: Icons.self_improvement_rounded,
     ),
     _StarterHabitData(
@@ -466,21 +466,20 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                   ),
                   decoration: BoxDecoration(
                     color: cardBg,
-                    borderRadius: BorderRadius.circular(GameRadius.lg),
+                    borderRadius: BorderRadius.circular(GameRadius.xl),
                     border: Border.all(
-                      color: cardBorder,
-                      width: isSelected ? 1.6 : 1.0,
+                      color: isSelected ? primaryCol : borderSubtle,
+                      width: isSelected ? 1.5 : 0.9,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: isSelected
-                            ? GameTheme.primaryBottomOf(_isDark)
-                                .withValues(alpha: 0.45)
-                            : GameTheme.borderBottomOf(_isDark),
-                        offset: Offset(0, isSelected ? 2.5 : 1.5),
-                        blurRadius: 0,
-                      ),
-                    ],
+                    boxShadow: isSelected
+                        ? [
+                            BoxShadow(
+                              color: primaryCol.withValues(alpha: _isDark ? 0.16 : 0.08),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ]
+                        : null,
                   ),
                   child: Row(
                     children: [
@@ -823,6 +822,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         Expanded(
           child: ListView.separated(
             physics: const ClampingScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
             itemCount: _starterHabitList.length,
             separatorBuilder: (_, __) => const SizedBox(height: 10),
             itemBuilder: (context, i) {
@@ -855,21 +855,20 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                   ),
                   decoration: BoxDecoration(
                     color: cardBg,
-                    borderRadius: BorderRadius.circular(GameRadius.lg),
+                    borderRadius: BorderRadius.circular(GameRadius.xl),
                     border: Border.all(
-                      color: cardBorder,
-                      width: isChecked ? 1.5 : 1.0,
+                      color: isChecked ? primaryCol : borderSubtle,
+                      width: isChecked ? 1.5 : 0.9,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: isChecked
-                            ? GameTheme.primaryBottomOf(_isDark)
-                                .withValues(alpha: 0.4)
-                            : GameTheme.borderBottomOf(_isDark),
-                        offset: Offset(0, isChecked ? 2.2 : 1.5),
-                        blurRadius: 0,
-                      ),
-                    ],
+                    boxShadow: isChecked
+                        ? [
+                            BoxShadow(
+                              color: primaryCol.withValues(alpha: _isDark ? 0.16 : 0.08),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ]
+                        : null,
                   ),
                   child: Row(
                     children: [

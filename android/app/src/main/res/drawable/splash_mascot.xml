@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Circular Sage Badge (fits Android 12+ circular splash mask cleanly) -->
+    <path android:pathData="M54,18 A36,36 0 1,1 53.9,18 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="24"
+                android:startY="24"
+                android:endX="84"
+                android:endY="84"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#6CA17B" />
+                <item android:offset="0.52" android:color="#4A7C59" />
+                <item android:offset="1.0" android:color="#355D41" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Mascot Ears -->
+    <path android:fillColor="#F5F6F2" android:pathData="M37,51 A6.5,6.5 0 1,1 36.9,51 Z" />
+    <path android:fillColor="#F5F6F2" android:pathData="M71,51 A6.5,6.5 0 1,1 70.9,51 Z" />
+    <path android:fillColor="#8EB99A" android:pathData="M37,51 A3.6,3.6 0 1,1 36.9,51 Z" />
+    <path android:fillColor="#8EB99A" android:pathData="M71,51 A3.6,3.6 0 1,1 70.9,51 Z" />
+
+    <!-- Mascot Head -->
+    <path
+        android:fillColor="#F5F6F2"
+        android:pathData="M35,61 C35,50 43.5,44 54,44 C64.5,44 73,50 73,61 C73,71.5 64.5,76.5 54,76.5 C43.5,76.5 35,71.5 35,61 Z" />
+
+    <!-- Plush Curved Santa Hat -->
+    <path
+        android:fillColor="#A93333"
+        android:pathData="M59,30 C67,30 71.5,35 70.5,41 C67.5,41 65,38 63,35 Z" />
+    <path
+        android:fillColor="#D14747"
+        android:pathData="M38,46 C39,33 48,26 58.5,27 C66,28 70.5,33 69.5,39.5 C66,37.5 62,39.5 64,46 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36,46.5 C42,42.5 64,42.5 70,46.5 C71,48.5 69,49.8 66,49.3 C59.5,47.5 46.5,47.5 40,49.3 C37,49.8 35,48.5 36,46.5 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M71,37 A3.8,3.8 0 1,1 70.9,37 Z" />
+
+    <!-- Calm Smiling Eyes -->
+    <path android:strokeColor="#233329" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M43.5,60 Q47,56 50.5,60" />
+    <path android:strokeColor="#233329" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M57.5,60 Q61,56 64.5,60" />
+
+    <!-- Nose & Gentle Smile -->
+    <path android:fillColor="#233329" android:pathData="M52,63.8 L56,63.8 L54,66 Z" />
+    <path android:strokeColor="#233329" android:strokeWidth="1.6" android:strokeLineCap="round" android:pathData="M50,67.2 Q52,69 54,67.2 Q56,69 58,67.2" />
+</vector>

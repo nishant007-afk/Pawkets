@@ -37,7 +37,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
     _sproutAnim = CurvedAnimation(
       parent: _animCtl,
-      curve: const Interval(0.08, 0.92, curve: Curves.easeOutCubic),
+      curve: const Interval(0.0, 0.85, curve: Curves.easeOutCubic),
     );
 
     _badgeScaleAnim = Tween<double>(begin: 0.78, end: 1.0).animate(
@@ -70,7 +70,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   void _scheduleNavigation() {
     if (!widget.autoNavigate) return;
-    _navigationTimer = Timer(const Duration(milliseconds: 2850), () {
+    _navigationTimer = Timer(const Duration(milliseconds: 2750), () {
       if (!mounted) return;
 
       final storage = ref.read(storageServiceProvider);
@@ -89,7 +89,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
               parent: animation,
               curve: Curves.easeOutCubic,
             );
-            return FadeTransition(opacity: curved, child: child);
+            return SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0.0, 0.03),
+                end: Offset.zero,
+              ).animate(curved),
+              child: FadeTransition(opacity: curved, child: child),
+            );
           },
         ),
       );
@@ -306,7 +312,7 @@ class _SanctuaryGrowingSproutPainter extends CustomPainter {
           .withValues(alpha: 0.85)
       ..style = PaintingStyle.fill;
 
-    final moundWidth = 42.0 * progress.clamp(0.0, 1.0);
+    final moundWidth = 18.0 + 26.0 * progress.clamp(0.0, 1.0);
     canvas.drawOval(
       Rect.fromCenter(
         center: Offset(cx, groundY + 2),
@@ -316,7 +322,7 @@ class _SanctuaryGrowingSproutPainter extends CustomPainter {
       moundPaint,
     );
 
-    if (progress <= 0.05) return;
+    if (progress <= 0.02) return;
 
     final stemT = (progress / 0.58).clamp(0.0, 1.0);
     final stemHeight = 50.0 * stemT;

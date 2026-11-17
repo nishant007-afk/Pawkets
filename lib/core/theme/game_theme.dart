@@ -130,13 +130,13 @@ class GameTheme {
           curve: GameMotion.standard,
           reverseCurve: GameMotion.exit,
         );
-        return FadeTransition(
-          opacity: curved,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0.04, 0.015),
-              end: Offset.zero,
-            ).animate(curved),
+        return SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0.10, 0.0),
+            end: Offset.zero,
+          ).animate(curved),
+          child: FadeTransition(
+            opacity: Tween<double>(begin: 0.92, end: 1.0).animate(curved),
             child: child,
           ),
         );

@@ -1750,12 +1750,18 @@ class _XpHaloPainter extends CustomPainter {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = (size.width / 2) - 4;
 
-    // Soft sanctuary grounding pad inside the halo
+    // Soft radial mist pad inside the halo (blends smoothly without a hard circle edge)
+    final padColor = isDark ? GameTheme.darkSurface : GameTheme.surface;
     final padPaint = Paint()
-      ..color = (isDark ? GameTheme.darkSurface : GameTheme.surface)
-          .withValues(alpha: isDark ? 0.55 : 0.65)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(center, radius - 3, padPaint);
+      ..shader = RadialGradient(
+        colors: [
+          padColor.withValues(alpha: isDark ? 0.52 : 0.78),
+          padColor.withValues(alpha: isDark ? 0.24 : 0.45),
+          padColor.withValues(alpha: 0.0),
+        ],
+        stops: const [0.0, 0.72, 1.0],
+      ).createShader(Rect.fromCircle(center: center, radius: radius - 1));
+    canvas.drawCircle(center, radius - 1, padPaint);
 
     // Track
     final trackPaint = Paint()

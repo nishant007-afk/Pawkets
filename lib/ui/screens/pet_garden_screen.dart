@@ -212,16 +212,35 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                       return Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          PetCanvas(
-                            pet: Pet(
-                              id: 'garden_${species.name}',
-                              name: displayName,
-                              species: species,
-                              level: displayStage.minLevel,
-                              stage: displayStage.stageNumber,
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 280),
+                            switchInCurve: Curves.easeOutBack,
+                            switchOutCurve: Curves.easeInCubic,
+                            transitionBuilder: (child, animation) =>
+                                FadeTransition(
+                              opacity: animation,
+                              child: ScaleTransition(
+                                scale: Tween<double>(begin: 0.88, end: 1.0)
+                                    .animate(animation),
+                                child: child,
+                              ),
                             ),
-                            size: 205,
-                            showAmbientGlow: false,
+                            child: KeyedSubtree(
+                              key: ValueKey(
+                                '${species.name}_${displayStage.stageNumber}',
+                              ),
+                              child: PetCanvas(
+                                pet: Pet(
+                                  id: 'garden_${species.name}',
+                                  name: displayName,
+                                  species: species,
+                                  level: displayStage.minLevel,
+                                  stage: displayStage.stageNumber,
+                                ),
+                                size: 205,
+                                showAmbientGlow: false,
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 10),
                           Text(

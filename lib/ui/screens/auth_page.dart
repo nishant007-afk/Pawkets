@@ -462,21 +462,34 @@ class _AuthPageState extends ConsumerState<AuthPage>
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(GameRadius.lg),
-        borderSide: BorderSide(color: _border, width: 1.0),
+        borderSide: BorderSide(color: _border, width: 1.1),
+        gapPadding: 0,
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(GameRadius.lg),
         borderSide: BorderSide(
           color: hasError ? GameTheme.accentRuby : _border,
-          width: 1.0,
+          width: 1.1,
         ),
+        gapPadding: 0,
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(GameRadius.lg),
         borderSide: BorderSide(
           color: hasError ? GameTheme.accentRuby : _primaryCol,
-          width: 1.5,
+          width: 1.6,
         ),
+        gapPadding: 0,
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(GameRadius.lg),
+        borderSide: const BorderSide(color: GameTheme.accentRuby, width: 1.2),
+        gapPadding: 0,
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(GameRadius.lg),
+        borderSide: const BorderSide(color: GameTheme.accentRuby, width: 1.6),
+        gapPadding: 0,
       ),
     );
   }
@@ -1649,7 +1662,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Quick Track as Guest',
+                      'Continue as Guest',
                       style: TextStyle(
                         fontSize: 12.5,
                         fontFamily: GameTextStyles.bodyFamily,
