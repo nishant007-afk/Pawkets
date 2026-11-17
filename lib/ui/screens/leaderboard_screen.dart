@@ -10,7 +10,7 @@ import '../../models/leaderboard_entry.dart';
 import '../../core/theme/game_theme.dart';
 import '../../services/sync_service.dart';
 import '../../services/feedback_service.dart';
-import '../widgets/pet_face_avatar.dart';
+import '../widgets/user_avatar_badge.dart';
 import '../widgets/shimmer_skeleton.dart';
 
 class LeaderboardScreen extends ConsumerStatefulWidget {
@@ -163,13 +163,31 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                           horizontal: 20,
                           vertical: 8,
                         ),
-                        itemCount: entries.length,
-                        separatorBuilder: (_, __) => Divider(
-                          height: 1,
-                          thickness: 0.5,
-                          color: dividerColor,
-                        ),
+                        itemCount: entries.length + (entries.length <= 2 ? 1 : 0),
+                        separatorBuilder: (_, index) => index < entries.length - 1
+                            ? Divider(
+                                height: 1,
+                                thickness: 0.5,
+                                color: dividerColor,
+                              )
+                            : const SizedBox.shrink(),
                         itemBuilder: (context, index) {
+                          if (index >= entries.length) {
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 28),
+                              child: Center(
+                                child: Text(
+                                  'Complete daily habits to earn XP for this week\'s standings.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: GameTextStyles.bodyFamily,
+                                    fontSize: 12.5,
+                                    color: textSecondary,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
                           final entry = entries[index];
                           final rank = index + 1;
                           return _buildStandingsRow(
@@ -213,17 +231,12 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
           _buildRankBadge(rank, rankColor, isDark),
           const SizedBox(width: 10),
 
-          Container(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: GameTheme.surfaceElevatedOf(isDark),
-              border: Border.all(
-                color: isUser ? primaryCol : GameTheme.borderOf(isDark),
-                width: 1.0,
-              ),
-            ),
-            padding: const EdgeInsets.all(2),
-            child: PetFaceAvatar(species: entry.petSpecies, size: 38),
+          UserAvatarBadge(
+            presetId: isUser
+                ? ref.watch(profileProvider).avatarPreset
+                : UserAvatarBadge.presets[entry.username.hashCode.abs() % UserAvatarBadge.presets.length].id,
+            size: 40,
+            fallbackInitial: entry.username,
           ),
           const SizedBox(width: 12),
 

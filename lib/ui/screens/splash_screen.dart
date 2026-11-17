@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/game_theme.dart';
+import '../widgets/sanctuary_scenery_painter.dart';
 import '../../providers/app_providers.dart';
 import 'main_navigation_screen.dart';
 import 'onboarding_flow.dart';
@@ -30,7 +31,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   void initState() {
     super.initState();
     _animCtl = AnimationController(
-      duration: const Duration(milliseconds: 1400),
+      duration: const Duration(milliseconds: 2200),
       vsync: this,
     );
 
@@ -64,7 +65,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   void _scheduleNavigation() {
     if (!widget.autoNavigate) return;
-    _navigationTimer = Timer(const Duration(milliseconds: 1050), () {
+    _navigationTimer = Timer(const Duration(milliseconds: 2350), () {
       if (!mounted) return;
 
       final storage = ref.read(storageServiceProvider);
@@ -76,7 +77,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
       Navigator.of(context).pushReplacement(
         PageRouteBuilder(
-          transitionDuration: const Duration(milliseconds: 300),
+          transitionDuration: const Duration(milliseconds: 400),
           pageBuilder: (context, animation, secondaryAnimation) => destination,
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
             final curved = CurvedAnimation(
@@ -262,146 +263,18 @@ class _SanctuarySplashLandscapePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final p = progress.clamp(0.0, 1.0);
-
-    // 1. Calm Misty Sky Gradient
-    final skyPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: isDark
-            ? const [
-                Color(0xFF0E1210),
-                Color(0xFF131916),
-                Color(0xFF18201B),
-              ]
-            : const [
-                Color(0xFFF5F6F2),
-                Color(0xFFEEF2EB),
-                Color(0xFFE7EDE3),
-              ],
-      ).createShader(Rect.fromLTWH(0, 0, w, h));
-    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), skyPaint);
-
-    // 2. Soft Celestial Halo (~20% opacity)
-    final celestialY = h * (0.26 - 0.05 * p);
-    final celestialCenter = Offset(w * 0.78, celestialY);
-    final glowPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          (isDark ? const Color(0xFF73A983) : const Color(0xFF4A7C59))
-              .withValues(alpha: 0.16 * p),
-          Colors.transparent,
-        ],
-      ).createShader(
-        Rect.fromCircle(center: celestialCenter, radius: 68),
-      );
-    canvas.drawCircle(celestialCenter, 68, glowPaint);
-
-    final celestialDisc = Paint()
-      ..color = (isDark ? const Color(0xFFD8E8DC) : Colors.white)
-          .withValues(alpha: 0.35 * p);
-    canvas.drawCircle(celestialCenter, 16, celestialDisc);
-
-    // 3. Soft Drifting Clouds (~20% opacity)
-    final cloudPaint = Paint()
-      ..color = (isDark ? const Color(0xFF73A983) : const Color(0xFF4A7C59))
-          .withValues(alpha: 0.12 * p);
-
-    void drawCloud(double cx, double cy, double scale) {
-      canvas.drawCircle(Offset(cx, cy), 14 * scale, cloudPaint);
-      canvas.drawCircle(
-          Offset(cx + 12 * scale, cy - 2 * scale), 18 * scale, cloudPaint);
-      canvas.drawCircle(
-          Offset(cx + 26 * scale, cy + 2 * scale), 13 * scale, cloudPaint);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(cx - 4 * scale, cy + 2 * scale, 34 * scale, 12 * scale),
-          Radius.circular(6 * scale),
-        ),
-        cloudPaint,
-      );
-    }
-
-    drawCloud(w * 0.15 + 14 * p, h * 0.20, 0.9);
-    drawCloud(w * 0.54 - 10 * p, h * 0.14, 0.75);
-
-    // 4. Parallax Layer 1: Distant Misty Hills (~18% opacity)
-    final mtnShift = (1.0 - p) * 20.0;
-    final distMtnPaint = Paint()
-      ..color = (isDark ? const Color(0xFF73A983) : const Color(0xFF4A7C59))
-          .withValues(alpha: 0.12);
-    final distMtnPath = Path()
-      ..moveTo(0, h * 0.72 + mtnShift)
-      ..quadraticBezierTo(
-          w * 0.24, h * 0.65 + mtnShift, w * 0.50, h * 0.70 + mtnShift)
-      ..quadraticBezierTo(
-          w * 0.76, h * 0.64 + mtnShift, w, h * 0.69 + mtnShift)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(distMtnPath, distMtnPaint);
-
-    // 5. Parallax Layer 2: Midground Meadow Ridge (~20% opacity)
-    final ridgeShift = (1.0 - p) * 12.0;
-    final ridgePaint = Paint()
-      ..color = (isDark ? const Color(0xFF73A983) : const Color(0xFF4A7C59))
-          .withValues(alpha: 0.20);
-    final distantRidge = Path()
-      ..moveTo(0, h * 0.78 + ridgeShift)
-      ..quadraticBezierTo(
-          w * 0.30, h * 0.72 + ridgeShift, w * 0.60, h * 0.76 + ridgeShift)
-      ..quadraticBezierTo(
-          w * 0.85, h * 0.78 + ridgeShift, w, h * 0.74 + ridgeShift)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(distantRidge, ridgePaint);
-
-    // Calm Pine Silhouettes (~22% opacity)
-    final treePaint = Paint()
-      ..color = (isDark ? const Color(0xFF73A983) : const Color(0xFF355D41))
-          .withValues(alpha: 0.22);
-    void drawPine(double tx, double ty, double tw, double th) {
-      final path = Path()
-        ..moveTo(tx, ty - th)
-        ..lineTo(tx + tw * 0.65, ty - th * 0.4)
-        ..lineTo(tx + tw * 0.35, ty - th * 0.4)
-        ..lineTo(tx + tw, ty)
-        ..lineTo(tx - tw, ty)
-        ..lineTo(tx - tw * 0.35, ty - th * 0.4)
-        ..lineTo(tx - tw * 0.65, ty - th * 0.4)
-        ..close();
-      canvas.drawPath(path, treePaint);
-    }
-
-    drawPine(w * 0.16, h * 0.76 + ridgeShift, 8.5, 25);
-    drawPine(w * 0.23, h * 0.75 + ridgeShift, 6.5, 19);
-    drawPine(w * 0.78, h * 0.75 + ridgeShift, 9.0, 26);
-    drawPine(w * 0.85, h * 0.76 + ridgeShift, 7.0, 20);
-
-    // 6. Foreground Rolling Sanctuary Dune (~24% opacity)
-    final fgShift = (1.0 - p) * 6.0;
-    final fgHillPaint = Paint()
-      ..color = (isDark ? const Color(0xFF73A983) : const Color(0xFF4A7C59))
-          .withValues(alpha: 0.24);
-    final fgHill = Path()
-      ..moveTo(0, h * 0.84 + fgShift)
-      ..quadraticBezierTo(
-          w * 0.28, h * 0.80 + fgShift, w * 0.55, h * 0.83 + fgShift)
-      ..quadraticBezierTo(
-          w * 0.80, h * 0.86 + fgShift, w, h * 0.81 + fgShift)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(fgHill, fgHillPaint);
+    SanctuarySceneryPainter.paintAtmosphere(
+      canvas,
+      size,
+      isDark: isDark,
+      phase: progress * 0.35,
+      horizonBias: 0.68,
+    );
   }
 
   @override
-  bool shouldRepaint(covariant _SanctuarySplashLandscapePainter oldDelegate) =>
-      oldDelegate.isDark != isDark || oldDelegate.progress != progress;
+  bool shouldRepaint(covariant _SanctuarySplashLandscapePainter old) =>
+      old.isDark != isDark || old.progress != progress;
 }
 
 class _SanctuaryGrowingSproutPainter extends CustomPainter {

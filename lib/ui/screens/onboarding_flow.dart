@@ -236,7 +236,14 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     final borderSubtle = GameTheme.borderOf(_isDark);
     final primaryCol = GameTheme.primaryOf(_isDark);
 
-    return Scaffold(
+    return PopScope(
+      canPop: _currentStep == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _currentStep > 0) {
+          _onBack();
+        }
+      },
+      child: Scaffold(
       backgroundColor: bg,
       body: SafeArea(
         child: Padding(
@@ -388,6 +395,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           ),
         ),
       ),
+    ),
     );
   }
 

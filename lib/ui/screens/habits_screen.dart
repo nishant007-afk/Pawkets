@@ -395,7 +395,14 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                     const SizedBox(width: double.infinity, height: 0),
               ),
 
-              if (!hideCalendar) ...[
+              AnimatedSize(
+                duration: GameMotion.standard,
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: hideCalendar
+                    ? const SizedBox.shrink()
+                    : Column(
+                        children: [
                 const SizedBox(height: 16),
 
                 // ── Full Interactive Calendar ─────────────────────────
@@ -493,7 +500,9 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                     },
                   ),
                 ),
-              ],
+                        ],
+                      ),
+              ),
 
               const SizedBox(height: 14),
 
@@ -622,7 +631,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                 ],
               ],
 
-              const SizedBox(height: 28),
+              const SizedBox(height: 14),
             ],
           ),
         ),

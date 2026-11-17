@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../core/theme/game_theme.dart';
+import '../widgets/sanctuary_scenery_painter.dart';
 import '../../core/theme/smoui_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/app_providers.dart';
@@ -487,7 +488,21 @@ class _AuthPageState extends ConsumerState<AuthPage>
     final screenHeight = size.height;
     final headerHeight = (screenHeight * 0.34).clamp(210.0, 280.0);
 
-    return Scaffold(
+    return PopScope(
+      canPop: !_awaitingOtp && Navigator.of(context).canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (_awaitingOtp) {
+          setState(() => _awaitingOtp = false);
+        } else if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        } else if (widget.isInitialAuth) {
+          Navigator.of(context).pushReplacement(
+            GameTheme.smoothRoute(const OnboardingFlow()),
+          );
+        }
+      },
+      child: Scaffold(
       backgroundColor: _canvasBg,
       resizeToAvoidBottomInset: true,
       body: Column(
@@ -511,6 +526,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
           ),
         ],
       ),
+    ),
     );
   }
 
@@ -621,7 +637,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
         ),
         child: SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(24, 14, 24, 24 + bottomPadding),
+          padding: EdgeInsets.fromLTRB(24, 14, 24, 32 + bottomPadding),
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
@@ -676,92 +692,6 @@ class _AuthPageState extends ConsumerState<AuthPage>
 
                             const SizedBox(height: 14),
 
-                            // smoui Flat Pill Tab Switcher
-                            Container(
-                              height: 42,
-                              padding: const EdgeInsets.all(3),
-                              decoration: BoxDecoration(
-                                color: SmouiTheme.surfaceElevatedOf(_isDark),
-                                borderRadius: BorderRadius.circular(SmouiTheme.radiusPill),
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: GestureDetector(
-                                      onTap: () => _switchTab(false),
-                                      behavior: HitTestBehavior.opaque,
-                                      child: AnimatedContainer(
-                                        duration: const Duration(milliseconds: 200),
-                                        curve: Curves.easeOutCubic,
-                                        decoration: BoxDecoration(
-                                          color: !_isSignUp
-                                              ? SmouiTheme.surfaceOf(_isDark)
-                                              : Colors.transparent,
-                                          borderRadius: BorderRadius.circular(SmouiTheme.radiusPill),
-                                          boxShadow: !_isSignUp
-                                              ? [
-                                                  BoxShadow(
-                                                    color: Colors.black.withValues(alpha: _isDark ? 0.25 : 0.05),
-                                                    blurRadius: 4,
-                                                    offset: const Offset(0, 1),
-                                                  ),
-                                                ]
-                                              : null,
-                                        ),
-                                        child: Center(
-                                          child: Text(
-                                            'Sign In',
-                                            style: TextStyle(
-                                              fontFamily: GameTextStyles.bodyFamily,
-                                              fontSize: 13,
-                                              fontWeight: !_isSignUp ? FontWeight.w700 : FontWeight.w500,
-                                              color: !_isSignUp ? _textPri : _textSec,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: GestureDetector(
-                                      onTap: () => _switchTab(true),
-                                      behavior: HitTestBehavior.opaque,
-                                      child: AnimatedContainer(
-                                        duration: const Duration(milliseconds: 200),
-                                        curve: Curves.easeOutCubic,
-                                        decoration: BoxDecoration(
-                                          color: _isSignUp
-                                              ? SmouiTheme.surfaceOf(_isDark)
-                                              : Colors.transparent,
-                                          borderRadius: BorderRadius.circular(SmouiTheme.radiusPill),
-                                          boxShadow: _isSignUp
-                                              ? [
-                                                  BoxShadow(
-                                                    color: Colors.black.withValues(alpha: _isDark ? 0.25 : 0.05),
-                                                    blurRadius: 4,
-                                                    offset: const Offset(0, 1),
-                                                  ),
-                                                ]
-                                              : null,
-                                        ),
-                                        child: Center(
-                                          child: Text(
-                                            'Create Account',
-                                            style: TextStyle(
-                                              fontFamily: GameTextStyles.bodyFamily,
-                                              fontSize: 13,
-                                              fontWeight: _isSignUp ? FontWeight.w700 : FontWeight.w500,
-                                              color: _isSignUp ? _textPri : _textSec,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
                           if (authState.errorMessage != null) ...[
                             const SizedBox(height: 12),
                             Container(
@@ -808,9 +738,11 @@ class _AuthPageState extends ConsumerState<AuthPage>
 
                           // Smooth Transition between Login and Signup Forms
                           AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 220),
+                            duration: const Duration(milliseconds: 200),
                             switchInCurve: Curves.easeOutCubic,
                             switchOutCurve: Curves.easeInCubic,
+                            layoutBuilder: (currentChild, previousChildren) =>
+                                currentChild ?? const SizedBox.shrink(),
                             transitionBuilder: (child, animation) {
                               return FadeTransition(
                                 opacity: animation,
@@ -1832,217 +1764,16 @@ class _AuthWoodlandHillsPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final wave = math.sin(ambientPhase * math.pi);
-    final sway = (ambientPhase - 0.5) * 1.6;
-    final sageBase = isDark ? const Color(0xFF73A983) : const Color(0xFF4A7C59);
-
-    // 1. Calm Sky Backdrop
-    final skyPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: isDark
-            ? const [
-                Color(0xFF0E1210),
-                Color(0xFF131916),
-                Color(0xFF18201B),
-              ]
-            : const [
-                Color(0xFFF5F6F2),
-                Color(0xFFEEF2EB),
-                Color(0xFFE7EDE3),
-              ],
-      ).createShader(Rect.fromLTWH(0, 0, w, h));
-    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), skyPaint);
-
-    // 2. Soft Celestial Body (~20% opacity glow)
-    final celestialCenter = Offset(w * 0.78, h * 0.28 - 2.0 * wave);
-    final haloPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          sageBase.withValues(alpha: 0.18 + 0.04 * wave),
-          Colors.transparent,
-        ],
-      ).createShader(
-        Rect.fromCircle(center: celestialCenter, radius: 54 + 6 * wave),
-      );
-    canvas.drawCircle(celestialCenter, 54 + 6 * wave, haloPaint);
-
-    final discPaint = Paint()
-      ..color = (isDark ? const Color(0xFFDCEBE0) : Colors.white)
-          .withValues(alpha: 0.42);
-    canvas.drawCircle(celestialCenter, 14, discPaint);
-
-    // 3. Soft Drifting Clouds (~14% opacity)
-    final cloudPaint = Paint()
-      ..color = sageBase.withValues(alpha: 0.13);
-    _drawMistWisp(
+    SanctuarySceneryPainter.paintAtmosphere(
       canvas,
-      cloudPaint,
-      Offset(w * 0.22 + 10 * ambientPhase, h * 0.26),
-      48,
-      10,
+      size,
+      isDark: isDark,
+      phase: ambientPhase,
+      horizonBias: 0.56,
     );
-    _drawMistWisp(
-      canvas,
-      cloudPaint,
-      Offset(w * 0.54 - 8 * ambientPhase, h * 0.20),
-      56,
-      11,
-    );
-
-    // 4. Distant Mountain Silhouettes (~12% opacity)
-    final distMtnPaint = Paint()
-      ..color = sageBase.withValues(alpha: 0.12);
-    final distMtnPath = Path()
-      ..moveTo(0, h * 0.62)
-      ..quadraticBezierTo(w * 0.22, h * 0.48, w * 0.44, h * 0.56)
-      ..quadraticBezierTo(w * 0.68, h * 0.44, w * 0.88, h * 0.54)
-      ..lineTo(w, h * 0.58)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(distMtnPath, distMtnPaint);
-
-    // 5. Midground Gamified Sanctuary Ridge (~18% opacity)
-    final midRidgePaint = Paint()
-      ..color = sageBase.withValues(alpha: 0.18);
-    final midRidgePath = Path()
-      ..moveTo(0, h * 0.70)
-      ..quadraticBezierTo(w * 0.30, h * 0.58, w * 0.60, h * 0.66)
-      ..quadraticBezierTo(w * 0.82, h * 0.72, w, h * 0.62)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(midRidgePath, midRidgePaint);
-
-    // Gamified Pine Clusters (~22% opacity)
-    final pinePaint = Paint()
-      ..color = (isDark ? const Color(0xFF73A983) : const Color(0xFF355D41))
-          .withValues(alpha: 0.22);
-    _drawPineTree(canvas, pinePaint, w * 0.10, h * 0.68, 12, 22, sway);
-    _drawPineTree(canvas, pinePaint, w * 0.16, h * 0.65, 14, 26, -sway * 0.8);
-    _drawPineTree(canvas, pinePaint, w * 0.46, h * 0.63, 12, 22, sway);
-    _drawPineTree(canvas, pinePaint, w * 0.88, h * 0.67, 13, 24, -sway);
-
-    // Calm Sanctuary Cottage Silhouette (~22% opacity)
-    final barnX = w * 0.68;
-    final barnY = h * 0.66;
-    final barnPaint = Paint()
-      ..color = (isDark ? const Color(0xFF73A983) : const Color(0xFF355D41))
-          .withValues(alpha: 0.22);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(barnX - 15, barnY - 12, 30, 18),
-        const Radius.circular(2),
-      ),
-      barnPaint,
-    );
-    final roofPath = Path()
-      ..moveTo(barnX - 18, barnY - 12)
-      ..lineTo(barnX, barnY - 24)
-      ..lineTo(barnX + 18, barnY - 12)
-      ..close();
-    canvas.drawPath(roofPath, barnPaint);
-
-    // Subtle warm lantern window
-    canvas.drawCircle(
-      Offset(barnX, barnY - 6),
-      2.5,
-      Paint()
-        ..color = GameTheme.amberText(isDark).withValues(alpha: 0.45 + 0.15 * wave),
-    );
-
-    // 6. Foreground Rolling Sanctuary Hill (~24% opacity)
-    final fgHillPaint = Paint()
-      ..color = sageBase.withValues(alpha: 0.24);
-    final fgHillPath = Path()
-      ..moveTo(0, h * 0.82)
-      ..quadraticBezierTo(w * 0.30, h * 0.72, w * 0.64, h * 0.79)
-      ..quadraticBezierTo(w * 0.86, h * 0.84, w, h * 0.75)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(fgHillPath, fgHillPaint);
-
-    // 7. Gentle Floating Firefly / Star Motes (~25% opacity)
-    final motePaint = Paint()
-      ..color = (isDark ? const Color(0xFFE5BA5C) : const Color(0xFF4A7C59))
-          .withValues(alpha: 0.26 + 0.12 * wave);
-    const motes = [
-      Offset(0.18, 0.46),
-      Offset(0.36, 0.38),
-      Offset(0.56, 0.48),
-      Offset(0.74, 0.42),
-      Offset(0.86, 0.50),
-    ];
-    for (int i = 0; i < motes.length; i++) {
-      final f = motes[i];
-      final bob = math.sin((ambientPhase + i * 0.25) * math.pi * 2) * 3.0;
-      canvas.drawCircle(
-        Offset(w * f.dx + bob * 0.5, h * f.dy + bob),
-        2.0,
-        motePaint,
-      );
-    }
-  }
-
-  void _drawMistWisp(
-    Canvas canvas,
-    Paint paint,
-    Offset center,
-    double width,
-    double height,
-  ) {
-    final r = height * 0.85;
-    canvas.drawCircle(Offset(center.dx - width * 0.25, center.dy), r, paint);
-    canvas.drawCircle(
-      Offset(center.dx + width * 0.25, center.dy),
-      r * 0.8,
-      paint,
-    );
-    canvas.drawCircle(
-      Offset(center.dx, center.dy - height * 0.25),
-      r * 1.1,
-      paint,
-    );
-  }
-
-  void _drawPineTree(
-    Canvas canvas,
-    Paint paint,
-    double x,
-    double baseY,
-    double width,
-    double height,
-    double tipSway,
-  ) {
-    final p1 = Path()
-      ..moveTo(x + tipSway, baseY - height)
-      ..lineTo(x + width * 0.5 + tipSway * 0.5, baseY - height * 0.55)
-      ..lineTo(x - width * 0.5 + tipSway * 0.5, baseY - height * 0.55)
-      ..close();
-    canvas.drawPath(p1, paint);
-
-    final p2 = Path()
-      ..moveTo(x + tipSway * 0.6, baseY - height * 0.65)
-      ..lineTo(x + width * 0.75 + tipSway * 0.2, baseY - height * 0.25)
-      ..lineTo(x - width * 0.75 + tipSway * 0.2, baseY - height * 0.25)
-      ..close();
-    canvas.drawPath(p2, paint);
-
-    final p3 = Path()
-      ..moveTo(x + tipSway * 0.25, baseY - height * 0.35)
-      ..lineTo(x + width, baseY)
-      ..lineTo(x - width, baseY)
-      ..close();
-    canvas.drawPath(p3, paint);
   }
 
   @override
   bool shouldRepaint(covariant _AuthWoodlandHillsPainter oldDelegate) =>
-      oldDelegate.isDark != isDark ||
-      oldDelegate.ambientPhase != ambientPhase;
+      oldDelegate.isDark != isDark || oldDelegate.ambientPhase != ambientPhase;
 }

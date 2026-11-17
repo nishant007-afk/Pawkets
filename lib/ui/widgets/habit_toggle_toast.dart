@@ -76,6 +76,16 @@ class HabitToggleFeedback {
       final streak = habit?.currentStreak ?? 1;
       final pet = ref.read(petProvider);
       final showStreak = streak > 1 && isToday;
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      final toastBg = isDark ? GameTheme.darkSurfaceElevated : GameTheme.surface;
+      final toastBorder = isDark
+          ? GameTheme.darkTextMuted.withValues(alpha: 0.35)
+          : GameTheme.surfaceBorder;
+      final toastTitleCol = GameTheme.textPrimaryOf(isDark);
+      final toastSubCol = GameTheme.textSecondaryOf(isDark);
+      final badgeColor = showStreak
+          ? GameTheme.amberText(isDark)
+          : GameTheme.primaryOf(isDark);
 
       messenger
         ..hideCurrentSnackBar()
@@ -83,35 +93,27 @@ class HabitToggleFeedback {
           SnackBar(
             behavior: SnackBarBehavior.floating,
             margin: EdgeInsets.fromLTRB(16, 0, 16, bottomMargin),
-            backgroundColor: GameTheme.darkSurface,
-            elevation: 3,
+            backgroundColor: toastBg,
+            elevation: isDark ? 4 : 3,
             duration: const Duration(milliseconds: 2200),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(GameRadius.lg),
-              side: const BorderSide(
-                color: GameTheme.darkSurfaceBorder,
-                width: 1,
-              ),
+              side: BorderSide(color: toastBorder, width: 1),
             ),
             content: Row(
               children: [
                 Container(
-                  width: 32,
-                  height: 32,
+                  width: 34,
+                  height: 34,
                   decoration: BoxDecoration(
-                    color: (showStreak
-                            ? GameTheme.accentAmber
-                            : GameTheme.primaryLight)
-                        .withValues(alpha: 0.16),
+                    color: badgeColor.withValues(alpha: 0.15),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     showStreak
                         ? Icons.local_fire_department_rounded
                         : Icons.check_rounded,
-                    color: showStreak
-                        ? GameTheme.accentAmber
-                        : GameTheme.primaryLight,
+                    color: badgeColor,
                     size: 18,
                   ),
                 ),
@@ -125,20 +127,20 @@ class HabitToggleFeedback {
                         showStreak
                             ? 'Streak: $streak Days in a row!'
                             : 'Habit Complete!',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: GameTextStyles.bodyFamily,
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
-                          color: GameTheme.darkTextPrimary,
+                          color: toastTitleCol,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         '+${result.xpAwarded} food XP added to ${pet.name}\'s bowl',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: GameTextStyles.bodyFamily,
                           fontSize: 12,
-                          color: GameTheme.darkTextSecondary,
+                          color: toastSubCol,
                         ),
                       ),
                     ],

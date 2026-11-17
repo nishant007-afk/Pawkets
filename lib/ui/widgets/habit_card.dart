@@ -323,11 +323,11 @@ class _HabitCardState extends State<HabitCard>
                     if (widget.onQuickAction != null) ...[
                       const SizedBox(width: 4),
                       IconButton(
-                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        icon: const Icon(Icons.edit_outlined, size: 19),
                         color: textSecondary.withValues(alpha: 0.65),
-                        padding: EdgeInsets.zero,
+                        padding: const EdgeInsets.all(10),
                         constraints:
-                            const BoxConstraints(minWidth: 28, minHeight: 28),
+                            const BoxConstraints(minWidth: 44, minHeight: 44),
                         tooltip: 'Quick adjust',
                         onPressed: () {
                           FeedbackService.lightTap();

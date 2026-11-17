@@ -560,7 +560,7 @@ void main() {
         await tester.pump();
         expect(find.byType(SplashScreen), findsOneWidget);
 
-        await tester.pump(const Duration(milliseconds: 1300));
+        await tester.pump(const Duration(milliseconds: 2400));
         await tester.pump(const Duration(milliseconds: 500));
 
         expect(find.byType(OnboardingFlow), findsOneWidget);
