@@ -132,29 +132,45 @@ class SanctuarySceneryPainter {
       drawSoftCloud(w * 0.56 - drift * 0.4, (farY * 0.24).clamp(14.0, farY - 58), 40);
     }
 
-    // 4. Pine trees standing along the distant ridge (animated rise with reveal)
+    // 4. Organic rounded evergreen silhouettes along the ridge with gentle wind sway
     if (drawTrees) {
       final treePaint = Paint()
         ..color = sage.withValues(alpha: (isDark ? 0.20 : 0.17) * t * opacityScale);
 
-      void drawPine(double tx, double baseY, double scale) {
+      void drawOrganicEvergreen(double tx, double baseY, double scale, double swayOffset) {
         final s = scale * (0.65 + 0.35 * t);
+        final topX = tx + swayOffset * s;
         final tree = Path()
-          ..moveTo(tx, baseY - 34 * s)
-          ..lineTo(tx + 9 * s, baseY - 12 * s)
-          ..lineTo(tx - 9 * s, baseY - 12 * s)
-          ..close()
-          ..moveTo(tx, baseY - 22 * s)
-          ..lineTo(tx + 12 * s, baseY + 4 * s)
-          ..lineTo(tx - 12 * s, baseY + 4 * s)
+          ..moveTo(topX, baseY - 34 * s)
+          ..cubicTo(
+            topX + 7 * s, baseY - 26 * s,
+            tx + 10 * s, baseY - 18 * s,
+            tx + 8 * s, baseY - 14 * s,
+          )
+          ..cubicTo(
+            tx + 13 * s, baseY - 10 * s,
+            tx + 13 * s, baseY + 2 * s,
+            tx + 9 * s, baseY + 4 * s,
+          )
+          ..lineTo(tx - 9 * s, baseY + 4 * s)
+          ..cubicTo(
+            tx - 13 * s, baseY + 2 * s,
+            tx - 13 * s, baseY - 10 * s,
+            tx - 8 * s, baseY - 14 * s,
+          )
+          ..cubicTo(
+            tx - 10 * s, baseY - 18 * s,
+            topX - 7 * s, baseY - 26 * s,
+            topX, baseY - 34 * s,
+          )
           ..close();
         canvas.drawPath(tree, treePaint);
       }
 
-      drawPine(w * 0.09, farY + 4, 0.85);
-      drawPine(w * 0.16, farY + 1, 1.05);
-      drawPine(w * 0.82, farY - 2, 0.95);
-      drawPine(w * 0.90, farY + 2, 0.78);
+      drawOrganicEvergreen(w * 0.09, farY + 4, 0.88, wave * 1.1);
+      drawOrganicEvergreen(w * 0.16, farY + 1, 1.08, -wave * 0.9);
+      drawOrganicEvergreen(w * 0.82, farY - 2, 0.96, wave * 1.0);
+      drawOrganicEvergreen(w * 0.90, farY + 2, 0.80, -wave * 0.8);
     }
 
     // 5. Distant smooth misty ridge

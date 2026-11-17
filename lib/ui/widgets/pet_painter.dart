@@ -650,7 +650,7 @@ class PetPainter extends CustomPainter {
         _paintOrganicEgg(canvas, size, center, unit);
         break;
       case EggType.crystalline:
-        _paintCrystallineEgg(canvas, size, center, unit);
+        _paintOrganicEgg(canvas, size, center, unit);
         break;
       case EggType.arcane:
         _paintArcaneEgg(canvas, size, center, unit);
@@ -1692,11 +1692,9 @@ class PetPainter extends CustomPainter {
         shellCenter.dx + (hatchUnit * 1.8),
         shellCenter.dy - (hatchUnit * 2.2),
       )
-      ..lineTo(
+      ..quadraticBezierTo(
         shellCenter.dx + (hatchUnit * 3.2),
-        shellCenter.dy - (hatchUnit * 0.6),
-      )
-      ..lineTo(
+        shellCenter.dy - (hatchUnit * 0.3),
         shellCenter.dx + (hatchUnit * 5.2),
         shellCenter.dy - (hatchUnit * 2.0),
       )
@@ -1758,7 +1756,7 @@ class PetPainter extends CustomPainter {
   void _paintBaby(Canvas canvas, Size size, Offset center, double unit) {
     // Babies stay readable at small sizes. Their species markings, not a
     // generic magical overlay, communicate that they are still growing.
-    _paintCreature(canvas, size, center, unit, scale: 0.74, isAdult: false);
+    _paintCreature(canvas, size, center, unit, scale: 0.68, isAdult: false);
   }
 
   void _paintCreature(

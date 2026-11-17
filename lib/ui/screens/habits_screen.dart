@@ -902,13 +902,25 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
 
           const SizedBox(height: 8),
 
-          _buildMonthCalendarGrid(
-            today: today,
-            isDark: isDark,
-            surfaceRaised: surfaceRaised,
-            textPrimary: textPrimary,
-            textMuted: textMuted,
-            activeHabits: activeHabits,
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: child,
+            ),
+            child: KeyedSubtree(
+              key: ValueKey('${_calendarMonth.year}-${_calendarMonth.month}'),
+              child: _buildMonthCalendarGrid(
+                today: today,
+                isDark: isDark,
+                surfaceRaised: surfaceRaised,
+                textPrimary: textPrimary,
+                textMuted: textMuted,
+                activeHabits: activeHabits,
+              ),
+            ),
           ),
         ],
       ),
