@@ -118,25 +118,33 @@ class GameTheme {
   static PageRouteBuilder<T> smoothRoute<T>(Widget page) {
     return PageRouteBuilder<T>(
       settings: RouteSettings(name: page.runtimeType.toString()),
-      transitionDuration: const Duration(milliseconds: 250),
-      reverseTransitionDuration: const Duration(milliseconds: 210),
+      transitionDuration: const Duration(milliseconds: 280),
+      reverseTransitionDuration: const Duration(milliseconds: 240),
       pageBuilder: (context, animation, secondaryAnimation) => page,
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         if (MediaQuery.of(context).disableAnimations) {
           return child;
         }
-        final curved = CurvedAnimation(
+        final primaryCurved = CurvedAnimation(
           parent: animation,
-          curve: GameMotion.standard,
-          reverseCurve: GameMotion.exit,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        final secondaryCurved = CurvedAnimation(
+          parent: secondaryAnimation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
         );
         return SlideTransition(
           position: Tween<Offset>(
-            begin: const Offset(0.10, 0.0),
-            end: Offset.zero,
-          ).animate(curved),
-          child: FadeTransition(
-            opacity: Tween<double>(begin: 0.92, end: 1.0).animate(curved),
+            begin: Offset.zero,
+            end: const Offset(-0.22, 0.0),
+          ).animate(secondaryCurved),
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(1.0, 0.0),
+              end: Offset.zero,
+            ).animate(primaryCurved),
             child: child,
           ),
         );

@@ -185,7 +185,9 @@ class _FadeIndexedStackState extends State<FadeIndexedStack>
       );
     }
     return FadeTransition(
-      opacity: _controller,
+      opacity: Tween<double>(begin: 0.86, end: 1.0).animate(
+        CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
+      ),
       child: IndexedStack(
         index: _index,
         children: widget.children,

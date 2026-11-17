@@ -91,6 +91,59 @@ class UserAvatarBadge extends StatelessWidget {
     ),
   ];
 
+  static const List<AvatarPresetOption> premiumPresets = [
+    AvatarPresetOption(
+      id: 'lotus',
+      label: 'Golden Lotus',
+      icon: Icons.spa_rounded,
+      lightFg: Color(0xFF9A6B16),
+      lightBg: Color(0xFFFBF1DA),
+      darkFg: Color(0xFFE8BE60),
+      darkBg: Color(0xFF322916),
+    ),
+    AvatarPresetOption(
+      id: 'starlight',
+      label: 'Starlight',
+      icon: Icons.star_rounded,
+      lightFg: Color(0xFF47509B),
+      lightBg: Color(0xFFE6E8F8),
+      darkFg: Color(0xFFA2A9F2),
+      darkBg: Color(0xFF1E2036),
+    ),
+    AvatarPresetOption(
+      id: 'crown',
+      label: 'Forest Crown',
+      icon: Icons.workspace_premium_rounded,
+      lightFg: Color(0xFF346241),
+      lightBg: Color(0xFFE0EDE4),
+      darkFg: Color(0xFF83C296),
+      darkBg: Color(0xFF1B2B20),
+    ),
+    AvatarPresetOption(
+      id: 'solstice',
+      label: 'Winter Solstice',
+      icon: Icons.ac_unit_rounded,
+      lightFg: Color(0xFF2B6B84),
+      lightBg: Color(0xFFE2F1F7),
+      darkFg: Color(0xFF86C5DC),
+      darkBg: Color(0xFF192931),
+    ),
+    AvatarPresetOption(
+      id: 'ember',
+      label: 'Festive Ember',
+      icon: Icons.local_fire_department_rounded,
+      lightFg: Color(0xFFA84242),
+      lightBg: Color(0xFFF8E6E6),
+      darkFg: Color(0xFFE68585),
+      darkBg: Color(0xFF321E1E),
+    ),
+  ];
+
+  static const List<AvatarPresetOption> allPresets = [
+    ...presets,
+    ...premiumPresets,
+  ];
+
   static AvatarPresetOption? findPreset(String id) {
     final normalized = switch (id) {
       'emerald' => 'leaf',
@@ -99,7 +152,7 @@ class UserAvatarBadge extends StatelessWidget {
       'amber' => 'sun',
       _ => id,
     };
-    for (final p in presets) {
+    for (final p in allPresets) {
       if (p.id == normalized) return p;
     }
     return null;

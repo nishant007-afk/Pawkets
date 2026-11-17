@@ -182,12 +182,14 @@ class HabitsNotifier extends Notifier<List<Habit>> {
           .read(petProvider.notifier)
           .addAdventureEnergy(AdventureService.energyPerHabit);
       ref.read(profileProvider.notifier).addLifetimeXp(granted);
+      ref.read(profileProvider.notifier).addDewdrops(5);
     } else if (granted < 0) {
       ref.read(petProvider.notifier).revertHabitCompletion(-granted);
       ref
           .read(petProvider.notifier)
           .deductAdventureEnergy(AdventureService.energyPerHabit);
       ref.read(profileProvider.notifier).addLifetimeXp(granted);
+      ref.read(profileProvider.notifier).addDewdrops(-5);
     }
 
     // Reminders are daily repeats tied to the habit, not to today's
