@@ -1,29 +1,68 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Subtle mist halo -->
+
+    <!-- Squircle Badge with Calm Botanical Sage-Pine Gradient -->
     <path
-        android:fillColor="#24FFFFFF"
-        android:pathData="M54,26 A28,28 0 1,1 53.9,26 Z" />
-    <!-- Grounded mist seed / stone base -->
+        android:pathData="M24,6 L72,6 A18,18 0 0,1 90,24 L90,72 A18,18 0 0,1 72,90 L24,90 A18,18 0 0,1 6,72 L6,24 A18,18 0 0,1 24,6 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="6"
+                android:startY="6"
+                android:endX="90"
+                android:endY="90"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#6CA17B" />
+                <item android:offset="0.52" android:color="#4A7C59" />
+                <item android:offset="1.0" android:color="#355D41" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Soft Ambient Center Glow -->
+    <path
+        android:pathData="M48,22 A26,26 0 1,1 47.9,22 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="48"
+                android:centerY="50"
+                android:gradientRadius="26"
+                android:type="radial">
+                <item android:offset="0.0" android:color="#2EFFFFFF" />
+                <item android:offset="1.0" android:color="#00FFFFFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Rounded Mascot Ears -->
+    <path android:fillColor="#F5F6F2" android:pathData="M28,39 A9,9 0 1,1 27.9,39 Z" />
+    <path android:fillColor="#F5F6F2" android:pathData="M68,39 A9,9 0 1,1 67.9,39 Z" />
+    <path android:fillColor="#8EB99A" android:pathData="M28,39 A5,5 0 1,1 27.9,39 Z" />
+    <path android:fillColor="#8EB99A" android:pathData="M68,39 A5,5 0 1,1 67.9,39 Z" />
+
+    <!-- Mascot Head -->
     <path
         android:fillColor="#F5F6F2"
-        android:pathData="M38,73 C38,68 70,68 70,73 C70,77 38,77 38,73 Z" />
-    <!-- Sprout stem -->
+        android:pathData="M24,56 C24,41 35,34 48,34 C61,34 72,41 72,56 C72,69 61,76 48,76 C35,76 24,69 24,56 Z" />
+
+    <!-- Tiny Sprout on Head -->
     <path
         android:strokeColor="#F5F6F2"
-        android:strokeWidth="4.2"
+        android:strokeWidth="2.6"
         android:strokeLineCap="round"
-        android:pathData="M54,72 Q54,54 54,43" />
-    <!-- Left botanical leaf -->
-    <path
-        android:fillColor="#F5F6F2"
-        android:pathData="M53,55 C41,55 34,46 36,37 C45,36 53,43 53,55 Z" />
-    <!-- Right young sprout leaf -->
-    <path
-        android:fillColor="#E5BA5C"
-        android:pathData="M55,47 C55,36 63,29 73,30 C74,39 67,47 55,47 Z" />
+        android:pathData="M48,35 L48,24" />
+    <path android:fillColor="#A7CCB2" android:pathData="M47,26 C40,26 36,21 37,17 C43,16 47,20 47,26 Z" />
+    <path android:fillColor="#E5BA5C" android:pathData="M49,24 C49,18 53,14 59,15 C60,19 56,24 49,24 Z" />
+
+    <!-- Calm Smiling Eyes -->
+    <path android:strokeColor="#233329" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M35,54 Q39.5,49.5 44,54" />
+    <path android:strokeColor="#233329" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M52,54 Q56.5,49.5 61,54" />
+
+    <!-- Nose & Gentle Smile -->
+    <path android:fillColor="#233329" android:pathData="M46,58 L50,58 L48,60.5 Z" />
+    <path android:strokeColor="#233329" android:strokeWidth="1.8" android:strokeLineCap="round" android:pathData="M44,62 Q46,64 48,62 Q50,64 52,62" />
 </vector>

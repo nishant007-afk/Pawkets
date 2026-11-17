@@ -205,6 +205,12 @@ class AuthNotifier extends Notifier<AuthState> {
     return (100000 + rand.nextInt(900000)).toString();
   }
 
+  void clearError() {
+    if (state.errorMessage != null) {
+      state = state.copyWith(clearError: true);
+    }
+  }
+
   Future<bool> signInWithEmail(String email, String password) async {
     final trimmedEmail = email.trim().toLowerCase();
     if (trimmedEmail.isEmpty || !trimmedEmail.contains('@')) {

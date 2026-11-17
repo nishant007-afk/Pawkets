@@ -475,41 +475,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
               child: Column(
                 children: [
-                  // Top Bar: Greeting & Honest Streak / Shield Pills
+                  // Top Bar: Compact Streak / Shield Pill on Right (keeps scenery open)
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.center,
+                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Good day, ${profile.effectiveDisplayName}!',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: GameTextStyles.displayFamily,
-                                fontSize: 22,
-                                fontWeight: FontWeight.w700,
-                                color: textPrimary,
-                                letterSpacing: -0.3,
-                              ),
-                            ),
-                            const SizedBox(height: 1),
-                            Text(
-                              DateFormat('EEEE, MMM d').format(DateTime.now()),
-                              style: TextStyle(
-                                fontFamily: GameTextStyles.bodyFamily,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                color: textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
                       DuoStreakFlameBadge(
                         streakDays: maxStreak,
                         shields: profile.streakShields,
@@ -672,21 +641,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     ),
                   ),
 
-                  const SizedBox(height: 4),
-                  Text(
-                    _getPetSpeech(pet, completedCount, totalCount),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: GameTextStyles.bodyFamily,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: textSecondary,
-                    ),
-                  ),
-
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
 
                   // Full-Width Smooth XP Progress Bar
                   Row(
@@ -766,15 +721,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   else
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 11,
-                      ),
+                      height: 48,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: isDark
                             ? Colors.black.withValues(alpha: 0.28)
                             : Colors.white.withValues(alpha: 0.68),
-                        borderRadius: BorderRadius.circular(GameRadius.lg),
+                        borderRadius: BorderRadius.circular(GameRadius.pill),
                         border: Border.all(
                           color: isDark
                               ? Colors.white.withValues(alpha: 0.08)
@@ -1008,7 +962,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
             const SizedBox(height: 14),
 
-            // Habits List
+            // Habits List (minHeight prevents page from shrinking when switching to empty time filter)
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 220),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
             if (pendingHabits.isNotEmpty) ...[
               for (int i = 0; i < pendingHabits.length; i++) ...[
                 _buildDashboardHabitItem(
@@ -1191,6 +1150,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 ],
               ],
             ],
+                ],
+              ),
+            ),
             const SizedBox(height: 12),
           ],
         ),

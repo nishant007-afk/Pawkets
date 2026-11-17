@@ -203,58 +203,69 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                             color: textSecondary,
                           ),
                         ),
-                        if (!isSelectedToday) ...[
-                          const SizedBox(height: 6),
-                          GestureDetector(
-                            onTap: () {
-                              FeedbackService.lightTap();
-                              setState(() {
-                                _selectedDate = DateTime.now();
-                                _calendarMonth = DateTime(
-                                  _selectedDate.year,
-                                  _selectedDate.month,
-                                  1,
-                                );
-                              });
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
-                                vertical: 3.5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: primaryCol.withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(
-                                  GameRadius.pill,
-                                ),
-                                border: Border.all(
-                                  color: primaryCol.withValues(alpha: 0.30),
-                                  width: 0.8,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.today_rounded,
-                                    size: 13,
-                                    color: primaryCol,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    'Jump to Today',
-                                    style: TextStyle(
-                                      fontFamily: GameTextStyles.bodyFamily,
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: primaryCol,
+                        AnimatedSize(
+                          duration: const Duration(milliseconds: 200),
+                          curve: Curves.easeOutCubic,
+                          alignment: Alignment.topLeft,
+                          child: AnimatedOpacity(
+                            opacity: isSelectedToday ? 0.0 : 1.0,
+                            duration: const Duration(milliseconds: 180),
+                            child: isSelectedToday
+                                ? const SizedBox.shrink()
+                                : Padding(
+                                    padding: const EdgeInsets.only(top: 6),
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        FeedbackService.lightTap();
+                                        setState(() {
+                                          _selectedDate = DateTime.now();
+                                          _calendarMonth = DateTime(
+                                            _selectedDate.year,
+                                            _selectedDate.month,
+                                            1,
+                                          );
+                                        });
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 9,
+                                          vertical: 3.5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: primaryCol.withValues(alpha: 0.14),
+                                          borderRadius: BorderRadius.circular(
+                                            GameRadius.pill,
+                                          ),
+                                          border: Border.all(
+                                            color: primaryCol.withValues(alpha: 0.30),
+                                            width: 0.8,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.today_rounded,
+                                              size: 13,
+                                              color: primaryCol,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'Jump to Today',
+                                              style: TextStyle(
+                                                fontFamily: GameTextStyles.bodyFamily,
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: primaryCol,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ],
-                              ),
-                            ),
                           ),
-                        ],
+                        ),
                       ],
                     ),
                   ),
@@ -506,49 +517,41 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
 
               const SizedBox(height: 14),
 
-              if (_selectedFrequency != HabitFrequency.daily) ...[
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: GameTheme.primarySurfaceOf(isDark),
-                    borderRadius: BorderRadius.circular(GameRadius.md),
-                    border: Border.all(
-                      color: primaryCol.withValues(alpha: 0.45),
-                      width: 1,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        _selectedFrequency == HabitFrequency.weekly
-                            ? Icons.date_range_rounded
-                            : Icons.calendar_month_rounded,
-                        size: 16,
-                        color: primaryCol,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _selectedFrequency == HabitFrequency.weekly
-                              ? 'Weekly Schedule · Showing 7-day consistency rituals'
-                              : 'Monthly Schedule · Showing 30-day consistency rituals',
-                          style: TextStyle(
-                            fontFamily: GameTextStyles.bodyFamily,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: textPrimary,
-                          ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topLeft,
+                child: _selectedFrequency == HabitFrequency.daily
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Row(
+                          children: [
+                            Icon(
+                              _selectedFrequency == HabitFrequency.weekly
+                                  ? Icons.date_range_rounded
+                                  : Icons.calendar_month_rounded,
+                              size: 15,
+                              color: primaryCol,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                _selectedFrequency == HabitFrequency.weekly
+                                    ? 'Weekly Schedule · 7-day consistency rituals'
+                                    : 'Monthly Schedule · 30-day consistency rituals',
+                                style: TextStyle(
+                                  fontFamily: GameTextStyles.bodyFamily,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-              ],
+              ),
 
               // ── Category Filter Chips ─────────────────────────────
               SingleChildScrollView(

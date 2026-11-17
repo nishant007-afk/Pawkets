@@ -97,7 +97,7 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
                   gradient: LinearGradient(
                     colors: widget.streakDays > 0
                         ? const [Color(0xFFD6A043), Color(0xFFB7791F)]
-                        : const [Color(0xFF73A983), Color(0xFF4A7C59)],
+                        : const [GameTheme.primaryLight, GameTheme.primary],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
