@@ -29,7 +29,7 @@
         <aapt:attr name="android:fillColor">
             <gradient
                 android:centerX="48"
-                android:centerY="48"
+                android:centerY="50"
                 android:gradientRadius="26"
                 android:type="radial">
                 <item android:offset="0.0" android:color="#2EFFFFFF" />
@@ -38,25 +38,31 @@
         </aapt:attr>
     </path>
 
-    <!-- Grounded Mist Stone Base -->
+    <!-- Rounded Mascot Ears -->
+    <path android:fillColor="#F5F6F2" android:pathData="M28,39 A9,9 0 1,1 27.9,39 Z" />
+    <path android:fillColor="#F5F6F2" android:pathData="M68,39 A9,9 0 1,1 67.9,39 Z" />
+    <path android:fillColor="#8EB99A" android:pathData="M28,39 A5,5 0 1,1 27.9,39 Z" />
+    <path android:fillColor="#8EB99A" android:pathData="M68,39 A5,5 0 1,1 67.9,39 Z" />
+
+    <!-- Mascot Head -->
     <path
         android:fillColor="#F5F6F2"
-        android:pathData="M34,66 C34,62 62,62 62,66 C62,69.5 34,69.5 34,66 Z" />
+        android:pathData="M24,56 C24,41 35,34 48,34 C61,34 72,41 72,56 C72,69 61,76 48,76 C35,76 24,69 24,56 Z" />
 
-    <!-- Sprout Stem -->
+    <!-- Tiny Sprout on Head -->
     <path
         android:strokeColor="#F5F6F2"
-        android:strokeWidth="3.8"
+        android:strokeWidth="2.6"
         android:strokeLineCap="round"
-        android:pathData="M48,65 L48,38" />
+        android:pathData="M48,35 L48,24" />
+    <path android:fillColor="#A7CCB2" android:pathData="M47,26 C40,26 36,21 37,17 C43,16 47,20 47,26 Z" />
+    <path android:fillColor="#E5BA5C" android:pathData="M49,24 C49,18 53,14 59,15 C60,19 56,24 49,24 Z" />
 
-    <!-- Left Botanical Leaf -->
-    <path
-        android:fillColor="#F5F6F2"
-        android:pathData="M47,49 C36,49 30,41 32,33 C40,32 47,38 47,49 Z" />
+    <!-- Calm Smiling Eyes -->
+    <path android:strokeColor="#233329" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M35,54 Q39.5,49.5 44,54" />
+    <path android:strokeColor="#233329" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M52,54 Q56.5,49.5 61,54" />
 
-    <!-- Right Warm Honey Leaf -->
-    <path
-        android:fillColor="#E5BA5C"
-        android:pathData="M49,42 C49,32 56,26 65,27 C66,35 59,42 49,42 Z" />
+    <!-- Nose & Gentle Smile -->
+    <path android:fillColor="#233329" android:pathData="M46,58 L50,58 L48,60.5 Z" />
+    <path android:strokeColor="#233329" android:strokeWidth="1.8" android:strokeLineCap="round" android:pathData="M44,62 Q46,64 48,62 Q50,64 52,62" />
 </vector>

@@ -269,6 +269,7 @@ class _SanctuarySplashLandscapePainter extends CustomPainter {
       isDark: isDark,
       phase: progress * 0.35,
       horizonBias: 0.68,
+      reveal: progress,
     );
   }
 

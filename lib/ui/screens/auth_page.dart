@@ -559,6 +559,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
                   color: Colors.transparent,
                   child: InkWell(
                     onTap: () {
+                      ref.read(authProvider.notifier).clearError();
                       if (Navigator.of(context).canPop()) {
                         Navigator.of(context).pop();
                       } else if (widget.isInitialAuth) {
