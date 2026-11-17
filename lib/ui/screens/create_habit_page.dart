@@ -442,7 +442,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   void initState() {
     super.initState();
     _titleController = TextEditingController();
-    Future.delayed(const Duration(milliseconds: 300), () {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _titleFocusNode.requestFocus();
     });
     _notesController = TextEditingController();
