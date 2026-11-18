@@ -14,6 +14,56 @@ class CloudMessagingService {
 
   static bool _initialized = false;
   static const String allUsersTopic = 'all_users';
+  static String? _currentUserTopic;
+  static String? _currentIdTopic;
+
+  /// Sanitizes any string into a valid FCM topic name matching `[a-zA-Z0-9-_.~%]{1,900}`.
+  static String sanitizeTopic(String raw) {
+    var clean = raw
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-zA-Z0-9-_.~%]'), '_');
+    clean = clean.replaceAll(RegExp(r'^_+|_+$'), '');
+    if (clean.length > 800) {
+      clean = clean.substring(0, 800);
+    }
+    return clean;
+  }
+
+  /// Subscribes the device to this user's personal account topic (e.g. `user_pathfinder`),
+  /// ensuring 1-to-1 personal push notifications can be delivered strictly to them.
+  static Future<void> registerUserTopic({
+    required String username,
+    String? userId,
+  }) async {
+    final cleanName = sanitizeTopic(username);
+    if (cleanName.isNotEmpty) {
+      final newNameTopic = 'user_$cleanName';
+      if (_currentUserTopic != newNameTopic) {
+        if (_currentUserTopic != null) {
+          await unsubscribeFromTopic(_currentUserTopic!);
+        }
+        _currentUserTopic = newNameTopic;
+        await subscribeToTopic(newNameTopic);
+        debugPrint('CloudMessagingService: registered personal account topic "$newNameTopic"');
+      }
+    }
+
+    if (userId != null) {
+      final cleanId = sanitizeTopic(userId);
+      if (cleanId.isNotEmpty && cleanId != cleanName) {
+        final newIdTopic = 'user_$cleanId';
+        if (_currentIdTopic != newIdTopic) {
+          if (_currentIdTopic != null) {
+            await unsubscribeFromTopic(_currentIdTopic!);
+          }
+          _currentIdTopic = newIdTopic;
+          await subscribeToTopic(newIdTopic);
+          debugPrint('CloudMessagingService: registered personal ID topic "$newIdTopic"');
+        }
+      }
+    }
+  }
 
   /// Initializes Firebase and Firebase Cloud Messaging, requesting notification
   /// permissions and subscribing the device to the global broadcast topic.

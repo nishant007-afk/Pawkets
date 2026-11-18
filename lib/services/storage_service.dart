@@ -7,6 +7,7 @@ import '../models/pet.dart';
 import '../models/user_profile.dart';
 import '../core/constants/game_constants.dart';
 import 'secure_storage_service.dart';
+import 'cloud_messaging_service.dart';
 
 class StorageService {
   static const String _habitsKey = 'hp_habits_v2';
@@ -390,6 +391,12 @@ class StorageService {
   Future<void> saveProfile(UserProfile profile) async {
     final encoded = jsonEncode(profile.toJson());
     await _prefs.setString(_currentProfileKey, encoded);
+    try {
+      CloudMessagingService.registerUserTopic(
+        username: profile.username,
+        userId: profile.id,
+      ).catchError((_) {});
+    } catch (_) {}
   }
 
   bool loadDarkMode() {
