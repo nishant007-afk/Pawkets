@@ -63,6 +63,7 @@ class GameTheme {
   // Semantic Accents
   static const Color accentForest = Color(0xFF4A7C59); // Calm sage for completions
   static const Color accentForestDark = Color(0xFF73A983); // Soft sage for dark mode
+  static const Color accentMint = Color(0xFF4A7C59); // Calm botanical mint
   static const Color accentCyan = Color(0xFF3B8EA5); // Calm mist teal
   static const Color accentRuby = Color(0xFFC95B5B); // Soft muted rose
   static const Color accentHeart = Color(0xFFD97378); // Soft rose coral

@@ -43,7 +43,7 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
       onRewardEarned: (_, __) {
         if (!mounted) return;
         if (item.id == 'reward_treat_box') {
-          ref.read(petProvider.notifier).addAvailableFoodXp(60);
+          ref.read(petProvider.notifier).earnTreats(60);
           _showMsg(context, '+60 Food Treats added to your pet\'s food bowl!');
         } else if (item.id == 'reward_dewdrop_pouch') {
           ref.read(profileProvider.notifier).unlockWithAd(item.id);
@@ -80,7 +80,7 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
         );
     if (ok) {
       if (item.id == 'reward_treat_box') {
-        ref.read(petProvider.notifier).addAvailableFoodXp(60);
+        ref.read(petProvider.notifier).earnTreats(60);
         _showMsg(context, '+60 Food Treats added to your pet\'s bowl!');
       } else {
         _showMsg(context, '${item.title} unlocked!');

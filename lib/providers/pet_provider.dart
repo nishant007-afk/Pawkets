@@ -62,6 +62,8 @@ class PetNotifier extends Notifier<Pet> {
     ref.read(storageServiceProvider).savePet(state);
   }
 
+  void addAvailableFoodXp(int amount) => earnTreats(amount);
+
   void deductTreats(int amount) {
     if (amount <= 0) return;
     final next = state.availableFoodXp - amount;
