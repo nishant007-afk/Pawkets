@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -140,37 +141,50 @@ class NotificationService {
       return;
     }
 
-    final pending = habits
-        .where((h) => !h.isArchived && !h.isCompletedToday)
-        .toList();
-    if (pending.isEmpty) {
-      // Nothing open today: stay silent rather than nag.
+    final active = habits.where((h) => !h.isArchived).toList();
+    final anyDoneToday = active.any((h) => h.isCompletedToday);
+    if (active.isEmpty || anyDoneToday) {
+      // Rule 1 & 3: One small action counts as showing up — cancel at-risk reminder once today has 1 completion.
       await _plugin.cancel(_digestId);
       return;
     }
 
+    // Rule 3: Schedule under 3 hours before midnight (21:15 by default, or user's time if >= 21:00).
     final parts = reminderTime.split(':');
-    final hour = parts.length == 2 ? int.tryParse(parts[0]) : null;
-    final minute = parts.length == 2 ? int.tryParse(parts[1]) : null;
+    final userHour = parts.length == 2 ? int.tryParse(parts[0]) : null;
+    final userMinute = parts.length == 2 ? int.tryParse(parts[1]) : null;
+    final schedHour = (userHour != null && userHour >= 21) ? userHour : 21;
+    final schedMinute = (userHour != null && userHour >= 21) ? (userMinute ?? 0) : 15;
+
     final now = DateTime.now();
     var scheduled = DateTime(
       now.year,
       now.month,
       now.day,
-      hour ?? 20,
-      minute ?? 0,
+      schedHour,
+      schedMinute,
     );
     if (!scheduled.isAfter(now)) {
       scheduled = scheduled.add(const Duration(days: 1));
     }
 
-    final names = pending.take(2).map((h) => h.title).toList();
-    final extra = pending.length - names.length;
-    final title = pending.length == 1
-        ? 'One habit left today'
-        : '${pending.length} habits left today';
-    var body = names.join(', ');
-    if (extra > 0) body = '$body +$extra more';
+    // 7 distinct calm messages — never the same twice running.
+    const atRiskMessages = [
+      'One small ritual keeps your streak alive tonight.',
+      'Less than 3 hours left today—just one quick check-in counts.',
+      'Your companion is waiting for one tiny win before midnight.',
+      'No need to finish everything—one small action keeps your rhythm.',
+      'A 2-minute ritual right now protects today\'s streak.',
+      'Quiet reminder: one completed habit counts as showing up today.',
+      'Before the day ends, pick just one easy ritual to check off.',
+    ];
+    final prefs = await SharedPreferences.getInstance();
+    final lastIdx = prefs.getInt('hp_last_atrisk_msg_idx') ?? -1;
+    final nextIdx = (lastIdx + 1) % atRiskMessages.length;
+    await prefs.setInt('hp_last_atrisk_msg_idx', nextIdx);
+
+    const title = 'Streak ends in under 3 hours';
+    final body = atRiskMessages[nextIdx];
 
     await _plugin.zonedSchedule(
       _digestId,

@@ -13,6 +13,7 @@ import '../../providers/app_providers.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/feedback_service.dart';
 import '../../services/notification_service.dart';
+import '../../services/streak_experiment_service.dart';
 import '../widgets/pet_face_avatar.dart';
 import '../widgets/user_avatar_badge.dart';
 import 'account_details_screen.dart';
@@ -207,9 +208,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final onPrimaryCol = GameTheme.onPrimaryOf(isDark);
     final isGuest = authState.user == null || authState.user!.isGuest;
 
-    final maxStreak = habits.fold<int>(
-      0,
-      (prev, h) => h.currentStreak > prev ? h.currentStreak : prev,
+    final maxStreak = StreakExperimentService.computeSanctuaryStreak(
+      habits,
+      DateTime.now(),
     );
 
     final today = DateTime.now();
@@ -263,10 +264,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               if (isGuest) ...[
                 const SizedBox(height: 14),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
-                    color: GameTheme.primarySurfaceOf(isDark),
-                    borderRadius: BorderRadius.circular(GameRadius.md),
+                    color: primaryCol.withValues(alpha: isDark ? 0.12 : 0.08),
+                    borderRadius: BorderRadius.circular(GameRadius.pill),
                   ),
                   child: Row(
                     children: [
@@ -376,7 +377,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       activeTrackColor: primaryCol,
                       onChanged: (v) {
                         setState(() => _dailyReminders = v);
-                        ref.read(storageServiceProvider).saveDailyReminders(v);
+                        final st = ref.read(storageServiceProvider);
+                        st.saveDailyReminders(v);
+                        StreakExperimentService.recordNotificationsOptedOut(st.prefs, !v);
                         if (v) NotificationService.requestPermission();
                         _refreshReminder();
                         FeedbackService.lightTap();
@@ -416,7 +419,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 children: [
                   _buildCleanTile(
                     title: 'Sanctuary Shop',
-                    subtitle: '${profile.dewdrops} Dewdrops · Avatars & Shields',
+                    subtitle: 'Avatars, shields & perks',
                     tp: tp,
                     ts: ts,
                     onTap: () {
