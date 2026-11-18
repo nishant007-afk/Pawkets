@@ -534,7 +534,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     }
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final text = SecurityUtils.sanitizeText(
       _titleController.text,
       maxLength: 80,
