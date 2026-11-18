@@ -137,6 +137,24 @@ class UserAvatarBadge extends StatelessWidget {
       darkFg: Color(0xFFE68585),
       darkBg: Color(0xFF321E1E),
     ),
+    AvatarPresetOption(
+      id: 'zen',
+      label: 'Zen Bonsai',
+      icon: Icons.forest_rounded,
+      lightFg: Color(0xFF2C5E3B),
+      lightBg: Color(0xFFE2EFE5),
+      darkFg: Color(0xFF7CB88B),
+      darkBg: Color(0xFF16251A),
+    ),
+    AvatarPresetOption(
+      id: 'aurora',
+      label: 'Northern Lights',
+      icon: Icons.flare_rounded,
+      lightFg: Color(0xFF2E6B80),
+      lightBg: Color(0xFFE0EFF5),
+      darkFg: Color(0xFF72B8D2),
+      darkBg: Color(0xFF16272E),
+    ),
   ];
 
   static const List<AvatarPresetOption> allPresets = [

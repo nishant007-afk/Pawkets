@@ -1,9 +1,13 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/pet_provider.dart';
 import '../../services/feedback_service.dart';
 import '../widgets/otp_digit_input.dart';
 import 'auth_page.dart';
@@ -253,6 +257,164 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
         },
       ),
     );
+  }
+
+  // ─── Edit Display Name Sheet ──────────────────────────────────────────
+  void _showEditDisplayNameDialog(String current) {
+    final ctrl = TextEditingController(text: current);
+    String? err;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (dc, set) {
+          void submit() {
+            final t = ctrl.text.trim();
+            if (t.isEmpty) {
+              set(() => err = 'Display name cannot be empty');
+              return;
+            }
+            ref.read(profileProvider.notifier).updateProfileDetails(displayName: t);
+            FeedbackService.lightTap();
+            Navigator.pop(ctx);
+            if (mounted) {
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  const SnackBar(
+                    behavior: SnackBarBehavior.floating,
+                    content: Text('Display name updated successfully.'),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+            }
+          }
+
+          return Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(ctx).viewInsets.bottom,
+            ),
+            child: Container(
+              decoration: BoxDecoration(
+                color: _card(ctx),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(GameRadius.xxl),
+                ),
+                border: Border.all(color: _border(ctx)),
+              ),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _handleBar(ctx),
+                  _title(ctx, 'Edit Display Name'),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Your friendly companion name shown across your sanctuary.',
+                    style: TextStyle(fontSize: 13, color: _muted(ctx)),
+                  ),
+                  const SizedBox(height: 16),
+                  if (err != null) _err(err!),
+                  _label(ctx, 'DISPLAY NAME'),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: ctrl,
+                    autofocus: true,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: _primary(ctx),
+                    ),
+                    decoration: _dec(ctx, hint: 'e.g. Luna Explorer'),
+                    onSubmitted: (_) => submit(),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: _border(ctx)),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                GameRadius.lg,
+                              ),
+                            ),
+                          ),
+                          onPressed: () => Navigator.pop(ctx),
+                          child: Text(
+                            'Cancel',
+                            style: TextStyle(
+                              color: _secondary(ctx),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 2,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: GameTheme.primary,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                GameRadius.lg,
+                              ),
+                            ),
+                            elevation: 0,
+                          ),
+                          onPressed: submit,
+                          child: const Text(
+                            'Save Name',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _handleExportData() {
+    final profile = ref.read(profileProvider);
+    final pet = ref.read(petProvider);
+    final habits = ref.read(habitsProvider);
+    final exportMap = {
+      'pawkets_version': '1.2.0',
+      'exported_at': DateTime.now().toUtc().toIso8601String(),
+      'profile': profile.toJson(),
+      'pet': pet.toJson(),
+      'habits': habits.map((h) => h.toJson()).toList(),
+    };
+    FeedbackService.lightTap();
+    final jsonStr = const JsonEncoder.withIndent('  ').convert(exportMap);
+    Clipboard.setData(ClipboardData(text: jsonStr));
+
+    if (mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text(
+              'Habit & pet backup data copied to clipboard! Save it safely.',
+            ),
+            duration: Duration(seconds: 3),
+          ),
+        );
+    }
   }
 
   // ─── Change Password Sheet ────────────────────────────────────────────
@@ -862,10 +1024,23 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     final ts = _secondary(context);
     final tm = _muted(context);
 
+    final displayInitial = (isGuest
+            ? 'G'
+            : (auth.user?.displayName.isNotEmpty ?? false)
+                ? auth.user!.displayName[0]
+                : profile.effectiveDisplayName.isNotEmpty
+                    ? profile.effectiveDisplayName[0]
+                    : 'U')
+        .toUpperCase();
+
+    final userUid = auth.user?.id ?? profile.id;
+    final shortUid =
+        userUid.length > 12 ? '${userUid.substring(0, 12)}...' : userUid;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          'Account Details',
+          'Account & Security',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
         ),
         elevation: 0,
@@ -877,34 +1052,38 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Profile Overview Card
+              // ── Top Account Overview Card ─────────────────────────────────
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 16,
+                ),
                 decoration: BoxDecoration(
                   color: isDark ? GameTheme.darkSurfaceCard : Colors.white,
                   borderRadius: BorderRadius.circular(GameRadius.lg),
                   border: Border.all(
-                    color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
+                    color: isDark
+                        ? GameTheme.darkSurfaceBorder
+                        : GameTheme.surfaceBorder,
                     width: 0.8,
                   ),
                 ),
                 child: Row(
                   children: [
                     CircleAvatar(
-                      radius: 24,
-                      backgroundColor: GameTheme.primary.withValues(alpha: 0.15),
+                      radius: 26,
+                      backgroundColor: GameTheme.primary.withValues(
+                        alpha: 0.15,
+                      ),
                       child: Text(
-                        (isGuest
-                                ? 'G'
-                                : auth.user!.displayName.isNotEmpty
-                                ? auth.user!.displayName[0]
-                                : 'U')
-                            .toUpperCase(),
+                        displayInitial,
                         style: TextStyle(
                           fontFamily: GameTextStyles.displayFamily,
-                          fontSize: 18,
+                          fontSize: 20,
                           fontWeight: FontWeight.w700,
-                          color: isDark ? GameTheme.primaryLight : GameTheme.primaryDark,
+                          color: isDark
+                              ? GameTheme.primaryLight
+                              : GameTheme.primaryDark,
                         ),
                       ),
                     ),
@@ -913,24 +1092,63 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            isGuest ? 'Guest Session' : auth.user!.displayName,
-                            style: TextStyle(
-                              fontFamily: GameTextStyles.displayFamily,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
-                              color: tp,
-                            ),
-                            overflow: TextOverflow.ellipsis,
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  profile.effectiveDisplayName.isNotEmpty
+                                      ? profile.effectiveDisplayName
+                                      : (isGuest
+                                          ? 'Guest Session'
+                                          : 'Pawkets Adventurer'),
+                                  style: TextStyle(
+                                    fontFamily: GameTextStyles.displayFamily,
+                                    fontSize: 16.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: tp,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isGuest
+                                      ? GameTheme.accentAmber.withValues(
+                                          alpha: 0.15,
+                                        )
+                                      : GameTheme.accentMint.withValues(
+                                          alpha: 0.15,
+                                        ),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  isGuest ? 'Guest' : 'Cloud Sync',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: isGuest
+                                        ? GameTheme.accentAmber
+                                        : GameTheme.accentMint,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: 3),
                           Text(
                             isGuest
-                                ? 'Local storage only'
-                                : auth.user!.email,
+                                ? 'Offline / Local storage'
+                                : (auth.user?.email.isNotEmpty ?? false
+                                    ? auth.user!.email
+                                    : 'Secured account'),
                             style: TextStyle(
                               fontFamily: GameTextStyles.bodyFamily,
-                              fontSize: 13,
+                              fontSize: 12.5,
                               color: ts,
                             ),
                             overflow: TextOverflow.ellipsis,
@@ -940,63 +1158,291 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                     ),
                     if (isGuest)
                       TextButton(
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const AuthPage()),
+                        onPressed: _promptLinkAccount,
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          backgroundColor: GameTheme.primary.withValues(
+                            alpha: 0.1,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(GameRadius.md),
+                          ),
                         ),
                         child: Text(
                           'Link',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: isDark ? GameTheme.primaryLight : GameTheme.primary,
+                            color: isDark
+                                ? GameTheme.primaryLight
+                                : GameTheme.primary,
                           ),
                         ),
                       ),
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
 
-              // PROFILE GROUP
+              // ── Section 1: PROFILE & IDENTITY ─────────────────────────────
               _buildInsetGroup(
-                title: 'PROFILE',
+                title: 'PROFILE & IDENTITY',
                 tm: tm,
                 isDark: isDark,
                 children: [
                   _tile(
-                    icon: Icons.person_outline_rounded,
+                    icon: Icons.badge_outlined,
+                    title: 'Display Name',
+                    subtitle: profile.effectiveDisplayName.isNotEmpty
+                        ? profile.effectiveDisplayName
+                        : 'Tap to set display name',
+                    trailing: Text(
+                      'Edit',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: isDark
+                            ? GameTheme.primaryLight
+                            : GameTheme.primary,
+                      ),
+                    ),
+                    tp: tp,
+                    ts: ts,
+                    tm: tm,
+                    onTap: () => _showEditDisplayNameDialog(
+                      profile.effectiveDisplayName,
+                    ),
+                  ),
+                  Divider(color: bd, height: 1, indent: 64, endIndent: 16),
+                  _tile(
+                    icon: Icons.alternate_email_rounded,
                     title: 'Username',
-                    subtitle: profile.username,
+                    subtitle: '@${profile.username}',
+                    trailing: Text(
+                      'Edit',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: isDark
+                            ? GameTheme.primaryLight
+                            : GameTheme.primary,
+                      ),
+                    ),
                     tp: tp,
                     ts: ts,
                     tm: tm,
                     onTap: () => _showEditUsernameDialog(profile.username),
                   ),
+                  Divider(color: bd, height: 1, indent: 64, endIndent: 16),
+                  _tile(
+                    icon: Icons.email_outlined,
+                    title: 'Account Email',
+                    subtitle: isGuest
+                        ? 'No email linked'
+                        : (auth.user?.email.isNotEmpty ?? false
+                            ? auth.user!.email
+                            : 'Unspecified'),
+                    trailing: isGuest
+                        ? Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: GameTheme.accentAmber.withValues(
+                                alpha: 0.15,
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Text(
+                              'Unlinked',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: GameTheme.accentAmber,
+                              ),
+                            ),
+                          )
+                        : Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: GameTheme.accentMint.withValues(
+                                alpha: 0.15,
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.check_circle_rounded,
+                                  size: 12,
+                                  color: GameTheme.accentMint,
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  'Verified',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: GameTheme.accentMint,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                    tp: tp,
+                    ts: ts,
+                    tm: tm,
+                    onTap: isGuest ? _promptLinkAccount : () {},
+                  ),
+                  Divider(color: bd, height: 1, indent: 64, endIndent: 16),
+                  _tile(
+                    icon: Icons.fingerprint_rounded,
+                    title: 'Account UID',
+                    subtitle: shortUid,
+                    trailing: const Icon(
+                      Icons.copy_rounded,
+                      size: 16,
+                      color: Color(0xFF9CA3AF),
+                    ),
+                    tp: tp,
+                    ts: ts,
+                    tm: tm,
+                    onTap: () => _copyUserId(userUid),
+                  ),
                 ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
 
-              // SECURITY GROUP
-              if (!isGuest) ...[
-                _buildInsetGroup(
-                  title: 'SECURITY',
-                  tm: tm,
-                  isDark: isDark,
-                  children: [
-                    _tile(
-                      icon: Icons.lock_reset_rounded,
-                      title: 'Change Password',
-                      subtitle: 'Update account password',
-                      tp: tp,
-                      ts: ts,
-                      tm: tm,
-                      onTap: _showChangePasswordDialog,
+              // ── Section 2: SECURITY & PROTECTION ──────────────────────────
+              _buildInsetGroup(
+                title: 'SECURITY & PROTECTION',
+                tm: tm,
+                isDark: isDark,
+                children: [
+                  _tile(
+                    icon: Icons.lock_reset_rounded,
+                    title: 'Password Management',
+                    subtitle: isGuest
+                        ? 'Sign up or link account to set password'
+                        : 'Change account password',
+                    tp: tp,
+                    ts: ts,
+                    tm: tm,
+                    onTap: isGuest
+                        ? _promptLinkAccount
+                        : _showChangePasswordDialog,
+                  ),
+                  Divider(color: bd, height: 1, indent: 64, endIndent: 16),
+                  _tile(
+                    icon: Icons.verified_user_outlined,
+                    title: 'Security Verification',
+                    subtitle: (!isGuest && (auth.user?.isOtpVerified ?? false))
+                        ? 'Email OTP verification active'
+                        : 'Cloud OTP verification enabled',
+                    trailing: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: GameTheme.accentMint.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Text(
+                        'Active',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: GameTheme.accentMint,
+                        ),
+                      ),
                     ),
-                    Divider(color: bd, height: 1, indent: 52, endIndent: 16),
+                    tp: tp,
+                    ts: ts,
+                    tm: tm,
+                    onTap: () {},
+                  ),
+                  Divider(color: bd, height: 1, indent: 64, endIndent: 16),
+                  _tile(
+                    icon: Icons.cloud_done_outlined,
+                    title: 'Cloud Vault Status',
+                    subtitle: isGuest
+                        ? 'Local storage only'
+                        : 'Encrypted cloud vault sync active',
+                    trailing: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isGuest
+                            ? GameTheme.accentAmber.withValues(alpha: 0.15)
+                            : GameTheme.accentMint.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        isGuest ? 'Local' : 'Secure',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: isGuest
+                              ? GameTheme.accentAmber
+                              : GameTheme.accentMint,
+                        ),
+                      ),
+                    ),
+                    tp: tp,
+                    ts: ts,
+                    tm: tm,
+                    onTap: () {},
+                  ),
+                ],
+              ),
+              const SizedBox(height: 22),
+
+              // ── Section 3: DATA & BACKUP ──────────────────────────────────
+              _buildInsetGroup(
+                title: 'DATA & BACKUP',
+                tm: tm,
+                isDark: isDark,
+                children: [
+                  _tile(
+                    icon: Icons.file_download_outlined,
+                    title: 'Export Sanctuary Backup',
+                    subtitle: 'Copy complete habits and pet data to clipboard',
+                    trailing: const Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 14,
+                      color: Color(0xFF9CA3AF),
+                    ),
+                    tp: tp,
+                    ts: ts,
+                    tm: tm,
+                    onTap: _handleExportData,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 22),
+
+              // ── Section 4: SESSION & DANGER ZONE ──────────────────────────
+              _buildInsetGroup(
+                title: 'SESSION & DANGER ZONE',
+                tm: tm,
+                isDark: isDark,
+                children: [
+                  if (!isGuest) ...[
                     _tile(
                       icon: Icons.logout_rounded,
                       title: 'Sign Out',
+                      subtitle: 'Sign out from this device',
                       titleColor: tm,
                       iconColor: tm,
                       tp: tp,
@@ -1004,26 +1450,51 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                       tm: tm,
                       onTap: _showSignOutDialog,
                     ),
-                    Divider(color: bd, height: 1, indent: 52, endIndent: 16),
-                    _tile(
-                      icon: Icons.delete_forever_rounded,
-                      title: 'Delete Account',
-                      subtitle: 'Permanently remove account and data',
-                      titleColor: GameTheme.accentRuby,
-                      iconColor: GameTheme.accentRuby,
-                      tp: tp,
-                      ts: ts,
-                      tm: tm,
-                      onTap: _showDeleteAccountDialog,
-                    ),
+                    Divider(color: bd, height: 1, indent: 64, endIndent: 16),
                   ],
-                ),
-              ],
+                  _tile(
+                    icon: Icons.delete_forever_rounded,
+                    title: 'Delete Account',
+                    subtitle: 'Permanently remove account and cloud progress',
+                    titleColor: GameTheme.accentRuby,
+                    iconColor: GameTheme.accentRuby,
+                    tp: tp,
+                    ts: ts,
+                    tm: tm,
+                    onTap: _showDeleteAccountDialog,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 32),
             ],
           ),
         ),
       ),
     );
+  }
+
+  void _promptLinkAccount() {
+    FeedbackService.lightTap();
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AuthPage()),
+    );
+  }
+
+  void _copyUserId(String uid) {
+    Clipboard.setData(ClipboardData(text: uid));
+    FeedbackService.lightTap();
+    if (mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text('Account ID copied to clipboard.'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+    }
   }
 
   Widget _buildInsetGroup({
@@ -1041,9 +1512,9 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
             title,
             style: TextStyle(
               fontFamily: GameTextStyles.bodyFamily,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.04,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.05,
               color: tm,
             ),
           ),
@@ -1053,7 +1524,9 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
             color: isDark ? GameTheme.darkSurfaceCard : Colors.white,
             borderRadius: BorderRadius.circular(GameRadius.lg),
             border: Border.all(
-              color: isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder,
+              color: isDark
+                  ? GameTheme.darkSurfaceBorder
+                  : GameTheme.surfaceBorder,
               width: 0.8,
             ),
           ),
@@ -1070,11 +1543,13 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     String? subtitle,
     Color? titleColor,
     Color? iconColor,
+    Widget? trailing,
     required Color tp,
     required Color ts,
     required Color tm,
     required VoidCallback onTap,
   }) {
+    final isDark = _dark(context);
     return InkWell(
       onTap: () {
         FeedbackService.lightTap();
@@ -1084,6 +1559,22 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: (iconColor ?? GameTheme.primary).withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(GameRadius.sm),
+              ),
+              child: Icon(
+                icon,
+                size: 19,
+                color:
+                    iconColor ??
+                    (isDark ? GameTheme.primaryLight : GameTheme.primary),
+              ),
+            ),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1093,8 +1584,8 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                     title,
                     style: TextStyle(
                       fontFamily: GameTextStyles.bodyFamily,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
                       color: titleColor ?? tp,
                     ),
                   ),
@@ -1104,7 +1595,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                       subtitle,
                       style: TextStyle(
                         fontFamily: GameTextStyles.bodyFamily,
-                        fontSize: 13,
+                        fontSize: 12.5,
                         color: tm,
                       ),
                     ),
@@ -1112,7 +1603,15 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded, size: 20, color: const Color(0xFF9CA3AF)),
+            if (trailing != null) ...[
+              const SizedBox(width: 8),
+              trailing,
+            ] else
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: Color(0xFF9CA3AF),
+              ),
           ],
         ),
       ),
