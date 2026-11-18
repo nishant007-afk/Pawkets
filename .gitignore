@@ -67,7 +67,6 @@ app.*.map.json
 *.pfx
 
 # Google Services config (per-developer, contains OAuth client details)
-**/android/app/google-services.json
 **/ios/Runner/GoogleService-Info.plist
 
 # Flutter build output

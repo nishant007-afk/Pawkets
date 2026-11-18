@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "399744478915",
+    "project_id": "pawkets-3ae58",
+    "storage_bucket": "pawkets-3ae58.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:399744478915:android:42f091765aab3bfa2afc76",
+        "android_client_info": {
+          "package_name": "com.habitpet.habit_pet"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAg9Fr3iPR2vZVUiB8FuwS8e5bkItnpunM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
