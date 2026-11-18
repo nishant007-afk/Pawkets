@@ -88,7 +88,7 @@ Future<void> main() async {
   // Initialize Firebase Cloud Messaging for global broadcast and personal user push notifications
   CloudMessagingService.initialize()
       .then((_) async {
-        final profile = await storageService.getProfile();
+        final profile = storageService.loadProfile();
         await CloudMessagingService.registerUserTopic(
           username: profile.username,
           userId: profile.id,

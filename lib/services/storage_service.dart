@@ -368,6 +368,8 @@ class StorageService {
     await _prefs.setString(_currentPetKey, encoded);
   }
 
+  UserProfile getProfile() => loadProfile();
+
   UserProfile loadProfile() {
     final raw = _prefs.getString(_currentProfileKey);
     if (raw == null || raw.isEmpty) {
