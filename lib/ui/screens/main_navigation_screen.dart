@@ -8,6 +8,7 @@ import 'dashboard_screen.dart';
 import 'habits_screen.dart';
 import 'leaderboard_screen.dart';
 import 'profile_screen.dart';
+import 'sanctuary_shop_screen.dart';
 
 class MainNavigationScreen extends ConsumerStatefulWidget {
   final int initialIndex;
@@ -59,6 +60,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
         onNavigateToHabits: () => setState(() => _currentIndex = 1),
       ),
       const HabitsScreen(),
+      const SanctuaryShopScreen(isTab: true),
       const LeaderboardScreen(),
       const ProfileScreen(),
     ];
@@ -103,6 +105,11 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
             label: 'Routines',
             badge: habitsBadge,
           ),
+          const PawketsNavItem(
+            icon: Icons.storefront_outlined,
+            activeIcon: Icons.storefront_rounded,
+            label: 'Shop',
+          ),
           PawketsNavItem(
             icon: Icons.leaderboard_outlined,
             activeIcon: Icons.leaderboard_rounded,
@@ -121,7 +128,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
           setState(() {
             _currentIndex = navIndex;
           });
-          if (navIndex == 2) _markLeaderboardSeen();
+          if (navIndex == 3) _markLeaderboardSeen();
         },
       ),
     ),

@@ -139,6 +139,12 @@ class _PawketsTextFieldState extends State<PawketsTextField> {
               ),
               decoration: InputDecoration(
                 border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                errorBorder: InputBorder.none,
+                focusedErrorBorder: InputBorder.none,
+                disabledBorder: InputBorder.none,
+                filled: false,
                 counterText: '',
                 contentPadding: widget.contentPadding ??
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 13),

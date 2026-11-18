@@ -58,6 +58,15 @@ class SanctuaryShopCatalog {
       dewdropCost: 100,
       avatarPresetId: 'crown',
     ),
+    SanctuaryShopItem(
+      id: 'avatar_aurora',
+      title: 'Northern Lights',
+      description: 'Shimmering celestial aurora crest for deep focus.',
+      category: ShopItemCategory.avatar,
+      icon: Icons.flare_rounded,
+      dewdropCost: 120,
+      avatarPresetId: 'aurora',
+    ),
 
     // ── Premium Avatars (Ad-locked) ──────────────────────────────────────
     SanctuaryShopItem(
@@ -78,6 +87,15 @@ class SanctuaryShopCatalog {
       adLocked: true,
       avatarPresetId: 'ember',
     ),
+    SanctuaryShopItem(
+      id: 'avatar_zen',
+      title: 'Zen Bonsai',
+      description: 'Peaceful evergreen sanctuary spirit. Watch a short ad to unlock.',
+      category: ShopItemCategory.avatar,
+      icon: Icons.forest_rounded,
+      adLocked: true,
+      avatarPresetId: 'zen',
+    ),
 
     // ── Sanctuary Perks & Dewdrop Pouch (Zero Leaderboard Impact) ────────
     SanctuaryShopItem(
@@ -90,6 +108,15 @@ class SanctuaryShopCatalog {
       isConsumable: true,
     ),
     SanctuaryShopItem(
+      id: 'reward_treat_box',
+      title: 'Companion Treat Basket (+60)',
+      description: 'Instant +60 food treats to feed and level up your companion.',
+      category: ShopItemCategory.reward,
+      icon: Icons.bakery_dining_rounded,
+      dewdropCost: 40,
+      isConsumable: true,
+    ),
+    SanctuaryShopItem(
       id: 'reward_dewdrop_pouch',
       title: 'Dewdrop Pouch (+25)',
       description: 'Collect 25 bonus Dewdrops for cosmetic avatars & shields.',
@@ -97,6 +124,14 @@ class SanctuaryShopCatalog {
       icon: Icons.water_drop_rounded,
       adLocked: true,
       isConsumable: true,
+    ),
+    SanctuaryShopItem(
+      id: 'perk_sunstone',
+      title: 'Sunstone Habit Charm',
+      description: 'Golden sanctuary blessing to inspire your daily rituals.',
+      category: ShopItemCategory.perk,
+      icon: Icons.wb_sunny_rounded,
+      dewdropCost: 75,
     ),
   ];
 
