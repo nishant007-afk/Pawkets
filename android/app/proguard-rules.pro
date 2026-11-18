@@ -22,3 +22,17 @@
 
 # Suppress warnings for missing annotations
 -dontwarn javax.annotation.**
+
+# Flutter Local Notifications & Background Alarm Receivers
+-keep class com.dexterous.** { *; }
+-dontwarn com.dexterous.**
+-keep class com.dexterous.flutterlocalnotifications.** { *; }
+-dontwarn com.dexterous.flutterlocalnotifications.**
+
+# Gson persistence rules for ScheduledNotificationReceiver
+-keep class sun.misc.Unsafe { *; }
+-keep class com.google.gson.** { *; }
+-dontwarn com.google.gson.**
+-keep class com.dexterous.flutterlocalnotifications.models.** { *; }
+-keepclassmembers class * extends java.lang.Enum { *; }
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
