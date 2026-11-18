@@ -46,8 +46,11 @@ class NotificationService {
   static Future<void> _doInitialize() async {
     tzdata.initializeTimeZones();
     try {
-      final info = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(info.identifier));
+      final dynamic tzResult = await FlutterTimezone.getLocalTimezone();
+      final String timeZoneName = tzResult is String
+          ? tzResult
+          : (tzResult?.identifier?.toString() ?? tzResult.toString());
+      tz.setLocalLocation(tz.getLocation(timeZoneName));
     } catch (e) {
       debugPrint('Timezone lookup failed, trying offset fallback: $e');
       try {

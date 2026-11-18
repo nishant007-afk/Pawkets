@@ -388,6 +388,36 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                   _buildHairlineDivider(isDark),
                   _buildCleanTile(
+                    title: 'Test Notification',
+                    subtitle: 'Send an immediate test alert to this device',
+                    tp: tp,
+                    ts: ts,
+                    onTap: () async {
+                      FeedbackService.lightTap();
+                      await NotificationService.requestPermission();
+                      await NotificationService.showPushNotification(
+                        id: 999001,
+                        title: 'Pawkets Daily Reminder',
+                        body: 'Your companions are ready! Rituals are waiting.',
+                      );
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            behavior: SnackBarBehavior.floating,
+                            content: Text('Test notification sent!'),
+                            duration: Duration(seconds: 2),
+                          ),
+                        );
+                      }
+                    },
+                    trailing: Icon(
+                      Icons.notifications_active_outlined,
+                      size: 20,
+                      color: primaryCol,
+                    ),
+                  ),
+                  _buildHairlineDivider(isDark),
+                  _buildCleanTile(
                     title: 'Sound & Haptics',
                     tp: tp,
                     trailing: Switch.adaptive(
