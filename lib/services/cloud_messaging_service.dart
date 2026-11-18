@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'notification_service.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -37,9 +38,17 @@ class CloudMessagingService {
       await messaging.subscribeToTopic(allUsersTopic);
       debugPrint('CloudMessagingService: successfully subscribed to topic "$allUsersTopic"');
 
-      // Foreground message listener
+      // Foreground message listener: display notification with app logo
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
         debugPrint('CloudMessagingService: Foreground message received: ${message.notification?.title}');
+        final notif = message.notification;
+        if (notif != null) {
+          NotificationService.showPushNotification(
+            id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+            title: notif.title ?? 'Pawkets',
+            body: notif.body ?? '',
+          );
+        }
       });
 
       _initialized = true;
