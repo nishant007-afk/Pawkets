@@ -106,12 +106,13 @@ class NotificationService {
     if (androidPlugin != null) {
       await androidPlugin.createNotificationChannel(
         const AndroidNotificationChannel(
-          'pawkets_reminders_v2',
+          'pawkets_reminders_v3',
           'Habit Reminders',
           description: 'Daily habit summaries and reminders',
           importance: Importance.max,
           enableVibration: true,
           playSound: true,
+          sound: RawResourceAndroidNotificationSound('pawkets_chime'),
           showBadge: true,
         ),
       );
@@ -198,19 +199,22 @@ class NotificationService {
 
     const notificationDetails = NotificationDetails(
       android: AndroidNotificationDetails(
-        'pawkets_reminders_v2',
+        'pawkets_reminders_v3',
         'Habit Reminders',
         channelDescription:
             'Daily habit summaries and reminders',
         importance: Importance.max,
         priority: Priority.high,
         playSound: true,
+        sound: RawResourceAndroidNotificationSound('pawkets_chime'),
         enableVibration: true,
+        largeIcon: DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
       ),
       iOS: DarwinNotificationDetails(
         presentAlert: true,
         presentBadge: true,
         presentSound: true,
+        sound: 'pawkets_chime.wav',
       ),
     );
 
@@ -331,19 +335,22 @@ class NotificationService {
         body,
         const NotificationDetails(
           android: AndroidNotificationDetails(
-            'pawkets_reminders_v2',
+            'pawkets_reminders_v3',
             'Habit Reminders',
             channelDescription: 'Daily habit summaries and reminders',
             importance: Importance.max,
             priority: Priority.high,
             showWhen: true,
             playSound: true,
+            sound: RawResourceAndroidNotificationSound('pawkets_chime'),
             enableVibration: true,
+            largeIcon: DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
           ),
           iOS: DarwinNotificationDetails(
             presentAlert: true,
             presentBadge: true,
             presentSound: true,
+            sound: 'pawkets_chime.wav',
           ),
         ),
       );
