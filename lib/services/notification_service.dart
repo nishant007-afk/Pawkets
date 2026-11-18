@@ -214,6 +214,38 @@ class NotificationService {
     );
   }
 
+  /// Displays an immediate push notification with app icon and logo.
+  static Future<void> showPushNotification({
+    required int id,
+    required String title,
+    required String body,
+  }) async {
+    if (kIsWeb || Platform.environment.containsKey('FLUTTER_TEST')) return;
+    await initialize();
+    await _plugin.show(
+      id,
+      title,
+      body,
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'habit_reminders',
+          'Habit reminders',
+          channelDescription: 'Pawkets notifications',
+          importance: Importance.high,
+          priority: Priority.high,
+          icon: '@mipmap/ic_launcher',
+          largeIcon: DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
+          color: Color(0xFF4A7C59),
+        ),
+        iOS: DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+        ),
+      ),
+    );
+  }
+
   /// Cancels the daily digest (used when reminders are turned off).
   static Future<void> cancelDailyReminder() async {
     if (kIsWeb || Platform.environment.containsKey('FLUTTER_TEST')) return;
