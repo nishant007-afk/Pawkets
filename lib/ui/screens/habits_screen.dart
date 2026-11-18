@@ -964,43 +964,28 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
           const SizedBox(height: 6),
 
           ClipRect(
-            child: AnimatedSize(
+            child: AnimatedCrossFade(
               duration: const Duration(milliseconds: 260),
-              curve: Curves.easeOutCubic,
+              firstCurve: Curves.easeOutCubic,
+              secondCurve: Curves.easeInCubic,
+              sizeCurve: Curves.easeOutCubic,
               alignment: Alignment.topCenter,
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                transitionBuilder: (child, animation) => FadeTransition(
-                  opacity: animation,
-                  child: child,
-                ),
-                child: _isCalendarExpanded
-                    ? KeyedSubtree(
-                        key: ValueKey(
-                          'month_${_calendarMonth.year}-${_calendarMonth.month}',
-                        ),
-                        child: _buildMonthCalendarGrid(
-                          today: today,
-                          isDark: isDark,
-                          surfaceRaised: surfaceRaised,
-                          textPrimary: textPrimary,
-                          textMuted: textMuted,
-                          activeHabits: activeHabits,
-                        ),
-                      )
-                    : KeyedSubtree(
-                        key: ValueKey(
-                          'week_${Habit.formatDate(Habit.weekStart(_selectedDate))}',
-                        ),
-                        child: _buildWeekCalendarRow(
-                          today: today,
-                          isDark: isDark,
-                          textPrimary: textPrimary,
-                          activeHabits: activeHabits,
-                        ),
-                      ),
+              crossFadeState: _isCalendarExpanded
+                  ? CrossFadeState.showSecond
+                  : CrossFadeState.showFirst,
+              firstChild: _buildWeekCalendarRow(
+                today: today,
+                isDark: isDark,
+                textPrimary: textPrimary,
+                activeHabits: activeHabits,
+              ),
+              secondChild: _buildMonthCalendarGrid(
+                today: today,
+                isDark: isDark,
+                surfaceRaised: surfaceRaised,
+                textPrimary: textPrimary,
+                textMuted: textMuted,
+                activeHabits: activeHabits,
               ),
             ),
           ),

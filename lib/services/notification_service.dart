@@ -67,7 +67,7 @@ class NotificationService {
     }
 
     const androidSettings = AndroidInitializationSettings(
-      'ic_stat_pawkets',
+      '@mipmap/ic_launcher',
     );
     const iosSettings = DarwinInitializationSettings(
       requestAlertPermission: true,
@@ -106,11 +106,13 @@ class NotificationService {
     if (androidPlugin != null) {
       await androidPlugin.createNotificationChannel(
         const AndroidNotificationChannel(
-          'habit_reminders',
-          'Habit reminders',
-          description: 'One quiet daily summary of habits still open today',
-          importance: Importance.high,
+          'pawkets_reminders_v2',
+          'Habit Reminders',
+          description: 'Daily habit summaries and reminders',
+          importance: Importance.max,
           enableVibration: true,
+          playSound: true,
+          showBadge: true,
         ),
       );
 
@@ -196,15 +198,14 @@ class NotificationService {
 
     const notificationDetails = NotificationDetails(
       android: AndroidNotificationDetails(
-        'habit_reminders',
-        'Habit reminders',
+        'pawkets_reminders_v2',
+        'Habit Reminders',
         channelDescription:
-            'One quiet daily summary of habits still open today',
-        importance: Importance.high,
+            'Daily habit summaries and reminders',
+        importance: Importance.max,
         priority: Priority.high,
-        icon: 'ic_stat_pawkets',
-        color: Color(0xFF4A7C59),
-        largeIcon: DrawableResourceAndroidBitmap('ic_launcher_512'),
+        playSound: true,
+        enableVibration: true,
       ),
       iOS: DarwinNotificationDetails(
         presentAlert: true,
@@ -300,36 +301,57 @@ class NotificationService {
     }
   }
 
-  /// Displays an immediate push notification with app icon and logo.
-  static Future<void> showPushNotification({
+  /// Displays an immediate push notification with app icon and high-priority banner.
+  /// Returns `true` if the notification was delivered, or `false` if blocked by permissions.
+  static Future<bool> showPushNotification({
     required int id,
     required String title,
     required String body,
   }) async {
-    if (kIsWeb || Platform.environment.containsKey('FLUTTER_TEST')) return;
-    await initialize();
-    await _plugin.show(
-      id,
-      title,
-      body,
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'habit_reminders',
-          'Habit reminders',
-          channelDescription: 'Pawkets notifications',
-          importance: Importance.high,
-          priority: Priority.high,
-          icon: 'ic_stat_pawkets',
-          color: Color(0xFF4A7C59),
-          largeIcon: DrawableResourceAndroidBitmap('ic_launcher_512'),
+    if (kIsWeb || Platform.environment.containsKey('FLUTTER_TEST')) return false;
+    try {
+      await initialize();
+      final androidPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+
+      // Request runtime permission on Android 13+
+      await androidPlugin?.requestNotificationsPermission();
+
+      final bool? enabled = await androidPlugin?.areNotificationsEnabled();
+      if (enabled == false) {
+        debugPrint('Android notifications are disabled for this app');
+        return false;
+      }
+
+      await _plugin.show(
+        id,
+        title,
+        body,
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'pawkets_reminders_v2',
+            'Habit Reminders',
+            channelDescription: 'Daily habit summaries and reminders',
+            importance: Importance.max,
+            priority: Priority.high,
+            showWhen: true,
+            playSound: true,
+            enableVibration: true,
+          ),
+          iOS: DarwinNotificationDetails(
+            presentAlert: true,
+            presentBadge: true,
+            presentSound: true,
+          ),
         ),
-        iOS: DarwinNotificationDetails(
-          presentAlert: true,
-          presentBadge: true,
-          presentSound: true,
-        ),
-      ),
-    );
+      );
+      return true;
+    } catch (e, st) {
+      debugPrint('Failed to show push notification: $e\n$st');
+      return false;
+    }
   }
 
   /// Cancels the daily digest and streak rescue (used when reminders are turned off).
