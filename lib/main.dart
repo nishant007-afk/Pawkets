@@ -85,8 +85,15 @@ Future<void> main() async {
       )
       .catchError((e) => debugPrint('Notification init error: $e'));
 
-  // Initialize Firebase Cloud Messaging for global broadcast push notifications
+  // Initialize Firebase Cloud Messaging for global broadcast and personal user push notifications
   CloudMessagingService.initialize()
+      .then((_) async {
+        final profile = await storageService.getProfile();
+        await CloudMessagingService.registerUserTopic(
+          username: profile.username,
+          userId: profile.id,
+        );
+      })
       .catchError((e) => debugPrint('FCM init error: $e'));
 
   runApp(
