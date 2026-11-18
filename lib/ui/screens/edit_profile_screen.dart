@@ -8,6 +8,7 @@ import '../../services/feedback_service.dart';
 import '../widgets/pet_face_avatar.dart';
 import '../../models/shop_item.dart';
 import '../widgets/user_avatar_badge.dart';
+import 'avatar_gallery_screen.dart';
 import 'sanctuary_shop_screen.dart';
 import '../widgets/tactile_widgets.dart';
 
@@ -204,7 +205,49 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // ── Avatar Selector Section ──────────────────────────────────
-              _buildSectionLabel('PROFILE AVATAR', textSecondary),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _buildSectionLabel('PROFILE AVATAR', textSecondary),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () async {
+                      FeedbackService.lightTap();
+                      final chosen = await Navigator.push<String>(
+                        context,
+                        GameTheme.smoothRoute(
+                          AvatarGalleryScreen(
+                            selectedPresetId: _selectedAvatarPreset,
+                          ),
+                        ),
+                      );
+                      if (chosen != null && mounted) {
+                        setState(() => _selectedAvatarPreset = chosen);
+                      }
+                    },
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Show more',
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.bodyFamily,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: primaryCol,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 16,
+                          color: primaryCol,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 8),
               Container(
                 width: double.infinity,
@@ -223,111 +266,70 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 12,
-                      alignment: WrapAlignment.center,
-                      children: UserAvatarBadge.allPresets.map((preset) {
-                        final profileState = ref.watch(profileProvider);
-                        final shopItem =
-                            SanctuaryShopCatalog.findByAvatarPreset(preset.id);
-                        final isLocked = shopItem != null &&
-                            !profileState.isShopItemUnlocked(shopItem.id);
-                        final isSelected = _selectedAvatarPreset == preset.id;
-                        return GestureDetector(
-                          onTap: () {
-                            FeedbackService.lightTap();
-                            if (isLocked) {
-                              Navigator.push(
-                                context,
-                                GameTheme.smoothRoute(
-                                  const SanctuaryShopScreen(),
-                                ),
-                              );
-                              return;
-                            }
-                            setState(() {
-                              _selectedAvatarPreset = preset.id;
-                            });
-                          },
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Stack(
-                                clipBehavior: Clip.none,
+                    Builder(
+                      builder: (context) {
+                        final base4 = UserAvatarBadge.presets.take(4).toList();
+                        final activeOpt =
+                            UserAvatarBadge.findPreset(_selectedAvatarPreset);
+                        final visible = (activeOpt != null &&
+                                !base4.any((b) => b.id == activeOpt.id))
+                            ? [activeOpt, ...base4.take(3)]
+                            : base4;
+
+                        return Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: visible.map((preset) {
+                            final isSelected =
+                                _selectedAvatarPreset == preset.id;
+                            return GestureDetector(
+                              onTap: () {
+                                FeedbackService.lightTap();
+                                setState(() {
+                                  _selectedAvatarPreset = preset.id;
+                                });
+                              },
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  AnimatedOpacity(
-                                    opacity: isLocked ? 0.55 : 1.0,
-                                    duration: const Duration(milliseconds: 180),
-                                    child: AnimatedContainer(
-                                      duration:
-                                          const Duration(milliseconds: 200),
-                                      padding: const EdgeInsets.all(3),
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: isSelected
-                                              ? primaryCol
-                                              : Colors.transparent,
-                                          width: 2.2,
-                                        ),
+                                  AnimatedContainer(
+                                    duration: const Duration(milliseconds: 200),
+                                    padding: const EdgeInsets.all(3),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: isSelected
+                                            ? primaryCol
+                                            : Colors.transparent,
+                                        width: 2.2,
                                       ),
-                                      child: UserAvatarBadge(
-                                        presetId: preset.id,
-                                        size: 46,
-                                      ),
+                                    ),
+                                    child: UserAvatarBadge(
+                                      presetId: preset.id,
+                                      size: 46,
                                     ),
                                   ),
-                                  if (isLocked)
-                                    Positioned(
-                                      right: -2,
-                                      bottom: -2,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 5,
-                                          vertical: 2,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: shopItem.adLocked
-                                              ? GameTheme.amberText(_isDark)
-                                              : primaryCol,
-                                          borderRadius: BorderRadius.circular(
-                                            GameRadius.pill,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          shopItem.adLocked
-                                              ? 'Ad'
-                                              : '${shopItem.dewdropCost}',
-                                          style: const TextStyle(
-                                            fontSize: 9,
-                                            fontWeight: FontWeight.w800,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    preset.label,
+                                    style: TextStyle(
+                                      fontFamily: GameTextStyles.bodyFamily,
+                                      fontSize: 10.5,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: isSelected
+                                          ? primaryCol
+                                          : textSecondary,
                                     ),
+                                  ),
                                 ],
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                preset.label,
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.bodyFamily,
-                                  fontSize: 10.5,
-                                  fontWeight: isSelected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: isSelected
-                                      ? primaryCol
-                                      : textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
+                            );
+                          }).toList(),
                         );
-                      }).toList(),
+                      },
                     ),
+
                   ],
                 ),
               ),

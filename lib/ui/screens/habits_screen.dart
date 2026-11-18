@@ -30,6 +30,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
   late final FocusNode _searchFocusNode;
   DateTime _selectedDate = DateTime.now();
   late DateTime _calendarMonth;
+  bool _isCalendarExpanded = false;
 
   @override
   void initState() {
@@ -832,13 +833,47 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                DateFormat('MMMM yyyy').format(_calendarMonth),
-                style: TextStyle(
-                  fontFamily: GameTextStyles.displayFamily,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: textPrimary,
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  FeedbackService.lightTap();
+                  setState(() {
+                    _isCalendarExpanded = !_isCalendarExpanded;
+                    if (_isCalendarExpanded) {
+                      _calendarMonth = DateTime(
+                        _selectedDate.year,
+                        _selectedDate.month,
+                        1,
+                      );
+                    }
+                  });
+                },
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      DateFormat('MMMM yyyy').format(
+                        _isCalendarExpanded ? _calendarMonth : _selectedDate,
+                      ),
+                      style: TextStyle(
+                        fontFamily: GameTextStyles.displayFamily,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: textPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    AnimatedRotation(
+                      turns: _isCalendarExpanded ? 0.5 : 0.0,
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOutCubic,
+                      child: Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 20,
+                        color: textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Row(
@@ -850,15 +885,25 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                     constraints:
                         const BoxConstraints(minWidth: 32, minHeight: 32),
                     color: textSecondary,
-                    tooltip: 'Previous month',
+                    tooltip: _isCalendarExpanded ? 'Previous month' : 'Previous week',
                     onPressed: () {
                       FeedbackService.lightTap();
                       setState(() {
-                        _calendarMonth = DateTime(
-                          _calendarMonth.year,
-                          _calendarMonth.month - 1,
-                          1,
-                        );
+                        if (_isCalendarExpanded) {
+                          _calendarMonth = DateTime(
+                            _calendarMonth.year,
+                            _calendarMonth.month - 1,
+                            1,
+                          );
+                        } else {
+                          _selectedDate =
+                              _selectedDate.subtract(const Duration(days: 7));
+                          _calendarMonth = DateTime(
+                            _selectedDate.year,
+                            _selectedDate.month,
+                            1,
+                          );
+                        }
                       });
                     },
                   ),
@@ -869,15 +914,25 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                     constraints:
                         const BoxConstraints(minWidth: 32, minHeight: 32),
                     color: textSecondary,
-                    tooltip: 'Next month',
+                    tooltip: _isCalendarExpanded ? 'Next month' : 'Next week',
                     onPressed: () {
                       FeedbackService.lightTap();
                       setState(() {
-                        _calendarMonth = DateTime(
-                          _calendarMonth.year,
-                          _calendarMonth.month + 1,
-                          1,
-                        );
+                        if (_isCalendarExpanded) {
+                          _calendarMonth = DateTime(
+                            _calendarMonth.year,
+                            _calendarMonth.month + 1,
+                            1,
+                          );
+                        } else {
+                          _selectedDate =
+                              _selectedDate.add(const Duration(days: 7));
+                          _calendarMonth = DateTime(
+                            _selectedDate.year,
+                            _selectedDate.month,
+                            1,
+                          );
+                        }
                       });
                     },
                   ),
@@ -886,7 +941,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
             ],
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
 
           Row(
             children: const ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day) {
@@ -906,29 +961,150 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
             }).toList(),
           ),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
 
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
-            transitionBuilder: (child, animation) => FadeTransition(
-              opacity: animation,
-              child: child,
-            ),
-            child: KeyedSubtree(
-              key: ValueKey('${_calendarMonth.year}-${_calendarMonth.month}'),
-              child: _buildMonthCalendarGrid(
-                today: today,
-                isDark: isDark,
-                surfaceRaised: surfaceRaised,
-                textPrimary: textPrimary,
-                textMuted: textMuted,
-                activeHabits: activeHabits,
+          ClipRect(
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: child,
+                ),
+                child: _isCalendarExpanded
+                    ? KeyedSubtree(
+                        key: ValueKey(
+                          'month_${_calendarMonth.year}-${_calendarMonth.month}',
+                        ),
+                        child: _buildMonthCalendarGrid(
+                          today: today,
+                          isDark: isDark,
+                          surfaceRaised: surfaceRaised,
+                          textPrimary: textPrimary,
+                          textMuted: textMuted,
+                          activeHabits: activeHabits,
+                        ),
+                      )
+                    : KeyedSubtree(
+                        key: ValueKey(
+                          'week_${Habit.formatDate(Habit.weekStart(_selectedDate))}',
+                        ),
+                        child: _buildWeekCalendarRow(
+                          today: today,
+                          isDark: isDark,
+                          textPrimary: textPrimary,
+                          activeHabits: activeHabits,
+                        ),
+                      ),
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildWeekCalendarRow({
+    required DateTime today,
+    required bool isDark,
+    required Color textPrimary,
+    required List<Habit> activeHabits,
+  }) {
+    final weekStart = Habit.weekStart(_selectedDate);
+    final primaryCol = GameTheme.primaryOf(isDark);
+    final onPrimaryCol = GameTheme.onPrimaryOf(isDark);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: List.generate(7, (dayIdx) {
+          final date = weekStart.add(Duration(days: dayIdx));
+          final isSelected = date.year == _selectedDate.year &&
+              date.month == _selectedDate.month &&
+              date.day == _selectedDate.day;
+          final isToday = date.year == today.year &&
+              date.month == today.month &&
+              date.day == today.day;
+          final dateKey = Habit.formatDate(date);
+          final completedCount = activeHabits
+              .where((h) => h.completedDates.contains(dateKey))
+              .length;
+          final hasCompleted = completedCount > 0;
+          final allCompleted = activeHabits.isNotEmpty &&
+              completedCount >= activeHabits.length;
+
+          return Expanded(
+            child: GestureDetector(
+              onTap: () {
+                FeedbackService.lightTap();
+                setState(() {
+                  _selectedDate = date;
+                  _calendarMonth = DateTime(date.year, date.month, 1);
+                });
+              },
+              behavior: HitTestBehavior.opaque,
+              child: SizedBox(
+                height: 40,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: isSelected
+                            ? primaryCol
+                            : (isToday
+                                ? primaryCol.withValues(alpha: 0.14)
+                                : Colors.transparent),
+                        border: isToday && !isSelected
+                            ? Border.all(
+                                color: primaryCol.withValues(alpha: 0.55),
+                                width: 1.2,
+                              )
+                            : null,
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        '${date.day}',
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.bodyFamily,
+                          fontSize: 13,
+                          fontWeight: (isSelected || isToday)
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: isSelected
+                              ? onPrimaryCol
+                              : (isToday ? primaryCol : textPrimary),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Container(
+                      width: 4.5,
+                      height: 4.5,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: allCompleted
+                            ? GameTheme.forestOf(isDark)
+                            : (hasCompleted
+                                ? primaryCol.withValues(alpha: 0.65)
+                                : Colors.transparent),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }),
       ),
     );
   }

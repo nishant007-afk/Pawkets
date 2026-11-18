@@ -18,10 +18,10 @@ import '../widgets/habit_toggle_toast.dart';
 import '../widgets/habit_quick_action_sheet.dart';
 import '../widgets/tactile_widgets.dart';
 import '../dialogs/adventure_discovery_dialog.dart';
-import '../../services/adventure_service.dart';
 import 'create_habit_page.dart';
 import 'pet_garden_screen.dart';
 import '../../services/feedback_service.dart';
+import '../../services/streak_experiment_service.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   final VoidCallback onNavigateToHabits;
@@ -92,6 +92,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ref.read(habitsProvider.notifier).recheckRollover();
+      StreakExperimentService.initSession(ref.read(storageServiceProvider).prefs);
       _checkStarterPet();
       _initRecoveryBanner();
 
@@ -171,6 +172,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             _recoveryMessage = shields > 0
                 ? 'Yesterday slipped. A shield can bring ${h.title}\'s streak back.'
                 : 'Yesterday slipped. ${h.title} starts fresh today - no pressure.';
+            if (shields <= 0) StreakExperimentService.recordStreakLost(storage.prefs, yesterdayKey);
           });
         }
         return;
@@ -192,6 +194,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         .useShieldOn(habitId, yesterdayKey);
     if (applied) {
       ref.read(profileProvider.notifier).useStreakShield();
+      StreakExperimentService.recordStreakSaved(ref.read(storageServiceProvider).prefs);
       FeedbackService.lightTap();
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -361,9 +364,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final surfaceRaised = GameTheme.surfaceElevatedOf(isDark);
     final borderSubtle = GameTheme.borderOf(isDark);
 
-    final maxStreak = allHabits.fold<int>(
-      0,
-      (prev, h) => h.currentStreak > prev ? h.currentStreak : prev,
+    final maxStreak = StreakExperimentService.computeSanctuaryStreak(
+      allHabits,
+      DateTime.now(),
     );
 
     return Scaffold(
@@ -780,21 +783,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       ),
                     ),
 
-                  // Adventure Discovery / Exploration Banner
-                  if (pet.pendingDiscoveryId != null) ...[
-                    const SizedBox(height: 10),
-                    _DiscoveryReadyBanner(
-                      petName: pet.name,
-                      textSecondary: textSecondary,
-                    ),
-                  ] else if (pet.isExploring) ...[
-                    const SizedBox(height: 10),
-                    _AdventureStatusBanner(
-                      pet: pet,
-                      textSecondary: textSecondary,
-                      textMuted: textMuted,
-                    ),
-                  ],
+
                 ],
               ),
             ),
@@ -1540,181 +1529,9 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
 
 // ── Adventure Status Widgets ────────────────────────────────────
 
-class _AdventureStatusBanner extends StatelessWidget {
-  final Pet pet;
-  final Color textSecondary;
-  final Color textMuted;
 
-  const _AdventureStatusBanner({
-    required this.pet,
-    required this.textSecondary,
-    required this.textMuted,
-  });
 
-  @override
-  Widget build(BuildContext context) {
-    final elapsed = pet.adventureStartedAt != null
-        ? DateTime.now().difference(pet.adventureStartedAt!)
-        : Duration.zero;
-    final remaining =
-        Duration(hours: AdventureService.explorationDurationHours) - elapsed;
-    final hoursLeft = remaining.inHours.clamp(0, 24);
-    final minsLeft = (remaining.inMinutes % 60).clamp(0, 59);
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: GameTheme.accentCyan.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(GameRadius.lg),
-        border: Border.all(color: GameTheme.accentCyan.withValues(alpha: 0.28)),
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                GameTheme.accentCyan,
-              ),
-              value: (elapsed.inMinutes /
-                      (AdventureService.explorationDurationHours * 60))
-                  .clamp(0.05, 1.0),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '${pet.name} is exploring the woodland...',
-                  style: TextStyle(
-                    fontFamily: GameTextStyles.bodyFamily,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  hoursLeft > 0
-                      ? 'Returns in ${hoursLeft}h ${minsLeft}m'
-                      : 'Returns in ${minsLeft}m',
-                  style: const TextStyle(
-                    fontFamily: GameTextStyles.monoFamily,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: GameTheme.accentCyan,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Icon(
-            Icons.explore_rounded,
-            size: 18,
-            color: GameTheme.accentCyan.withValues(alpha: 0.7),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DiscoveryReadyBanner extends StatelessWidget {
-  final String petName;
-  final Color textSecondary;
-
-  const _DiscoveryReadyBanner({
-    required this.petName,
-    required this.textSecondary,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return GestureDetector(
-      onTap: () {
-        final petNotifier = ProviderScope.containerOf(context)
-            .read(petProvider.notifier);
-        final discovery = petNotifier.claimDiscovery();
-        if (discovery != null) {
-          final pet = ProviderScope.containerOf(context).read(petProvider);
-          final flavorText = AdventureService.getAdventureFlavorText(pet);
-          if (discovery.xpBonus > 0) {
-            petNotifier.addBonusFoodXp(discovery.xpBonus);
-          }
-          FeedbackService.habitCompleted();
-          showDialog(
-            context: context,
-            barrierDismissible: false,
-            builder: (ctx) => AdventureDiscoveryDialog(
-              discovery: discovery,
-              petName: petName,
-              flavorText: flavorText,
-              onDismiss: () => Navigator.of(ctx).pop(),
-            ),
-          );
-        }
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: GameTheme.amberFill(isDark),
-          borderRadius: BorderRadius.circular(GameRadius.lg),
-          border: Border.all(
-            color: GameTheme.amberBorder(isDark).withValues(alpha: 0.6),
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.card_giftcard_rounded,
-              size: 18,
-              color: GameTheme.amberText(isDark),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '$petName found a sanctuary treasure!',
-                    style: TextStyle(
-                      fontFamily: GameTextStyles.bodyFamily,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: GameTheme.textPrimaryOf(isDark),
-                    ),
-                  ),
-                  const SizedBox(height: 1),
-                  Text(
-                    'Tap to claim your discovery reward',
-                    style: TextStyle(
-                      fontFamily: GameTextStyles.bodyFamily,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: GameTheme.amberText(isDark),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 18,
-              color: GameTheme.amberText(isDark),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 class _WoodlandStagePainter extends CustomPainter {
   final bool isDark;
