@@ -572,6 +572,14 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     if (!success) return;
 
     final storage = ref.read(storageServiceProvider);
+    if (_hasReminder) {
+      final timeStr =
+          '${_reminderTime.hour.toString().padLeft(2, '0')}:${_reminderTime.minute.toString().padLeft(2, '0')}';
+      await storage.saveDailyReminders(true);
+      await storage.saveDailyReminderTime(timeStr);
+      await NotificationService.requestPermission();
+    }
+
     NotificationService.refreshDailyReminder(
       remindersEnabled: storage.loadDailyReminders(),
       reminderTime: storage.loadDailyReminderTime(),
