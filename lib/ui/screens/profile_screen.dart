@@ -394,18 +394,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ts: ts,
                     onTap: () async {
                       FeedbackService.lightTap();
-                      await NotificationService.requestPermission();
-                      await NotificationService.showPushNotification(
+                      final sent = await NotificationService.showPushNotification(
                         id: 999001,
                         title: 'Pawkets Daily Reminder',
                         body: 'Your companions are ready! Rituals are waiting.',
                       );
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
+                          SnackBar(
                             behavior: SnackBarBehavior.floating,
-                            content: Text('Test notification sent!'),
-                            duration: Duration(seconds: 2),
+                            content: Text(
+                              sent
+                                  ? 'Test alert sent! Check your notification bar.'
+                                  : 'Notification permission blocked! Please allow Notifications in Phone Settings > Apps > Pawkets.',
+                            ),
+                            duration: const Duration(seconds: 4),
                           ),
                         );
                       }

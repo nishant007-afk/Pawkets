@@ -242,11 +242,11 @@ class _SmouiInputState extends State<SmouiInput> {
             borderRadius: BorderRadius.circular(SmouiTheme.radiusInput),
             border: Border.all(
               color: hasError
-                  ? GameTheme.accentRuby.withValues(alpha: 0.6)
+                  ? GameTheme.accentRuby
                   : (_isFocused
-                      ? SmouiTheme.accentOf(isDark).withValues(alpha: 0.3)
-                      : Colors.transparent),
-              width: 1.0,
+                      ? SmouiTheme.accentOf(isDark)
+                      : SmouiTheme.borderSubtleOf(isDark)),
+              width: _isFocused || hasError ? 1.5 : 1.0,
             ),
           ),
           child: TextField(
@@ -266,6 +266,12 @@ class _SmouiInputState extends State<SmouiInput> {
             ),
             decoration: InputDecoration(
               border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              errorBorder: InputBorder.none,
+              focusedErrorBorder: InputBorder.none,
+              disabledBorder: InputBorder.none,
+              filled: false,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 16,
                 vertical: 15,
