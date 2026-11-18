@@ -52,7 +52,7 @@ class NotificationService {
     }
 
     const androidSettings = AndroidInitializationSettings(
-      '@mipmap/ic_launcher',
+      '@drawable/ic_stat_pawkets',
     );
     const iosSettings = DarwinInitializationSettings(
       requestAlertPermission: true,
@@ -200,6 +200,9 @@ class NotificationService {
               'One quiet daily summary of habits still open today',
           importance: Importance.high,
           priority: Priority.defaultPriority,
+          icon: '@drawable/ic_stat_pawkets',
+          color: const Color(0xFF4A7C59),
+          largeIcon: DrawableResourceAndroidBitmap('@drawable/ic_launcher_512'),
         ),
         iOS: DarwinNotificationDetails(
           presentAlert: true,
@@ -234,9 +237,9 @@ class NotificationService {
           channelDescription: 'Pawkets notifications',
           importance: Importance.high,
           priority: Priority.high,
-          icon: '@mipmap/ic_launcher',
-          largeIcon: DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
-          color: Color(0xFF4A7C59),
+          icon: '@drawable/ic_stat_pawkets',
+          color: const Color(0xFF4A7C59),
+          largeIcon: DrawableResourceAndroidBitmap('@drawable/ic_launcher_512'),
         ),
         iOS: DarwinNotificationDetails(
           presentAlert: true,
