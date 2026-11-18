@@ -9,6 +9,7 @@ import 'services/storage_service.dart';
 import 'services/feedback_service.dart';
 import 'services/ad_service.dart';
 import 'services/notification_service.dart';
+import 'services/cloud_messaging_service.dart';
 import 'services/adventure_service.dart';
 import 'models/habit.dart';
 import 'models/pet.dart';
@@ -83,6 +84,10 @@ Future<void> main() async {
         ),
       )
       .catchError((e) => debugPrint('Notification init error: $e'));
+
+  // Initialize Firebase Cloud Messaging for global broadcast push notifications
+  CloudMessagingService.initialize()
+      .catchError((e) => debugPrint('FCM init error: $e'));
 
   runApp(
     ProviderScope(
