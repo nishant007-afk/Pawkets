@@ -77,7 +77,7 @@ class _SmouiShakeState extends State<SmouiShake>
         // Dampened sine oscillation matching smoui's [0, -9, 8, -5, 3, 0] curve
         final offset = t == 0.0 || t == 1.0
             ? 0.0
-            : math.sin(t * math.pi * 5.0) * 8.5 * (1.0 - t);
+            : math.sin(t * math.pi * 6.0) * 20.0 * (1.0 - t);
         return Transform.translate(
           offset: Offset(offset, 0),
           child: child,
@@ -204,12 +204,10 @@ class _SmouiInputState extends State<SmouiInput> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasError = widget.error != null && widget.error!.isNotEmpty;
 
-    // smoui flat fill transition: resting vs focused fill
-    final fillColor = hasError
-        ? GameTheme.accentRuby.withValues(alpha: 0.10)
-        : (_isFocused
-            ? SmouiTheme.inputFocusFillOf(isDark)
-            : SmouiTheme.inputFillOf(isDark));
+    // Clean flat fill without flashing a pink/red tint on error
+    final fillColor = _isFocused
+        ? SmouiTheme.inputFocusFillOf(isDark)
+        : SmouiTheme.inputFillOf(isDark);
 
     final textPrimary = SmouiTheme.textPrimaryOf(isDark);
     final textMuted = SmouiTheme.textMutedOf(isDark);
