@@ -60,7 +60,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final fmt =
         '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
     setState(() => _reminderTime = fmt);
-    ref.read(storageServiceProvider).saveDailyReminderTime(fmt);
+    await ref.read(storageServiceProvider).saveDailyReminderTime(fmt);
     _refreshReminder();
     if (mounted) {
       FeedbackService.lightTap();
@@ -375,12 +375,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     trailing: Switch.adaptive(
                       value: _dailyReminders,
                       activeTrackColor: primaryCol,
-                      onChanged: (v) {
+                      onChanged: (v) async {
                         setState(() => _dailyReminders = v);
                         final st = ref.read(storageServiceProvider);
-                        st.saveDailyReminders(v);
+                        await st.saveDailyReminders(v);
                         StreakExperimentService.recordNotificationsOptedOut(st.prefs, !v);
-                        if (v) NotificationService.requestPermission();
+                        if (v) await NotificationService.requestPermission();
                         _refreshReminder();
                         FeedbackService.lightTap();
                       },

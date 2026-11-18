@@ -33,6 +33,9 @@ class NotificationService {
   /// Fixed id for the single daily digest reminder.
   static const int _digestId = 772001;
 
+  /// Fixed id for the at-risk streak rescue reminder (PRD Rule 3).
+  static const int _streakRescueId = 772002;
+
   /// Initialize the plugin, timezone database and notification channels.
   /// Safe to call multiple times; concurrent callers await the same future.
   static Future<void> initialize() {
@@ -46,9 +49,18 @@ class NotificationService {
       final info = await FlutterTimezone.getLocalTimezone();
       tz.setLocalLocation(tz.getLocation(info.identifier));
     } catch (e) {
-      // Fallback: schedule against UTC-corrected instants below still works
-      // because we always convert from a local DateTime.
-      debugPrint('Timezone lookup failed, reminders may shift: $e');
+      debugPrint('Timezone lookup failed, trying offset fallback: $e');
+      try {
+        final offset = DateTime.now().timeZoneOffset;
+        for (final loc in tz.timeZoneDatabase.locations.values) {
+          if (loc.currentTimeZone.offset == offset.inMilliseconds) {
+            tz.setLocalLocation(loc);
+            break;
+          }
+        }
+      } catch (e2) {
+        debugPrint('Fallback timezone offset match failed: $e2');
+      }
     }
 
     const androidSettings = AndroidInitializationSettings(
@@ -67,13 +79,14 @@ class NotificationService {
     await _plugin.initialize(initSettings);
     await _createChannels();
 
-    // Android 13+ runtime permission (no-op on older versions).
+    // Android 13+ runtime permissions (no-op on older versions).
     try {
       final androidPlugin = _plugin
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
           >();
       await androidPlugin?.requestNotificationsPermission();
+      await androidPlugin?.requestExactAlarmsPermission();
     } catch (e) {
       debugPrint('Notification permission request failed: $e');
     }
@@ -119,16 +132,13 @@ class NotificationService {
             AndroidFlutterLocalNotificationsPlugin
           >();
       await androidPlugin?.requestNotificationsPermission();
+      await androidPlugin?.requestExactAlarmsPermission();
     } catch (e) {
       debugPrint('Notification permission request failed: $e');
     }
   }
 
-  /// Reschedules the single daily digest from current habit state.
-  ///
-  /// - reminders disabled, or nothing pending today → no notification.
-  /// - otherwise one digest at [reminderTime] ("HH:mm") local time listing
-  ///   up to two open habit titles.
+  /// Reschedules the daily reminder from current habit state and user's chosen reminder time.
   static Future<void> refreshDailyReminder({
     required bool remindersEnabled,
     required String reminderTime,
@@ -139,83 +149,152 @@ class NotificationService {
 
     if (!remindersEnabled) {
       await _plugin.cancel(_digestId);
+      await _plugin.cancel(_streakRescueId);
       return;
     }
 
-    final active = habits.where((h) => !h.isArchived).toList();
-    final anyDoneToday = active.any((h) => h.isCompletedToday);
-    if (active.isEmpty || anyDoneToday) {
-      // Rule 1 & 3: One small action counts as showing up — cancel at-risk reminder once today has 1 completion.
-      await _plugin.cancel(_digestId);
-      return;
-    }
-
-    // Rule 3: Schedule under 3 hours before midnight (21:15 by default, or user's time if >= 21:00).
+    // Parse the user's chosen reminder time (HH:mm)
     final parts = reminderTime.split(':');
-    final userHour = parts.length == 2 ? int.tryParse(parts[0]) : null;
-    final userMinute = parts.length == 2 ? int.tryParse(parts[1]) : null;
-    final schedHour = (userHour != null && userHour >= 21) ? userHour : 21;
-    final schedMinute = (userHour != null && userHour >= 21) ? (userMinute ?? 0) : 15;
+    final hour = parts.isNotEmpty ? (int.tryParse(parts[0]) ?? 20) : 20;
+    final minute = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
 
-    final now = DateTime.now();
-    var scheduled = DateTime(
+    final now = tz.TZDateTime.now(tz.local);
+    var scheduled = tz.TZDateTime(
+      tz.local,
       now.year,
       now.month,
       now.day,
-      schedHour,
-      schedMinute,
+      hour,
+      minute,
     );
     if (!scheduled.isAfter(now)) {
       scheduled = scheduled.add(const Duration(days: 1));
     }
 
-    // 7 distinct calm messages — never the same twice running.
-    const atRiskMessages = [
-      'One small ritual keeps your streak alive tonight.',
-      'Less than 3 hours left today—just one quick check-in counts.',
-      'Your companion is waiting for one tiny win before midnight.',
-      'No need to finish everything—one small action keeps your rhythm.',
-      'A 2-minute ritual right now protects today\'s streak.',
-      'Quiet reminder: one completed habit counts as showing up today.',
-      'Before the day ends, pick just one easy ritual to check off.',
-    ];
-    final prefs = await SharedPreferences.getInstance();
-    final lastIdx = prefs.getInt('hp_last_atrisk_msg_idx') ?? -1;
-    final nextIdx = (lastIdx + 1) % atRiskMessages.length;
-    await prefs.setInt('hp_last_atrisk_msg_idx', nextIdx);
+    final active = habits.where((h) => !h.isArchived).toList();
+    final pending = active.where((h) => !h.isCompletedToday).toList();
 
-    const title = 'Streak ends in under 3 hours';
-    final body = atRiskMessages[nextIdx];
+    const title = 'Daily Reminder';
+    final String body;
+    if (pending.isEmpty) {
+      if (active.isEmpty) {
+        body = 'Time to check in with your companion and start today\'s rituals!';
+      } else {
+        body = 'All rituals complete for today! Your companion is thriving.';
+      }
+    } else if (pending.length == 1) {
+      body = 'Time for your daily ritual: ${pending.first.title}';
+    } else if (pending.length == 2) {
+      body = '2 habits left today: ${pending[0].title} & ${pending[1].title}';
+    } else {
+      body =
+          '${pending.length} habits waiting today: ${pending[0].title}, ${pending[1].title} & more';
+    }
 
-    await _plugin.zonedSchedule(
-      _digestId,
-      title,
-      body,
-      tz.TZDateTime.from(scheduled, tz.local),
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'habit_reminders',
-          'Habit reminders',
-          channelDescription:
-              'One quiet daily summary of habits still open today',
-          importance: Importance.high,
-          priority: Priority.defaultPriority,
-          icon: 'ic_stat_pawkets',
-          color: const Color(0xFF4A7C59),
-          largeIcon: DrawableResourceAndroidBitmap('ic_launcher_512'),
-        ),
-        iOS: DarwinNotificationDetails(
-          presentAlert: true,
-          presentBadge: false,
-          presentSound: false,
-        ),
+    const notificationDetails = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'habit_reminders',
+        'Habit reminders',
+        channelDescription:
+            'One quiet daily summary of habits still open today',
+        importance: Importance.high,
+        priority: Priority.high,
+        icon: 'ic_stat_pawkets',
+        color: Color(0xFF4A7C59),
+        largeIcon: DrawableResourceAndroidBitmap('ic_launcher_512'),
       ),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-      matchDateTimeComponents: DateTimeComponents.time,
-      payload: 'open',
+      iOS: DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+      ),
     );
+
+    // Schedule the daily recurring reminder at the user's exact chosen time
+    try {
+      await _plugin.zonedSchedule(
+        _digestId,
+        title,
+        body,
+        scheduled,
+        notificationDetails,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: DateTimeComponents.time,
+        payload: 'open',
+      );
+    } catch (e) {
+      debugPrint('Exact alarm scheduling failed, falling back to inexact: $e');
+      await _plugin.zonedSchedule(
+        _digestId,
+        title,
+        body,
+        scheduled,
+        notificationDetails,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: DateTimeComponents.time,
+        payload: 'open',
+      );
+    }
+
+    // Schedule streak rescue notification (PRD Rule 3) at 21:15 if streak is at risk
+    final anyDoneToday = active.any((h) => h.isCompletedToday);
+    if (active.isEmpty || anyDoneToday) {
+      await _plugin.cancel(_streakRescueId);
+    } else {
+      final rescueTime = tz.TZDateTime(
+        tz.local,
+        now.year,
+        now.month,
+        now.day,
+        21,
+        15,
+      );
+      if (rescueTime.isAfter(now)) {
+        const atRiskMessages = [
+          'One small ritual keeps your streak alive tonight.',
+          'Less than 3 hours left today—just one quick check-in counts.',
+          'Your companion is waiting for one tiny win before midnight.',
+          'No need to finish everything—one small action keeps your rhythm.',
+          'A 2-minute ritual right now protects today\'s streak.',
+          'Quiet reminder: one completed habit counts as showing up today.',
+          'Before the day ends, pick just one easy ritual to check off.',
+        ];
+        final prefs = await SharedPreferences.getInstance();
+        final lastIdx = prefs.getInt('hp_last_atrisk_msg_idx') ?? -1;
+        final nextIdx = (lastIdx + 1) % atRiskMessages.length;
+        await prefs.setInt('hp_last_atrisk_msg_idx', nextIdx);
+
+        try {
+          await _plugin.zonedSchedule(
+            _streakRescueId,
+            'Streak ends in under 3 hours',
+            atRiskMessages[nextIdx],
+            rescueTime,
+            notificationDetails,
+            androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+            uiLocalNotificationDateInterpretation:
+                UILocalNotificationDateInterpretation.absoluteTime,
+            payload: 'open',
+          );
+        } catch (_) {
+          await _plugin.zonedSchedule(
+            _streakRescueId,
+            'Streak ends in under 3 hours',
+            atRiskMessages[nextIdx],
+            rescueTime,
+            notificationDetails,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            uiLocalNotificationDateInterpretation:
+                UILocalNotificationDateInterpretation.absoluteTime,
+            payload: 'open',
+          );
+        }
+      }
+    }
   }
 
   /// Displays an immediate push notification with app icon and logo.
@@ -238,7 +317,7 @@ class NotificationService {
           importance: Importance.high,
           priority: Priority.high,
           icon: 'ic_stat_pawkets',
-          color: const Color(0xFF4A7C59),
+          color: Color(0xFF4A7C59),
           largeIcon: DrawableResourceAndroidBitmap('ic_launcher_512'),
         ),
         iOS: DarwinNotificationDetails(
@@ -250,10 +329,11 @@ class NotificationService {
     );
   }
 
-  /// Cancels the daily digest (used when reminders are turned off).
+  /// Cancels the daily digest and streak rescue (used when reminders are turned off).
   static Future<void> cancelDailyReminder() async {
     if (kIsWeb || Platform.environment.containsKey('FLUTTER_TEST')) return;
     await _plugin.cancel(_digestId);
+    await _plugin.cancel(_streakRescueId);
   }
 
   /// Cancels every scheduled notification.
