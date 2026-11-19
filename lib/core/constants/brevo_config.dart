@@ -18,6 +18,6 @@ class BrevoConfig {
   // is ever shipped in the client.
   static const String apiKey = '';
   static const String apiUrl = '';
-  static const String senderEmail = '';
+  static const String senderEmail = 'pawkets.noreply@gmail.com';
   static const String senderName = 'Pawkets';
 }
