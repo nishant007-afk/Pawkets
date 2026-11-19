@@ -1,20 +1,14 @@
 /**
- * Pawkets - Google Apps Script Transactional Email Gateway
+ * Pawkets - Google Apps Script Transactional Email Gateway v1.3.2
+ * Sender: Pawkets <pawkets.noreply@gmail.com>
  *
- * Handles:
- *  1. Botanical Sage & Mist OTP verification emails (Registration, Password Reset, Account Deletion)
- *  2. Customer support message forwarding & automated acknowledgement
- *
- * Deploy instructions:
- *  - Open https://script.google.com under your desired Google account (e.g. pawkets.noreply@gmail.com)
- *  - Paste this code into Code.gs
- *  - Click "Deploy" > "Manage deployments" > Edit (pencil) > Version: "New version" > "Deploy"
- *  - Select "Web app", Execute as: "Me", Who has access: "Anyone"
+ * Updates:
+ *  - Unified OTP code presentation (not split into separate boxes, single-tap copy friendly)
+ *  - Resilient vector paw logo (never broken or 404 in dark/light mode)
  */
 
 var SENDER_EMAIL = "pawkets.noreply@gmail.com";
 var SENDER_NAME = "Pawkets";
-var PAWKETS_LOGO_URL = "https://raw.githubusercontent.com/nishant007-afk/Pawkets/main/android/app/src/main/res/drawable/ic_launcher_512.png";
 
 function doPost(e) {
   try {
@@ -41,7 +35,7 @@ function doGet(e) {
   return jsonResponse({
     status: "ok",
     service: "Pawkets Email Gateway",
-    version: "1.3.1"
+    version: "1.3.2"
   });
 }
 
@@ -115,7 +109,6 @@ function getEmailDetails(reason, name, code) {
         pillBg: "#E7F1EA",
         pillText: "#355D41",
         accent: "#4A7C59",
-        accentLip: "#355D41",
         title: "Welcome to Pawkets, " + safeName,
         description: "Your companion is waiting in the sanctuary. Enter this 6-digit code in the app to verify your email and finish setting up your account.",
         footnote: "Didn't create a Pawkets account? You can safely ignore this email — never share this code with anyone."
@@ -127,7 +120,6 @@ function getEmailDetails(reason, name, code) {
         pillBg: "#E7F1EA",
         pillText: "#355D41",
         accent: "#4A7C59",
-        accentLip: "#355D41",
         title: "Reset your password",
         description: "Hi " + safeName + ", enter this 6-digit code in Pawkets to confirm your password change.",
         footnote: "Didn't request a password reset? You can safely ignore this email — never share this code with anyone."
@@ -139,7 +131,6 @@ function getEmailDetails(reason, name, code) {
         pillBg: "#FEF2F2",
         pillText: "#B91C1C",
         accent: "#DC2626",
-        accentLip: "#991B1B",
         title: "Confirm account deletion",
         description: "Hi " + safeName + ", enter this 6-digit code in the app to permanently delete your Pawkets account and habit history.",
         footnote: "This action is permanent and cannot be undone. If you didn't request this, ignore this email and secure your account."
@@ -151,7 +142,6 @@ function getEmailDetails(reason, name, code) {
         pillBg: "#E7F1EA",
         pillText: "#355D41",
         accent: "#4A7C59",
-        accentLip: "#355D41",
         title: "Verify your email",
         description: "Hi " + safeName + ", enter this 6-digit code in Pawkets to continue.",
         footnote: "Didn't request this? You can safely ignore this email — never share this code with anyone."
@@ -160,17 +150,6 @@ function getEmailDetails(reason, name, code) {
 }
 
 function buildOtpHtml(details, name, code) {
-  var digits = code.split("");
-  var digitCellsHtml = "";
-  for (var i = 0; i < digits.length; i++) {
-    digitCellsHtml +=
-      "<td align='center' valign='middle' style='padding:0 3px;'>" +
-        "<div style=\"width:42px; height:50px; line-height:50px; background:#FFFFFF; border:1.5px solid " + details.accent + "; border-bottom:3px solid " + details.accentLip + "; border-radius:12px; font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; font-size:24px; font-weight:800; color:#1E2420; text-align:center;\">" +
-          escapeHtml(digits[i]) +
-        "</div>" +
-      "</td>";
-  }
-
   return "<!DOCTYPE html>" +
   "<html lang='en'>" +
   "<head>" +
@@ -183,13 +162,13 @@ function buildOtpHtml(details, name, code) {
       "<tr>" +
         "<td align='center'>" +
           "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='max-width:480px; background-color:#FFFFFF; border-radius:22px; border:1px solid #DCE2D7; border-bottom:3px solid #CBD4C4; overflow:hidden;'>" +
-            // Header lockup with Pawkets mascot
+            // Header lockup with cute paw emblem
             "<tr>" +
               "<td style='padding:24px 28px 18px 28px; border-bottom:1px solid #ECEFE8;'>" +
                 "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0'>" +
                   "<tr>" +
                     "<td width='52' valign='middle'>" +
-                      "<img src='" + PAWKETS_LOGO_URL + "' width='48' height='48' alt='🐾' style='display:block; width:48px; height:48px; border-radius:13px; background:#E7F1EA; object-fit:cover;' />" +
+                      "<div style='width:46px; height:46px; line-height:46px; background:linear-gradient(135deg, #4A7C59 0%, #355D41 100%); border-radius:13px; text-align:center; font-size:24px; box-shadow:0 2px 6px rgba(74,124,89,0.22);'>🐾</div>" +
                     "</td>" +
                     "<td valign='middle' style='padding-left:12px;'>" +
                       "<div style='font-size:18px; font-weight:800; color:#1E2420; letter-spacing:-0.3px; line-height:1.2;'>Pawkets</div>" +
@@ -213,17 +192,15 @@ function buildOtpHtml(details, name, code) {
                 "<p style='margin:0 0 22px 0; font-size:14px; color:#556058; line-height:1.6;'>" +
                   details.description +
                 "</p>" +
-                // Tactile Sage-Stone OTP Box
-                "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='background-color:#ECEFE8; border:1px solid #DCE2D7; border-radius:16px;'>" +
+                // Unified OTP Code Box (single block, copy-paste friendly)
+                "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='background-color:#ECEFE8; border:1px solid #DCE2D7; border-bottom:2px solid #CBD4C4; border-radius:16px;'>" +
                   "<tr>" +
-                    "<td align='center' style='padding:20px 12px 18px 12px;'>" +
-                      "<div style='font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1.2px; color:#556058; margin-bottom:14px;'>Verification Code</div>" +
-                      "<table role='presentation' cellpadding='0' cellspacing='0' border='0' style='margin:0 auto;'>" +
-                        "<tr>" +
-                          digitCellsHtml +
-                        "</tr>" +
-                      "</table>" +
-                      "<div style='margin-top:14px; font-size:12px; font-weight:600; color:#556058;'>" +
+                    "<td align='center' style='padding:22px 16px 20px 16px;'>" +
+                      "<div style='font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1.5px; color:#556058; margin-bottom:10px;'>Verification Code</div>" +
+                      "<div style=\"font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Courier New',monospace; font-size:38px; font-weight:800; letter-spacing:8px; color:#1E2420; user-select:all; -webkit-user-select:all; padding-left:8px; line-height:1.2;\">" +
+                        escapeHtml(code) +
+                      "</div>" +
+                      "<div style='margin-top:12px; font-size:12px; font-weight:600; color:#556058;'>" +
                         "Expires in 5 minutes · Single use" +
                       "</div>" +
                     "</td>" +
@@ -271,7 +248,7 @@ function buildSupportAckHtml(name, topic) {
         "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='max-width:480px; background-color:#FFFFFF; border-radius:22px; border:1px solid #DCE2D7; border-bottom:3px solid #CBD4C4; overflow:hidden;'>" +
           "<tr><td style='padding:24px 28px 18px 28px; border-bottom:1px solid #ECEFE8;'>" +
             "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0'><tr>" +
-              "<td width='52' valign='middle'><img src='" + PAWKETS_LOGO_URL + "' width='48' height='48' alt='🐾' style='display:block; width:48px; height:48px; border-radius:13px; background:#E7F1EA; object-fit:cover;' /></td>" +
+              "<td width='52' valign='middle'><div style='width:46px; height:46px; line-height:46px; background:linear-gradient(135deg, #4A7C59 0%, #355D41 100%); border-radius:13px; text-align:center; font-size:24px; box-shadow:0 2px 6px rgba(74,124,89,0.22);'>🐾</div></td>" +
               "<td valign='middle' style='padding-left:12px;'><div style='font-size:18px; font-weight:800; color:#1E2420;'>Pawkets</div><div style='font-size:12px; color:#556058;'>Support</div></td>" +
               "<td align='right' valign='middle'><span style='display:inline-block; padding:5px 11px; background-color:#E7F1EA; border-radius:999px; font-size:11px; font-weight:700; color:#355D41;'>Received</span></td>" +
             "</tr></table>" +
