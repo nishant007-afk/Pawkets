@@ -1,20 +1,18 @@
 /**
- * Pawkets - Google Apps Script Transactional Email Gateway v1.3.5
+ * Pawkets - Google Apps Script Transactional Email Gateway v1.3.6
  * Sender: Pawkets <pawkets.noreply@gmail.com>
  *
  * Updates:
- *  - Layout matched exactly to GoalSpace design:
- *    * Clean dark card container with subtle divider lines
- *    * Circular emerald emblem + Pawkets brand header
- *    * 'Hi <FirstName>,' greeting
- *    * Direct instruction sentence
- *    * Centered dark rounded code box with large bold digits
- *    * 5-minute validity security note below box
- *    * Minimal one-line footer with green support link
- *  - Subject matched:
- *    * Registration: 'Confirm your email address'
- *    * Password Reset: 'Reset your password'
- *    * Delete Account: 'Confirm account deletion'
+ *  - Styled in Pawkets Botanical Sage & Deep Forest Obsidian theme tokens:
+ *    * Canvas: #101412 (GameTheme.darkBackground)
+ *    * Card: #171C19 (GameTheme.darkSurface)
+ *    * Lines: #2C3530 (GameTheme.darkSurfaceBorder)
+ *    * Emblem: #4A7C59 -> #355D41 (GameTheme.primary -> primaryBottom)
+ *    * Text: #F1F4F0 (primary), #9CA89F (secondary), #6E7B72 (muted)
+ *    * Link: #73A983 (GameTheme.primaryLight)
+ *  - OTP displayed in clean divider lines (no filled box background)
+ *  - Greeting simplified to 'Hi,' without assuming or exposing username
+ *  - Clean subjects without OTP numbers
  *  - Pure ASCII, zero unicode diamond bugs, 100% mobile-friendly
  */
 
@@ -56,7 +54,7 @@ function doGet(e) {
   return jsonResponse({
     status: "ok",
     service: "Pawkets Email Gateway",
-    version: "1.3.5",
+    version: "1.3.6",
     account: effectiveUser,
     remainingDailyQuota: quota
   });
@@ -64,7 +62,6 @@ function doGet(e) {
 
 function handleOtp(data) {
   var toEmail = (data.toEmail || "").trim();
-  var recipientName = (data.recipientName || "").trim() || "there";
   var otpCode = (data.otpCode || "").trim();
   var reason = data.reason || "registration";
 
@@ -72,9 +69,9 @@ function handleOtp(data) {
     return jsonResponse({ error: "Missing toEmail or otpCode." }, 400);
   }
 
-  var details = getEmailDetails(reason, recipientName);
-  var htmlBody = buildOtpHtml(details, recipientName, otpCode);
-  var plainText = buildOtpPlainText(details, recipientName, otpCode);
+  var details = getEmailDetails(reason);
+  var htmlBody = buildOtpHtml(details, otpCode);
+  var plainText = buildOtpPlainText(details, otpCode);
 
   var sendResult = sendEmail({
     to: toEmail,
@@ -110,59 +107,55 @@ function handleSupport(data) {
     to: SENDER_EMAIL,
     subject: adminSubject,
     plainText: adminBody,
-    htmlBody: "<div style='font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif; color:#FFFFFF; background:#181A1E; padding:20px; border-radius:12px;'>" +
+    htmlBody: "<div style='font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif; color:#F1F4F0; background:#171C19; padding:20px; border-radius:12px; border:1px solid #2C3530;'>" +
               "<p><strong>User:</strong> " + escapeHtml(userName) + " (" + escapeHtml(userEmail) + ")</p>" +
               "<p><strong>Topic:</strong> " + escapeHtml(topic) + "</p>" +
-              "<hr style='border:none; border-top:1px solid #282C34;'/>" +
-              "<p style='white-space:pre-wrap; color:#D1D5DB;'>" + escapeHtml(message) + "</p></div>"
+              "<hr style='border:none; border-top:1px solid #2C3530;'/>" +
+              "<p style='white-space:pre-wrap; color:#9CA89F;'>" + escapeHtml(message) + "</p></div>"
   });
 
   var userSubject = "We received your message - Pawkets Support";
-  var userHtml = buildSupportAckHtml(userName, topic);
+  var userHtml = buildSupportAckHtml(topic);
   sendEmail({
     to: userEmail,
     subject: userSubject,
-    plainText: "Hi " + userName + ",\n\nThanks for reaching out to Pawkets Support regarding \"" + topic + "\". We received your message and will reply soon.\n\nPawkets Support",
+    plainText: "Hi,\n\nThanks for reaching out to Pawkets Support regarding \"" + topic + "\". We received your message and will reply soon.\n\nPawkets Support",
     htmlBody: userHtml
   });
 
   return jsonResponse({ status: "ok", message: "Support ticket forwarded." });
 }
 
-function getEmailDetails(reason, name) {
-  var rawName = (name || "").trim();
-  var firstName = rawName.split(" ")[0] || "there";
-  var safeName = escapeHtml(firstName);
-
+function getEmailDetails(reason) {
   switch (reason) {
     case "registration":
       return {
         subject: "Confirm your email address",
-        greeting: "Hi " + safeName + ",",
+        greeting: "Hi,",
         instruction: "Here is your 6-digit verification code to verify your email address:"
       };
     case "changePassword":
       return {
         subject: "Reset your password",
-        greeting: "Hi " + safeName + ",",
+        greeting: "Hi,",
         instruction: "Here is your 6-digit verification code to reset your password:"
       };
     case "deleteAccount":
       return {
         subject: "Confirm account deletion",
-        greeting: "Hi " + safeName + ",",
+        greeting: "Hi,",
         instruction: "Here is your 6-digit verification code to permanently delete your account:"
       };
     default:
       return {
         subject: "Confirm your email address",
-        greeting: "Hi " + safeName + ",",
+        greeting: "Hi,",
         instruction: "Here is your 6-digit verification code to continue:"
       };
   }
 }
 
-function buildOtpHtml(details, name, code) {
+function buildOtpHtml(details, code) {
   return "<!DOCTYPE html>" +
   "<html lang='en'>" +
   "<head>" +
@@ -170,63 +163,63 @@ function buildOtpHtml(details, name, code) {
     "<meta name='viewport' content='width=device-width, initial-scale=1.0'>" +
     "<title>" + escapeHtml(details.subject) + "</title>" +
   "</head>" +
-  "<body style='margin:0; padding:0; background-color:#121417; font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif; color:#FFFFFF; -webkit-font-smoothing:antialiased;'>" +
-    "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='background-color:#121417; padding:28px 16px;'>" +
+  "<body style='margin:0; padding:0; background-color:#101412; font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif; color:#F1F4F0; -webkit-font-smoothing:antialiased;'>" +
+    "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='background-color:#101412; padding:32px 16px;'>" +
       "<tr>" +
         "<td align='center'>" +
-          "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='max-width:440px; background-color:#181A1E; border-radius:16px; border:1px solid #282C34; overflow:hidden;'>" +
-            // Brand Header with circular emerald emblem
+          "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='max-width:440px; background-color:#171C19; border-radius:18px; border:1px solid #2C3530; overflow:hidden;'>" +
+            // Brand Header: Circular Botanical Sage Emblem
             "<tr>" +
-              "<td style='padding:20px 24px 18px 24px;'>" +
+              "<td style='padding:22px 24px 18px 24px;'>" +
                 "<table role='presentation' cellpadding='0' cellspacing='0' border='0'>" +
                   "<tr>" +
-                    "<td width='34' valign='middle'>" +
-                      "<div style='width:32px; height:32px; line-height:32px; background:linear-gradient(135deg, #10B981 0%, #059669 100%); border-radius:50%; text-align:center; font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,sans-serif; font-size:16px; font-weight:800; color:#FFFFFF;'>P</div>" +
+                    "<td width='36' valign='middle'>" +
+                      "<div style='width:34px; height:34px; line-height:34px; background:linear-gradient(135deg, #4A7C59 0%, #355D41 100%); border-radius:50%; text-align:center; font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,sans-serif; font-size:17px; font-weight:800; color:#F1F4F0;'>P</div>" +
                     "</td>" +
-                    "<td valign='middle' style='padding-left:10px;'>" +
-                      "<span style='font-size:18px; font-weight:700; color:#FFFFFF; letter-spacing:-0.2px;'>Pawkets</span>" +
+                    "<td valign='middle' style='padding-left:12px;'>" +
+                      "<span style='font-size:18px; font-weight:700; color:#F1F4F0; letter-spacing:-0.2px;'>Pawkets</span>" +
                     "</td>" +
                   "</tr>" +
                 "</table>" +
               "</td>" +
             "</tr>" +
-            // Divider
+            // Subtle Divider Line
             "<tr>" +
-              "<td style='padding:0; border-bottom:1px solid #282C34;'></td>" +
+              "<td style='padding:0; border-bottom:1px solid #2C3530;'></td>" +
             "</tr>" +
-            // Content
+            // Main Body Content
             "<tr>" +
-              "<td style='padding:24px 24px 22px 24px;'>" +
-                "<div style='font-size:16px; font-weight:700; color:#FFFFFF; margin-bottom:12px;'>" +
+              "<td style='padding:26px 24px 24px 24px;'>" +
+                "<div style='font-size:16px; font-weight:700; color:#F1F4F0; margin-bottom:10px;'>" +
                   details.greeting +
                 "</div>" +
-                "<p style='margin:0 0 20px 0; font-size:14px; color:#D1D5DB; line-height:1.55;'>" +
+                "<p style='margin:0 0 22px 0; font-size:14px; color:#9CA89F; line-height:1.55;'>" +
                   details.instruction +
                 "</p>" +
-                // OTP Code Box (GoalSpace dark rounded block)
-                "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='background-color:#212429; border:1px solid #2E343E; border-radius:12px;'>" +
+                // OTP Code in lines (top and bottom border lines, no box background)
+                "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='margin:0 0 22px 0;'>" +
                   "<tr>" +
-                    "<td align='center' style='padding:22px 16px;'>" +
-                      "<div style=\"font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Courier New',monospace; font-size:36px; font-weight:700; letter-spacing:8px; color:#FFFFFF; user-select:all; -webkit-user-select:all; padding-left:8px; line-height:1.2;\">" +
+                    "<td align='center' style='border-top:1px solid #2C3530; border-bottom:1px solid #2C3530; padding:22px 16px;'>" +
+                      "<div style=\"font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Courier New',monospace; font-size:38px; font-weight:800; letter-spacing:10px; color:#F1F4F0; user-select:all; -webkit-user-select:all; padding-left:10px; line-height:1.2;\">" +
                         escapeHtml(code) +
                       "</div>" +
                     "</td>" +
                   "</tr>" +
                 "</table>" +
-                // Notice below box
-                "<p style='margin:20px 0 0 0; font-size:13px; color:#9CA3AF; line-height:1.55;'>" +
+                // Security Footnote below lines
+                "<p style='margin:0; font-size:13px; color:#6E7B72; line-height:1.55;'>" +
                   "This code is valid for 5 minutes. If you did not request this, you can safely ignore this email." +
                 "</p>" +
               "</td>" +
             "</tr>" +
-            // Divider
+            // Subtle Divider Line
             "<tr>" +
-              "<td style='padding:0; border-bottom:1px solid #282C34;'></td>" +
+              "<td style='padding:0; border-bottom:1px solid #2C3530;'></td>" +
             "</tr>" +
-            // Footer
+            // Minimal Footer with Soft Sage Link
             "<tr>" +
-              "<td style='padding:16px 24px; font-size:12px; color:#9CA3AF; line-height:1.5;'>" +
-                "Pawkets &bull; Your daily habit sanctuary &bull; <a href='mailto:pawkets.noreply@gmail.com' style='color:#10B981; text-decoration:none; font-weight:600;'>Support</a>" +
+              "<td style='padding:16px 24px; font-size:12px; color:#6E7B72; line-height:1.5;'>" +
+                "Pawkets &bull; Your daily habit sanctuary &bull; <a href='mailto:pawkets.noreply@gmail.com' style='color:#73A983; text-decoration:none; font-weight:600;'>Support</a>" +
               "</td>" +
             "</tr>" +
           "</table>" +
@@ -237,7 +230,7 @@ function buildOtpHtml(details, name, code) {
   "</html>";
 }
 
-function buildOtpPlainText(details, name, code) {
+function buildOtpPlainText(details, code) {
   return "PAWKETS\n" +
          "-------\n\n" +
          details.greeting + "\n\n" +
@@ -248,35 +241,34 @@ function buildOtpPlainText(details, name, code) {
          "Support: pawkets.noreply@gmail.com";
 }
 
-function buildSupportAckHtml(name, topic) {
-  var firstName = (name || "").trim().split(" ")[0] || "there";
+function buildSupportAckHtml(topic) {
   return "<!DOCTYPE html>" +
   "<html lang='en'>" +
-  "<body style='margin:0; padding:0; background-color:#121417; font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif; color:#FFFFFF; -webkit-font-smoothing:antialiased;'>" +
-    "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='background-color:#121417; padding:28px 16px;'>" +
+  "<body style='margin:0; padding:0; background-color:#101412; font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif; color:#F1F4F0; -webkit-font-smoothing:antialiased;'>" +
+    "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='background-color:#101412; padding:32px 16px;'>" +
       "<tr>" +
         "<td align='center'>" +
-          "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='max-width:440px; background-color:#181A1E; border-radius:16px; border:1px solid #282C34; overflow:hidden;'>" +
+          "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='max-width:440px; background-color:#171C19; border-radius:18px; border:1px solid #2C3530; overflow:hidden;'>" +
             "<tr>" +
-              "<td style='padding:20px 24px 18px 24px;'>" +
+              "<td style='padding:22px 24px 18px 24px;'>" +
                 "<table role='presentation' cellpadding='0' cellspacing='0' border='0'><tr>" +
-                  "<td width='34' valign='middle'><div style='width:32px; height:32px; line-height:32px; background:linear-gradient(135deg, #10B981 0%, #059669 100%); border-radius:50%; text-align:center; font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif; font-size:16px; font-weight:800; color:#FFFFFF;'>P</div></td>" +
-                  "<td valign='middle' style='padding-left:10px;'><span style='font-size:18px; font-weight:700; color:#FFFFFF;'>Pawkets</span></td>" +
+                  "<td width='36' valign='middle'><div style='width:34px; height:34px; line-height:34px; background:linear-gradient(135deg, #4A7C59 0%, #355D41 100%); border-radius:50%; text-align:center; font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif; font-size:17px; font-weight:800; color:#F1F4F0;'>P</div></td>" +
+                  "<td valign='middle' style='padding-left:12px;'><span style='font-size:18px; font-weight:700; color:#F1F4F0; letter-spacing:-0.2px;'>Pawkets</span></td>" +
                 "</tr></table>" +
               "</td>" +
             "</tr>" +
-            "<tr><td style='padding:0; border-bottom:1px solid #282C34;'></td></tr>" +
+            "<tr><td style='padding:0; border-bottom:1px solid #2C3530;'></td></tr>" +
             "<tr>" +
-              "<td style='padding:24px 24px 22px 24px;'>" +
-                "<div style='font-size:16px; font-weight:700; color:#FFFFFF; margin-bottom:12px;'>Hi " + escapeHtml(firstName) + ",</div>" +
-                "<p style='margin:0 0 16px 0; font-size:14px; color:#D1D5DB; line-height:1.55;'>Thanks for reaching out about <strong>" + escapeHtml(topic) + "</strong>. Our team has received your message and will reply soon.</p>" +
-                "<p style='margin:0; font-size:12.5px; color:#9CA3AF; line-height:1.5;'>If you have additional details or screenshots to add, you can reply directly to this email.</p>" +
+              "<td style='padding:26px 24px 24px 24px;'>" +
+                "<div style='font-size:16px; font-weight:700; color:#F1F4F0; margin-bottom:10px;'>Hi,</div>" +
+                "<p style='margin:0 0 16px 0; font-size:14px; color:#9CA89F; line-height:1.55;'>Thanks for reaching out about <strong>" + escapeHtml(topic) + "</strong>. Our team has received your message and will reply soon.</p>" +
+                "<p style='margin:0; font-size:12.5px; color:#6E7B72; line-height:1.5;'>If you have additional details or screenshots to add, you can reply directly to this email.</p>" +
               "</td>" +
             "</tr>" +
-            "<tr><td style='padding:0; border-bottom:1px solid #282C34;'></td></tr>" +
+            "<tr><td style='padding:0; border-bottom:1px solid #2C3530;'></td></tr>" +
             "<tr>" +
-              "<td style='padding:16px 24px; font-size:12px; color:#9CA3AF;'>" +
-                "Pawkets &bull; Support &bull; <a href='mailto:pawkets.noreply@gmail.com' style='color:#10B981; text-decoration:none;'>pawkets.noreply@gmail.com</a>" +
+              "<td style='padding:16px 24px; font-size:12px; color:#6E7B72; line-height:1.5;'>" +
+                "Pawkets &bull; Support &bull; <a href='mailto:pawkets.noreply@gmail.com' style='color:#73A983; text-decoration:none;'>pawkets.noreply@gmail.com</a>" +
               "</td>" +
             "</tr>" +
           "</table>" +
@@ -357,7 +349,6 @@ function testSendOtp() {
   console.log("Remaining Daily Quota: " + MailApp.getRemainingDailyQuota());
   var result = handleOtp({
     toEmail: user,
-    recipientName: "Pawkets Tester",
     otpCode: "123456",
     reason: "registration"
   });
