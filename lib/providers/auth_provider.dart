@@ -379,8 +379,8 @@ class AuthNotifier extends Notifier<AuthState> {
     return true;
   }
 
-  static const int _maxOtpRequestsPerHour = 5;
-  static const Duration _minOtpRequestInterval = Duration(seconds: 60);
+  static const int _maxOtpRequestsPerHour = 10;
+  static const Duration _minOtpRequestInterval = Duration(seconds: 15);
   static final Map<String, List<DateTime>> _otpRequestTimestamps = {};
 
   /// Check OTP hourly limit - max 5 requests per email per hour.
@@ -436,6 +436,7 @@ class AuthNotifier extends Notifier<AuthState> {
     required String password,
     required String name,
     required bool acceptedPrivacyPolicy,
+    bool isResend = false,
   }) async {
     final trimmedEmail = email.trim().toLowerCase();
     final trimmedName = name.trim().isNotEmpty ? name.trim() : 'Adventurer';
@@ -478,9 +479,11 @@ class AuthNotifier extends Notifier<AuthState> {
       return false;
     }
 
-    if (_isOtpRateLimited(trimmedEmail) || _isOtpRequestTooFast(trimmedEmail)) {
+    if (_isOtpRateLimited(trimmedEmail) ||
+        (!isResend && _isOtpRequestTooFast(trimmedEmail))) {
       state = state.copyWith(
-        errorMessage: 'Too many verification requests. Please wait a minute and try again.',
+        errorMessage:
+            'Too many verification requests. Please wait a moment and try again.',
       );
       return false;
     }
@@ -572,12 +575,15 @@ class AuthNotifier extends Notifier<AuthState> {
         SecurityUtils.constantTimeEquals(inputHash, correctCodeHash);
 
     if (!isMatch) {
-      pending['attempts'] = attempts + 1;
+      final newAttempts = attempts + 1;
+      pending['attempts'] = newAttempts;
       await storage.savePendingOtp(pending);
+      final remaining = (5 - newAttempts).clamp(0, 5);
       state = state.copyWith(
         isLoading: false,
-        errorMessage:
-            'Invalid 6-digit code. ${5 - (attempts + 1)} attempts remaining.',
+        errorMessage: remaining > 0
+            ? 'Invalid 6-digit code. $remaining attempt${remaining == 1 ? '' : 's'} remaining.'
+            : 'Too many incorrect attempts. Please request a fresh code.',
       );
       return false;
     }
@@ -984,12 +990,15 @@ class AuthNotifier extends Notifier<AuthState> {
         SecurityUtils.constantTimeEquals(inputHash, correctCodeHash);
 
     if (!isMatch) {
-      pending['attempts'] = attempts + 1;
+      final newAttempts = attempts + 1;
+      pending['attempts'] = newAttempts;
       await storage.savePendingOtp(pending);
+      final remaining = (5 - newAttempts).clamp(0, 5);
       state = state.copyWith(
         isLoading: false,
-        errorMessage:
-            'Invalid 6-digit code. ${5 - (attempts + 1)} attempts remaining.',
+        errorMessage: remaining > 0
+            ? 'Invalid 6-digit code. $remaining attempt${remaining == 1 ? '' : 's'} remaining.'
+            : 'Too many incorrect attempts. Please request a fresh code.',
       );
       return false;
     }
@@ -1141,12 +1150,15 @@ class AuthNotifier extends Notifier<AuthState> {
         SecurityUtils.constantTimeEquals(inputHash, correctCodeHash);
 
     if (!isMatch) {
-      pending['attempts'] = attempts + 1;
+      final newAttempts = attempts + 1;
+      pending['attempts'] = newAttempts;
       await storage.savePendingOtp(pending);
+      final remaining = (5 - newAttempts).clamp(0, 5);
       state = state.copyWith(
         isLoading: false,
-        errorMessage:
-            'Invalid 6-digit code. ${5 - (attempts + 1)} attempts remaining.',
+        errorMessage: remaining > 0
+            ? 'Invalid 6-digit code. $remaining attempt${remaining == 1 ? '' : 's'} remaining.'
+            : 'Too many incorrect attempts. Please request a fresh code.',
       );
       return false;
     }
