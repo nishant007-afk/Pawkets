@@ -333,7 +333,10 @@ class _AuthPageState extends ConsumerState<AuthPage>
       setState(() => _otpError = 'Enter the 6-digit verification code');
       return;
     }
-    setState(() => _isSubmitting = true);
+    setState(() {
+      _isSubmitting = true;
+      _otpError = null;
+    });
     try {
       final success = await ref
           .read(authProvider.notifier)
@@ -342,9 +345,17 @@ class _AuthPageState extends ConsumerState<AuthPage>
         _navigateToApp();
       } else if (mounted) {
         _smouiShake.shake();
+        final err = ref.read(authProvider).errorMessage ?? 'Invalid verification code';
+        setState(() => _otpError = err);
+        // Clear authState error so it doesn't bleed onto the signup form
+        ref.read(authProvider.notifier).clearError();
       }
     } catch (_) {
-      if (mounted) _smouiShake.shake();
+      if (mounted) {
+        _smouiShake.shake();
+        setState(() => _otpError = 'Verification failed. Please try again.');
+        ref.read(authProvider.notifier).clearError();
+      }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -355,7 +366,11 @@ class _AuthPageState extends ConsumerState<AuthPage>
     final password = _signupPasswordCtl.text;
     final name = _signupNameCtl.text.trim();
     if (email.isEmpty) return;
-    setState(() => _isSubmitting = true);
+    setState(() {
+      _isSubmitting = true;
+      _otpError = null;
+      _otpCtl.clear();
+    });
     try {
       final sent = await ref
           .read(authProvider.notifier)
@@ -364,9 +379,11 @@ class _AuthPageState extends ConsumerState<AuthPage>
             password: password,
             name: name,
             acceptedPrivacyPolicy: _acceptedPolicy,
+            isResend: true,
           );
       if (mounted) {
         FeedbackService.lightTap();
+        final err = ref.read(authProvider).errorMessage;
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
@@ -374,12 +391,13 @@ class _AuthPageState extends ConsumerState<AuthPage>
               behavior: SnackBarBehavior.floating,
               content: Text(
                 sent
-                    ? 'A fresh 6-digit code has been sent to $email'
-                    : 'Failed to resend code. Please try again shortly.',
+                    ? 'A fresh 6-digit code has been sent to $email (5 attempts remaining).'
+                    : (err ?? 'Failed to resend code. Please try again shortly.'),
               ),
               duration: const Duration(seconds: 3),
             ),
           );
+        ref.read(authProvider.notifier).clearError();
       }
     } catch (_) {
       if (mounted) _smouiShake.shake();
