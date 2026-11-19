@@ -379,8 +379,8 @@ class AuthNotifier extends Notifier<AuthState> {
     return true;
   }
 
-  static const int _maxOtpRequestsPerHour = 10;
-  static const Duration _minOtpRequestInterval = Duration(seconds: 15);
+  static const int _maxOtpRequestsPerHour = 5;
+  static const Duration _minOtpRequestInterval = Duration(seconds: 60);
   static final Map<String, List<DateTime>> _otpRequestTimestamps = {};
 
   /// Check OTP hourly limit - max 5 requests per email per hour.
@@ -483,7 +483,7 @@ class AuthNotifier extends Notifier<AuthState> {
         (!isResend && _isOtpRequestTooFast(trimmedEmail))) {
       state = state.copyWith(
         errorMessage:
-            'Too many verification requests. Please wait a moment and try again.',
+            'Too many verification requests. Please wait a minute and try again.',
       );
       return false;
     }
