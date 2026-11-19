@@ -1782,6 +1782,16 @@ class _AuthPageState extends ConsumerState<AuthPage>
             color: _textSec,
           ),
         ),
+        const SizedBox(height: 4),
+        Text(
+          'Be sure to check your Spam or Junk folder if it does not appear in your inbox.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontFamily: GameTextStyles.bodyFamily,
+            color: _textSec.withValues(alpha: 0.85),
+          ),
+        ),
 
         const SizedBox(height: 20),
         OtpDigitInput(
