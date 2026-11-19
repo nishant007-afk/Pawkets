@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
+import '../../services/feedback_service.dart';
+import '../../services/notification_service.dart';
+import '../dialogs/notification_rationale_dialog.dart';
 import '../widgets/pawkets_nav_bar.dart';
 import 'dashboard_screen.dart';
 import 'habits_screen.dart';
@@ -32,6 +35,9 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
     super.initState();
     _currentIndex = widget.initialIndex;
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkPostOnboardingNotificationPermission();
+    });
   }
 
   @override
@@ -44,6 +50,116 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
       ref.read(habitsProvider.notifier).recheckRollover();
+      _syncNotificationStateOnResume();
+    }
+  }
+
+  Future<void> _checkPostOnboardingNotificationPermission() async {
+    final storage = ref.read(storageServiceProvider);
+    final hasCompletedOnboarding = storage.loadHasSelectedStarterPet();
+    final hasPrompted = storage.loadHasPromptedNotificationPermission();
+
+    // Only prompt when user has finished onboarding and arrives in Home for the first time
+    if (!hasCompletedOnboarding || hasPrompted) return;
+
+    // Small calm delay so the Home Sanctuary entrance settles gracefully
+    await Future.delayed(const Duration(milliseconds: 750));
+    if (!mounted) return;
+
+    // Record that we have prompted to avoid reprompting on every session
+    await storage.saveHasPromptedNotificationPermission(true);
+
+    // Prompt native OS for notification permissions
+    final bool granted = await NotificationService.requestPermission();
+
+    if (granted) {
+      // User pressed Allow: enable daily reminders and schedule
+      await storage.saveDailyReminders(true);
+      await NotificationService.refreshDailyReminder(
+        remindersEnabled: true,
+        reminderTime: storage.loadDailyReminderTime(),
+        habits: ref.read(habitsProvider),
+      );
+      if (mounted) FeedbackService.lightTap();
+    } else {
+      // User pressed Deny:
+      // 1. DO NOT SEND NOTIFICATIONS
+      await storage.saveDailyReminders(false);
+      await NotificationService.cancelAll();
+      await NotificationService.refreshDailyReminder(
+        remindersEnabled: false,
+        reminderTime: storage.loadDailyReminderTime(),
+        habits: ref.read(habitsProvider),
+      );
+
+      // 2. Give them a reason to press allow (Rationale dialog)
+      if (mounted) {
+        final pet = ref.read(petProvider);
+        showDialog(
+          context: context,
+          barrierDismissible: true,
+          builder: (dialogCtx) => NotificationRationaleDialog(
+            petName: pet.name,
+            onAllowPressed: () async {
+              Navigator.of(dialogCtx).pop();
+              final retryGranted =
+                  await NotificationService.requestPermission();
+              if (retryGranted) {
+                await storage.saveDailyReminders(true);
+                await NotificationService.refreshDailyReminder(
+                  remindersEnabled: true,
+                  reminderTime: storage.loadDailyReminderTime(),
+                  habits: ref.read(habitsProvider),
+                );
+                if (mounted) {
+                  FeedbackService.lightTap();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      behavior: SnackBarBehavior.floating,
+                      content: Text(
+                        'Reminders enabled! ${pet.name} will guard your streaks.',
+                      ),
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
+                }
+              } else {
+                // If native OS suppresses second in-app prompt after denial, take user to system settings
+                await NotificationService.openNotificationSettings();
+              }
+            },
+            onKeepDisabled: () {
+              Navigator.of(dialogCtx).pop();
+              FeedbackService.lightTap();
+            },
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _syncNotificationStateOnResume() async {
+    final storage = ref.read(storageServiceProvider);
+    final isOsEnabled = await NotificationService.areNotificationsEnabled();
+    final wasAppEnabled = storage.loadDailyReminders();
+
+    if (isOsEnabled && !wasAppEnabled) {
+      // User turned on notifications in OS Settings
+      await storage.saveDailyReminders(true);
+      await NotificationService.refreshDailyReminder(
+        remindersEnabled: true,
+        reminderTime: storage.loadDailyReminderTime(),
+        habits: ref.read(habitsProvider),
+      );
+    } else if (!isOsEnabled && wasAppEnabled) {
+      // User revoked notifications in OS Settings
+      await storage.saveDailyReminders(false);
+      await NotificationService.cancelAll();
+      await NotificationService.refreshDailyReminder(
+        remindersEnabled: false,
+        reminderTime: storage.loadDailyReminderTime(),
+        habits: ref.read(habitsProvider),
+      );
     }
   }
 
