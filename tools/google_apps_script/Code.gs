@@ -2,21 +2,19 @@
  * Pawkets - Google Apps Script Transactional Email Gateway
  *
  * Handles:
- *  1. Cute & professional OTP verification emails (Registration, Password Reset, Account Deletion)
+ *  1. Botanical Sage & Mist OTP verification emails (Registration, Password Reset, Account Deletion)
  *  2. Customer support message forwarding & automated acknowledgement
  *
  * Deploy instructions:
- *  - Open https://script.google.com under your desired Google account (ideally pawkets.noreply@gmail.com)
+ *  - Open https://script.google.com under your desired Google account (e.g. pawkets.noreply@gmail.com)
  *  - Paste this code into Code.gs
- *  - Click "Deploy" > "New deployment"
- *  - Select "Web app"
- *  - Execute as: "Me"
- *  - Who has access: "Anyone"
- *  - Copy the Web App URL and configure it in Pawkets.
+ *  - Click "Deploy" > "Manage deployments" > Edit (pencil) > Version: "New version" > "Deploy"
+ *  - Select "Web app", Execute as: "Me", Who has access: "Anyone"
  */
 
 var SENDER_EMAIL = "pawkets.noreply@gmail.com";
 var SENDER_NAME = "Pawkets";
+var PAWKETS_LOGO_URL = "https://raw.githubusercontent.com/nishant007-afk/Pawkets/main/android/app/src/main/res/drawable/ic_launcher_512.png";
 
 function doPost(e) {
   try {
@@ -43,13 +41,13 @@ function doGet(e) {
   return jsonResponse({
     status: "ok",
     service: "Pawkets Email Gateway",
-    version: "1.2.0"
+    version: "1.3.1"
   });
 }
 
 function handleOtp(data) {
   var toEmail = (data.toEmail || "").trim();
-  var recipientName = (data.recipientName || "").trim() || "Adventurer";
+  var recipientName = (data.recipientName || "").trim() || "there";
   var otpCode = (data.otpCode || "").trim();
   var reason = data.reason || "registration";
 
@@ -73,7 +71,7 @@ function handleOtp(data) {
 
 function handleSupport(data) {
   var userEmail = (data.userEmail || "").trim();
-  var userName = (data.userName || "").trim() || "User";
+  var userName = (data.userName || "").trim() || "Pawkets User";
   var topic = (data.topic || "").trim() || "General Inquiry";
   var message = (data.message || "").trim();
 
@@ -81,26 +79,26 @@ function handleSupport(data) {
     return jsonResponse({ error: "Missing userEmail or message." }, 400);
   }
 
-  // Forward ticket to Pawkets admin inbox
-  var adminSubject = "📩 Pawkets Support Ticket [" + topic + "] from " + userName;
+  var adminSubject = "Pawkets Support [" + topic + "] from " + userName;
   var adminBody = "User: " + userName + " (" + userEmail + ")\nTopic: " + topic + "\n\nMessage:\n" + message;
-  
+
   sendEmail({
     to: SENDER_EMAIL,
     subject: adminSubject,
     plainText: adminBody,
-    htmlBody: "<p><strong>User:</strong> " + escapeHtml(userName) + " (" + escapeHtml(userEmail) + ")</p>" +
-              "<p><strong>Topic:</strong> " + escapeHtml(topic) + "</p><hr/><p style='white-space:pre-wrap;'>" +
-              escapeHtml(message) + "</p>"
+    htmlBody: "<div style='font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif; color:#1E2420;'>" +
+              "<p><strong>User:</strong> " + escapeHtml(userName) + " (" + escapeHtml(userEmail) + ")</p>" +
+              "<p><strong>Topic:</strong> " + escapeHtml(topic) + "</p>" +
+              "<hr style='border:none; border-top:1px solid #DCE2D7;'/>" +
+              "<p style='white-space:pre-wrap;'>" + escapeHtml(message) + "</p></div>"
   });
 
-  // Send cute automated confirmation back to user
-  var userSubject = "🐾 We received your message! — Pawkets Support";
+  var userSubject = "We received your message — Pawkets Support";
   var userHtml = buildSupportAckHtml(userName, topic);
   sendEmail({
     to: userEmail,
     subject: userSubject,
-    plainText: "Hi " + userName + ",\n\nThanks for reaching out! We received your ticket regarding \"" + topic + "\" and our team will get back to you shortly.\n\nWarmly,\nThe Pawkets Team",
+    plainText: "Hi " + userName + ",\n\nThanks for reaching out to Pawkets Support regarding \"" + topic + "\". We received your message and will reply soon.\n\nPawkets Support",
     htmlBody: userHtml
   });
 
@@ -108,111 +106,141 @@ function handleSupport(data) {
 }
 
 function getEmailDetails(reason, name, code) {
+  var safeName = escapeHtml(name);
   switch (reason) {
     case "registration":
       return {
-        subject: "🐾 Welcome to Pawkets! Your Verification Code: " + code,
-        badge: "✨ WELCOME ABOARD",
-        title: "Welcome to Pawkets, " + escapeHtml(name) + "!",
-        iconEmoji: "🐾",
-        description: "Your pocket pet companion is excited to meet you! To activate your account and begin your habit-building journey, please enter the verification code below in the app:",
-        expiryText: "This code is valid for 5 minutes and can only be used once."
+        subject: "Your Pawkets verification code: " + code,
+        pill: "Welcome",
+        pillBg: "#E7F1EA",
+        pillText: "#355D41",
+        accent: "#4A7C59",
+        accentLip: "#355D41",
+        title: "Welcome to Pawkets, " + safeName,
+        description: "Your companion is waiting in the sanctuary. Enter this 6-digit code in the app to verify your email and finish setting up your account.",
+        footnote: "Didn't create a Pawkets account? You can safely ignore this email — never share this code with anyone."
       };
     case "changePassword":
       return {
-        subject: "🔐 Pawkets Security: Password Reset Code: " + code,
-        badge: "🔒 SECURITY VERIFICATION",
-        title: "Password Reset Request",
-        iconEmoji: "🔑",
-        description: "We received a request to change the password for your Pawkets account. If you made this request, please use this 6-digit code to proceed:",
-        expiryText: "This code is valid for 5 minutes. If you did not request a password change, please ignore this email or reach out to support."
+        subject: "Reset your Pawkets password: " + code,
+        pill: "Password Reset",
+        pillBg: "#E7F1EA",
+        pillText: "#355D41",
+        accent: "#4A7C59",
+        accentLip: "#355D41",
+        title: "Reset your password",
+        description: "Hi " + safeName + ", enter this 6-digit code in Pawkets to confirm your password change.",
+        footnote: "Didn't request a password reset? You can safely ignore this email — never share this code with anyone."
       };
     case "deleteAccount":
       return {
-        subject: "⚠️ Pawkets: Account Deletion Code: " + code,
-        badge: "⚠️ DANGER ZONE",
-        title: "Confirm Account Deletion",
-        iconEmoji: "🗑️",
-        description: "We received a request to permanently delete your Pawkets account and all associated habit pet progress. To confirm deletion, enter this code:",
-        expiryText: "This action is permanent and cannot be undone. If you did not request this, please secure your account immediately."
+        subject: "Confirm Pawkets account deletion: " + code,
+        pill: "Account Deletion",
+        pillBg: "#FEF2F2",
+        pillText: "#B91C1C",
+        accent: "#DC2626",
+        accentLip: "#991B1B",
+        title: "Confirm account deletion",
+        description: "Hi " + safeName + ", enter this 6-digit code in the app to permanently delete your Pawkets account and habit history.",
+        footnote: "This action is permanent and cannot be undone. If you didn't request this, ignore this email and secure your account."
       };
     default:
       return {
-        subject: "🐾 Pawkets: Verification Code: " + code,
-        badge: "🔐 VERIFICATION",
-        title: "Verification Code",
-        iconEmoji: "🐾",
-        description: "Please use the following 6-digit code to verify your identity in Pawkets:",
-        expiryText: "This code is valid for 5 minutes and can only be used once."
+        subject: "Your Pawkets verification code: " + code,
+        pill: "Verification",
+        pillBg: "#E7F1EA",
+        pillText: "#355D41",
+        accent: "#4A7C59",
+        accentLip: "#355D41",
+        title: "Verify your email",
+        description: "Hi " + safeName + ", enter this 6-digit code in Pawkets to continue.",
+        footnote: "Didn't request this? You can safely ignore this email — never share this code with anyone."
       };
   }
 }
 
 function buildOtpHtml(details, name, code) {
   var digits = code.split("");
-  var digitBoxesHtml = "";
+  var digitCellsHtml = "";
   for (var i = 0; i < digits.length; i++) {
-    digitBoxesHtml += 
-      "<div style=\"display:inline-block; width:44px; height:52px; line-height:52px; margin:0 4px; background:#FFFFFF; border:2px solid #4A7C59; border-radius:10px; font-family:'Courier New',Courier,monospace; font-size:28px; font-weight:800; color:#2A5038; text-align:center; box-shadow:0 2px 6px rgba(74,124,89,0.15);\">" +
-        escapeHtml(digits[i]) +
-      "</div>";
+    digitCellsHtml +=
+      "<td align='center' valign='middle' style='padding:0 3px;'>" +
+        "<div style=\"width:42px; height:50px; line-height:50px; background:#FFFFFF; border:1.5px solid " + details.accent + "; border-bottom:3px solid " + details.accentLip + "; border-radius:12px; font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; font-size:24px; font-weight:800; color:#1E2420; text-align:center;\">" +
+          escapeHtml(digits[i]) +
+        "</div>" +
+      "</td>";
   }
 
   return "<!DOCTYPE html>" +
-  "<html>" +
+  "<html lang='en'>" +
   "<head>" +
     "<meta charset='utf-8'>" +
     "<meta name='viewport' content='width=device-width, initial-scale=1.0'>" +
     "<title>" + escapeHtml(details.subject) + "</title>" +
   "</head>" +
-  "<body style='margin:0; padding:0; background-color:#F5F3EF; font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif; color:#2D3748; line-height:1.6;'>" +
-    "<table width='100%' cellpadding='0' cellspacing='0' border='0' style='background-color:#F5F3EF; padding:32px 16px;'>" +
+  "<body style='margin:0; padding:0; background-color:#F5F6F2; font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif; color:#1E2420; -webkit-font-smoothing:antialiased;'>" +
+    "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='background-color:#F5F6F2; padding:36px 16px;'>" +
       "<tr>" +
         "<td align='center'>" +
-          "<table width='100%' border='0' cellpadding='0' cellspacing='0' style='max-width:540px; background-color:#FFFFFF; border-radius:20px; overflow:hidden; box-shadow:0 8px 24px rgba(0,0,0,0.06); border:1px solid #EAE6DF;'>" +
-            // Header Bar
+          "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='max-width:480px; background-color:#FFFFFF; border-radius:22px; border:1px solid #DCE2D7; border-bottom:3px solid #CBD4C4; overflow:hidden;'>" +
+            // Header lockup with Pawkets mascot
             "<tr>" +
-              "<td style='background:linear-gradient(135deg, #4A7C59 0%, #345B40 100%); padding:28px 24px; text-align:center;'>" +
-                "<div style='font-size:36px; margin-bottom:6px;'>" + details.iconEmoji + "</div>" +
-                "<h1 style='margin:0; font-size:22px; font-weight:800; color:#FFFFFF; letter-spacing:1px; text-transform:uppercase;'>PAWKETS</h1>" +
-                "<p style='margin:4px 0 0 0; font-size:12px; color:#D2E8D8; letter-spacing:0.5px;'>Pocket companions for daily habit mastery</p>" +
+              "<td style='padding:24px 28px 18px 28px; border-bottom:1px solid #ECEFE8;'>" +
+                "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0'>" +
+                  "<tr>" +
+                    "<td width='52' valign='middle'>" +
+                      "<img src='" + PAWKETS_LOGO_URL + "' width='48' height='48' alt='🐾' style='display:block; width:48px; height:48px; border-radius:13px; background:#E7F1EA; object-fit:cover;' />" +
+                    "</td>" +
+                    "<td valign='middle' style='padding-left:12px;'>" +
+                      "<div style='font-size:18px; font-weight:800; color:#1E2420; letter-spacing:-0.3px; line-height:1.2;'>Pawkets</div>" +
+                      "<div style='font-size:12px; color:#556058; margin-top:2px;'>Your daily habit sanctuary</div>" +
+                    "</td>" +
+                    "<td align='right' valign='middle'>" +
+                      "<span style='display:inline-block; padding:5px 11px; background-color:" + details.pillBg + "; border-radius:999px; font-size:11px; font-weight:700; color:" + details.pillText + "; letter-spacing:0.2px;'>" +
+                        details.pill +
+                      "</span>" +
+                    "</td>" +
+                  "</tr>" +
+                "</table>" +
               "</td>" +
             "</tr>" +
-            // Content Body
+            // Body
             "<tr>" +
-              "<td style='padding:32px 28px;'>" +
-                "<div style='display:inline-block; padding:4px 12px; background:#EEF6F0; border-radius:20px; font-size:11px; font-weight:700; color:#4A7C59; letter-spacing:0.8px; margin-bottom:14px;'>" +
-                  details.badge +
-                "</div>" +
-                "<h2 style='margin:0 0 12px 0; font-size:20px; font-weight:700; color:#1A202C;'>" +
+              "<td style='padding:26px 28px 28px 28px;'>" +
+                "<h1 style='margin:0 0 10px 0; font-size:21px; font-weight:800; color:#1E2420; letter-spacing:-0.3px; line-height:1.3;'>" +
                   details.title +
-                "</h2>" +
-                "<p style='margin:0 0 24px 0; font-size:14px; color:#4A5568; line-height:1.6;'>" +
+                "</h1>" +
+                "<p style='margin:0 0 22px 0; font-size:14px; color:#556058; line-height:1.6;'>" +
                   details.description +
                 "</p>" +
-                // OTP Code Display Box
-                "<div style='background:#F7FAF8; border:1px solid #D6E8DC; border-radius:14px; padding:24px 16px; text-align:center; margin:24px 0;'>" +
-                  "<div style='font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:1.5px; color:#4A7C59; margin-bottom:12px;'>Your Verification Code</div>" +
-                  "<div style='margin-bottom:12px; white-space:nowrap;'>" +
-                    digitBoxesHtml +
-                  "</div>" +
-                  "<div style='font-size:12px; color:#718096; font-weight:500;'>" +
-                    "⏱️ " + details.expiryText +
-                  "</div>" +
-                "</div>" +
-                // Security Alert Box
-                "<div style='background:#FFFDF7; border-left:4px solid #E78B43; border-radius:6px; padding:12px 14px; margin-top:24px;'>" +
-                  "<p style='margin:0; font-size:12px; color:#7B5B2E; line-height:1.5;'>" +
-                    "<strong>Security Tip:</strong> Never share this verification code with anyone. Pawkets staff will never ask for your code or password." +
-                  "</p>" +
-                "</div>" +
+                // Tactile Sage-Stone OTP Box
+                "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='background-color:#ECEFE8; border:1px solid #DCE2D7; border-radius:16px;'>" +
+                  "<tr>" +
+                    "<td align='center' style='padding:20px 12px 18px 12px;'>" +
+                      "<div style='font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1.2px; color:#556058; margin-bottom:14px;'>Verification Code</div>" +
+                      "<table role='presentation' cellpadding='0' cellspacing='0' border='0' style='margin:0 auto;'>" +
+                        "<tr>" +
+                          digitCellsHtml +
+                        "</tr>" +
+                      "</table>" +
+                      "<div style='margin-top:14px; font-size:12px; font-weight:600; color:#556058;'>" +
+                        "Expires in 5 minutes · Single use" +
+                      "</div>" +
+                    "</td>" +
+                  "</tr>" +
+                "</table>" +
+                // Quiet security footnote
+                "<p style='margin:20px 0 0 0; font-size:12.5px; color:#8A958D; line-height:1.55;'>" +
+                  details.footnote +
+                "</p>" +
               "</td>" +
             "</tr>" +
-            // Footer
+          "</table>" +
+          // Minimal footer outside card
+          "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='max-width:480px;'>" +
             "<tr>" +
-              "<td style='background:#FAFAF9; padding:20px 24px; text-align:center; border-top:1px solid #EAE6DF;'>" +
-                "<p style='margin:0 0 6px 0; font-size:12px; color:#718096; font-weight:500;'>Sent with 💚 by the Pawkets Team</p>" +
-                "<p style='margin:0; font-size:11px; color:#A0AEC0;'>Need help? Contact us at <a href='mailto:pawkets.noreply@gmail.com' style='color:#4A7C59; text-decoration:none; font-weight:600;'>pawkets.noreply@gmail.com</a></p>" +
+              "<td align='center' style='padding:18px 16px 0 16px; font-size:12px; color:#8A958D;'>" +
+                "Pawkets · <a href='mailto:pawkets.noreply@gmail.com' style='color:#4A7C59; text-decoration:none; font-weight:600;'>pawkets.noreply@gmail.com</a>" +
               "</td>" +
             "</tr>" +
           "</table>" +
@@ -224,27 +252,39 @@ function buildOtpHtml(details, name, code) {
 }
 
 function buildOtpPlainText(details, name, code) {
-  return "PAWKETS - Pocket Companions for Daily Habits\n" +
-         "===========================================\n\n" +
+  return "PAWKETS\n" +
+         "-------\n\n" +
          details.title + "\n\n" +
          details.description + "\n\n" +
-         "YOUR VERIFICATION CODE: " + code + "\n\n" +
-         details.expiryText + "\n\n" +
-         "Security Note: Never share this code with anyone. Pawkets staff will never ask for your code.\n\n" +
-         "Need help? Contact pawkets.noreply@gmail.com\n" +
-         "Sent with love by Pawkets.";
+         "Verification code: " + code + "\n" +
+         "Expires in 5 minutes (single use).\n\n" +
+         details.footnote + "\n\n" +
+         "Need help? pawkets.noreply@gmail.com";
 }
 
 function buildSupportAckHtml(name, topic) {
-  return "<!DOCTYPE html><html><body style='font-family:sans-serif; background:#F5F3EF; padding:24px; color:#2D3748;'>" +
-    "<div style='max-width:500px; margin:0 auto; background:#FFF; border-radius:16px; padding:24px; border:1px solid #EAE6DF;'>" +
-      "<h2 style='color:#4A7C59; margin-top:0;'>🐾 We received your message!</h2>" +
-      "<p>Hi <strong>" + escapeHtml(name) + "</strong>,</p>" +
-      "<p>Thank you for reaching out to Pawkets Support regarding <em>" + escapeHtml(topic) + "</em>. Our team has received your ticket and will get back to you shortly.</p>" +
-      "<p style='color:#718096; font-size:13px;'>If you have additional details or screenshots, feel free to reply directly to this email.</p>" +
-      "<hr style='border:none; border-top:1px solid #EAE6DF; margin:20px 0;'/>" +
-      "<p style='font-size:12px; color:#A0AEC0;'>Pawkets Support • pawkets.noreply@gmail.com</p>" +
-    "</div></body></html>";
+  return "<!DOCTYPE html>" +
+  "<html lang='en'>" +
+  "<body style='margin:0; padding:0; background-color:#F5F6F2; font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif; color:#1E2420;'>" +
+    "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='background-color:#F5F6F2; padding:36px 16px;'>" +
+      "<tr><td align='center'>" +
+        "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='max-width:480px; background-color:#FFFFFF; border-radius:22px; border:1px solid #DCE2D7; border-bottom:3px solid #CBD4C4; overflow:hidden;'>" +
+          "<tr><td style='padding:24px 28px 18px 28px; border-bottom:1px solid #ECEFE8;'>" +
+            "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0'><tr>" +
+              "<td width='52' valign='middle'><img src='" + PAWKETS_LOGO_URL + "' width='48' height='48' alt='🐾' style='display:block; width:48px; height:48px; border-radius:13px; background:#E7F1EA; object-fit:cover;' /></td>" +
+              "<td valign='middle' style='padding-left:12px;'><div style='font-size:18px; font-weight:800; color:#1E2420;'>Pawkets</div><div style='font-size:12px; color:#556058;'>Support</div></td>" +
+              "<td align='right' valign='middle'><span style='display:inline-block; padding:5px 11px; background-color:#E7F1EA; border-radius:999px; font-size:11px; font-weight:700; color:#355D41;'>Received</span></td>" +
+            "</tr></table>" +
+          "</td></tr>" +
+          "<tr><td style='padding:26px 28px 28px 28px;'>" +
+            "<h1 style='margin:0 0 10px 0; font-size:20px; font-weight:800; color:#1E2420;'>We received your message</h1>" +
+            "<p style='margin:0 0 14px 0; font-size:14px; color:#556058; line-height:1.6;'>Hi " + escapeHtml(name) + ", thanks for reaching out about <strong>" + escapeHtml(topic) + "</strong>. Our team has your note and will reply soon.</p>" +
+            "<p style='margin:0; font-size:12.5px; color:#8A958D; line-height:1.55;'>If you have extra screenshots or details to add, you can reply directly to this email.</p>" +
+          "</td></tr>" +
+        "</table>" +
+      "</td></tr>" +
+    "</table>" +
+  "</body></html>";
 }
 
 function sendEmail(mail) {
@@ -257,8 +297,6 @@ function sendEmail(mail) {
     options.htmlBody = mail.htmlBody;
   }
 
-  // If pawkets.noreply@gmail.com is configured as an alias on this Gmail account,
-  // we can explicitly set it as the 'from' header.
   try {
     var aliases = GmailApp.getAliases();
     for (var i = 0; i < aliases.length; i++) {
@@ -268,13 +306,12 @@ function sendEmail(mail) {
       }
     }
   } catch (e) {
-    // If running in basic MailApp scope or alias lookup fails, fallback silently
+    // Fallback silently if alias lookup is unavailable
   }
 
   try {
     GmailApp.sendEmail(mail.to, mail.subject, mail.plainText || "", options);
   } catch (e) {
-    // Fallback to MailApp if GmailApp fails
     MailApp.sendEmail({
       to: mail.to,
       subject: mail.subject,
