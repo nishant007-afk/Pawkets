@@ -358,16 +358,30 @@ class SyncService {
     if (secret == null) return false;
 
     try {
+      final email = _storage.loadActiveSessionUserEmail();
+      final effectiveId = (email != null && email.isNotEmpty)
+          ? 'profile_${email.toLowerCase().trim()}'
+          : profile.id;
+
       final profileMap = profile.toJson();
       if (authData != null) {
         final sanitizedAuth = Map<String, dynamic>.from(authData)
           ..remove('passwordHash')
           ..remove('salt');
         profileMap['auth_record'] = sanitizedAuth;
+      } else if (email != null && email.isNotEmpty) {
+        final db = _storage.loadUsersDatabase();
+        final userJson = db[email.toLowerCase().trim()];
+        if (userJson != null) {
+          final sanitizedAuth = Map<String, dynamic>.from(userJson)
+            ..remove('passwordHash')
+            ..remove('salt');
+          profileMap['auth_record'] = sanitizedAuth;
+        }
       }
 
       final ok = await _rpc('backup_write', {
-        'p_id': profile.id,
+        'p_id': effectiveId,
         'p_secret': secret,
         'p_profile': profileMap,
         'p_pet': pet.toJson(),
