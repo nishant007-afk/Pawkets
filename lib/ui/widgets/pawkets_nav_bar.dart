@@ -77,131 +77,131 @@ class PawketsNavBar extends StatelessWidget {
                   FeedbackService.lightTap();
                   onTap(i);
                 },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Center(
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      curve: Curves.easeOutCubic,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: selected ? 20 : 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: selected ? pillBg : Colors.transparent,
-                        borderRadius: BorderRadius.circular(GameRadius.pill),
-                      ),
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          AnimatedScale(
-                            scale: selected ? 1.08 : 1.0,
-                            duration: const Duration(milliseconds: 180),
-                            curve: Curves.easeOutBack,
-                            child: Icon(
-                              selected ? item.activeIcon : item.icon,
-                              size: 24,
-                              color: selected ? activeColor : inactiveColor,
+                child: Center(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: selected ? 18 : 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: selected ? pillBg : Colors.transparent,
+                      borderRadius: BorderRadius.circular(GameRadius.pill),
+                    ),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        AnimatedScale(
+                          scale: selected ? 1.08 : 1.0,
+                          duration: const Duration(milliseconds: 180),
+                          curve: Curves.easeOutBack,
+                          child: Icon(
+                            selected ? item.activeIcon : item.icon,
+                            size: 24,
+                            color: selected ? activeColor : inactiveColor,
+                          ),
+                        ),
+                        if (item.badge != null && item.badge! > 0)
+                          Positioned(
+                            top: -4,
+                            right: -8,
+                            child: Container(
+                              constraints: const BoxConstraints(
+                                minWidth: 16,
+                                minHeight: 16,
+                              ),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 4),
+                              decoration: BoxDecoration(
+                                color: GameTheme.accentRuby,
+                                borderRadius:
+                                    BorderRadius.circular(GameRadius.sm),
+                                border: Border.all(
+                                  color: navBg,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  item.badge! > 99 ? '99+' : '${item.badge}',
+                                  style: const TextStyle(
+                                    fontFamily: GameTextStyles.bodyFamily,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                    height: 1.1,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
-                          if (item.badge != null && item.badge! > 0)
-                            Positioned(
-                              top: -4,
-                              right: -8,
-                              child: Container(
-                                constraints: const BoxConstraints(
-                                  minWidth: 16,
-                                  minHeight: 16,
-                                ),
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 4),
-                                decoration: BoxDecoration(
-                                  color: GameTheme.accentRuby,
-                                  borderRadius:
-                                      BorderRadius.circular(GameRadius.sm),
-                                  border: Border.all(
-                                    color: navBg,
-                                    width: 1.5,
-                                  ),
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    item.badge! > 99 ? '99+' : '${item.badge}',
-                                    style: const TextStyle(
-                                      fontFamily: GameTextStyles.bodyFamily,
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white,
-                                      height: 1.1,
-                                    ),
-                                  ),
+                        if (item.badge != null && item.badge == 0)
+                          Positioned(
+                            top: -2,
+                            right: -3,
+                            child: Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: GameTheme.accent,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: navBg,
+                                  width: 1.5,
                                 ),
                               ),
                             ),
-                          if (item.badge != null && item.badge == 0)
-                            Positioned(
-                              top: -2,
-                              right: -3,
-                              child: Container(
-                                width: 7,
-                                height: 7,
-                                decoration: BoxDecoration(
-                                  color: GameTheme.accent,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: navBg,
-                                    width: 1.5,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
+              ),
+            ),
           ),
         ),
-      ),
+      );
+    }
+
+    final rowChildren = <Widget>[];
+    for (var i = 0; i < items.length; i++) {
+      rowChildren.add(destination(i));
+    }
+
+    return Material(
+      color: navBg,
+      child: Container(
+        decoration: BoxDecoration(
+          color: navBg,
+          border: Border(
+            top: BorderSide(
+              color: navBorder,
+              width: 1.0,
+            ),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.04),
+              blurRadius: 12,
+              offset: const Offset(0, -3),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 58,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: rowChildren,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
-
-  final rowChildren = <Widget>[];
-  for (var i = 0; i < items.length; i++) {
-    rowChildren.add(destination(i));
-  }
-
-  return Material(
-    color: navBg,
-    child: Container(
-      decoration: BoxDecoration(
-        color: navBg,
-        border: Border(
-          top: BorderSide(
-            color: navBorder,
-            width: 1.0,
-          ),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, -3),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: rowChildren,
-          ),
-        ),
-      ),
-    ),
-  );
-}
 }
