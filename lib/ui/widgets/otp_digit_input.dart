@@ -241,8 +241,12 @@ class _OtpDigitInputState extends State<OtpDigitInput> {
     final boxBackground = isDark
         ? (isFocused
               ? GameTheme.darkSurfaceElevated
-              : GameTheme.darkSurfaceCard)
-        : (isFocused ? GameTheme.surfaceRaised : GameTheme.surfaceRaised);
+              : (hasValue
+                    ? GameTheme.darkSurfaceElevated
+                    : GameTheme.darkSurfaceCard))
+        : (isFocused
+              ? Colors.white
+              : (hasValue ? Colors.white : const Color(0xFFF3F5F1)));
 
     return AnimatedContainer(
       duration: GameMotion.quick,
@@ -270,6 +274,7 @@ class _OtpDigitInputState extends State<OtpDigitInput> {
           enabled: widget.enabled,
           keyboardType: TextInputType.number,
           textAlign: TextAlign.center,
+          textAlignVertical: TextAlignVertical.center,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           showCursor: false,
           style: TextStyle(
@@ -282,6 +287,8 @@ class _OtpDigitInputState extends State<OtpDigitInput> {
           ),
           decoration: const InputDecoration(
             isDense: true,
+            filled: false,
+            fillColor: Colors.transparent,
             border: InputBorder.none,
             focusedBorder: InputBorder.none,
             enabledBorder: InputBorder.none,

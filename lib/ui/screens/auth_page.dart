@@ -350,6 +350,44 @@ class _AuthPageState extends ConsumerState<AuthPage>
     }
   }
 
+  Future<void> _resendOtp() async {
+    final email = _signupEmailCtl.text.trim();
+    final password = _signupPasswordCtl.text;
+    final name = _signupNameCtl.text.trim();
+    if (email.isEmpty) return;
+    setState(() => _isSubmitting = true);
+    try {
+      final sent = await ref
+          .read(authProvider.notifier)
+          .generateRegistrationOtp(
+            email: email,
+            password: password,
+            name: name,
+            acceptedPrivacyPolicy: _acceptedPolicy,
+          );
+      if (mounted) {
+        FeedbackService.lightTap();
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              behavior: SnackBarBehavior.floating,
+              content: Text(
+                sent
+                    ? 'A fresh 6-digit code has been sent to $email'
+                    : 'Failed to resend code. Please try again shortly.',
+              ),
+              duration: const Duration(seconds: 3),
+            ),
+          );
+      }
+    } catch (_) {
+      if (mounted) _smouiShake.shake();
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
   Future<void> _initGoogleSignIn() async {
     if (_isGoogleSignInInitialized) return;
     try {
@@ -573,6 +611,10 @@ class _AuthPageState extends ConsumerState<AuthPage>
                   child: InkWell(
                     onTap: () {
                       ref.read(authProvider.notifier).clearError();
+                      if (_awaitingOtp) {
+                        setState(() => _awaitingOtp = false);
+                        return;
+                      }
                       if (Navigator.of(context).canPop()) {
                         Navigator.of(context).pop();
                       } else if (widget.isInitialAuth) {
@@ -1740,7 +1782,33 @@ class _AuthPageState extends ConsumerState<AuthPage>
           loading: isLoading,
           onTap: isLoading ? null : _verifyOtp,
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              "Didn't receive the code? ",
+              style: TextStyle(
+                fontSize: 13,
+                fontFamily: GameTextStyles.bodyFamily,
+                color: _textSec,
+              ),
+            ),
+            GestureDetector(
+              onTap: isLoading ? null : _resendOtp,
+              child: Text(
+                'Resend Code',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontFamily: GameTextStyles.bodyFamily,
+                  fontWeight: FontWeight.w700,
+                  color: _primaryCol,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
         TextButton(
           onPressed:
               isLoading ? null : () => setState(() => _awaitingOtp = false),
