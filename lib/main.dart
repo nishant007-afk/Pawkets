@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -26,6 +27,7 @@ import 'ui/screens/account_details_screen.dart';
 import 'ui/screens/contact_page.dart';
 import 'ui/screens/privacy_policy_page.dart';
 import 'ui/screens/terms_of_service_page.dart';
+import 'ui/screens/settings_screen.dart';
 import 'ui/dialogs/adventure_discovery_dialog.dart';
 import 'ui/dialogs/milestone_celebration.dart';
 import 'ui/widgets/pet_evolution_dialog.dart';
@@ -294,6 +296,8 @@ class PawketsApp extends ConsumerWidget {
         return const MainNavigationScreen(initialIndex: 2);
       case 'profile':
         return const MainNavigationScreen(initialIndex: 3);
+      case 'settings':
+        return const SettingsScreen();
       case 'account':
         return const AccountDetailsScreen();
       case 'contact':
@@ -316,7 +320,8 @@ class PawketsApp extends ConsumerWidget {
                 icon: Icons.diamond_rounded,
               ),
               petName: 'Luna',
-              flavorText: 'Luna returns with eyes sparkling and a rare treasure!',
+              flavorText:
+                  'Luna returns with eyes sparkling and a rare treasure!',
               onDismiss: () {},
             ),
           ),
@@ -361,9 +366,7 @@ class PawketsApp extends ConsumerWidget {
       case 'dialog-rewarded-ad':
         return const Scaffold(
           backgroundColor: Color(0x99000000),
-          body: Center(
-            child: RewardedAdDialog(),
-          ),
+          body: Center(child: RewardedAdDialog()),
         );
       case 'sheet-quick-action':
         return Scaffold(

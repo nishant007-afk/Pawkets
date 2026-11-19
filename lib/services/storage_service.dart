@@ -31,26 +31,24 @@ class StorageService {
 
   StorageService(this._prefs, [SecureStorageService? secure])
     : _secure = secure ?? SecureStorageService() {
-    // If legacy plaintext cache exists in SharedPreferences, migrate in-memory and cleanse
-    final legacyRawDb = _prefs.getString(_usersDbCacheKey);
-    if (legacyRawDb != null && legacyRawDb.isNotEmpty) {
+    // Synchronously hydrate users DB and pending OTP from device SharedPreferences cache
+    final cachedDb = _prefs.getString(_usersDbCacheKey);
+    if (cachedDb != null && cachedDb.isNotEmpty) {
       try {
-        final decoded = jsonDecode(legacyRawDb) as Map<String, dynamic>;
+        final decoded = jsonDecode(cachedDb) as Map<String, dynamic>;
         decoded.forEach((key, val) {
           if (val is Map<String, dynamic>) {
             _inMemoryUsersDb[key.toLowerCase()] = val;
           }
         });
       } catch (_) {}
-      _prefs.remove(_usersDbCacheKey);
     }
 
-    final legacyRawOtp = _prefs.getString(_pendingOtpKey);
-    if (legacyRawOtp != null && legacyRawOtp.isNotEmpty) {
+    final cachedOtp = _prefs.getString(_pendingOtpKey);
+    if (cachedOtp != null && cachedOtp.isNotEmpty) {
       try {
-        _inMemoryPendingOtp = jsonDecode(legacyRawOtp) as Map<String, dynamic>;
+        _inMemoryPendingOtp = jsonDecode(cachedOtp) as Map<String, dynamic>;
       } catch (_) {}
-      _prefs.remove(_pendingOtpKey);
     }
   }
 
@@ -91,41 +89,46 @@ class StorageService {
     }
   }
 
-  // ── Users Database (in-memory + encrypted keystore) ──────────────────────
+  // ── Users Database (in-memory + encrypted keystore + persistent cache) ────
 
   /// Synchronous load from secure memory cache.
-  /// Hydrated from [SecureStorageService] at startup.
+  /// Hydrated from persistent cache at boot and [SecureStorageService].
   Map<String, Map<String, dynamic>> loadUsersDatabase() {
     return Map<String, Map<String, dynamic>>.from(_inMemoryUsersDb);
   }
 
-  /// Save to secure memory cache and encrypted device storage.
-  /// Does NOT write credentials to plaintext SharedPreferences.
+  /// Save to memory cache, persistent SharedPreferences backup, and encrypted storage.
   Future<void> saveUsersDatabase(Map<String, Map<String, dynamic>> db) async {
     _inMemoryUsersDb
       ..clear()
       ..addAll(db);
+    try {
+      await _prefs.setString(_usersDbCacheKey, jsonEncode(db));
+    } catch (_) {}
     await _secure.saveUsersDatabase(db);
   }
 
-  /// Hydrate in-memory credentials cache from encrypted storage.
+  /// Hydrate in-memory credentials cache from encrypted storage or persistent cache.
   Future<void> syncUsersDatabaseFromSecure() async {
-    final secureDb = await _secure.loadUsersDatabase();
-    if (secureDb.isNotEmpty) {
-      _inMemoryUsersDb
-        ..clear()
-        ..addAll(secureDb);
-    } else if (_inMemoryUsersDb.isNotEmpty) {
-      await _secure.saveUsersDatabase(_inMemoryUsersDb);
+    try {
+      final secureDb = await _secure.loadUsersDatabase();
+      if (secureDb.isNotEmpty) {
+        _inMemoryUsersDb.addAll(secureDb);
+        await _prefs.setString(_usersDbCacheKey, jsonEncode(_inMemoryUsersDb));
+      } else if (_inMemoryUsersDb.isNotEmpty) {
+        await _secure.saveUsersDatabase(_inMemoryUsersDb);
+      }
+    } catch (e) {
+      debugPrint('syncUsersDatabaseFromSecure error: $e');
     }
-    // Cleanse SharedPreferences legacy plaintext keys
-    await _prefs.remove(_usersDbCacheKey);
 
-    final secureOtp = await _secure.loadPendingOtp();
-    if (secureOtp != null) {
-      _inMemoryPendingOtp = secureOtp;
-    }
-    await _prefs.remove(_pendingOtpKey);
+    try {
+      final secureOtp = await _secure.loadPendingOtp();
+      if (secureOtp != null) {
+        _inMemoryPendingOtp = secureOtp;
+        await _prefs.setString(_pendingOtpKey, jsonEncode(secureOtp));
+      }
+    } catch (_) {}
   }
 
   // ── Session Last Active (encrypted + sync cache) ────────────────────────
@@ -280,10 +283,9 @@ class StorageService {
     await carry('hp_habits_guest_v5', 'hp_habits_usr_$cleanEmail');
     await carry('hp_pet_guest_v5', 'hp_pet_usr_$cleanEmail');
     await carry('hp_profile_guest_v5', 'hp_profile_usr_$cleanEmail');
-    if (_prefs.getBool('hp_selected_starter_pet_guest_v5') == true &&
-        !_prefs.containsKey('hp_selected_starter_pet_$cleanEmail')) {
-      await _prefs.setBool('hp_selected_starter_pet_$cleanEmail', true);
-    }
+    await _prefs.setBool('hp_selected_starter_pet_$cleanEmail', true);
+    await _prefs.setBool('hp_completed_auth_gate_$cleanEmail', true);
+    await _prefs.setBool('hp_seen_tutorial_$cleanEmail', true);
     return true;
   }
 
@@ -307,7 +309,9 @@ class StorageService {
       stage: 1,
     );
     await _prefs.setString(petKey, jsonEncode(freshPet.toJson()));
-    await _prefs.setBool('hp_selected_starter_pet_$cleanEmail', false);
+    await _prefs.setBool('hp_selected_starter_pet_$cleanEmail', true);
+    await _prefs.setBool('hp_completed_auth_gate_$cleanEmail', true);
+    await _prefs.setBool('hp_seen_tutorial_$cleanEmail', true);
 
     final freshProfile = UserProfile(
       id: 'profile_$cleanEmail',
@@ -410,19 +414,11 @@ class StorageService {
   }
 
   bool loadDailyReminders() {
-    return _prefs.getBool('hp_daily_reminders_v1') ?? false;
+    return _prefs.getBool('hp_daily_reminders_v1') ?? true;
   }
 
   Future<void> saveDailyReminders(bool enabled) async {
     await _prefs.setBool('hp_daily_reminders_v1', enabled);
-  }
-
-  bool loadHasPromptedNotificationPermission() {
-    return _prefs.getBool('hp_prompted_notification_permission_v1') ?? false;
-  }
-
-  Future<void> saveHasPromptedNotificationPermission(bool value) async {
-    await _prefs.setBool('hp_prompted_notification_permission_v1', value);
   }
 
   String loadDailyReminderTime() {

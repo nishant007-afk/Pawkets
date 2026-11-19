@@ -18,15 +18,18 @@ class SecureStorageService {
     : _storage =
           storage ??
           const FlutterSecureStorage(
-            aOptions: AndroidOptions(encryptedSharedPreferences: true),
+            aOptions: AndroidOptions(
+              encryptedSharedPreferences: true,
+              resetOnError: true,
+            ),
           );
 
   // ── Users Database ──────────────────────────────────────────────────────
 
   Future<Map<String, Map<String, dynamic>>> loadUsersDatabase() async {
-    final raw = await _storage.read(key: _usersDbKey);
-    if (raw == null || raw.isEmpty) return {};
     try {
+      final raw = await _storage.read(key: _usersDbKey);
+      if (raw == null || raw.isEmpty) return {};
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       final result = <String, Map<String, dynamic>>{};
       decoded.forEach((key, val) {
@@ -35,25 +38,29 @@ class SecureStorageService {
         }
       });
       return result;
-    } catch (_) {
+    } catch (e) {
       return {};
     }
   }
 
   Future<void> saveUsersDatabase(Map<String, Map<String, dynamic>> db) async {
-    final encoded = jsonEncode(db);
-    await _storage.write(key: _usersDbKey, value: encoded);
+    try {
+      final encoded = jsonEncode(db);
+      await _storage.write(key: _usersDbKey, value: encoded);
+    } catch (_) {}
   }
 
   /// Removes one account's credentials from the encrypted users database
   /// together with its cloud ownership secret.
   Future<void> removeUserCredentials(String email) async {
-    final db = await loadUsersDatabase();
-    final key = email.toLowerCase().trim();
-    if (db.remove(key) != null) {
-      await saveUsersDatabase(db);
-    }
-    await removeOwnerSecret(key);
+    try {
+      final db = await loadUsersDatabase();
+      final key = email.toLowerCase().trim();
+      if (db.remove(key) != null) {
+        await saveUsersDatabase(db);
+      }
+      await removeOwnerSecret(key);
+    } catch (_) {}
   }
 
   // ── Cloud ownership secret ──────────────────────────────────────────────
@@ -61,44 +68,58 @@ class SecureStorageService {
   static const String _ownerSecretPrefix = 'pawkets_owner_secret_';
 
   Future<void> saveOwnerSecret(String email, String secret) async {
-    final key = '$_ownerSecretPrefix${email.toLowerCase().trim()}';
-    await _storage.write(key: key, value: secret);
+    try {
+      final key = '$_ownerSecretPrefix${email.toLowerCase().trim()}';
+      await _storage.write(key: key, value: secret);
+    } catch (_) {}
   }
 
   Future<String?> loadOwnerSecret(String email) async {
-    final key = '$_ownerSecretPrefix${email.toLowerCase().trim()}';
-    final raw = await _storage.read(key: key);
-    return (raw == null || raw.isEmpty) ? null : raw;
+    try {
+      final key = '$_ownerSecretPrefix${email.toLowerCase().trim()}';
+      final raw = await _storage.read(key: key);
+      return (raw == null || raw.isEmpty) ? null : raw;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> removeOwnerSecret(String email) async {
-    final key = '$_ownerSecretPrefix${email.toLowerCase().trim()}';
-    await _storage.delete(key: key);
+    try {
+      final key = '$_ownerSecretPrefix${email.toLowerCase().trim()}';
+      await _storage.delete(key: key);
+    } catch (_) {}
   }
 
   // ── Active Session ──────────────────────────────────────────────────────
 
   Future<String?> loadActiveSessionUserEmail() async {
-    return await _storage.read(key: _activeSessionKey);
+    try {
+      return await _storage.read(key: _activeSessionKey);
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> saveActiveSessionUserEmail(String? email) async {
-    if (email == null || email.isEmpty) {
-      await _storage.delete(key: _activeSessionKey);
-    } else {
-      await _storage.write(
-        key: _activeSessionKey,
-        value: email.toLowerCase().trim(),
-      );
-    }
+    try {
+      if (email == null || email.isEmpty) {
+        await _storage.delete(key: _activeSessionKey);
+      } else {
+        await _storage.write(
+          key: _activeSessionKey,
+          value: email.toLowerCase().trim(),
+        );
+      }
+    } catch (_) {}
   }
 
   // ── Session Last Active ─────────────────────────────────────────────────
 
   Future<DateTime?> loadSessionLastActive() async {
-    final raw = await _storage.read(key: _sessionLastActiveKey);
-    if (raw == null || raw.isEmpty) return null;
     try {
+      final raw = await _storage.read(key: _sessionLastActiveKey);
+      if (raw == null || raw.isEmpty) return null;
       return DateTime.parse(raw);
     } catch (_) {
       return null;
@@ -106,22 +127,24 @@ class SecureStorageService {
   }
 
   Future<void> saveSessionLastActive(DateTime? time) async {
-    if (time == null) {
-      await _storage.delete(key: _sessionLastActiveKey);
-    } else {
-      await _storage.write(
-        key: _sessionLastActiveKey,
-        value: time.toIso8601String(),
-      );
-    }
+    try {
+      if (time == null) {
+        await _storage.delete(key: _sessionLastActiveKey);
+      } else {
+        await _storage.write(
+          key: _sessionLastActiveKey,
+          value: time.toIso8601String(),
+        );
+      }
+    } catch (_) {}
   }
 
   // ── Pending OTP ─────────────────────────────────────────────────────────
 
   Future<Map<String, dynamic>?> loadPendingOtp() async {
-    final raw = await _storage.read(key: _pendingOtpKey);
-    if (raw == null || raw.isEmpty) return null;
     try {
+      final raw = await _storage.read(key: _pendingOtpKey);
+      if (raw == null || raw.isEmpty) return null;
       return jsonDecode(raw) as Map<String, dynamic>;
     } catch (_) {
       return null;
@@ -129,11 +152,13 @@ class SecureStorageService {
   }
 
   Future<void> savePendingOtp(Map<String, dynamic>? data) async {
-    if (data == null) {
-      await _storage.delete(key: _pendingOtpKey);
-    } else {
-      await _storage.write(key: _pendingOtpKey, value: jsonEncode(data));
-    }
+    try {
+      if (data == null) {
+        await _storage.delete(key: _pendingOtpKey);
+      } else {
+        await _storage.write(key: _pendingOtpKey, value: jsonEncode(data));
+      }
+    } catch (_) {}
   }
 
   // ── Login Rate Limiting ─────────────────────────────────────────────────

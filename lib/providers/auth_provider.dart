@@ -117,6 +117,27 @@ class AuthNotifier extends Notifier<AuthState> {
           final user = AuthUser.fromJson(record);
           return AuthState(user: user, isLoading: false);
         } catch (_) {}
+      } else {
+        // Fallback: active session email is present, but credentials map had not hydrated yet
+        // Reconstruct user from local profile so session is never lost across app restarts
+        final profile = storage.loadProfile();
+        final fallbackUser = AuthUser(
+          id: profile.id.isNotEmpty
+              ? profile.id
+              : 'usr_${activeEmail.replaceAll('@', '_')}',
+          email: activeEmail,
+          displayName: profile.username.isNotEmpty
+              ? profile.username
+              : 'Adventurer',
+          isGuest: false,
+          createdAt: DateTime.now(),
+          isOtpVerified: true,
+          lastLoginAt: DateTime.now(),
+          authProvider: 'email',
+        );
+        db[activeEmail.toLowerCase()] = fallbackUser.toJson();
+        storage.saveUsersDatabase(db);
+        return AuthState(user: fallbackUser, isLoading: false);
       }
     }
 
@@ -341,6 +362,8 @@ class AuthNotifier extends Notifier<AuthState> {
     await storage.saveActiveSessionUserEmail(trimmedEmail);
     await storage.saveSessionLastActive(DateTime.now());
     await storage.saveHasCompletedAuthGate(true);
+    await storage.saveHasSelectedStarterPet(true);
+    await storage.saveHasSeenTutorial(true);
     // Persist the cloud ownership secret so future syncs work without the
     // password being re-entered.
     await storage.saveOwnerSecret(
@@ -482,8 +505,7 @@ class AuthNotifier extends Notifier<AuthState> {
     if (_isOtpRateLimited(trimmedEmail) ||
         (!isResend && _isOtpRequestTooFast(trimmedEmail))) {
       state = state.copyWith(
-        errorMessage:
-            'Too many verification requests. Please wait a minute and try again.',
+        errorMessage: 'Too many verification requests. Please wait a minute and try again.',
       );
       return false;
     }
@@ -618,6 +640,10 @@ class AuthNotifier extends Notifier<AuthState> {
     await storage.saveActiveSessionUserEmail(trimmedEmail);
     await storage.saveSessionLastActive(DateTime.now());
     await storage.saveHasCompletedAuthGate(true);
+    await storage.saveHasSelectedStarterPet(true);
+    await storage.saveHasSeenTutorial(true);
+    await storage.saveHasSelectedStarterPet(true);
+    await storage.saveHasSeenTutorial(true);
     await storage.savePendingOtp(null);
     final pendingSecret = pending['ownerSecret'] as String?;
     if (pendingSecret != null) {
@@ -751,6 +777,8 @@ class AuthNotifier extends Notifier<AuthState> {
     await storage.saveActiveSessionUserEmail(cleanEmail);
     await storage.saveSessionLastActive(DateTime.now());
     await storage.saveHasCompletedAuthGate(true);
+    await storage.saveHasSelectedStarterPet(true);
+    await storage.saveHasSeenTutorial(true);
     if (await storage.loadOwnerSecret(cleanEmail) == null) {
       await storage.saveOwnerSecret(
         cleanEmail,
