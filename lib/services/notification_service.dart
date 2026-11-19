@@ -141,11 +141,11 @@ class NotificationService {
           await androidPlugin?.requestExactAlarmsPermission();
         } catch (_) {}
       } else if (Platform.isIOS) {
-        final darwinPlugin = _plugin
+        final iosPlugin = _plugin
             .resolvePlatformSpecificImplementation<
-              DarwinFlutterLocalNotificationsPlugin
+              IOSFlutterLocalNotificationsPlugin
             >();
-        final bool? res = await darwinPlugin?.requestPermissions(
+        final bool? res = await iosPlugin?.requestPermissions(
           alert: true,
           badge: true,
           sound: true,
