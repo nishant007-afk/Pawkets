@@ -350,12 +350,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       children: [
                         Row(
                           children: [
-                            PetFaceAvatar(
-                              species: pet.species,
-                              stage: pet.stage,
-                              happiness: pet.happiness,
-                              size: 48,
-                            ),
+                            PetFaceAvatar(species: pet.species, size: 48),
                             const SizedBox(width: 14),
                             Expanded(
                               child: Column(
@@ -402,7 +397,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '${pet.stageTitle} · ${pet.species.displayName}',
+                                    '${pet.stageTitle} · ${pet.species.name}',
                                     style: TextStyle(
                                       fontFamily: GameTextStyles.bodyFamily,
                                       fontSize: 12.5,
