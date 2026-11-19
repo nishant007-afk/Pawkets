@@ -55,15 +55,43 @@ class EmailService {
     try {
       final request = await client
           .postUrl(Uri.parse(BrevoConfig.transactionalEmailUrl))
-          .timeout(const Duration(seconds: 8));
+          .timeout(const Duration(seconds: 15));
       request.headers.contentType = ContentType.json;
       request.headers.set('Accept', 'application/json');
       request.write(jsonEncode(payload));
-      final response = await request.close().timeout(
-        const Duration(seconds: 8),
+      HttpClientResponse response = await request.close().timeout(
+        const Duration(seconds: 15),
       );
-      await response.drain();
-      return response.statusCode >= 200 && response.statusCode < 300;
+
+      // Follow redirects (e.g. Google Apps Script 302 -> GET on echo server)
+      if (response.statusCode >= 300 &&
+          response.statusCode < 400 &&
+          response.headers.value('location') != null) {
+        final redirectUri = Uri.parse(response.headers.value('location')!);
+        await response.drain();
+        final redirectReq = await client.getUrl(redirectUri).timeout(
+          const Duration(seconds: 15),
+        );
+        response = await redirectReq.close().timeout(
+          const Duration(seconds: 15),
+        );
+      }
+
+      final bodyStr = await utf8.decoder.bind(response).join();
+      final isSuccess = response.statusCode >= 200 && response.statusCode < 300;
+      if (isSuccess && bodyStr.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(bodyStr);
+          if (decoded is Map && decoded['status'] == 'ok') {
+            return true;
+          }
+          if (decoded is Map && decoded['error'] != null) {
+            debugPrint('Transactional email gateway error: ${decoded['error']}');
+            return false;
+          }
+        } catch (_) {}
+      }
+      return isSuccess;
     } catch (error, stackTrace) {
       debugPrint('Transactional email gateway error: $error');
       debugPrintStack(stackTrace: stackTrace);

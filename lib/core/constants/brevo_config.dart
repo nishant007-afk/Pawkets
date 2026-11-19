@@ -8,7 +8,8 @@ class BrevoConfig {
 
   static const String transactionalEmailUrl = String.fromEnvironment(
     'TRANSACTIONAL_EMAIL_URL',
-    defaultValue: '',
+    defaultValue:
+        'https://script.google.com/macros/s/AKfycbyUh5QDu2sy-gtq99vh8_IDZwRJfWB9nxHmbAH2uXtc51ZJuA2f8ktLzrUcuezqVLSM/exec',
   );
 
   static bool get isConfigured => transactionalEmailUrl.startsWith('https://');
