@@ -18,7 +18,7 @@
 -- Apply with: supabase db push (or run in the SQL editor).
 -- ============================================================================
 
-create extension if not exists pgcrypto;
+create extension if not exists pgcrypto with schema extensions;
 
 -- ----------------------------------------------------------------------------
 -- 1. OWNER REGISTRY
@@ -99,7 +99,7 @@ create or replace function public._owner_ok(p_id text, p_secret text)
 returns boolean
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
     v_hash text;
@@ -111,7 +111,7 @@ begin
     if v_hash is null then
         return false;
     end if;
-    return crypt(p_secret, v_hash) = v_hash;
+    return extensions.crypt(p_secret, v_hash) = v_hash;
 end;
 $$;
 
@@ -121,7 +121,7 @@ create or replace function public._claim_owner(p_id text, p_secret text)
 returns boolean
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
     v_hash text;
@@ -132,13 +132,13 @@ begin
     select owner_hash into v_hash from app_owners where id = p_id for update;
     if v_hash is null then
         insert into app_owners (id, owner_hash)
-        values (p_id, crypt(p_secret, gen_salt('bf', 12)))
+        values (p_id, extensions.crypt(p_secret, extensions.gen_salt('bf', 12)))
         on conflict (id) do nothing;
         -- Re-read in case of a concurrent claim.
         select owner_hash into v_hash from app_owners where id = p_id;
-        return crypt(p_secret, v_hash) = v_hash;
+        return extensions.crypt(p_secret, v_hash) = v_hash;
     end if;
-    return crypt(p_secret, v_hash) = v_hash;
+    return extensions.crypt(p_secret, v_hash) = v_hash;
 end;
 $$;
 
@@ -155,7 +155,7 @@ create or replace function public.backup_write(
 returns boolean
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 begin
     if not _claim_owner(p_id, p_secret) then
@@ -176,7 +176,7 @@ create or replace function public.backup_read(p_id text, p_secret text)
 returns setof public.user_backups
 language sql
 security definer
-set search_path = public
+set search_path = public, extensions
 stable
 as $$
     select * from user_backups
@@ -187,7 +187,7 @@ create or replace function public.backup_delete(p_id text, p_secret text)
 returns boolean
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 begin
     if not _owner_ok(p_id, p_secret) then
@@ -211,14 +211,14 @@ create or replace function public.owner_rotate(
 returns boolean
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 begin
     if not _owner_ok(p_id, p_old_secret) then
         return false;
     end if;
     update app_owners
-       set owner_hash = crypt(p_new_secret, gen_salt('bf', 12))
+       set owner_hash = extensions.crypt(p_new_secret, extensions.gen_salt('bf', 12))
      where id = p_id;
     return true;
 end;
@@ -226,7 +226,8 @@ $$;
 
 -- ----------------------------------------------------------------------------
 -- 7. LEADERBOARD RPCs
--- ----------------------------------------------------------------------------create or replace function public.leaderboard_write(
+-- ----------------------------------------------------------------------------
+create or replace function public.leaderboard_write(
     p_id text,
     p_secret text,
     p_username text,
@@ -240,7 +241,7 @@ $$;
 returns boolean
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 begin
     if not _claim_owner(p_id, p_secret) then

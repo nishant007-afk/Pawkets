@@ -291,18 +291,30 @@ class AuthNotifier extends Notifier<AuthState> {
           final profileMap =
               recoveredCloud['profile_data'] as Map<String, dynamic>;
           final authRecord = profileMap['auth_record'] as Map<String, dynamic>?;
-          if (authRecord != null) {
-            // Rebuild the local verifier from the entered password; the
-            // cloud copy never stores passwordHash or salt.
-            final freshSalt = _generateSalt();
-            final freshHash = await _hashPassword(password, freshSalt);
-            final recoveredUser = AuthUser.fromJson(authRecord)
-                .copyWith(passwordHash: freshHash, salt: freshSalt);
-            db[trimmedEmail] = recoveredUser.toJson();
-            await storage.saveUsersDatabase(db);
-          } else {
-            recoveredCloud = null;
-          }
+
+          // Rebuild the local verifier from the entered password; the
+          // cloud copy never stores passwordHash or salt.
+          final freshSalt = _generateSalt();
+          final freshHash = await _hashPassword(password, freshSalt);
+          final recoveredUser = authRecord != null
+              ? AuthUser.fromJson(authRecord)
+                  .copyWith(passwordHash: freshHash, salt: freshSalt)
+              : AuthUser(
+                  id: const Uuid().v4(),
+                  email: trimmedEmail,
+                  displayName: (profileMap['username'] as String?)?.isNotEmpty == true
+                      ? profileMap['username'] as String
+                      : 'Adventurer',
+                  isGuest: false,
+                  passwordHash: freshHash,
+                  salt: freshSalt,
+                  createdAt: DateTime.now(),
+                  isOtpVerified: true,
+                  lastLoginAt: DateTime.now(),
+                  authProvider: 'email',
+                );
+          db[trimmedEmail] = recoveredUser.toJson();
+          await storage.saveUsersDatabase(db);
         } else {
           recoveredCloud = null;
         }
@@ -670,10 +682,11 @@ class AuthNotifier extends Notifier<AuthState> {
 
     final currentPet = ref.read(petProvider);
     final currentProf = ref.read(profileProvider);
-    ref
+    final profileToBackup = currentProf.copyWith(id: 'profile_$trimmedEmail');
+    await ref
         .read(syncServiceProvider)
         .backupUserData(
-          profile: currentProf,
+          profile: profileToBackup,
           pet: currentPet,
           habits: [],
           authData: newUser.toJson()
@@ -681,6 +694,11 @@ class AuthNotifier extends Notifier<AuthState> {
             ..remove('salt'),
         )
         .catchError((_) => false);
+
+    ref.read(syncServiceProvider).syncUpstream(
+      profile: profileToBackup,
+      pet: currentPet,
+    ).catchError((_) {});
 
     state = AuthState(user: newUser, isLoading: false);
     return true;
@@ -832,9 +850,9 @@ class AuthNotifier extends Notifier<AuthState> {
     _reloadProvidersFromStorage();
 
     final petNow = ref.read(petProvider);
-    final profNow = ref.read(profileProvider);
+    final profNow = ref.read(profileProvider).copyWith(id: 'profile_$cleanEmail');
     final habitsNow = ref.read(habitsProvider);
-    ref
+    await ref
         .read(syncServiceProvider)
         .backupUserData(
           profile: profNow,
@@ -845,6 +863,11 @@ class AuthNotifier extends Notifier<AuthState> {
             ..remove('salt'),
         )
         .catchError((_) => false);
+
+    ref.read(syncServiceProvider).syncUpstream(
+      profile: profNow,
+      pet: petNow,
+    ).catchError((_) {});
 
     state = AuthState(user: targetUser, isLoading: false);
     return true;
