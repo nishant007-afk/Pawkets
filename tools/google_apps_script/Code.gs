@@ -1,10 +1,12 @@
 /**
- * Pawkets - Google Apps Script Transactional Email Gateway v1.3.2
+ * Pawkets - Google Apps Script Transactional Email Gateway v1.3.3
  * Sender: Pawkets <pawkets.noreply@gmail.com>
  *
  * Updates:
- *  - Unified OTP code presentation (not split into separate boxes, single-tap copy friendly)
- *  - Resilient vector paw logo (never broken or 404 in dark/light mode)
+ *  - Removed OTP code from email subject lines (privacy & security protected)
+ *  - Pure ASCII & safe HTML entities to prevent question mark diamond glyphs
+ *  - Crisp Pawkets brand emblem badge ('P' on emerald gradient)
+ *  - Unified, single-tap copyable OTP code display block
  */
 
 var SENDER_EMAIL = "pawkets.noreply@gmail.com";
@@ -35,7 +37,7 @@ function doGet(e) {
   return jsonResponse({
     status: "ok",
     service: "Pawkets Email Gateway",
-    version: "1.3.2"
+    version: "1.3.3"
   });
 }
 
@@ -49,7 +51,7 @@ function handleOtp(data) {
     return jsonResponse({ error: "Missing toEmail or otpCode." }, 400);
   }
 
-  var details = getEmailDetails(reason, recipientName, otpCode);
+  var details = getEmailDetails(reason, recipientName);
   var htmlBody = buildOtpHtml(details, recipientName, otpCode);
   var plainText = buildOtpPlainText(details, recipientName, otpCode);
 
@@ -87,7 +89,7 @@ function handleSupport(data) {
               "<p style='white-space:pre-wrap;'>" + escapeHtml(message) + "</p></div>"
   });
 
-  var userSubject = "We received your message — Pawkets Support";
+  var userSubject = "We received your message - Pawkets Support";
   var userHtml = buildSupportAckHtml(userName, topic);
   sendEmail({
     to: userEmail,
@@ -99,34 +101,34 @@ function handleSupport(data) {
   return jsonResponse({ status: "ok", message: "Support ticket forwarded." });
 }
 
-function getEmailDetails(reason, name, code) {
+function getEmailDetails(reason, name) {
   var safeName = escapeHtml(name);
   switch (reason) {
     case "registration":
       return {
-        subject: "Your Pawkets verification code: " + code,
+        subject: "Your Pawkets verification code",
         pill: "Welcome",
         pillBg: "#E7F1EA",
         pillText: "#355D41",
         accent: "#4A7C59",
         title: "Welcome to Pawkets, " + safeName,
         description: "Your companion is waiting in the sanctuary. Enter this 6-digit code in the app to verify your email and finish setting up your account.",
-        footnote: "Didn't create a Pawkets account? You can safely ignore this email — never share this code with anyone."
+        footnote: "Didn't create a Pawkets account? You can safely ignore this email - never share this code with anyone."
       };
     case "changePassword":
       return {
-        subject: "Reset your Pawkets password: " + code,
+        subject: "Reset your Pawkets password",
         pill: "Password Reset",
         pillBg: "#E7F1EA",
         pillText: "#355D41",
         accent: "#4A7C59",
         title: "Reset your password",
         description: "Hi " + safeName + ", enter this 6-digit code in Pawkets to confirm your password change.",
-        footnote: "Didn't request a password reset? You can safely ignore this email — never share this code with anyone."
+        footnote: "Didn't request a password reset? You can safely ignore this email - never share this code with anyone."
       };
     case "deleteAccount":
       return {
-        subject: "Confirm Pawkets account deletion: " + code,
+        subject: "Confirm Pawkets account deletion",
         pill: "Account Deletion",
         pillBg: "#FEF2F2",
         pillText: "#B91C1C",
@@ -137,14 +139,14 @@ function getEmailDetails(reason, name, code) {
       };
     default:
       return {
-        subject: "Your Pawkets verification code: " + code,
+        subject: "Your Pawkets verification code",
         pill: "Verification",
         pillBg: "#E7F1EA",
         pillText: "#355D41",
         accent: "#4A7C59",
         title: "Verify your email",
         description: "Hi " + safeName + ", enter this 6-digit code in Pawkets to continue.",
-        footnote: "Didn't request this? You can safely ignore this email — never share this code with anyone."
+        footnote: "Didn't request this? You can safely ignore this email - never share this code with anyone."
       };
   }
 }
@@ -162,13 +164,13 @@ function buildOtpHtml(details, name, code) {
       "<tr>" +
         "<td align='center'>" +
           "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='max-width:480px; background-color:#FFFFFF; border-radius:22px; border:1px solid #DCE2D7; border-bottom:3px solid #CBD4C4; overflow:hidden;'>" +
-            // Header lockup with cute paw emblem
+            // Header lockup with crisp brand emblem
             "<tr>" +
               "<td style='padding:24px 28px 18px 28px; border-bottom:1px solid #ECEFE8;'>" +
                 "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0'>" +
                   "<tr>" +
                     "<td width='52' valign='middle'>" +
-                      "<div style='width:46px; height:46px; line-height:46px; background:linear-gradient(135deg, #4A7C59 0%, #355D41 100%); border-radius:13px; text-align:center; font-size:24px; box-shadow:0 2px 6px rgba(74,124,89,0.22);'>🐾</div>" +
+                      "<div style='width:46px; height:46px; line-height:46px; background:linear-gradient(135deg, #4A7C59 0%, #355D41 100%); border-radius:13px; text-align:center; font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,sans-serif; font-size:24px; font-weight:800; color:#FFFFFF; letter-spacing:-0.5px;'>P</div>" +
                     "</td>" +
                     "<td valign='middle' style='padding-left:12px;'>" +
                       "<div style='font-size:18px; font-weight:800; color:#1E2420; letter-spacing:-0.3px; line-height:1.2;'>Pawkets</div>" +
@@ -201,7 +203,7 @@ function buildOtpHtml(details, name, code) {
                         escapeHtml(code) +
                       "</div>" +
                       "<div style='margin-top:12px; font-size:12px; font-weight:600; color:#556058;'>" +
-                        "Expires in 5 minutes · Single use" +
+                        "Expires in 5 minutes &bull; Single use" +
                       "</div>" +
                     "</td>" +
                   "</tr>" +
@@ -217,7 +219,7 @@ function buildOtpHtml(details, name, code) {
           "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='max-width:480px;'>" +
             "<tr>" +
               "<td align='center' style='padding:18px 16px 0 16px; font-size:12px; color:#8A958D;'>" +
-                "Pawkets · <a href='mailto:pawkets.noreply@gmail.com' style='color:#4A7C59; text-decoration:none; font-weight:600;'>pawkets.noreply@gmail.com</a>" +
+                "Pawkets &bull; <a href='mailto:pawkets.noreply@gmail.com' style='color:#4A7C59; text-decoration:none; font-weight:600;'>pawkets.noreply@gmail.com</a>" +
               "</td>" +
             "</tr>" +
           "</table>" +
@@ -248,7 +250,7 @@ function buildSupportAckHtml(name, topic) {
         "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0' style='max-width:480px; background-color:#FFFFFF; border-radius:22px; border:1px solid #DCE2D7; border-bottom:3px solid #CBD4C4; overflow:hidden;'>" +
           "<tr><td style='padding:24px 28px 18px 28px; border-bottom:1px solid #ECEFE8;'>" +
             "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' border='0'><tr>" +
-              "<td width='52' valign='middle'><div style='width:46px; height:46px; line-height:46px; background:linear-gradient(135deg, #4A7C59 0%, #355D41 100%); border-radius:13px; text-align:center; font-size:24px; box-shadow:0 2px 6px rgba(74,124,89,0.22);'>🐾</div></td>" +
+              "<td width='52' valign='middle'><div style='width:46px; height:46px; line-height:46px; background:linear-gradient(135deg, #4A7C59 0%, #355D41 100%); border-radius:13px; text-align:center; font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,sans-serif; font-size:24px; font-weight:800; color:#FFFFFF; letter-spacing:-0.5px;'>P</div></td>" +
               "<td valign='middle' style='padding-left:12px;'><div style='font-size:18px; font-weight:800; color:#1E2420;'>Pawkets</div><div style='font-size:12px; color:#556058;'>Support</div></td>" +
               "<td align='right' valign='middle'><span style='display:inline-block; padding:5px 11px; background-color:#E7F1EA; border-radius:999px; font-size:11px; font-weight:700; color:#355D41;'>Received</span></td>" +
             "</tr></table>" +
