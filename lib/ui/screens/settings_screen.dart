@@ -413,7 +413,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _buildHairlineDivider(isDark),
                 _buildCleanTile(
                   title: 'App Version',
-                  subtitle: '1.2.0 (Build 56)',
+                  subtitle: '1.2.0 (Build 58)',
                   tp: tp,
                   ts: ts,
                 ),
