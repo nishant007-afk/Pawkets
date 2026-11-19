@@ -1,8 +1,11 @@
 /**
- * Pawkets - Google Apps Script Transactional Email Gateway v1.3.3
+ * Pawkets - Google Apps Script Transactional Email Gateway v1.3.4
  * Sender: Pawkets <pawkets.noreply@gmail.com>
  *
  * Updates:
+ *  - Added diagnostic telemetry (quota, method, effectiveUser)
+ *  - Added testSendOtp() runner for one-click authorization & debugging in Script Editor
+ *  - Enhanced logging to Google Apps Script Executions console
  *  - Removed OTP code from email subject lines (privacy & security protected)
  *  - Pure ASCII & safe HTML entities to prevent question mark diamond glyphs
  *  - Crisp Pawkets brand emblem badge ('P' on emerald gradient)
@@ -29,15 +32,27 @@ function doPost(e) {
       return jsonResponse({ error: "Unsupported request type: " + type }, 400);
     }
   } catch (err) {
+    console.error("doPost handler error: " + err.toString());
     return jsonResponse({ error: err.toString() }, 500);
   }
 }
 
 function doGet(e) {
+  var effectiveUser = "";
+  var quota = -1;
+  try {
+    effectiveUser = Session.getEffectiveUser().getEmail();
+  } catch (err) {}
+  try {
+    quota = MailApp.getRemainingDailyQuota();
+  } catch (err) {}
+
   return jsonResponse({
     status: "ok",
     service: "Pawkets Email Gateway",
-    version: "1.3.3"
+    version: "1.3.4",
+    account: effectiveUser,
+    remainingDailyQuota: quota
   });
 }
 
@@ -55,14 +70,21 @@ function handleOtp(data) {
   var htmlBody = buildOtpHtml(details, recipientName, otpCode);
   var plainText = buildOtpPlainText(details, recipientName, otpCode);
 
-  sendEmail({
+  var sendResult = sendEmail({
     to: toEmail,
     subject: details.subject,
     htmlBody: htmlBody,
     plainText: plainText
   });
 
-  return jsonResponse({ status: "ok", message: "OTP email dispatched." });
+  return jsonResponse({
+    status: "ok",
+    message: "OTP email dispatched.",
+    sentTo: toEmail,
+    method: sendResult.method,
+    account: sendResult.effectiveUser,
+    remainingDailyQuota: sendResult.remainingDailyQuota
+  });
 }
 
 function handleSupport(data) {
@@ -267,6 +289,11 @@ function buildSupportAckHtml(name, topic) {
 }
 
 function sendEmail(mail) {
+  var effectiveUser = "";
+  try {
+    effectiveUser = Session.getEffectiveUser().getEmail();
+  } catch (err) {}
+
   var options = {
     name: SENDER_NAME,
     replyTo: SENDER_EMAIL
@@ -285,21 +312,57 @@ function sendEmail(mail) {
       }
     }
   } catch (e) {
-    // Fallback silently if alias lookup is unavailable
+    console.warn("GmailApp alias check: " + e.toString());
   }
 
+  var sendMethod = "none";
   try {
     GmailApp.sendEmail(mail.to, mail.subject, mail.plainText || "", options);
-  } catch (e) {
-    MailApp.sendEmail({
-      to: mail.to,
-      subject: mail.subject,
-      body: mail.plainText || "",
-      htmlBody: mail.htmlBody,
-      name: SENDER_NAME,
-      replyTo: SENDER_EMAIL
-    });
+    sendMethod = "GmailApp";
+    console.log("Sent via GmailApp to: " + mail.to);
+  } catch (gmailErr) {
+    console.warn("GmailApp.sendEmail error: " + gmailErr.toString() + ". Falling back to MailApp...");
+    try {
+      MailApp.sendEmail({
+        to: mail.to,
+        subject: mail.subject,
+        body: mail.plainText || "",
+        htmlBody: mail.htmlBody,
+        name: SENDER_NAME,
+        replyTo: SENDER_EMAIL
+      });
+      sendMethod = "MailApp";
+      console.log("Sent via MailApp to: " + mail.to);
+    } catch (mailErr) {
+      console.error("MailApp.sendEmail also failed: " + mailErr.toString());
+      throw new Error("Delivery failed to " + mail.to + " (GmailApp: " + gmailErr.toString() + " | MailApp: " + mailErr.toString() + ")");
+    }
   }
+
+  var quota = -1;
+  try {
+    quota = MailApp.getRemainingDailyQuota();
+  } catch (err) {}
+
+  return {
+    method: sendMethod,
+    sentTo: mail.to,
+    effectiveUser: effectiveUser,
+    remainingDailyQuota: quota
+  };
+}
+
+function testSendOtp() {
+  var user = Session.getEffectiveUser().getEmail();
+  console.log("Executing testSendOtp as: " + user);
+  console.log("Remaining Daily Quota: " + MailApp.getRemainingDailyQuota());
+  var result = handleOtp({
+    toEmail: user,
+    recipientName: "Pawkets Tester",
+    otpCode: "123456",
+    reason: "registration"
+  });
+  console.log("Test result: " + result.getContent());
 }
 
 function jsonResponse(data, statusCode) {
