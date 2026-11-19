@@ -1,0 +1,24 @@
+name: Keep Supabase Backend Active
+
+on:
+  schedule:
+    # Run every 3 days at 04:00 UTC to prevent Supabase inactivity pausing
+    - cron: '0 4 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping_backend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase Database
+        run: |
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "apikey: sb_publishable_QTyXERa6MzliTxyBZFfNFg_zqJnky6u" \
+            -H "Authorization: Bearer sb_publishable_QTyXERa6MzliTxyBZFfNFg_zqJnky6u" \
+            "https://czwpodtuhdzzwgrecglt.supabase.co/rest/v1/leaderboard_entries?select=id&limit=1")
+          echo "Supabase Response HTTP Status: $STATUS"
+          if [ "$STATUS" -ge 200 ] && [ "$STATUS" -lt 300 ]; then
+            echo "Successfully kept Supabase database awake."
+          else
+            echo "Warning: Received status $STATUS from Supabase."
+          fi
