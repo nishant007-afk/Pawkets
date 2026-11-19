@@ -410,11 +410,19 @@ class StorageService {
   }
 
   bool loadDailyReminders() {
-    return _prefs.getBool('hp_daily_reminders_v1') ?? true;
+    return _prefs.getBool('hp_daily_reminders_v1') ?? false;
   }
 
   Future<void> saveDailyReminders(bool enabled) async {
     await _prefs.setBool('hp_daily_reminders_v1', enabled);
+  }
+
+  bool loadHasPromptedNotificationPermission() {
+    return _prefs.getBool('hp_prompted_notification_permission_v1') ?? false;
+  }
+
+  Future<void> saveHasPromptedNotificationPermission(bool value) async {
+    await _prefs.setBool('hp_prompted_notification_permission_v1', value);
   }
 
   String loadDailyReminderTime() {

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -10,6 +11,7 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../models/habit.dart';
+import 'cloud_messaging_service.dart';
 
 /// Local notifications for Pawkets.
 ///
@@ -26,6 +28,9 @@ import '../models/habit.dart';
 class NotificationService {
   static final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
+
+  static const MethodChannel _appSettingsChannel =
+      MethodChannel('com.habitpet.habit_pet/app_settings');
 
   static bool _initialized = false;
   static Future<void>? _initializing;
@@ -82,18 +87,6 @@ class NotificationService {
     await _plugin.initialize(initSettings);
     await _createChannels();
 
-    // Android 13+ runtime permissions (no-op on older versions).
-    try {
-      final androidPlugin = _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
-      await androidPlugin?.requestNotificationsPermission();
-      await androidPlugin?.requestExactAlarmsPermission();
-    } catch (e) {
-      debugPrint('Notification permission request failed: $e');
-    }
-
     _initialized = true;
   }
 
@@ -128,19 +121,87 @@ class NotificationService {
     }
   }
 
-  /// Explicit permission request for when the user enables reminders.
-  static Future<void> requestPermission() async {
-    if (kIsWeb || Platform.environment.containsKey('FLUTTER_TEST')) return;
+  /// Explicit native OS notification permission request.
+  /// Returns `true` if permission was granted/allowed by the user, `false` if denied.
+  static Future<bool> requestPermission() async {
+    if (kIsWeb || Platform.environment.containsKey('FLUTTER_TEST')) return false;
     try {
       await initialize();
-      final androidPlugin = _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
-      await androidPlugin?.requestNotificationsPermission();
-      await androidPlugin?.requestExactAlarmsPermission();
+      bool isGranted = false;
+
+      if (Platform.isAndroid) {
+        final androidPlugin = _plugin
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
+        final bool? res = await androidPlugin?.requestNotificationsPermission();
+        final bool? areEnabled = await androidPlugin?.areNotificationsEnabled();
+        isGranted = (res ?? false) || (areEnabled ?? false);
+        try {
+          await androidPlugin?.requestExactAlarmsPermission();
+        } catch (_) {}
+      } else if (Platform.isIOS) {
+        final darwinPlugin = _plugin
+            .resolvePlatformSpecificImplementation<
+              DarwinFlutterLocalNotificationsPlugin
+            >();
+        final bool? res = await darwinPlugin?.requestPermissions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+        isGranted = res ?? false;
+      }
+
+      // Also request on CloudMessaging for Firebase push
+      try {
+        await CloudMessagingService.requestPermission();
+      } catch (_) {}
+
+      return isGranted;
     } catch (e) {
       debugPrint('Notification permission request failed: $e');
+      return false;
+    }
+  }
+
+  /// Checks if notifications are currently enabled in the OS without triggering a prompt.
+  static Future<bool> areNotificationsEnabled() async {
+    if (kIsWeb || Platform.environment.containsKey('FLUTTER_TEST')) return false;
+    try {
+      await initialize();
+      if (Platform.isAndroid) {
+        final androidPlugin = _plugin
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
+        return (await androidPlugin?.areNotificationsEnabled()) ?? false;
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Opens the native OS app notification settings screen.
+  static Future<bool> openNotificationSettings() async {
+    if (kIsWeb || !Platform.isAndroid) return false;
+    try {
+      final res = await _appSettingsChannel.invokeMethod<bool>('openNotificationSettings');
+      return res ?? false;
+    } catch (e) {
+      debugPrint('openNotificationSettings failed: $e');
+      return false;
+    }
+  }
+
+  /// Cancels every scheduled and active notification.
+  static Future<void> cancelAll() async {
+    if (kIsWeb || Platform.environment.containsKey('FLUTTER_TEST')) return;
+    try {
+      await _plugin.cancelAll();
+    } catch (e) {
+      debugPrint('cancelAll notifications failed: $e');
     }
   }
 
@@ -321,9 +382,6 @@ class NotificationService {
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
           >();
-
-      // Request runtime permission on Android 13+
-      await androidPlugin?.requestNotificationsPermission();
 
       final bool? enabled = await androidPlugin?.areNotificationsEnabled();
       if (enabled == false) {
