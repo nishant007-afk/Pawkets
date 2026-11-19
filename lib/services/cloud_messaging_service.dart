@@ -65,8 +65,8 @@ class CloudMessagingService {
     }
   }
 
-  /// Initializes Firebase and Firebase Cloud Messaging and sets up listeners.
-  /// Permission prompt is deferred until after onboarding.
+  /// Initializes Firebase and Firebase Cloud Messaging, requesting notification
+  /// permissions and subscribing the device to the global broadcast topic.
   static Future<void> initialize() async {
     if (_initialized) return;
 
@@ -75,6 +75,14 @@ class CloudMessagingService {
       FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
       final messaging = FirebaseMessaging.instance;
+
+      // Android 13+ & iOS notification permission prompt
+      await messaging.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+        provisional: false,
+      );
 
       // Automatically subscribe all users to the global broadcast topic
       await messaging.subscribeToTopic(allUsersTopic);
@@ -96,22 +104,6 @@ class CloudMessagingService {
       _initialized = true;
     } catch (e) {
       debugPrint('CloudMessagingService: initialization skipped or failed: $e');
-    }
-  }
-
-  /// Explicitly requests notification permissions from the native OS.
-  static Future<NotificationSettings?> requestPermission() async {
-    try {
-      final messaging = FirebaseMessaging.instance;
-      return await messaging.requestPermission(
-        alert: true,
-        badge: true,
-        sound: true,
-        provisional: false,
-      );
-    } catch (e) {
-      debugPrint('CloudMessagingService requestPermission error: $e');
-      return null;
     }
   }
 

@@ -1,29 +1,21 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/game_constants.dart';
 import '../../core/theme/game_theme.dart';
-import '../../models/habit.dart';
 import '../../models/pet.dart';
 import '../../models/user_profile.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/feedback_service.dart';
-import '../../services/notification_service.dart';
 import '../../services/streak_experiment_service.dart';
 import '../widgets/pet_face_avatar.dart';
 import '../widgets/user_avatar_badge.dart';
-import 'account_details_screen.dart';
 import 'auth_page.dart';
-import 'contact_page.dart';
 import 'edit_profile_screen.dart';
 import 'pet_garden_screen.dart';
 import 'sanctuary_shop_screen.dart';
-import 'privacy_policy_page.dart';
-import 'terms_of_service_page.dart';
+import 'settings_screen.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -33,82 +25,6 @@ class ProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
-  bool _dailyReminders = true;
-  String _reminderTime = '20:00';
-  bool _soundFx = true;
-  bool _hapticFeedback = true;
-
-  @override
-  void initState() {
-    super.initState();
-    final s = ref.read(storageServiceProvider);
-    _dailyReminders = s.loadDailyReminders();
-    _reminderTime = s.loadDailyReminderTime();
-    _soundFx = s.loadSoundFx();
-    _hapticFeedback = s.loadHapticFeedback();
-  }
-
-  Future<void> _pickReminderTime() async {
-    final parts = _reminderTime.split(':');
-    final h = int.tryParse(parts.first) ?? 20;
-    final m = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: h, minute: m),
-    );
-    if (!mounted || picked == null) return;
-    final fmt =
-        '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
-    setState(() => _reminderTime = fmt);
-    await ref.read(storageServiceProvider).saveDailyReminderTime(fmt);
-    _refreshReminder();
-    if (mounted) {
-      FeedbackService.lightTap();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text('Daily reminder scheduled for $fmt.'),
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    }
-  }
-
-  void _refreshReminder() {
-    final s = ref.read(storageServiceProvider);
-    NotificationService.refreshDailyReminder(
-      remindersEnabled: s.loadDailyReminders(),
-      reminderTime: s.loadDailyReminderTime(),
-      habits: ref.read(habitsProvider),
-    ).catchError((e) => debugPrint('Reminder refresh error: $e'));
-  }
-
-  void _handleExportData() {
-    final profile = ref.read(profileProvider);
-    final pet = ref.read(petProvider);
-    final habits = ref.read(habitsProvider);
-    final exportMap = {
-      'pawkets_version': '1.2.0',
-      'exported_at': DateTime.now().toUtc().toIso8601String(),
-      'profile': profile.toJson(),
-      'pet': pet.toJson(),
-      'habits': habits.map((h) => h.toJson()).toList(),
-    };
-    FeedbackService.lightTap();
-    final jsonStr = const JsonEncoder.withIndent('  ').convert(exportMap);
-    Clipboard.setData(ClipboardData(text: jsonStr));
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: Text(
-          'Backup data copied to clipboard! Save it in a safe place.',
-        ),
-        duration: Duration(seconds: 3),
-      ),
-    );
-  }
-
   Widget _buildProfileAvatar(
     UserProfile profile,
     bool isDark, {
@@ -130,63 +46,93 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   void _navigateToEditProfile() {
     FeedbackService.lightTap();
-    Navigator.push(
-      context,
-      GameTheme.smoothRoute(const EditProfileScreen()),
-    );
+    Navigator.push(context, GameTheme.smoothRoute(const EditProfileScreen()));
   }
 
   void _showEditProfileSheet(UserProfile profile, Pet pet) {
     _navigateToEditProfile();
   }
 
-  void _handleSignOut() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    showDialog(
+  void _showSanctuaryGuide(
+    bool isDark,
+    Color tp,
+    Color ts,
+    Color primaryCol,
+    Color onPrimaryCol,
+  ) {
+    FeedbackService.lightTap();
+    showModalBottomSheet(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: GameTheme.surfaceOf(isDark),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(GameRadius.xl),
+      backgroundColor: GameTheme.surfaceOf(isDark),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(GameRadius.xxl),
         ),
-        title: const Text(
-          'Sign Out',
-          style: TextStyle(
-            fontFamily: GameTextStyles.displayFamily,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        content: const Text(
-          'Are you sure you want to sign out? Your saved data remains safe.',
-          style: TextStyle(
-            fontFamily: GameTextStyles.bodyFamily,
-            fontSize: 13.5,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: GameTheme.accentRuby,
-              foregroundColor: Colors.white,
-              elevation: 0,
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 32,
+                height: 3.5,
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white24 : Colors.black12,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
             ),
-            onPressed: () async {
-              await ref.read(authProvider.notifier).signOut();
-              if (ctx.mounted) Navigator.pop(ctx);
-              if (mounted) {
-                Navigator.of(context).pushAndRemoveUntil(
-                  GameTheme.smoothRoute(const AuthPage(isInitialAuth: true)),
-                  (_) => false,
-                );
-              }
-            },
-            child: const Text('Sign Out'),
-          ),
-        ],
+            const SizedBox(height: 16),
+            Text(
+              'Sanctuary Guide',
+              style: TextStyle(
+                fontFamily: GameTextStyles.displayFamily,
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: tp,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '• Completing daily rituals fills your food bowl with XP treats.\n'
+              '• Feed your companion anytime to level them up from Egg to Adult.\n'
+              '• Keep a steady daily rhythm to earn streak shields and rise on the leaderboard.',
+              style: TextStyle(
+                fontFamily: GameTextStyles.bodyFamily,
+                fontSize: 13.5,
+                height: 1.5,
+                color: ts,
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton(
+                onPressed: () => Navigator.pop(ctx),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: primaryCol,
+                  foregroundColor: onPrimaryCol,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(GameRadius.pill),
+                  ),
+                  elevation: 0,
+                ),
+                child: const Text(
+                  'Got it',
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -197,8 +143,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final pet = ref.watch(petProvider);
     final habits = ref.watch(habitsProvider);
     final authState = ref.watch(authProvider);
-    final themeMode = ref.watch(themeModeProvider);
-    final isDarkMode = themeMode == ThemeMode.dark;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final tp = GameTheme.textPrimaryOf(isDark);
@@ -215,8 +159,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     final today = DateTime.now();
     final activeHabits = habits.where((h) => !h.isArchived).toList();
-    final completedCount =
-        activeHabits.where((h) => h.isCompletedOnDate(today)).length;
+    final completedCount = activeHabits
+        .where((h) => h.isCompletedOnDate(today))
+        .length;
     final completionRate = activeHabits.isNotEmpty
         ? ((completedCount / activeHabits.length) * 100).round()
         : 0;
@@ -227,537 +172,415 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         children: [
           SafeArea(
             child: SingleChildScrollView(
-          physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ── Header Title ──────────────────────────────────────────
-              Text(
-                'Profile',
-                style: TextStyle(
-                  fontFamily: GameTextStyles.displayFamily,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.4,
-                  color: tp,
-                ),
-              ),
-
-              const SizedBox(height: 18),
-
-              // ── Unified Premium Profile Card ──────────────────────────
-              _buildUnifiedProfileCard(
-                profile: profile,
-                pet: pet,
-                maxStreak: maxStreak,
-                totalXp: profile.totalLifetimeXp,
-                completionRate: completionRate,
-                isGuest: isGuest,
-                email: authState.user?.email,
-                tp: tp,
-                ts: ts,
-                tm: tm,
-                isDark: isDark,
-              ),
-
-              if (isGuest) ...[
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: primaryCol.withValues(alpha: isDark ? 0.12 : 0.08),
-                    borderRadius: BorderRadius.circular(GameRadius.pill),
-                  ),
-                  child: Row(
+              physics: const ClampingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // ── Header Title & Settings Icon Button ─────────────
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: primaryCol.withValues(alpha: 0.16),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.cloud_upload_outlined,
-                          color: primaryCol,
-                          size: 20,
+                      Text(
+                        'Profile',
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.displayFamily,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.4,
+                          color: tp,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Guest Account',
-                              style: TextStyle(
-                                fontFamily: GameTextStyles.displayFamily,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: tp,
-                              ),
+                      IconButton(
+                        icon: Container(
+                          padding: const EdgeInsets.all(7),
+                          decoration: BoxDecoration(
+                            color: GameTheme.surfaceElevatedOf(isDark),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: GameTheme.borderOf(isDark),
+                              width: 0.8,
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Sign in to sync your habits, pets, and streaks.',
-                              style: TextStyle(
-                                fontFamily: GameTextStyles.bodyFamily,
-                                fontSize: 11.5,
-                                color: ts,
-                              ),
-                            ),
-                          ],
+                          ),
+                          child: Icon(
+                            Icons.settings_outlined,
+                            size: 20,
+                            color: tp,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      ElevatedButton(
+                        tooltip: 'Settings',
                         onPressed: () {
                           FeedbackService.lightTap();
                           Navigator.push(
                             context,
-                            GameTheme.smoothRoute(
-                              const AuthPage(isInitialAuth: false),
-                            ),
+                            GameTheme.smoothRoute(const SettingsScreen()),
                           );
                         },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: primaryCol,
-                          foregroundColor: onPrimaryCol,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(GameRadius.md),
-                          ),
-                        ),
-                        child: const Text(
-                          'Sign In',
-                          style: TextStyle(
-                            fontFamily: GameTextStyles.bodyFamily,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
                       ),
                     ],
                   ),
-                ),
-              ],
 
-              const SizedBox(height: 24),
+                  const SizedBox(height: 16),
 
-              // ── 1. PREFERENCES ─────────────────────────────────────────
-              _buildSectionHeader('PREFERENCES', tm),
-              const SizedBox(height: 8),
-              _buildInsetContainer(
-                isDark: isDark,
-                children: [
-                  _buildCleanTile(
-                    title: 'Dark Mode',
-                    tp: tp,
-                    trailing: Switch.adaptive(
-                      value: isDarkMode,
-                      activeTrackColor: primaryCol,
-                      onChanged: (v) =>
-                          ref.read(themeModeProvider.notifier).setTheme(v),
-                    ),
-                  ),
-                  _buildHairlineDivider(isDark),
-                  _buildCleanTile(
-                    title: 'Daily Reminder',
-                    subtitle: _dailyReminders ? _reminderTime : 'Off',
+                  // ── Unified Premium Profile Card ────────────────────
+                  _buildUnifiedProfileCard(
+                    profile: profile,
+                    pet: pet,
+                    maxStreak: maxStreak,
+                    totalXp: profile.totalLifetimeXp,
+                    completionRate: completionRate,
+                    isGuest: isGuest,
+                    email: authState.user?.email,
                     tp: tp,
                     ts: ts,
-                    onTap: _dailyReminders ? _pickReminderTime : null,
-                    trailing: Switch.adaptive(
-                      value: _dailyReminders,
-                      activeTrackColor: primaryCol,
-                      onChanged: (v) async {
-                        setState(() => _dailyReminders = v);
-                        final st = ref.read(storageServiceProvider);
-                        await st.saveDailyReminders(v);
-                        StreakExperimentService.recordNotificationsOptedOut(st.prefs, !v);
-                        if (v) await NotificationService.requestPermission();
-                        _refreshReminder();
-                        FeedbackService.lightTap();
-                      },
-                    ),
+                    tm: tm,
+                    isDark: isDark,
                   ),
-                  _buildHairlineDivider(isDark),
-                  _buildCleanTile(
-                    title: 'Test Notification',
-                    subtitle: 'Send an immediate test alert to this device',
-                    tp: tp,
-                    ts: ts,
-                    onTap: () async {
-                      FeedbackService.lightTap();
-                      final sent = await NotificationService.showPushNotification(
-                        id: 999001,
-                        title: 'Pawkets Daily Reminder',
-                        body: 'Your companions are ready! Rituals are waiting.',
-                      );
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            behavior: SnackBarBehavior.floating,
-                            content: Text(
-                              sent
-                                  ? 'Test alert sent! Check your notification bar.'
-                                  : 'Notification permission blocked! Please allow Notifications in Phone Settings > Apps > Pawkets.',
+
+                  if (isGuest) ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: primaryCol.withValues(
+                          alpha: isDark ? 0.12 : 0.08,
+                        ),
+                        borderRadius: BorderRadius.circular(GameRadius.pill),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: primaryCol.withValues(alpha: 0.16),
+                              shape: BoxShape.circle,
                             ),
-                            duration: const Duration(seconds: 4),
+                            child: Icon(
+                              Icons.cloud_upload_outlined,
+                              color: primaryCol,
+                              size: 20,
+                            ),
                           ),
-                        );
-                      }
-                    },
-                    trailing: Icon(
-                      Icons.notifications_active_outlined,
-                      size: 20,
-                      color: primaryCol,
-                    ),
-                  ),
-                  _buildHairlineDivider(isDark),
-                  _buildCleanTile(
-                    title: 'Sound & Haptics',
-                    tp: tp,
-                    trailing: Switch.adaptive(
-                      value: _hapticFeedback,
-                      activeTrackColor: primaryCol,
-                      onChanged: (v) {
-                        setState(() {
-                          _hapticFeedback = v;
-                          _soundFx = v;
-                        });
-                        ref.read(storageServiceProvider).saveHapticFeedback(v);
-                        ref.read(storageServiceProvider).saveSoundFx(v);
-                        FeedbackService.isHapticsEnabled = v;
-                        FeedbackService.isAudioEnabled = v;
-                        if (v) FeedbackService.lightTap();
-                      },
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 24),
-
-              // ── 2. COMPANION ───────────────────────────────────────────
-              _buildSectionHeader('COMPANION', tm),
-              const SizedBox(height: 8),
-              _buildInsetContainer(
-                isDark: isDark,
-                children: [
-                  _buildCleanTile(
-                    title: 'Sanctuary Shop',
-                    subtitle: 'Avatars, shields & perks',
-                    tp: tp,
-                    ts: ts,
-                    onTap: () {
-                      FeedbackService.lightTap();
-                      Navigator.push(
-                        context,
-                        GameTheme.smoothRoute(const SanctuaryShopScreen()),
-                      );
-                    },
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Guest Account',
+                                  style: TextStyle(
+                                    fontFamily: GameTextStyles.displayFamily,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: tp,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Sign in to sync your habits, pets, and streaks.',
+                                  style: TextStyle(
+                                    fontFamily: GameTextStyles.bodyFamily,
+                                    fontSize: 11.5,
+                                    color: ts,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                          decoration: BoxDecoration(
-                            color: GameTheme.primarySurfaceOf(isDark),
-                            borderRadius: BorderRadius.circular(GameRadius.pill),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.water_drop_rounded,
-                                size: 12,
-                                color: primaryCol,
+                          const SizedBox(width: 8),
+                          ElevatedButton(
+                            onPressed: () {
+                              FeedbackService.lightTap();
+                              Navigator.push(
+                                context,
+                                GameTheme.smoothRoute(
+                                  const AuthPage(isInitialAuth: false),
+                                ),
+                              );
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: primaryCol,
+                              foregroundColor: onPrimaryCol,
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 8,
                               ),
-                              const SizedBox(width: 3),
-                              Text(
-                                '${profile.dewdrops}',
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.monoFamily,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: primaryCol,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  GameRadius.md,
                                 ),
                               ),
-                            ],
+                            ),
+                            child: const Text(
+                              'Sign In',
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
+                        ],
+                      ),
+                    ),
+                  ],
+
+                  const SizedBox(height: 24),
+
+                  // ── COMPANION & SANCTUARY ───────────────────────────
+                  _buildSectionHeader('COMPANION & SANCTUARY', tm),
+                  const SizedBox(height: 8),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: GameTheme.surfaceElevatedOf(isDark),
+                      borderRadius: BorderRadius.circular(GameRadius.xl),
+                      border: Border.all(
+                        color: GameTheme.borderOf(isDark),
+                        width: 1.0,
+                      ),
+                    ),
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            PetFaceAvatar(
+                              species: pet.species,
+                              stage: pet.stage,
+                              happiness: pet.happiness,
+                              size: 48,
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Text(
+                                        pet.name,
+                                        style: TextStyle(
+                                          fontFamily:
+                                              GameTextStyles.displayFamily,
+                                          fontSize: 16.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: tp,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 7,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: primaryCol.withValues(
+                                            alpha: 0.14,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            GameRadius.pill,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          'Lv. ${pet.level}',
+                                          style: TextStyle(
+                                            fontFamily:
+                                                GameTextStyles.monoFamily,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: primaryCol,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${pet.stageTitle} · ${pet.species.displayName}',
+                                    style: TextStyle(
+                                      fontFamily: GameTextStyles.bodyFamily,
+                                      fontSize: 12.5,
+                                      color: ts,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              icon: Icon(
+                                Icons.info_outline_rounded,
+                                size: 20,
+                                color: tm,
+                              ),
+                              tooltip: 'Sanctuary Guide',
+                              onPressed: () => _showSanctuaryGuide(
+                                isDark,
+                                tp,
+                                ts,
+                                primaryCol,
+                                onPrimaryCol,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 6),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          size: 20,
-                          color: tm,
+                        const SizedBox(height: 14),
+                        Divider(
+                          height: 1,
+                          thickness: 0.7,
+                          color: GameTheme.borderOf(isDark),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () {
+                                  FeedbackService.lightTap();
+                                  Navigator.push(
+                                    context,
+                                    GameTheme.smoothRoute(
+                                      const PetGardenScreen(),
+                                    ),
+                                  );
+                                },
+                                icon: const Icon(
+                                  Icons.nature_people_rounded,
+                                  size: 16,
+                                ),
+                                label: const Text('Garden'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: tp,
+                                  side: BorderSide(
+                                    color: GameTheme.borderOf(isDark),
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      GameRadius.md,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: () {
+                                  FeedbackService.lightTap();
+                                  Navigator.push(
+                                    context,
+                                    GameTheme.smoothRoute(
+                                      const SanctuaryShopScreen(),
+                                    ),
+                                  );
+                                },
+                                icon: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.water_drop_rounded,
+                                      size: 13,
+                                      color: onPrimaryCol,
+                                    ),
+                                    const SizedBox(width: 3),
+                                    Text(
+                                      '${profile.dewdrops}',
+                                      style: TextStyle(
+                                        fontFamily: GameTextStyles.monoFamily,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: onPrimaryCol,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                label: const Text('Shop'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: primaryCol,
+                                  foregroundColor: onPrimaryCol,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      GameRadius.md,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
                   ),
-                  _buildHairlineDivider(isDark),
-                  _buildCleanTile(
-                    title: 'Companion Sanctuary',
-                    subtitle:
-                        '${pet.name} (${pet.stageTitle}, Level ${pet.level})',
-                    tp: tp,
-                    ts: ts,
-                    onTap: () {
-                      FeedbackService.lightTap();
-                      Navigator.push(
-                        context,
-                        GameTheme.smoothRoute(const PetGardenScreen()),
-                      );
-                    },
-                    trailing: Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
-                      color: tm,
-                    ),
-                  ),
-                  _buildHairlineDivider(isDark),
-                  _buildCleanTile(
-                    title: 'App Sanctuary Guide',
-                    subtitle: 'Learn how rituals grow your companion',
-                    tp: tp,
-                    ts: ts,
-                    onTap: () {
-                      FeedbackService.lightTap();
-                      showModalBottomSheet(
-                        context: context,
-                        backgroundColor: GameTheme.surfaceOf(isDark),
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(GameRadius.xxl),
-                          ),
-                        ),
-                        builder: (ctx) => Padding(
-                          padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Center(
-                                child: Container(
-                                  width: 32,
-                                  height: 3.5,
-                                  decoration: BoxDecoration(
-                                    color:
-                                        isDark ? Colors.white24 : Colors.black12,
-                                    borderRadius: BorderRadius.circular(2),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                'Sanctuary Guide',
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.displayFamily,
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w700,
-                                  color: tp,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                '• Completing daily rituals fills your food bowl with XP treats.\n'
-                                '• Feed your companion anytime to level them up from Egg to Adult.\n'
-                                '• Keep a steady daily rhythm to earn streak shields and rise on the leaderboard.',
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.bodyFamily,
-                                  fontSize: 13.5,
-                                  height: 1.5,
-                                  color: ts,
-                                ),
-                              ),
-                              const SizedBox(height: 20),
-                              SizedBox(
-                                width: double.infinity,
-                                height: 48,
-                                child: ElevatedButton(
-                                  onPressed: () => Navigator.pop(ctx),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: primaryCol,
-                                    foregroundColor: onPrimaryCol,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(
-                                        GameRadius.pill,
-                                      ),
-                                    ),
-                                    elevation: 0,
-                                  ),
-                                  child: const Text(
-                                    'Got it',
-                                    style: TextStyle(
-                                      fontFamily: GameTextStyles.bodyFamily,
-                                      fontSize: 14.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                    trailing: Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
-                      color: tm,
-                    ),
-                  ),
-                ],
-              ),
 
-              const SizedBox(height: 24),
+                  const SizedBox(height: 24),
 
-              // ── 3. ACCOUNT & DATA ──────────────────────────────────────
-              _buildSectionHeader('ACCOUNT & DATA', tm),
-              const SizedBox(height: 8),
-              _buildInsetContainer(
-                isDark: isDark,
-                children: [
-                  _buildCleanTile(
-                    title: 'Account & Security',
-                    subtitle: isGuest
-                        ? 'Manage profile, sign in, or import backup'
-                        : 'Password, security verification & account settings',
-                    tp: tp,
-                    ts: ts,
-                    onTap: () {
-                      FeedbackService.lightTap();
-                      Navigator.push(
-                        context,
-                        GameTheme.smoothRoute(const AccountDetailsScreen()),
-                      );
-                    },
-                    trailing: Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
-                      color: tm,
-                    ),
-                  ),
-                  _buildHairlineDivider(isDark),
-                  _buildCleanTile(
-                    title: 'Export Backup',
-                    subtitle: 'Copy your habit archive (JSON) to clipboard',
-                    tp: tp,
-                    ts: ts,
-                    onTap: _handleExportData,
-                    trailing: Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
-                      color: tm,
-                    ),
-                  ),
-
-                ],
-              ),
-
-              const SizedBox(height: 24),
-
-              // ── 4. SUPPORT & LEGAL ─────────────────────────────────────
-              _buildSectionHeader('SUPPORT & LEGAL', tm),
-              const SizedBox(height: 8),
-              _buildInsetContainer(
-                isDark: isDark,
-                children: [
-                  _buildCleanTile(
-                    title: 'Contact & Support',
-                    tp: tp,
-                    ts: ts,
-                    onTap: () {
-                      FeedbackService.lightTap();
-                      Navigator.push(
-                        context,
-                        GameTheme.smoothRoute(const ContactPage()),
-                      );
-                    },
-                    trailing: Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
-                      color: tm,
-                    ),
-                  ),
-                  _buildHairlineDivider(isDark),
-                  _buildCleanTile(
-                    title: 'Privacy Policy',
-                    tp: tp,
-                    ts: ts,
-                    onTap: () => Navigator.push(
-                      context,
-                      GameTheme.smoothRoute(const PrivacyPolicyPage()),
-                    ),
-                    trailing: Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
-                      color: tm,
-                    ),
-                  ),
-                  _buildHairlineDivider(isDark),
-                  _buildCleanTile(
-                    title: 'Terms of Service',
-                    tp: tp,
-                    ts: ts,
-                    onTap: () => Navigator.push(
-                      context,
-                      GameTheme.smoothRoute(const TermsOfServicePage()),
-                    ),
-                    trailing: Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
-                      color: tm,
-                    ),
-                  ),
-                  _buildHairlineDivider(isDark),
-                  _buildCleanTile(
-                    title: 'Version',
-                    subtitle: '1.2.0 (Build 24)',
-                    tp: tp,
-                    ts: ts,
-                  ),
-                ],
-              ),
-
-              if (!isGuest) ...[
-                const SizedBox(height: 28),
-                Center(
-                  child: TextButton(
-                    onPressed: _handleSignOut,
-                    child: const Text(
-                      'Sign Out',
-                      style: TextStyle(
-                        fontFamily: GameTextStyles.bodyFamily,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: GameTheme.accentRuby,
+                  // ── HABIT JOURNEY STATS ─────────────────────────────
+                  _buildSectionHeader('RITUAL JOURNEY', tm),
+                  const SizedBox(height: 8),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: GameTheme.surfaceElevatedOf(isDark),
+                      borderRadius: BorderRadius.circular(GameRadius.xl),
+                      border: Border.all(
+                        color: GameTheme.borderOf(isDark),
+                        width: 1.0,
                       ),
                     ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _buildJourneyMetric(
+                          icon: Icons.checklist_rounded,
+                          iconColor: primaryCol,
+                          value: '${activeHabits.length}',
+                          label: 'Active Habits',
+                          tp: tp,
+                          ts: ts,
+                        ),
+                        _buildStatDivider(isDark),
+                        _buildJourneyMetric(
+                          icon: Icons.task_alt_rounded,
+                          iconColor: GameTheme.forestOf(isDark),
+                          value: '$completedCount',
+                          label: 'Done Today',
+                          tp: tp,
+                          ts: ts,
+                        ),
+                        _buildStatDivider(isDark),
+                        _buildJourneyMetric(
+                          icon: Icons.security_rounded,
+                          iconColor: GameTheme.amberText(isDark),
+                          value: '${profile.streakShields}',
+                          label: 'Shields',
+                          tp: tp,
+                          ts: ts,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
 
-              const SizedBox(height: 16),
-            ],
+                  const SizedBox(height: 28),
+                ],
+              ),
+            ),
           ),
-        ),
-          ),
-          // Status bar fade gradient (non-blocking) so scrolling Profile title & cards fade before the clock
+
+          // Status bar fade gradient
           Positioned(
             top: 0,
             left: 0,
             right: 0,
-            height: MediaQuery.paddingOf(context).top + 20,
+            height: MediaQuery.paddingOf(context).top + 16,
             child: IgnorePointer(
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -796,6 +619,41 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
+  Widget _buildJourneyMetric({
+    required IconData icon,
+    required Color iconColor,
+    required String value,
+    required String label,
+    required Color tp,
+    required Color ts,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 20, color: iconColor),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: TextStyle(
+            fontFamily: GameTextStyles.displayFamily,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: tp,
+          ),
+        ),
+        const SizedBox(height: 1),
+        Text(
+          label,
+          style: TextStyle(
+            fontFamily: GameTextStyles.bodyFamily,
+            fontSize: 11,
+            color: ts,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildUnifiedProfileCard({
     required UserProfile profile,
     required Pet pet,
@@ -814,10 +672,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       decoration: BoxDecoration(
         color: GameTheme.surfaceElevatedOf(isDark),
         borderRadius: BorderRadius.circular(GameRadius.xl),
-        border: Border.all(
-          color: GameTheme.borderOf(isDark),
-          width: 1.0,
-        ),
+        border: Border.all(color: GameTheme.borderOf(isDark), width: 1.0),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
@@ -892,7 +747,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ),
                             color: ts,
                             tooltip: 'Edit Profile',
-                            onPressed: () => _showEditProfileSheet(profile, pet),
+                            onPressed: () =>
+                                _showEditProfileSheet(profile, pet),
                           ),
                         ],
                       ),
@@ -938,11 +794,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ],
             ),
           ),
-          Divider(
-            height: 1,
-            thickness: 0.7,
-            color: GameTheme.borderOf(isDark),
-          ),
+          Divider(height: 1, thickness: 0.7, color: GameTheme.borderOf(isDark)),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
             child: Row(
@@ -1031,11 +883,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
           ),
           alignment: Alignment.center,
-          child: Icon(
-            icon,
-            size: 19,
-            color: iconColor,
-          ),
+          child: Icon(icon, size: 19, color: iconColor),
         ),
         const SizedBox(height: 5),
         Text(
@@ -1071,82 +919,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       width: 1,
       color: GameTheme.borderOf(isDark),
       margin: const EdgeInsets.symmetric(horizontal: 2),
-    );
-  }
-
-  Widget _buildInsetContainer({
-    required bool isDark,
-    required List<Widget> children,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Divider(height: 1, thickness: 0.6, color: GameTheme.borderOf(isDark)),
-        ...children,
-        Divider(height: 1, thickness: 0.6, color: GameTheme.borderOf(isDark)),
-      ],
-    );
-  }
-
-  Widget _buildHairlineDivider(bool isDark) {
-    return Divider(
-      height: 1,
-      thickness: 0.5,
-      color: GameTheme.borderOf(isDark),
-      indent: 4,
-      endIndent: 0,
-    );
-  }
-
-  Widget _buildCleanTile({
-    required String title,
-    String? subtitle,
-    required Color tp,
-    Color? ts,
-    Widget? trailing,
-    VoidCallback? onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 13),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontFamily: GameTextStyles.bodyFamily,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: tp,
-                      ),
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: TextStyle(
-                          fontFamily: GameTextStyles.bodyFamily,
-                          fontSize: 12.5,
-                          color: ts ?? const Color(0xFF666B67),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (trailing != null) trailing,
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

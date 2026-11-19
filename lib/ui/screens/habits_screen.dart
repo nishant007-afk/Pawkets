@@ -65,8 +65,8 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     final result = isToday
         ? ref.read(habitsProvider.notifier).toggleHabit(habit.id)
         : ref
-            .read(habitsProvider.notifier)
-            .toggleHabitForDate(habit.id, _selectedDate);
+              .read(habitsProvider.notifier)
+              .toggleHabitForDate(habit.id, _selectedDate);
     HabitToggleFeedback.afterToggle(
       context,
       ref,
@@ -142,8 +142,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
         .toList();
 
     final selectedDateKey = Habit.formatDate(_selectedDate);
-    final isSelectedToday =
-        selectedDateKey == Habit.formatDate(DateTime.now());
+    final isSelectedToday = selectedDateKey == Habit.formatDate(DateTime.now());
     final completedForDateCount = activeHabits
         .where((h) => h.completedDates.contains(selectedDateKey))
         .length;
@@ -179,237 +178,262 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-              // ── Header Title & Actions ─────────────────────────────
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "Routines",
-                          style: TextStyle(
-                            fontFamily: GameTextStyles.displayFamily,
-                            fontSize: 26,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.5,
-                            color: textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          isSelectedToday
-                              ? '$completedForDateCount of ${activeHabits.length} habits completed today'
-                              : '$completedForDateCount of ${activeHabits.length} completed on ${DateFormat('EEE, MMM d').format(_selectedDate)}',
-                          style: TextStyle(
-                            fontFamily: GameTextStyles.bodyFamily,
-                            fontSize: 12.5,
-                            color: textSecondary,
-                          ),
-                        ),
-                        AnimatedSize(
-                          duration: const Duration(milliseconds: 200),
-                          curve: Curves.easeOutCubic,
-                          alignment: Alignment.topLeft,
-                          child: AnimatedOpacity(
-                            opacity: isSelectedToday ? 0.0 : 1.0,
-                            duration: const Duration(milliseconds: 180),
-                            child: isSelectedToday
-                                ? const SizedBox.shrink()
-                                : Padding(
-                                    padding: const EdgeInsets.only(top: 6),
-                                    child: GestureDetector(
-                                      onTap: () {
-                                        FeedbackService.lightTap();
-                                        setState(() {
-                                          _selectedDate = DateTime.now();
-                                          _calendarMonth = DateTime(
-                                            _selectedDate.year,
-                                            _selectedDate.month,
-                                            1,
-                                          );
-                                        });
-                                      },
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 9,
-                                          vertical: 3.5,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: primaryCol.withValues(alpha: 0.14),
-                                          borderRadius: BorderRadius.circular(
-                                            GameRadius.pill,
-                                          ),
-                                          border: Border.all(
-                                            color: primaryCol.withValues(alpha: 0.30),
-                                            width: 0.8,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              Icons.today_rounded,
-                                              size: 13,
-                                              color: primaryCol,
+                      // ── Header Title & Actions ─────────────────────────────
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  "Routines",
+                                  style: TextStyle(
+                                    fontFamily: GameTextStyles.displayFamily,
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.5,
+                                    color: textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  isSelectedToday
+                                      ? '$completedForDateCount of ${activeHabits.length} habits completed today'
+                                      : '$completedForDateCount of ${activeHabits.length} completed on ${DateFormat('EEE, MMM d').format(_selectedDate)}',
+                                  style: TextStyle(
+                                    fontFamily: GameTextStyles.bodyFamily,
+                                    fontSize: 12.5,
+                                    color: textSecondary,
+                                  ),
+                                ),
+                                AnimatedSize(
+                                  duration: const Duration(milliseconds: 200),
+                                  curve: Curves.easeOutCubic,
+                                  alignment: Alignment.topLeft,
+                                  child: AnimatedOpacity(
+                                    opacity: isSelectedToday ? 0.0 : 1.0,
+                                    duration: const Duration(milliseconds: 180),
+                                    child: isSelectedToday
+                                        ? const SizedBox.shrink()
+                                        : Padding(
+                                            padding: const EdgeInsets.only(
+                                              top: 6,
                                             ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              'Jump to Today',
-                                              style: TextStyle(
-                                                fontFamily: GameTextStyles.bodyFamily,
-                                                fontSize: 11.5,
-                                                fontWeight: FontWeight.w700,
-                                                color: primaryCol,
+                                            child: GestureDetector(
+                                              onTap: () {
+                                                FeedbackService.lightTap();
+                                                setState(() {
+                                                  _selectedDate =
+                                                      DateTime.now();
+                                                  _calendarMonth = DateTime(
+                                                    _selectedDate.year,
+                                                    _selectedDate.month,
+                                                    1,
+                                                  );
+                                                });
+                                              },
+                                              child: Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 9,
+                                                      vertical: 3.5,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color: primaryCol.withValues(
+                                                    alpha: 0.14,
+                                                  ),
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                        GameRadius.pill,
+                                                      ),
+                                                  border: Border.all(
+                                                    color: primaryCol
+                                                        .withValues(
+                                                          alpha: 0.30,
+                                                        ),
+                                                    width: 0.8,
+                                                  ),
+                                                ),
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    Icon(
+                                                      Icons.today_rounded,
+                                                      size: 13,
+                                                      color: primaryCol,
+                                                    ),
+                                                    const SizedBox(width: 4),
+                                                    Text(
+                                                      'Jump to Today',
+                                                      style: TextStyle(
+                                                        fontFamily:
+                                                            GameTextStyles
+                                                                .bodyFamily,
+                                                        fontSize: 11.5,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: primaryCol,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
                                               ),
                                             ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
+                                          ),
                                   ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      Semantics(
-                        label: _isSearchOpen ? 'Close search' : 'Search habits',
-                        button: true,
-                        child: IconButton(
-                          icon: Icon(
-                            _isSearchOpen
-                                ? Icons.search_off_rounded
-                                : Icons.search_rounded,
-                            color: _isSearchOpen ? primaryCol : textSecondary,
-                            size: 22,
-                          ),
-                          tooltip: 'Search Habits',
-                          onPressed: () {
-                            FeedbackService.lightTap();
-                            setState(() {
-                              _isSearchOpen = !_isSearchOpen;
-                              if (!_isSearchOpen) {
-                                _searchQuery = '';
-                                _searchController.clear();
-                                _searchFocusNode.unfocus();
-                              } else {
-                                WidgetsBinding.instance.addPostFrameCallback((_) {
-                                  if (mounted && _isSearchOpen) {
-                                    _searchFocusNode.requestFocus();
-                                  }
-                                });
-                              }
-                            });
-                          },
-                        ),
-                      ),
-                      Semantics(
-                        label: 'Archived habits',
-                        button: true,
-                        child: IconButton(
-                          icon: Icon(
-                            Icons.inventory_2_outlined,
-                            color: textSecondary,
-                            size: 22,
-                          ),
-                          tooltip: 'Archived Habits',
-                          onPressed: () {
-                            FeedbackService.lightTap();
-                            Navigator.push(
-                              context,
-                              GameTheme.smoothRoute(
-                                const ArchivedHabitsScreen(),
+                          Row(
+                            children: [
+                              Semantics(
+                                label: _isSearchOpen
+                                    ? 'Close search'
+                                    : 'Search habits',
+                                button: true,
+                                child: IconButton(
+                                  icon: Icon(
+                                    _isSearchOpen
+                                        ? Icons.search_off_rounded
+                                        : Icons.search_rounded,
+                                    color: _isSearchOpen
+                                        ? primaryCol
+                                        : textSecondary,
+                                    size: 22,
+                                  ),
+                                  tooltip: 'Search Habits',
+                                  onPressed: () {
+                                    FeedbackService.lightTap();
+                                    setState(() {
+                                      _isSearchOpen = !_isSearchOpen;
+                                      if (!_isSearchOpen) {
+                                        _searchQuery = '';
+                                        _searchController.clear();
+                                        _searchFocusNode.unfocus();
+                                      } else {
+                                        WidgetsBinding.instance
+                                            .addPostFrameCallback((_) {
+                                              if (mounted && _isSearchOpen) {
+                                                _searchFocusNode.requestFocus();
+                                              }
+                                            });
+                                      }
+                                    });
+                                  },
+                                ),
                               ),
-                            );
-                          },
-                        ),
+                              Semantics(
+                                label: 'Archived habits',
+                                button: true,
+                                child: IconButton(
+                                  icon: Icon(
+                                    Icons.inventory_2_outlined,
+                                    color: textSecondary,
+                                    size: 22,
+                                  ),
+                                  tooltip: 'Archived Habits',
+                                  onPressed: () {
+                                    FeedbackService.lightTap();
+                                    Navigator.push(
+                                      context,
+                                      GameTheme.smoothRoute(
+                                        const ArchivedHabitsScreen(),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ],
-              ),
 
-              // ── Symmetrical Collapsible Search Bar ─────────────────────────────
-              AnimatedCrossFade(
-                duration: const Duration(milliseconds: 240),
-                firstCurve: Curves.easeOutCubic,
-                secondCurve: Curves.easeInCubic,
-                sizeCurve: Curves.easeOutCubic,
-                crossFadeState: _isSearchOpen
-                    ? CrossFadeState.showFirst
-                    : CrossFadeState.showSecond,
-                firstChild: Padding(
-                  padding: const EdgeInsets.only(
-                    top: 10,
-                    bottom: 4,
-                  ),
-                  child: TextField(
-                    controller: _searchController,
-                    focusNode: _searchFocusNode,
-                    style: TextStyle(
-                      fontFamily: GameTextStyles.bodyFamily,
-                      fontSize: 13.5,
-                      color: textPrimary,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Search routines & tasks...',
-                      hintStyle: TextStyle(
-                        fontFamily: GameTextStyles.bodyFamily,
-                        fontSize: 13,
-                        color: textMuted,
-                      ),
-                      prefixIcon: Icon(
-                        Icons.search_rounded,
-                        size: 18,
-                        color: textMuted,
-                      ),
-                      suffixIcon: _searchQuery.isNotEmpty
-                          ? IconButton(
-                              icon: Icon(
-                                Icons.close_rounded,
-                                size: 17,
-                                color: textSecondary,
+                      // ── Symmetrical Collapsible Search Bar ─────────────────────────────
+                      AnimatedCrossFade(
+                        duration: const Duration(milliseconds: 240),
+                        firstCurve: Curves.easeOutCubic,
+                        secondCurve: Curves.easeInCubic,
+                        sizeCurve: Curves.easeOutCubic,
+                        crossFadeState: _isSearchOpen
+                            ? CrossFadeState.showFirst
+                            : CrossFadeState.showSecond,
+                        firstChild: Padding(
+                          padding: const EdgeInsets.only(top: 10, bottom: 4),
+                          child: TextField(
+                            controller: _searchController,
+                            focusNode: _searchFocusNode,
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.bodyFamily,
+                              fontSize: 13.5,
+                              color: textPrimary,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'Search routines & tasks...',
+                              hintStyle: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
+                                fontSize: 13,
+                                color: textMuted,
                               ),
-                              tooltip: 'Clear search',
-                              onPressed: () {
-                                FeedbackService.lightTap();
-                                _searchController.clear();
-                                setState(() => _searchQuery = '');
-                              },
-                            )
-                          : null,
-                      filled: true,
-                      fillColor: surfaceRaised,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(GameRadius.lg),
-                        borderSide: BorderSide(color: borderSubtle),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(GameRadius.lg),
-                        borderSide: BorderSide(color: borderSubtle),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(GameRadius.lg),
-                        borderSide: BorderSide(
-                          color: primaryCol,
-                          width: 1.5,
+                              prefixIcon: Icon(
+                                Icons.search_rounded,
+                                size: 18,
+                                color: textMuted,
+                              ),
+                              suffixIcon: _searchQuery.isNotEmpty
+                                  ? IconButton(
+                                      icon: Icon(
+                                        Icons.close_rounded,
+                                        size: 17,
+                                        color: textSecondary,
+                                      ),
+                                      tooltip: 'Clear search',
+                                      onPressed: () {
+                                        FeedbackService.lightTap();
+                                        _searchController.clear();
+                                        setState(() => _searchQuery = '');
+                                      },
+                                    )
+                                  : null,
+                              filled: true,
+                              fillColor: surfaceRaised,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(
+                                  GameRadius.lg,
+                                ),
+                                borderSide: BorderSide(color: borderSubtle),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(
+                                  GameRadius.lg,
+                                ),
+                                borderSide: BorderSide(color: borderSubtle),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(
+                                  GameRadius.lg,
+                                ),
+                                borderSide: BorderSide(
+                                  color: primaryCol,
+                                  width: 1.5,
+                                ),
+                              ),
+                            ),
+                            onChanged: (val) =>
+                                setState(() => _searchQuery = val),
+                          ),
+                        ),
+                        secondChild: const SizedBox(
+                          width: double.infinity,
+                          height: 0,
                         ),
                       ),
-                    ),
-                    onChanged: (val) => setState(() => _searchQuery = val),
-                  ),
-                ),
-                secondChild:
-                    const SizedBox(width: double.infinity, height: 0),
-              ),
                     ],
                   ),
                 ),
@@ -423,244 +447,245 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-              ClipRect(
-                child: AnimatedSize(
-                  duration: const Duration(milliseconds: 240),
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment.topCenter,
-                  child: AnimatedOpacity(
-                    opacity: hideCalendar ? 0.0 : 1.0,
-                    duration: const Duration(milliseconds: 180),
-                    child: hideCalendar
-                        ? const SizedBox(width: double.infinity, height: 0)
-                        : Column(
-                        children: [
-                const SizedBox(height: 16),
+                    ClipRect(
+                      child: AnimatedSize(
+                        duration: const Duration(milliseconds: 240),
+                        curve: Curves.easeOutCubic,
+                        alignment: Alignment.topCenter,
+                        child: AnimatedOpacity(
+                          opacity: hideCalendar ? 0.0 : 1.0,
+                          duration: const Duration(milliseconds: 180),
+                          child: hideCalendar
+                              ? const SizedBox(
+                                  width: double.infinity,
+                                  height: 0,
+                                )
+                              : Column(
+                                  children: [
+                                    const SizedBox(height: 16),
 
-                // ── Full Interactive Calendar ─────────────────────────
-                _buildFullCalendar(
-                  isDark: isDark,
-                  surfaceCard: surfaceCard,
-                  surfaceRaised: surfaceRaised,
-                  borderSubtle: borderSubtle,
-                  textPrimary: textPrimary,
-                  textSecondary: textSecondary,
-                  textMuted: textMuted,
-                  allHabits: allHabits,
-                ),
-
-                const SizedBox(height: 16),
-
-                // ── Frequency Tabs (Daily, Weekly, Monthly) with Animated Sliding Pill ────────────
-                Container(
-                  height: 44,
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: surfaceRaised,
-                    borderRadius: BorderRadius.circular(GameRadius.lg),
-                    border: Border.all(color: borderSubtle, width: 0.8),
-                  ),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final totalWidth = constraints.maxWidth;
-                      final pillWidth = totalWidth / 3;
-                      final selectedIndex = _selectedFrequency.index;
-
-                      return Stack(
-                        children: [
-                          AnimatedPositioned(
-                            duration: const Duration(milliseconds: 240),
-                            curve: Curves.easeOutCubic,
-                            left: selectedIndex * pillWidth,
-                            top: 0,
-                            width: pillWidth,
-                            height: 36,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: surfaceCard,
-                                borderRadius:
-                                    BorderRadius.circular(GameRadius.md),
-                                border: Border.all(
-                                  color: borderSubtle,
-                                  width: 0.8,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(
-                                      alpha: isDark ? 0.3 : 0.06,
+                                    // ── Full Interactive Calendar ─────────────────────────
+                                    _buildFullCalendar(
+                                      isDark: isDark,
+                                      surfaceCard: surfaceCard,
+                                      surfaceRaised: surfaceRaised,
+                                      borderSubtle: borderSubtle,
+                                      textPrimary: textPrimary,
+                                      textSecondary: textSecondary,
+                                      textMuted: textMuted,
+                                      allHabits: allHabits,
                                     ),
-                                    blurRadius: 4,
-                                    offset: const Offset(0, 1.5),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          Row(
-                            children: HabitFrequency.values.map((freq) {
-                              final isSelected = _selectedFrequency == freq;
-                              return Expanded(
-                                child: GestureDetector(
-                                  onTap: () {
-                                    FeedbackService.lightTap();
-                                    setState(() => _selectedFrequency = freq);
-                                  },
-                                  behavior: HitTestBehavior.opaque,
-                                  child: Container(
-                                    height: 36,
-                                    alignment: Alignment.center,
-                                    child: Text(
-                                      freq.displayName,
-                                      style: TextStyle(
-                                        fontFamily: GameTextStyles.bodyFamily,
-                                        fontSize: 12.5,
-                                        fontWeight: isSelected
-                                            ? FontWeight.w800
-                                            : FontWeight.w600,
-                                        color: isSelected
-                                            ? primaryCol
-                                            : textSecondary,
+
+                                    const SizedBox(height: 16),
+
+                                    // ── Frequency Tabs (Daily, Weekly, Monthly) with Animated Sliding Pill ────────────
+                                    Container(
+                                      height: 44,
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: BoxDecoration(
+                                        color: surfaceRaised,
+                                        borderRadius: BorderRadius.circular(
+                                          GameRadius.lg,
+                                        ),
+                                        border: Border.all(
+                                          color: borderSubtle,
+                                          width: 0.8,
+                                        ),
+                                      ),
+                                      child: LayoutBuilder(
+                                        builder: (context, constraints) {
+                                          final totalWidth =
+                                              constraints.maxWidth;
+                                          final pillWidth = totalWidth / 3;
+                                          final selectedIndex =
+                                              _selectedFrequency.index;
+
+                                          return Stack(
+                                            children: [
+                                              AnimatedPositioned(
+                                                duration: const Duration(
+                                                  milliseconds: 240,
+                                                ),
+                                                curve: Curves.easeOutCubic,
+                                                left: selectedIndex * pillWidth,
+                                                top: 0,
+                                                width: pillWidth,
+                                                height: 36,
+                                                child: Container(
+                                                  decoration: BoxDecoration(
+                                                    color: surfaceCard,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          GameRadius.md,
+                                                        ),
+                                                    border: Border.all(
+                                                      color: borderSubtle,
+                                                      width: 0.8,
+                                                    ),
+                                                    boxShadow: [
+                                                      BoxShadow(
+                                                        color: Colors.black
+                                                            .withValues(
+                                                              alpha: isDark
+                                                                  ? 0.3
+                                                                  : 0.06,
+                                                            ),
+                                                        blurRadius: 4,
+                                                        offset: const Offset(
+                                                          0,
+                                                          1.5,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                              Row(
+                                                children: HabitFrequency.values.map((
+                                                  freq,
+                                                ) {
+                                                  final isSelected =
+                                                      _selectedFrequency ==
+                                                      freq;
+                                                  return Expanded(
+                                                    child: GestureDetector(
+                                                      onTap: () {
+                                                        FeedbackService.lightTap();
+                                                        setState(
+                                                          () =>
+                                                              _selectedFrequency =
+                                                                  freq,
+                                                        );
+                                                      },
+                                                      behavior: HitTestBehavior
+                                                          .opaque,
+                                                      child: Container(
+                                                        height: 36,
+                                                        alignment:
+                                                            Alignment.center,
+                                                        child: Text(
+                                                          freq.displayName,
+                                                          style: TextStyle(
+                                                            fontFamily:
+                                                                GameTextStyles
+                                                                    .bodyFamily,
+                                                            fontSize: 12.5,
+                                                            fontWeight:
+                                                                isSelected
+                                                                ? FontWeight
+                                                                      .w800
+                                                                : FontWeight
+                                                                      .w600,
+                                                            color: isSelected
+                                                                ? primaryCol
+                                                                : textSecondary,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  );
+                                                }).toList(),
+                                              ),
+                                            ],
+                                          );
+                                        },
                                       ),
                                     ),
-                                  ),
+                                  ],
                                 ),
-                              );
-                            }).toList(),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-                        ],
-                      ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 14),
-
-              AnimatedSize(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOutCubic,
-                alignment: Alignment.topLeft,
-                child: _selectedFrequency == HabitFrequency.daily
-                    ? const SizedBox.shrink()
-                    : Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Row(
-                          children: [
-                            Icon(
-                              _selectedFrequency == HabitFrequency.weekly
-                                  ? Icons.date_range_rounded
-                                  : Icons.calendar_month_rounded,
-                              size: 15,
-                              color: primaryCol,
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                _selectedFrequency == HabitFrequency.weekly
-                                    ? 'Weekly Schedule · 7-day consistency rituals'
-                                    : 'Monthly Schedule · 30-day consistency rituals',
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.bodyFamily,
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: textSecondary,
-                                ),
-                              ),
-                            ),
-                          ],
                         ),
                       ),
-              ),
-
-              // ── Category Filter Chips ─────────────────────────────
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const ClampingScrollPhysics(),
-                child: Row(
-                  children: [
-                    _buildCategoryChip(
-                      label: 'All Habits',
-                      isSelected: _selectedCategory == null,
-                      isDark: isDark,
-                      onTap: () => setState(() => _selectedCategory = null),
                     ),
-                    for (final cat in allCategories) ...[
-                      const SizedBox(width: 8),
-                      _buildCategoryChip(
-                        label: cat.name,
-                        dotColor: cat.color,
-                        isSelected: _selectedCategory?.id == cat.id,
-                        isDark: isDark,
-                        onTap: () => setState(() => _selectedCategory = cat),
+
+                    const SizedBox(height: 14),
+
+                    // ── Category Filter Chips ─────────────────────────────
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      physics: const ClampingScrollPhysics(),
+                      child: Row(
+                        children: [
+                          _buildCategoryChip(
+                            label: 'All Habits',
+                            isSelected: _selectedCategory == null,
+                            isDark: isDark,
+                            onTap: () =>
+                                setState(() => _selectedCategory = null),
+                          ),
+                          for (final cat in allCategories) ...[
+                            const SizedBox(width: 8),
+                            _buildCategoryChip(
+                              label: cat.name,
+                              dotColor: cat.color,
+                              isSelected: _selectedCategory?.id == cat.id,
+                              isDark: isDark,
+                              onTap: () =>
+                                  setState(() => _selectedCategory = cat),
+                            ),
+                          ],
+                        ],
                       ),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // ── Habits Routine Stacks ──────────────────────────────
+                    if (activeHabits.isEmpty) ...[
+                      _buildEmptyState(
+                        _searchQuery.isNotEmpty
+                            ? 'No habits match "$_searchQuery".'
+                            : 'No habits here yet. Tap + to create one.',
+                        textMuted,
+                        isDark,
+                      ),
+                    ] else if (_selectedFrequency == HabitFrequency.daily) ...[
+                      if (morningHabits.isNotEmpty) ...[
+                        _buildRoutineGroup(
+                          'Morning Routine',
+                          morningHabits,
+                          textPrimary,
+                          textMuted,
+                        ),
+                        const SizedBox(height: 18),
+                      ],
+                      if (afternoonHabits.isNotEmpty) ...[
+                        _buildRoutineGroup(
+                          'Midday Focus',
+                          afternoonHabits,
+                          textPrimary,
+                          textMuted,
+                        ),
+                        const SizedBox(height: 18),
+                      ],
+                      if (eveningHabits.isNotEmpty) ...[
+                        _buildRoutineGroup(
+                          'Evening Reflection',
+                          eveningHabits,
+                          textPrimary,
+                          textMuted,
+                        ),
+                        const SizedBox(height: 18),
+                      ],
+                      if (anytimeHabits.isNotEmpty) ...[
+                        _buildRoutineGroup(
+                          'Anytime Tasks',
+                          anytimeHabits,
+                          textPrimary,
+                          textMuted,
+                        ),
+                        const SizedBox(height: 18),
+                      ],
+                    ] else ...[
+                      for (final h in activeHabits) ...[
+                        _buildHabitItem(h),
+                        const SizedBox(height: 10),
+                      ],
                     ],
+
+                    const SizedBox(height: 14),
                   ],
                 ),
               ),
-
-              const SizedBox(height: 20),
-
-              // ── Habits Routine Stacks ──────────────────────────────
-              if (activeHabits.isEmpty) ...[
-                _buildEmptyState(
-                  _searchQuery.isNotEmpty
-                      ? 'No habits match "$_searchQuery".'
-                      : 'No habits here yet. Tap + to create one.',
-                  textMuted,
-                  isDark,
-                ),
-              ] else if (_selectedFrequency == HabitFrequency.daily) ...[
-                if (morningHabits.isNotEmpty) ...[
-                  _buildRoutineGroup(
-                    'Morning Routine',
-                    morningHabits,
-                    textPrimary,
-                    textMuted,
-                  ),
-                  const SizedBox(height: 18),
-                ],
-                if (afternoonHabits.isNotEmpty) ...[
-                  _buildRoutineGroup(
-                    'Midday Focus',
-                    afternoonHabits,
-                    textPrimary,
-                    textMuted,
-                  ),
-                  const SizedBox(height: 18),
-                ],
-                if (eveningHabits.isNotEmpty) ...[
-                  _buildRoutineGroup(
-                    'Evening Reflection',
-                    eveningHabits,
-                    textPrimary,
-                    textMuted,
-                  ),
-                  const SizedBox(height: 18),
-                ],
-                if (anytimeHabits.isNotEmpty) ...[
-                  _buildRoutineGroup(
-                    'Anytime Tasks',
-                    anytimeHabits,
-                    textPrimary,
-                    textMuted,
-                  ),
-                  const SizedBox(height: 18),
-                ],
-              ] else ...[
-                for (final h in activeHabits) ...[
-                  _buildHabitItem(h),
-                  const SizedBox(height: 10),
-                ],
-              ],
-
-              const SizedBox(height: 14),
-            ],
-          ),
-        ),
             ),
           ],
         ),
@@ -685,11 +710,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
         ),
         child: Row(
           children: [
-            Icon(
-              Icons.check_circle_rounded,
-              color: completeCol,
-              size: 22,
-            ),
+            Icon(Icons.check_circle_rounded, color: completeCol, size: 22),
             const SizedBox(width: 8),
             Text(
               'Complete',
@@ -721,11 +742,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               ),
             ),
             const SizedBox(width: 8),
-            Icon(
-              Icons.more_horiz_rounded,
-              color: optionsCol,
-              size: 22,
-            ),
+            Icon(Icons.more_horiz_rounded, color: optionsCol, size: 22),
           ],
         ),
       ),
@@ -767,8 +784,9 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     Color textMuted,
   ) {
     final selectedDateKey = Habit.formatDate(_selectedDate);
-    final completedCount =
-        habits.where((h) => h.completedDates.contains(selectedDateKey)).length;
+    final completedCount = habits
+        .where((h) => h.completedDates.contains(selectedDateKey))
+        .length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -882,10 +900,14 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                   IconButton(
                     icon: const Icon(Icons.chevron_left_rounded, size: 22),
                     padding: EdgeInsets.zero,
-                    constraints:
-                        const BoxConstraints(minWidth: 32, minHeight: 32),
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
                     color: textSecondary,
-                    tooltip: _isCalendarExpanded ? 'Previous month' : 'Previous week',
+                    tooltip: _isCalendarExpanded
+                        ? 'Previous month'
+                        : 'Previous week',
                     onPressed: () {
                       FeedbackService.lightTap();
                       setState(() {
@@ -896,8 +918,9 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                             1,
                           );
                         } else {
-                          _selectedDate =
-                              _selectedDate.subtract(const Duration(days: 7));
+                          _selectedDate = _selectedDate.subtract(
+                            const Duration(days: 7),
+                          );
                           _calendarMonth = DateTime(
                             _selectedDate.year,
                             _selectedDate.month,
@@ -911,8 +934,10 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                   IconButton(
                     icon: const Icon(Icons.chevron_right_rounded, size: 22),
                     padding: EdgeInsets.zero,
-                    constraints:
-                        const BoxConstraints(minWidth: 32, minHeight: 32),
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
                     color: textSecondary,
                     tooltip: _isCalendarExpanded ? 'Next month' : 'Next week',
                     onPressed: () {
@@ -925,8 +950,9 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                             1,
                           );
                         } else {
-                          _selectedDate =
-                              _selectedDate.add(const Duration(days: 7));
+                          _selectedDate = _selectedDate.add(
+                            const Duration(days: 7),
+                          );
                           _calendarMonth = DateTime(
                             _selectedDate.year,
                             _selectedDate.month,
@@ -1009,10 +1035,12 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
       child: Row(
         children: List.generate(7, (dayIdx) {
           final date = weekStart.add(Duration(days: dayIdx));
-          final isSelected = date.year == _selectedDate.year &&
+          final isSelected =
+              date.year == _selectedDate.year &&
               date.month == _selectedDate.month &&
               date.day == _selectedDate.day;
-          final isToday = date.year == today.year &&
+          final isToday =
+              date.year == today.year &&
               date.month == today.month &&
               date.day == today.day;
           final dateKey = Habit.formatDate(date);
@@ -1020,8 +1048,8 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               .where((h) => h.completedDates.contains(dateKey))
               .length;
           final hasCompleted = completedCount > 0;
-          final allCompleted = activeHabits.isNotEmpty &&
-              completedCount >= activeHabits.length;
+          final allCompleted =
+              activeHabits.isNotEmpty && completedCount >= activeHabits.length;
 
           return Expanded(
             child: GestureDetector(
@@ -1047,8 +1075,8 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                         color: isSelected
                             ? primaryCol
                             : (isToday
-                                ? primaryCol.withValues(alpha: 0.14)
-                                : Colors.transparent),
+                                  ? primaryCol.withValues(alpha: 0.14)
+                                  : Colors.transparent),
                         border: isToday && !isSelected
                             ? Border.all(
                                 color: primaryCol.withValues(alpha: 0.55),
@@ -1080,8 +1108,8 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                         color: allCompleted
                             ? GameTheme.forestOf(isDark)
                             : (hasCompleted
-                                ? primaryCol.withValues(alpha: 0.65)
-                                : Colors.transparent),
+                                  ? primaryCol.withValues(alpha: 0.65)
+                                  : Colors.transparent),
                       ),
                     ),
                   ],
@@ -1103,8 +1131,11 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     required List<Habit> activeHabits,
   }) {
     final firstDay = DateTime(_calendarMonth.year, _calendarMonth.month, 1);
-    final daysInMonth =
-        DateTime(_calendarMonth.year, _calendarMonth.month + 1, 0).day;
+    final daysInMonth = DateTime(
+      _calendarMonth.year,
+      _calendarMonth.month + 1,
+      0,
+    ).day;
     final leadingEmpty = firstDay.weekday - 1;
     final primaryCol = GameTheme.primaryOf(isDark);
     final onPrimaryCol = GameTheme.onPrimaryOf(isDark);
@@ -1130,10 +1161,12 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                 return const Expanded(child: SizedBox(height: 38));
               }
 
-              final isSelected = date.year == _selectedDate.year &&
+              final isSelected =
+                  date.year == _selectedDate.year &&
                   date.month == _selectedDate.month &&
                   date.day == _selectedDate.day;
-              final isToday = date.year == today.year &&
+              final isToday =
+                  date.year == today.year &&
                   date.month == today.month &&
                   date.day == today.day;
               final dateKey = Habit.formatDate(date);
@@ -1141,7 +1174,8 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                   .where((h) => h.completedDates.contains(dateKey))
                   .length;
               final hasCompleted = completedCount > 0;
-              final allCompleted = activeHabits.isNotEmpty &&
+              final allCompleted =
+                  activeHabits.isNotEmpty &&
                   completedCount >= activeHabits.length;
 
               return Expanded(
@@ -1166,13 +1200,10 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                             color: isSelected
                                 ? primaryCol
                                 : (isToday
-                                    ? primaryCol.withValues(alpha: 0.16)
-                                    : Colors.transparent),
+                                      ? primaryCol.withValues(alpha: 0.16)
+                                      : Colors.transparent),
                             border: isToday && !isSelected
-                                ? Border.all(
-                                    color: primaryCol,
-                                    width: 1.2,
-                                  )
+                                ? Border.all(color: primaryCol, width: 1.2)
                                 : null,
                           ),
                           alignment: Alignment.center,
@@ -1198,10 +1229,10 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                             shape: BoxShape.circle,
                             color: hasCompleted
                                 ? (allCompleted
-                                    ? GameTheme.forestOf(isDark)
-                                    : (isSelected
-                                        ? primaryCol
-                                        : GameTheme.amberText(isDark)))
+                                      ? GameTheme.forestOf(isDark)
+                                      : (isSelected
+                                            ? primaryCol
+                                            : GameTheme.amberText(isDark)))
                                 : Colors.transparent,
                           ),
                         ),
@@ -1296,11 +1327,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               color: GameTheme.primarySurfaceOf(isDark),
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              Icons.spa_rounded,
-              size: 26,
-              color: primaryCol,
-            ),
+            child: Icon(Icons.spa_rounded, size: 26, color: primaryCol),
           ),
           const SizedBox(height: 14),
           Text(
