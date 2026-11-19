@@ -46,6 +46,9 @@ class _OtpDigitInputState extends State<OtpDigitInput> {
 
     for (int i = 0; i < _codeLength; i++) {
       final index = i;
+      _focusNodes[index].addListener(() {
+        if (mounted) setState(() {});
+      });
       _focusNodes[index].onKeyEvent = (node, event) {
         if (event is KeyDownEvent &&
             event.logicalKey == LogicalKeyboardKey.backspace) {
@@ -108,6 +111,7 @@ class _OtpDigitInputState extends State<OtpDigitInput> {
         _digitControllers[i].text = char;
       }
     }
+    if (mounted) setState(() {});
   }
 
   void _syncExternal() {
@@ -121,6 +125,7 @@ class _OtpDigitInputState extends State<OtpDigitInput> {
       widget.onCompleted?.call(fullCode);
     }
     _isUpdatingFromExternal = false;
+    if (mounted) setState(() {});
   }
 
   void _onDigitChanged(int index, String value) {
@@ -224,8 +229,8 @@ class _OtpDigitInputState extends State<OtpDigitInput> {
       borderColor = GameTheme.accentRuby;
       borderWidth = 1.5;
     } else if (isFocused) {
-      borderColor = GameTheme.primary;
-      borderWidth = 2.0;
+      borderColor = isDark ? GameTheme.primaryLight : GameTheme.primary;
+      borderWidth = 2.2;
     } else if (hasValue) {
       borderColor = isDark
           ? GameTheme.primary.withValues(alpha: 0.5)
@@ -258,10 +263,9 @@ class _OtpDigitInputState extends State<OtpDigitInput> {
         boxShadow: isFocused
             ? [
                 BoxShadow(
-                  color: GameTheme.primary.withValues(
-                    alpha: isDark ? 0.25 : 0.18,
-                  ),
-                  blurRadius: 8,
+                  color: (isDark ? GameTheme.primaryLight : GameTheme.primary)
+                      .withValues(alpha: isDark ? 0.35 : 0.25),
+                  blurRadius: 10,
                   offset: const Offset(0, 2),
                 ),
               ]
@@ -276,7 +280,11 @@ class _OtpDigitInputState extends State<OtpDigitInput> {
           textAlign: TextAlign.center,
           textAlignVertical: TextAlignVertical.center,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          showCursor: false,
+          showCursor: true,
+          cursorColor: isDark ? GameTheme.primaryLight : GameTheme.primary,
+          cursorWidth: 2.2,
+          cursorHeight: 24.0,
+          cursorRadius: const Radius.circular(1.0),
           style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w800,
