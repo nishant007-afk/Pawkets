@@ -112,7 +112,7 @@ class HabitToggleFeedback {
                   ),
                   child: showStreak
                       ? BurningFlame(
-                          streakDays: widget.streak,
+                          streakDays: streak,
                           size: 18,
                           showOuterGlow: false,
                         )
