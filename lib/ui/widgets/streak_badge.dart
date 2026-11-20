@@ -4,17 +4,19 @@ import 'package:flutter/material.dart';
 import '../../core/theme/game_theme.dart';
 import '../../services/feedback_service.dart';
 
-/// An organic, multi-layered CustomPainter burning flame with rising embers.
+/// Unified burning flame icon & animation used across the entire app.
 class BurningFlame extends StatefulWidget {
   final int streakDays;
   final double size;
   final bool showOuterGlow;
+  final bool animate;
 
   const BurningFlame({
     super.key,
     required this.streakDays,
     this.size = 16,
     this.showOuterGlow = true,
+    this.animate = true,
   });
 
   @override
@@ -30,9 +32,9 @@ class _BurningFlameState extends State<BurningFlame>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1400),
+      duration: const Duration(milliseconds: 1600),
     );
-    if (widget.streakDays > 0) {
+    if (widget.streakDays > 0 && widget.animate) {
       _controller.repeat();
     }
   }
@@ -40,9 +42,10 @@ class _BurningFlameState extends State<BurningFlame>
   @override
   void didUpdateWidget(BurningFlame oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.streakDays > 0 && !_controller.isAnimating) {
+    final shouldAnim = widget.streakDays > 0 && widget.animate;
+    if (shouldAnim && !_controller.isAnimating) {
       _controller.repeat();
-    } else if (widget.streakDays == 0 && _controller.isAnimating) {
+    } else if (!shouldAnim && _controller.isAnimating) {
       _controller.stop();
       _controller.reset();
     }
@@ -57,13 +60,7 @@ class _BurningFlameState extends State<BurningFlame>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    if (widget.streakDays <= 0) {
-      return Icon(
-        Icons.local_fire_department_rounded,
-        size: widget.size,
-        color: GameTheme.textMutedOf(isDark),
-      );
-    }
+    final isLit = widget.streakDays > 0;
 
     return AnimatedBuilder(
       animation: _controller,
@@ -72,9 +69,11 @@ class _BurningFlameState extends State<BurningFlame>
           width: widget.size,
           height: widget.size,
           child: CustomPaint(
-            painter: _OrganicFlamePainter(
-              phase: _controller.value,
-              showOuterGlow: widget.showOuterGlow,
+            painter: _UnifiedFlamePainter(
+              phase: isLit && widget.animate ? _controller.value : 0.0,
+              isLit: isLit,
+              mutedColor: GameTheme.textMutedOf(isDark),
+              showOuterGlow: widget.showOuterGlow && isLit,
             ),
           ),
         );
@@ -83,12 +82,16 @@ class _BurningFlameState extends State<BurningFlame>
   }
 }
 
-class _OrganicFlamePainter extends CustomPainter {
+class _UnifiedFlamePainter extends CustomPainter {
   final double phase;
+  final bool isLit;
+  final Color mutedColor;
   final bool showOuterGlow;
 
-  const _OrganicFlamePainter({
+  const _UnifiedFlamePainter({
     required this.phase,
+    required this.isLit,
+    required this.mutedColor,
     required this.showOuterGlow,
   });
 
@@ -97,35 +100,37 @@ class _OrganicFlamePainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
     final t = phase * math.pi * 2;
-
-    final sway1 = math.sin(t) * w * 0.055 + math.sin(t * 2.0 + 0.8) * w * 0.025;
-    final sway2 = math.sin(t - 0.9) * w * 0.04;
-    final stretch = 1.0 + math.sin(t * 2.0) * 0.045;
+    final sway = isLit ? math.sin(t) * w * 0.045 : 0.0;
+    final breathe = isLit ? math.sin(t * 2.0) * h * 0.025 : 0.0;
 
     if (showOuterGlow) {
-      final glowCenter = Offset(w * 0.5, h * 0.58);
+      final glowCenter = Offset(w * 0.50, h * 0.60);
       canvas.drawCircle(
         glowCenter,
-        w * 0.62,
+        w * 0.58,
         Paint()
           ..shader = RadialGradient(
             colors: [
-              const Color(0xFFFF7A1A).withValues(alpha: 0.28 + 0.08 * math.sin(t * 2)),
-              const Color(0xFFFF7A1A).withValues(alpha: 0.0),
+              const Color(0xFFFF8A1F).withValues(alpha: 0.25 + 0.06 * math.sin(t * 2)),
+              const Color(0xFFFF8A1F).withValues(alpha: 0.0),
             ],
-          ).createShader(Rect.fromCircle(center: glowCenter, radius: w * 0.62)),
+          ).createShader(Rect.fromCircle(center: glowCenter, radius: w * 0.58)),
       );
     }
 
-    // Outer molten flame silhouette
-    final tipY = h * (0.08 / stretch).clamp(0.04, 0.14);
+    // Classic clean symmetrical teardrop flame silhouette
     final outer = Path()
-      ..moveTo(w * 0.50, h * 0.92)
-      ..cubicTo(w * 0.16, h * 0.90, w * 0.12, h * 0.54, w * 0.34, h * 0.32)
-      ..quadraticBezierTo(w * 0.42, h * 0.22, w * 0.50 + sway1, tipY)
-      ..quadraticBezierTo(w * 0.62, h * 0.24, w * 0.68, h * 0.36)
-      ..cubicTo(w * 0.88, h * 0.56, w * 0.84, h * 0.90, w * 0.50, h * 0.92)
+      ..moveTo(w * 0.50, h * 0.93)
+      ..cubicTo(w * 0.20, h * 0.92, w * 0.17, h * 0.58, w * 0.36, h * 0.36)
+      ..cubicTo(w * 0.44, h * 0.27, w * 0.48 + sway, h * 0.14 - breathe, w * 0.50 + sway, h * 0.08 - breathe)
+      ..cubicTo(w * 0.54 + sway, h * 0.16 - breathe, w * 0.58, h * 0.27, w * 0.65, h * 0.36)
+      ..cubicTo(w * 0.83, h * 0.58, w * 0.80, h * 0.92, w * 0.50, h * 0.93)
       ..close();
+
+    if (!isLit) {
+      canvas.drawPath(outer, Paint()..color = mutedColor);
+      return;
+    }
 
     canvas.drawPath(
       outer,
@@ -134,21 +139,21 @@ class _OrganicFlamePainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            Color(0xFFFFB020),
+            Color(0xFFFFB703),
             Color(0xFFF97316),
-            Color(0xFFDC2626),
+            Color(0xFFEA580C),
           ],
-          stops: [0.0, 0.52, 1.0],
+          stops: [0.0, 0.55, 1.0],
         ).createShader(Rect.fromLTWH(0, 0, w, h)),
     );
 
-    // Inner bright golden tongue
+    // Smooth inner golden-cream core
     final inner = Path()
-      ..moveTo(w * 0.50, h * 0.88)
-      ..cubicTo(w * 0.31, h * 0.86, w * 0.30, h * 0.60, w * 0.43, h * 0.44)
-      ..quadraticBezierTo(w * 0.49 + sway2, h * 0.30, w * 0.52 + sway2, h * 0.28)
-      ..quadraticBezierTo(w * 0.60, h * 0.42, w * 0.62, h * 0.50)
-      ..cubicTo(w * 0.71, h * 0.64, w * 0.69, h * 0.86, w * 0.50, h * 0.88)
+      ..moveTo(w * 0.50, h * 0.89)
+      ..cubicTo(w * 0.34, h * 0.88, w * 0.33, h * 0.64, w * 0.44, h * 0.49)
+      ..quadraticBezierTo(w * 0.50 + sway * 0.6, h * 0.36, w * 0.52 + sway * 0.6, h * 0.35)
+      ..quadraticBezierTo(w * 0.58, h * 0.47, w * 0.60, h * 0.53)
+      ..cubicTo(w * 0.67, h * 0.66, w * 0.66, h * 0.88, w * 0.50, h * 0.89)
       ..close();
 
     canvas.drawPath(
@@ -163,26 +168,16 @@ class _OrganicFlamePainter extends CustomPainter {
             Color(0xFFFB923C),
           ],
           stops: [0.0, 0.55, 1.0],
-        ).createShader(Rect.fromLTWH(0, h * 0.25, w, h * 0.65)),
+        ).createShader(Rect.fromLTWH(0, h * 0.32, w, h * 0.58)),
     );
-
-    // Subtle rising ember sparks (continuous wrap)
-    for (int i = 0; i < 2; i++) {
-      final p = (phase + i * 0.5) % 1.0;
-      final ex = w * (i == 0 ? 0.36 : 0.64) + math.sin(p * math.pi * 2) * w * 0.06;
-      final ey = h * (0.42 - p * 0.36);
-      final alpha = (1.0 - p).clamp(0.0, 1.0) * 0.85;
-      canvas.drawCircle(
-        Offset(ex, ey),
-        (w * 0.055 * (1.0 - p * 0.5)).clamp(0.8, 2.6),
-        Paint()..color = const Color(0xFFFDE047).withValues(alpha: alpha),
-      );
-    }
   }
 
   @override
-  bool shouldRepaint(covariant _OrganicFlamePainter oldDelegate) =>
-      oldDelegate.phase != phase || oldDelegate.showOuterGlow != showOuterGlow;
+  bool shouldRepaint(covariant _UnifiedFlamePainter oldDelegate) =>
+      oldDelegate.phase != phase ||
+      oldDelegate.isLit != isLit ||
+      oldDelegate.mutedColor != mutedColor ||
+      oldDelegate.showOuterGlow != showOuterGlow;
 }
 
 /// A tactile streak badge with real fire palette and live burning flame animation.

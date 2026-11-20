@@ -458,6 +458,19 @@ class GameTextStyles {
   static const String bodyFamily = 'DMSans';
   static const String monoFamily = 'JetBrains Mono';
 
+  static TextStyle monoNumber({
+    double fontSize = 13,
+    FontWeight fontWeight = FontWeight.w700,
+    Color? color,
+  }) =>
+      TextStyle(
+        fontFamily: monoFamily,
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        color: color,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
+
   static const TextStyle h0 = TextStyle(
     fontFamily: displayFamily,
     fontSize: 34,

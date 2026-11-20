@@ -445,6 +445,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
           .signInWithGoogle(
             googleEmail: account.email,
             googleDisplayName: account.displayName ?? 'User',
+            googleUserId: account.id,
           );
       if (success && mounted) _navigateToApp();
     } on GoogleSignInException catch (e) {

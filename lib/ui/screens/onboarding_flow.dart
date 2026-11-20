@@ -603,7 +603,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
             mood: MascotMood.curious,
             message: _petNameCtl.text.trim().isEmpty
                 ? 'What should we call your companion?'
-                : '\${_petNameCtl.text.trim()} is a great name. You can change it anytime.',
+                : '${_petNameCtl.text.trim()} is a great name. You can change it anytime.',
           ),
           const SizedBox(height: 16),
           Center(
@@ -803,7 +803,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
               : MascotMood.calm,
           message: _selectedHabits.isEmpty
               ? 'Pick at least one small habit to get started.'
-              : '\${_selectedHabits.length} \${_selectedHabits.length == 1 ? "habit" : "habits"} picked. Small daily steps build real streaks.',
+              : '${_selectedHabits.length} ${_selectedHabits.length == 1 ? "habit" : "habits"} picked. Small daily steps build real streaks.',
         ),
         const SizedBox(height: 14),
         Text(

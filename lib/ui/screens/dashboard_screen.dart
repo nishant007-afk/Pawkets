@@ -17,6 +17,7 @@ import '../widgets/shimmer_skeleton.dart';
 import '../widgets/habit_toggle_toast.dart';
 import '../widgets/habit_quick_action_sheet.dart';
 import '../widgets/tactile_widgets.dart';
+import '../../services/adventure_service.dart';
 import '../dialogs/adventure_discovery_dialog.dart';
 import 'create_habit_page.dart';
 import 'pet_garden_screen.dart';
@@ -237,7 +238,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       ),
       child: Row(
         children: [
-          Icon(Icons.shield_outlined, size: 18, color: textSecondary),
+          PawketsMascot(
+            size: 36,
+            mood: _recoveryCanShield ? MascotMood.curious : MascotMood.happy,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -783,6 +787,100 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       ),
                     ),
 
+                  if (pet.adventureStatus != AdventureStatus.idle) ...[
+                    const SizedBox(height: 10),
+                    GestureDetector(
+                      onTap: () async {
+                        FeedbackService.lightTap();
+                        final discovery = ref
+                            .read(petProvider.notifier)
+                            .checkAdventureReturn();
+                        if (discovery != null && context.mounted) {
+                          await showDialog(
+                            context: context,
+                            builder: (_) => AdventureDiscoveryDialog(
+                              petName: pet.name,
+                              discovery: discovery,
+                              onClaim: () {
+                                ref
+                                    .read(petProvider.notifier)
+                                    .claimAdventureDiscovery(discovery.xpBonus);
+                                Navigator.pop(context);
+                              },
+                            ),
+                          );
+                        } else if (pet.adventureStatus == AdventureStatus.ready &&
+                            context.mounted) {
+                          final fallback = AdventureService.getDiscovery();
+                          await showDialog(
+                            context: context,
+                            builder: (_) => AdventureDiscoveryDialog(
+                              petName: pet.name,
+                              discovery: fallback,
+                              onClaim: () {
+                                ref
+                                    .read(petProvider.notifier)
+                                    .claimAdventureDiscovery(fallback.xpBonus);
+                                Navigator.pop(context);
+                              },
+                            ),
+                          );
+                        }
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 9,
+                        ),
+                        decoration: BoxDecoration(
+                          color: pet.adventureStatus == AdventureStatus.ready
+                              ? GameTheme.amberFill(isDark)
+                              : GameTheme.primarySurfaceOf(isDark),
+                          borderRadius: BorderRadius.circular(GameRadius.pill),
+                          border: Border.all(
+                            color: pet.adventureStatus == AdventureStatus.ready
+                                ? GameTheme.amberBorder(isDark)
+                                : primaryCol.withValues(alpha: 0.28),
+                            width: 0.9,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              pet.adventureStatus == AdventureStatus.ready
+                                  ? Icons.auto_awesome_rounded
+                                  : Icons.explore_outlined,
+                              size: 15,
+                              color: pet.adventureStatus == AdventureStatus.ready
+                                  ? GameTheme.amberText(isDark)
+                                  : primaryCol,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                pet.adventureStatus == AdventureStatus.ready
+                                    ? '${pet.name} returned with a discovery'
+                                    : '${pet.name} is exploring · ${pet.adventureEnergy}/${AdventureService.maxEnergy} energy',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: GameTextStyles.bodyFamily,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: pet.adventureStatus == AdventureStatus.ready
+                                      ? GameTheme.amberText(isDark)
+                                      : primaryCol,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
 
                 ],
               ),
@@ -1486,10 +1584,11 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            Icons.local_fire_department_rounded,
+                          BurningFlame(
+                            streakDays: habit.currentStreak,
                             size: 13,
-                            color: const Color(0xFFEA580C),
+                            showOuterGlow: false,
+                            animate: false,
                           ),
                           const SizedBox(width: 2),
                           Text(

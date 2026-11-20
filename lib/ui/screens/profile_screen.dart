@@ -10,6 +10,7 @@ import '../../providers/auth_provider.dart';
 import '../../services/feedback_service.dart';
 import '../../services/streak_experiment_service.dart';
 import '../widgets/pet_face_avatar.dart';
+import '../widgets/streak_badge.dart';
 import '../widgets/user_avatar_badge.dart';
 import 'auth_page.dart';
 import 'edit_profile_screen.dart';
@@ -515,57 +516,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 24),
-
-                  // ── HABIT JOURNEY STATS ─────────────────────────────
-                  _buildSectionHeader('Today', tm),
-                  const SizedBox(height: 8),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: GameTheme.surfaceOf(isDark),
-                      borderRadius: BorderRadius.circular(GameRadius.lg),
-                      border: Border.all(
-                        color: GameTheme.borderOf(isDark),
-                        width: 0.8,
-                      ),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 16,
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _buildJourneyMetric(
-                          icon: Icons.checklist_rounded,
-                          iconColor: ts,
-                          value: '${activeHabits.length}',
-                          label: 'Active habits',
-                          tp: tp,
-                          ts: ts,
-                        ),
-                        _buildStatDivider(isDark),
-                        _buildJourneyMetric(
-                          icon: Icons.task_alt_rounded,
-                          iconColor: GameTheme.forestOf(isDark),
-                          value: '$completedCount',
-                          label: 'Done today',
-                          tp: tp,
-                          ts: ts,
-                        ),
-                        _buildStatDivider(isDark),
-                        _buildJourneyMetric(
-                          icon: Icons.shield_outlined,
-                          iconColor: ts,
-                          value: '${profile.streakShields}',
-                          label: 'Shields',
-                          tp: tp,
-                          ts: ts,
-                        ),
-                      ],
-                    ),
-                  ),
-
                   const SizedBox(height: 28),
                 ],
               ),
@@ -776,10 +726,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               children: [
                 Expanded(
                   child: _buildStatItem(
-                    icon: Icons.local_fire_department_outlined,
-                    iconColor: const Color(0xFFEA580C),
+                    iconWidget: BurningFlame(
+                      streakDays: maxStreak,
+                      size: 15,
+                      showOuterGlow: false,
+                    ),
                     value: '${maxStreak}d',
-                    label: 'Streak',
+                    label: 'Best streak',
                     tp: tp,
                     ts: ts,
                   ),
@@ -787,8 +740,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 _buildStatDivider(isDark),
                 Expanded(
                   child: _buildStatItem(
-                    icon: Icons.bolt_outlined,
-                    iconColor: ts,
+                    icon: Icons.bolt_rounded,
+                    iconColor: GameTheme.amberText(isDark),
                     value: '$totalXp',
                     label: 'Total XP',
                     tp: tp,
@@ -798,21 +751,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 _buildStatDivider(isDark),
                 Expanded(
                   child: _buildStatItem(
-                    icon: Icons.pets_outlined,
+                    icon: Icons.water_drop_rounded,
                     iconColor: primaryCol,
-                    value: 'Lv. ${pet.level}',
-                    label: pet.name,
-                    tp: tp,
-                    ts: ts,
-                  ),
-                ),
-                _buildStatDivider(isDark),
-                Expanded(
-                  child: _buildStatItem(
-                    icon: Icons.task_alt_rounded,
-                    iconColor: GameTheme.forestOf(isDark),
-                    value: '$completionRate%',
-                    label: 'Completed',
+                    value: '${profile.dewdrops}',
+                    label: 'Dewdrops',
                     tp: tp,
                     ts: ts,
                   ),
@@ -826,8 +768,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Widget _buildStatItem({
-    required IconData icon,
-    required Color iconColor,
+    IconData? icon,
+    Color? iconColor,
+    Widget? iconWidget,
     required String value,
     required String label,
     required Color tp,
@@ -839,7 +782,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 14, color: iconColor),
+            iconWidget ?? Icon(icon, size: 14, color: iconColor),
             const SizedBox(width: 4),
             Text(
               value,

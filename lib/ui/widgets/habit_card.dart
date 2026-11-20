@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../models/habit.dart';
 import '../../core/theme/game_theme.dart';
 import '../../services/feedback_service.dart';
+import 'streak_badge.dart';
 
 class HabitCard extends StatefulWidget {
   final Habit habit;
@@ -301,10 +302,11 @@ class _HabitCardState extends State<HabitCard>
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              Icons.local_fire_department_rounded,
+                            BurningFlame(
+                              streakDays: habit.currentStreak,
                               size: 13.5,
-                              color: const Color(0xFFEA580C),
+                              showOuterGlow: false,
+                              animate: false,
                             ),
                             const SizedBox(width: 2),
                             Text(
