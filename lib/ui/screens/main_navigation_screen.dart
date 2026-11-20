@@ -91,6 +91,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
         }
       },
       child: Scaffold(
+      extendBody: true,
       body: FadeIndexedStack(index: _currentIndex, children: screens),
       bottomNavigationBar: PawketsNavBar(
         index: _currentIndex,
