@@ -86,9 +86,9 @@ class PetPainter extends CustomPainter {
     Color? shadowColor,
     Alignment focalPoint = const Alignment(-0.35, -0.40),
   }) {
-    final lit = highlightColor ?? Color.lerp(baseColor, Colors.white, 0.32)!;
+    final lit = highlightColor ?? Color.lerp(baseColor, const Color(0xFFFFFBF4), 0.36)!;
     final shadow =
-        shadowColor ?? Color.lerp(baseColor, const Color(0xFF020617), 0.45)!;
+        shadowColor ?? Color.lerp(baseColor, const Color(0xFF1E2B22), 0.24)!;
     return Paint()
       ..shader = RadialGradient(
         center: focalPoint,

@@ -7,6 +7,7 @@ import '../../models/habit.dart';
 import '../../models/pet.dart';
 import '../../providers/app_providers.dart';
 import '../../services/feedback_service.dart';
+import '../widgets/pawkets_mascot.dart';
 import '../widgets/pet_face_avatar.dart';
 import '../widgets/tactile_widgets.dart';
 import 'auth_page.dart';
@@ -412,26 +413,24 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 4),
+        MascotGuideBanner(
+          mascotSize: 56,
+          mood: MascotMood.waving,
+          message:
+              "Hi, I'm Pip! Pick a companion to grow alongside your daily habits.",
+        ),
+        const SizedBox(height: 14),
         Text(
           'Choose your companion',
           style: TextStyle(
             fontFamily: GameTextStyles.displayFamily,
-            fontSize: 23,
+            fontSize: 21,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.4,
             color: textPrimary,
           ),
         ),
-        const SizedBox(height: 3),
-        Text(
-          'A calm partner to walk with you through daily rituals.',
-          style: TextStyle(
-            fontFamily: GameTextStyles.bodyFamily,
-            fontSize: 13,
-            color: textSecondary,
-          ),
-        ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
 
         Expanded(
           child: ListView.separated(
@@ -598,7 +597,15 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         key: const ValueKey('step_2'),
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
+          MascotGuideBanner(
+            mascotSize: 54,
+            mood: MascotMood.curious,
+            message: _petNameCtl.text.trim().isEmpty
+                ? 'What should we call your companion?'
+                : '\${_petNameCtl.text.trim()} is a great name. You can change it anytime.',
+          ),
+          const SizedBox(height: 16),
           Center(
             child: Container(
               width: 104,
@@ -656,16 +663,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
               color: textPrimary,
             ),
           ),
-          const SizedBox(height: 3),
-          Text(
-            'Give your partner a personal name you love.',
-            style: TextStyle(
-              fontFamily: GameTextStyles.bodyFamily,
-              fontSize: 13,
-              color: textSecondary,
-            ),
-          ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
 
           // Name Text Field
           Align(
@@ -798,26 +796,27 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 4),
+        MascotGuideBanner(
+          mascotSize: 56,
+          mood: _selectedHabits.isNotEmpty
+              ? MascotMood.cheering
+              : MascotMood.calm,
+          message: _selectedHabits.isEmpty
+              ? 'Pick at least one small habit to get started.'
+              : '\${_selectedHabits.length} \${_selectedHabits.length == 1 ? "habit" : "habits"} picked. Small daily steps build real streaks.',
+        ),
+        const SizedBox(height: 14),
         Text(
-          'Starter Rituals',
+          'Starter Habits',
           style: TextStyle(
             fontFamily: GameTextStyles.displayFamily,
-            fontSize: 23,
+            fontSize: 21,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.4,
             color: textPrimary,
           ),
         ),
-        const SizedBox(height: 3),
-        Text(
-          'Choose small intentions to begin. You can customize them anytime.',
-          style: TextStyle(
-            fontFamily: GameTextStyles.bodyFamily,
-            fontSize: 13,
-            color: textSecondary,
-          ),
-        ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
 
         Expanded(
           child: ListView.separated(

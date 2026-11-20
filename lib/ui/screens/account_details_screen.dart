@@ -1305,18 +1305,16 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
               ),
               const SizedBox(height: 24),
 
-              // ── Section 2: Security & Protection ──────────────────────────
+              // ── Section 2: Security ──────────────────────────────────────
               _buildInsetGroup(
-                title: 'Security & protection',
+                title: 'Security',
                 tm: tm,
                 isDark: isDark,
                 children: [
                   _tile(
                     icon: Icons.lock_outline_rounded,
-                    title: 'Password management',
-                    subtitle: isGuest
-                        ? 'Sign in or link account to set password'
-                        : 'Change account password',
+                    title: 'Change password',
+                    subtitle: isGuest ? 'Sign in to set a password' : null,
                     trailing: Icon(
                       Icons.chevron_right_rounded,
                       size: 20,
@@ -1329,19 +1327,16 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                         ? _promptLinkAccount
                         : _showChangePasswordDialog,
                   ),
-                  Divider(color: bd, height: 1, indent: 50, endIndent: 0),
+                  Divider(color: bd, height: 1, indent: 62, endIndent: 0),
                   _tile(
                     icon: Icons.shield_outlined,
-                    title: 'Security verification',
-                    subtitle: (!isGuest && (auth.user?.isOtpVerified ?? false))
-                        ? 'Email OTP verification active'
-                        : 'Cloud OTP verification enabled',
+                    title: 'Email OTP verification',
                     trailing: Text(
-                      'Active',
+                      'Enabled',
                       style: TextStyle(
                         fontFamily: GameTextStyles.bodyFamily,
                         fontSize: 12,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w600,
                         color: GameTheme.primaryOf(isDark),
                       ),
                     ),
@@ -1350,19 +1345,16 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                     tm: tm,
                     onTap: () {},
                   ),
-                  Divider(color: bd, height: 1, indent: 50, endIndent: 0),
+                  Divider(color: bd, height: 1, indent: 62, endIndent: 0),
                   _tile(
                     icon: Icons.cloud_outlined,
-                    title: 'Cloud vault status',
-                    subtitle: isGuest
-                        ? 'Local storage only'
-                        : 'Encrypted cloud vault sync active',
+                    title: 'Cloud sync',
                     trailing: Text(
-                      isGuest ? 'Local' : 'Secure',
+                      isGuest ? 'Local only' : 'Synced',
                       style: TextStyle(
                         fontFamily: GameTextStyles.bodyFamily,
                         fontSize: 12,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w600,
                         color: isGuest
                             ? GameTheme.amberText(isDark)
                             : GameTheme.primaryOf(isDark),
@@ -1377,16 +1369,15 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
               ),
               const SizedBox(height: 24),
 
-              // ── Section 3: Data & Storage ──────────────────────────────────
+              // ── Section 3: Data & Session ─────────────────────────────────
               _buildInsetGroup(
-                title: 'Data & storage',
+                title: 'Data & session',
                 tm: tm,
                 isDark: isDark,
                 children: [
                   _tile(
                     icon: Icons.file_download_outlined,
-                    title: 'Export sanctuary backup',
-                    subtitle: 'Copy complete habits and pet data (JSON) to clipboard',
+                    title: 'Export JSON backup',
                     trailing: Icon(
                       Icons.chevron_right_rounded,
                       size: 20,
@@ -1397,23 +1388,13 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                     tm: tm,
                     onTap: _handleExportData,
                   ),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              // ── Section 4: Account Session ─────────────────────────────────
-              _buildInsetGroup(
-                title: 'Account session',
-                tm: tm,
-                isDark: isDark,
-                children: [
                   if (!isGuest) ...[
+                    Divider(color: bd, height: 1, indent: 62, endIndent: 0),
                     _tile(
                       icon: Icons.logout_rounded,
                       title: 'Sign out',
-                      subtitle: 'Sign out from this device',
-                      titleColor: tm,
-                      iconColor: tm,
+                      titleColor: ts,
+                      iconColor: ts,
                       trailing: Icon(
                         Icons.chevron_right_rounded,
                         size: 20,
@@ -1424,12 +1405,11 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                       tm: tm,
                       onTap: _showSignOutDialog,
                     ),
-                    Divider(color: bd, height: 1, indent: 50, endIndent: 0),
                   ],
+                  Divider(color: bd, height: 1, indent: 62, endIndent: 0),
                   _tile(
                     icon: Icons.delete_outline_rounded,
                     title: 'Delete account',
-                    subtitle: 'Permanently remove account and cloud progress',
                     titleColor: GameTheme.accentRuby,
                     iconColor: GameTheme.accentRuby,
                     trailing: Icon(
@@ -1531,13 +1511,23 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
         onTap();
       },
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
           children: [
-            Icon(
-              icon,
-              size: 20,
-              color: iconColor ?? ts,
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: iconColor != null
+                    ? iconColor.withValues(alpha: 0.10)
+                    : _surface(context),
+                borderRadius: BorderRadius.circular(GameRadius.sm),
+              ),
+              child: Icon(
+                icon,
+                size: 18,
+                color: iconColor ?? ts,
+              ),
             ),
             const SizedBox(width: 14),
             Expanded(

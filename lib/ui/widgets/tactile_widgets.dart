@@ -291,3 +291,85 @@ class _TactileCardState extends State<TactileCard> {
     );
   }
 }
+
+
+/// Lightweight spring press-scale micro-animation wrapper for cards, tiles, and badges.
+class TactilePress extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final double pressedScale;
+  final bool enableHaptics;
+
+  const TactilePress({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.pressedScale = 0.97,
+    this.enableHaptics = true,
+  });
+
+  @override
+  State<TactilePress> createState() => _TactilePressState();
+}
+
+class _TactilePressState extends State<TactilePress> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: widget.onTap != null
+          ? (_) {
+              if (widget.enableHaptics) HapticFeedback.selectionClick();
+              setState(() => _pressed = true);
+            }
+          : null,
+      onTapUp: widget.onTap != null
+          ? (_) => setState(() => _pressed = false)
+          : null,
+      onTapCancel: () {
+        if (_pressed) setState(() => _pressed = false);
+      },
+      onTap: widget.onTap,
+      child: AnimatedScale(
+        scale: _pressed ? widget.pressedScale : 1.0,
+        duration: const Duration(milliseconds: 90),
+        curve: Curves.easeOutCubic,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// Gentle staggered fade + upward slide micro-animation for list items and sections.
+class StaggeredEntrance extends StatelessWidget {
+  final int index;
+  final Widget child;
+
+  const StaggeredEntrance({
+    super.key,
+    required this.index,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final delayMs = (index.clamp(0, 8) * 35);
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0.0, end: 1.0),
+      duration: Duration(milliseconds: 280 + delayMs),
+      curve: Curves.easeOutCubic,
+      builder: (context, v, c) {
+        return Opacity(
+          opacity: v,
+          child: Transform.translate(
+            offset: Offset(0, (1.0 - v) * 10.0),
+            child: c,
+          ),
+        );
+      },
+      child: child,
+    );
+  }
+}
