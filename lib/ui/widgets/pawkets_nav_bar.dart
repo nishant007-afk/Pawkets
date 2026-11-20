@@ -159,13 +159,12 @@ class PawketsNavBar extends StatelessWidget {
       );
     }
 
-    return Container(
-      color: Colors.transparent,
-      child: SafeArea(
-        top: false,
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
         child: Container(
           height: 58,
-          margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(28),
             boxShadow: [

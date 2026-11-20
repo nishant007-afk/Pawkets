@@ -74,6 +74,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     return Scaffold(
       backgroundColor: GameTheme.canvasOf(isDark),
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             // ── Top Header ───────────────────────────────────────────────
