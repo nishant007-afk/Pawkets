@@ -8,6 +8,7 @@ import '../../providers/app_providers.dart';
 import '../../providers/pet_provider.dart';
 import '../../services/ad_service.dart';
 import '../../services/feedback_service.dart';
+import '../widgets/pawkets_icons.dart';
 import '../widgets/user_avatar_badge.dart';
 
 class SanctuaryShopScreen extends ConsumerStatefulWidget {
@@ -254,11 +255,12 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
                         Expanded(
                           child: Row(
                             children: [
-                              Icon(
-                                Icons.shield_rounded,
+                              PawketsIcon(
+                                type: PawketsIconType.shield,
                                 size: 16,
+                                filled: profile.streakShields > 0,
                                 color: profile.streakShields > 0
-                                    ? GameTheme.accentRuby
+                                    ? GameTheme.primaryOf(isDark)
                                     : tm,
                               ),
                               const SizedBox(width: 6),
@@ -277,9 +279,10 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
                         Expanded(
                           child: Row(
                             children: [
-                              Icon(
-                                Icons.bakery_dining_rounded,
+                              PawketsIcon(
+                                type: PawketsIconType.treats,
                                 size: 16,
+                                filled: pet.availableFoodXp > 0,
                                 color: pet.availableFoodXp > 0
                                     ? GameTheme.accentGold
                                     : tm,
