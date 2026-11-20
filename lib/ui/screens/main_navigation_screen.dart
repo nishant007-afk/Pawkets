@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
+import '../widgets/pawkets_icons.dart';
 import '../widgets/pawkets_nav_bar.dart';
 import 'dashboard_screen.dart';
 import 'habits_screen.dart';
@@ -95,30 +96,25 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
         index: _currentIndex,
         items: [
           const PawketsNavItem(
-            icon: Icons.home_outlined,
-            activeIcon: Icons.home_rounded,
+            customType: PawketsIconType.home,
             label: 'Home',
           ),
           PawketsNavItem(
-            icon: Icons.calendar_month_outlined,
-            activeIcon: Icons.calendar_month_rounded,
+            customType: PawketsIconType.routines,
             label: 'Routines',
             badge: habitsBadge,
           ),
           const PawketsNavItem(
-            icon: Icons.storefront_outlined,
-            activeIcon: Icons.storefront_rounded,
+            customType: PawketsIconType.shop,
             label: 'Shop',
           ),
           PawketsNavItem(
-            icon: Icons.leaderboard_outlined,
-            activeIcon: Icons.leaderboard_rounded,
+            customType: PawketsIconType.leaderboard,
             label: 'Leaderboard',
             badge: leaderboardBadge,
           ),
           const PawketsNavItem(
-            icon: Icons.person_outline_rounded,
-            activeIcon: Icons.person_rounded,
+            customType: PawketsIconType.profile,
             label: 'Profile',
           ),
         ],

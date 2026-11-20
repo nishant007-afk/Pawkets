@@ -2,26 +2,26 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/game_theme.dart';
 import '../../services/feedback_service.dart';
+import 'pawkets_icons.dart';
 
-/// A single bottom-navigation destination with real Material icons.
+/// A single bottom-navigation destination supporting custom cute icons or Material icons.
 class PawketsNavItem {
   const PawketsNavItem({
-    required this.icon,
-    required this.activeIcon,
+    this.icon,
+    this.activeIcon,
+    this.customType,
     required this.label,
     this.badge,
   });
 
-  final IconData icon;
-  final IconData activeIcon;
+  final IconData? icon;
+  final IconData? activeIcon;
+  final PawketsIconType? customType;
   final String label;
   final int? badge;
 }
 
-/// Themed modern bottom navigation bar.
-///
-/// Features clean elevated surfaces, animated indicator pill on active selection,
-/// tactile feedback, and flawless dark/light mode contrast.
+/// Modern floating-dock bottom navigation bar with active pill indicator & spring bounce.
 class PawketsNavBar extends StatelessWidget {
   const PawketsNavBar({
     super.key,
@@ -39,7 +39,7 @@ class PawketsNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final navBg = isDark ? GameTheme.darkSurface : GameTheme.surface;
+    final navBg = isDark ? const Color(0xFF171E1A) : Colors.white;
     final navBorder = isDark
         ? GameTheme.darkSurfaceBorder
         : GameTheme.surfaceBorder;
@@ -54,6 +54,23 @@ class PawketsNavBar extends StatelessWidget {
     Widget destination(int i) {
       final item = items[i];
       final selected = index == i;
+      final iconColor = selected ? activeColor : inactiveColor;
+
+      Widget iconWidget;
+      if (item.customType != null) {
+        iconWidget = PawketsIcon(
+          type: item.customType!,
+          size: 22,
+          color: iconColor,
+          filled: selected,
+        );
+      } else {
+        iconWidget = Icon(
+          selected ? (item.activeIcon ?? item.icon) : item.icon,
+          size: 22,
+          color: iconColor,
+        );
+      }
 
       return Expanded(
         child: GestureDetector(
@@ -66,97 +83,71 @@ class PawketsNavBar extends StatelessWidget {
             button: true,
             selected: selected,
             label: item.label,
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(GameRadius.lg),
-                splashColor: Colors.transparent,
-                splashFactory: NoSplash.splashFactory,
-                highlightColor: Colors.transparent,
-                onTap: () {
-                  FeedbackService.lightTap();
-                  onTap(i);
-                },
-                child: Center(
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected ? pillBg : Colors.transparent,
-                      borderRadius: BorderRadius.circular(GameRadius.pill),
-                    ),
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      alignment: Alignment.center,
-                      children: [
-                        SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: Center(
-                            child: Icon(
-                              selected ? item.activeIcon : item.icon,
-                              size: 24,
-                              color: selected ? activeColor : inactiveColor,
+            child: Center(
+              child: AnimatedScale(
+                scale: selected ? 1.05 : 1.0,
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOutBack,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: selected ? 14 : 12,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected ? pillBg : Colors.transparent,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.center,
+                    children: [
+                      iconWidget,
+                      if (item.badge != null && item.badge! > 0)
+                        Positioned(
+                          top: -5,
+                          right: -9,
+                          child: Container(
+                            constraints: const BoxConstraints(
+                              minWidth: 16,
+                              minHeight: 16,
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            decoration: BoxDecoration(
+                              color: GameTheme.accentRuby,
+                              borderRadius: BorderRadius.circular(GameRadius.sm),
+                              border: Border.all(color: navBg, width: 1.5),
+                            ),
+                            child: Center(
+                              child: Text(
+                                item.badge! > 99 ? '99+' : '${item.badge}',
+                                style: const TextStyle(
+                                  fontFamily: GameTextStyles.bodyFamily,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                  height: 1.1,
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                        if (item.badge != null && item.badge! > 0)
-                          Positioned(
-                            top: -4,
-                            right: -8,
-                            child: Container(
-                              constraints: const BoxConstraints(
-                                minWidth: 16,
-                                minHeight: 16,
-                              ),
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 4),
-                              decoration: BoxDecoration(
-                                color: GameTheme.accentRuby,
-                                borderRadius:
-                                    BorderRadius.circular(GameRadius.sm),
-                                border: Border.all(
-                                  color: navBg,
-                                  width: 1.5,
-                                ),
-                              ),
-                              child: Center(
-                                child: Text(
-                                  item.badge! > 99 ? '99+' : '${item.badge}',
-                                  style: const TextStyle(
-                                    fontFamily: GameTextStyles.bodyFamily,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white,
-                                    height: 1.1,
-                                  ),
-                                ),
-                              ),
+                      if (item.badge != null && item.badge == 0)
+                        Positioned(
+                          top: -2,
+                          right: -3,
+                          child: Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: GameTheme.accent,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: navBg, width: 1.5),
                             ),
                           ),
-                        if (item.badge != null && item.badge == 0)
-                          Positioned(
-                            top: -2,
-                            right: -3,
-                            child: Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                color: GameTheme.accent,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: navBg,
-                                  width: 1.5,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
+                        ),
+                    ],
                   ),
                 ),
               ),
@@ -166,41 +157,29 @@ class PawketsNavBar extends StatelessWidget {
       );
     }
 
-    final rowChildren = <Widget>[];
-    for (var i = 0; i < items.length; i++) {
-      rowChildren.add(destination(i));
-    }
-
-    return Material(
-      color: navBg,
-      child: Container(
-        decoration: BoxDecoration(
-          color: navBg,
-          border: Border(
-            top: BorderSide(
-              color: navBorder,
-              width: 1.0,
-            ),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.04),
-              blurRadius: 12,
-              offset: const Offset(0, -3),
-            ),
-          ],
-        ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 58,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: rowChildren,
+    return Container(
+      color: GameTheme.canvasOf(isDark),
+      child: SafeArea(
+        top: false,
+        child: Container(
+          height: 58,
+          margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          decoration: BoxDecoration(
+            color: navBg,
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: navBorder, width: 1.0),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.36 : 0.07),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
               ),
-            ),
+            ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: List.generate(items.length, destination),
           ),
         ),
       ),

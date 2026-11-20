@@ -23,7 +23,7 @@ class PetFaceAvatar extends StatelessWidget {
           maxWidth: paintSize,
           minHeight: paintSize,
           maxHeight: paintSize,
-          alignment: const Alignment(0.0, -0.44),
+          alignment: const Alignment(0.0, -0.32),
           child: CustomPaint(
             size: Size(paintSize, paintSize),
             painter: PetPainter(

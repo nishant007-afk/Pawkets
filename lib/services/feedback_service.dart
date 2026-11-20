@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../core/haptics/haptic_choreography.dart';
@@ -5,70 +8,70 @@ import '../core/haptics/haptic_choreography.dart';
 class FeedbackService {
   FeedbackService._();
 
+  static const MethodChannel _soundChannel =
+      MethodChannel('com.habitpet.habit_pet/sound');
+
   static bool isHapticsEnabled = true;
   static bool isAudioEnabled = true;
 
-  /// Haptic and retro chime feedback triggered when a habit is marked complete.
-  /// Uses triple-beat success pattern (light → light → medium).
+  static void _playSound(String type, {SystemSoundType fallback = SystemSoundType.click}) {
+    if (!isAudioEnabled || kIsWeb || Platform.environment.containsKey('FLUTTER_TEST')) {
+      return;
+    }
+    if (Platform.isAndroid) {
+      _soundChannel.invokeMethod('play', {'type': type}).catchError((_) {
+        SystemSound.play(fallback);
+      });
+    } else {
+      SystemSound.play(fallback);
+    }
+  }
+
+  /// Cute ascending chime + triple-beat haptic when a habit is completed.
   static void habitCompleted() {
     if (isHapticsEnabled) {
       HapticChoreography.successPattern();
     }
-    if (isAudioEnabled) {
-      SystemSound.play(SystemSoundType.click);
-      Future.delayed(const Duration(milliseconds: 70), () {
-        SystemSound.play(SystemSoundType.click);
-      });
-    }
+    _playSound('complete');
   }
 
-  /// Gentle tap feedback for button clicks and interactions
+  /// Soft marimba tap for buttons and tabs.
   static void lightTap() {
     if (isHapticsEnabled) {
       HapticChoreography.selectionClick();
     }
-    if (isAudioEnabled) {
-      SystemSound.play(SystemSoundType.click);
-    }
+    _playSound('tap');
   }
 
-  /// Celebratory vibration sequence when pet levels up or evolves
+  /// Warm celebratory arpeggio when a companion levels up or evolves.
   static void levelUp() {
     if (isHapticsEnabled) {
       HapticChoreography.successPattern();
     }
-    if (isAudioEnabled) {
-      SystemSound.play(SystemSoundType.alert);
-      Future.delayed(const Duration(milliseconds: 150), () {
-        SystemSound.play(SystemSoundType.click);
-      });
-    }
+    _playSound('levelUp', fallback: SystemSoundType.alert);
   }
 
-  /// Haptic pulse and interaction sound when tapping pet
+  /// Playful chirp when petting your companion.
   static void petTapped() {
     if (isHapticsEnabled) {
       HapticChoreography.lightImpact();
     }
-    if (isAudioEnabled) {
-      SystemSound.play(SystemSoundType.click);
-    }
+    _playSound('pet');
   }
 
-  /// Haptic pulse when feeding pet
+  /// Cozy pluck when feeding your companion.
   static void feedPet() {
     if (isHapticsEnabled) {
       HapticChoreography.lightImpact();
     }
-    if (isAudioEnabled) {
-      SystemSound.play(SystemSoundType.click);
-    }
+    _playSound('feed');
   }
 
-  /// Error feedback for validation failures, network errors
+  /// Soft low double-thud for validation errors.
   static void error() {
     if (isHapticsEnabled) {
       HapticChoreography.errorPattern();
     }
+    _playSound('error');
   }
 }
