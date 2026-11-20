@@ -127,8 +127,17 @@ class _UnifiedFlamePainter extends CustomPainter {
       ..cubicTo(w * 0.83, h * 0.58, w * 0.80, h * 0.92, w * 0.50, h * 0.93)
       ..close();
 
+    final inner = Path()
+      ..moveTo(w * 0.50, h * 0.89)
+      ..cubicTo(w * 0.34, h * 0.88, w * 0.33, h * 0.64, w * 0.44, h * 0.49)
+      ..quadraticBezierTo(w * 0.50 + sway * 0.6, h * 0.36, w * 0.52 + sway * 0.6, h * 0.35)
+      ..quadraticBezierTo(w * 0.58, h * 0.47, w * 0.60, h * 0.53)
+      ..cubicTo(w * 0.67, h * 0.66, w * 0.66, h * 0.88, w * 0.50, h * 0.89)
+      ..close();
+
     if (!isLit) {
-      canvas.drawPath(outer, Paint()..color = mutedColor);
+      final unlitFlame = Path.combine(PathOperation.difference, outer, inner);
+      canvas.drawPath(unlitFlame, Paint()..color = mutedColor);
       return;
     }
 
@@ -148,13 +157,6 @@ class _UnifiedFlamePainter extends CustomPainter {
     );
 
     // Smooth inner golden-cream core
-    final inner = Path()
-      ..moveTo(w * 0.50, h * 0.89)
-      ..cubicTo(w * 0.34, h * 0.88, w * 0.33, h * 0.64, w * 0.44, h * 0.49)
-      ..quadraticBezierTo(w * 0.50 + sway * 0.6, h * 0.36, w * 0.52 + sway * 0.6, h * 0.35)
-      ..quadraticBezierTo(w * 0.58, h * 0.47, w * 0.60, h * 0.53)
-      ..cubicTo(w * 0.67, h * 0.66, w * 0.66, h * 0.88, w * 0.50, h * 0.89)
-      ..close();
 
     canvas.drawPath(
       inner,

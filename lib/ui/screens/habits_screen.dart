@@ -989,31 +989,72 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
 
           const SizedBox(height: 6),
 
-          ClipRect(
-            child: AnimatedCrossFade(
-              duration: const Duration(milliseconds: 260),
-              firstCurve: Curves.easeOutCubic,
-              secondCurve: Curves.easeInCubic,
-              sizeCurve: Curves.easeOutCubic,
-              alignment: Alignment.topCenter,
-              crossFadeState: _isCalendarExpanded
-                  ? CrossFadeState.showSecond
-                  : CrossFadeState.showFirst,
-              firstChild: _buildWeekCalendarRow(
-                today: today,
-                isDark: isDark,
-                textPrimary: textPrimary,
-                activeHabits: activeHabits,
-              ),
-              secondChild: _buildMonthCalendarGrid(
-                today: today,
-                isDark: isDark,
-                surfaceRaised: surfaceRaised,
-                textPrimary: textPrimary,
-                textMuted: textMuted,
-                activeHabits: activeHabits,
-              ),
-            ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final firstDay = DateTime(_calendarMonth.year, _calendarMonth.month, 1);
+              final daysInMonth =
+                  DateTime(_calendarMonth.year, _calendarMonth.month + 1, 0).day;
+              final totalCells = (firstDay.weekday - 1) + daysInMonth;
+              final weeksCount = (totalCells / 7).ceil();
+              final targetHeight =
+                  _isCalendarExpanded ? (weeksCount * 42.0) : 44.0;
+
+              return TweenAnimationBuilder<double>(
+                tween: Tween<double>(end: targetHeight),
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeInOutCubic,
+                builder: (context, animHeight, _) {
+                  return SizedBox(
+                    width: constraints.maxWidth,
+                    height: animHeight,
+                    child: ClipRect(
+                      child: OverflowBox(
+                        alignment: Alignment.topCenter,
+                        minWidth: constraints.maxWidth,
+                        maxWidth: constraints.maxWidth,
+                        minHeight: 0,
+                        maxHeight: double.infinity,
+                        child: Stack(
+                          alignment: Alignment.topCenter,
+                          children: [
+                            IgnorePointer(
+                              ignoring: !_isCalendarExpanded,
+                              child: AnimatedOpacity(
+                                opacity: _isCalendarExpanded ? 1.0 : 0.0,
+                                duration: const Duration(milliseconds: 200),
+                                curve: Curves.easeOut,
+                                child: _buildMonthCalendarGrid(
+                                  today: today,
+                                  isDark: isDark,
+                                  surfaceRaised: surfaceRaised,
+                                  textPrimary: textPrimary,
+                                  textMuted: textMuted,
+                                  activeHabits: activeHabits,
+                                ),
+                              ),
+                            ),
+                            IgnorePointer(
+                              ignoring: _isCalendarExpanded,
+                              child: AnimatedOpacity(
+                                opacity: _isCalendarExpanded ? 0.0 : 1.0,
+                                duration: const Duration(milliseconds: 200),
+                                curve: Curves.easeOut,
+                                child: _buildWeekCalendarRow(
+                                  today: today,
+                                  isDark: isDark,
+                                  textPrimary: textPrimary,
+                                  activeHabits: activeHabits,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
           ),
         ],
       ),

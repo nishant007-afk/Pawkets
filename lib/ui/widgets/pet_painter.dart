@@ -1176,6 +1176,7 @@ class PetPainter extends CustomPainter {
         }
         break;
       case PetSpecies.snowLeopard:
+        if (stage == PetStage.egg) break;
         final spotPaint = Paint()
           ..color = species.secondaryColor
           ..style = PaintingStyle.stroke
