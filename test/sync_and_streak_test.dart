@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_pet/core/security/security_utils.dart';
 import 'package:habit_pet/models/habit.dart';
@@ -57,8 +58,7 @@ void main() {
           category: const CategoryItem(
             id: 'fitness',
             name: 'Fitness',
-            iconCodePoint: 0,
-            colorValue: 0xFF4A7C59,
+            color: Color(0xFF4A7C59),
           ),
           frequency: HabitFrequency.daily,
           timeOfDay: HabitTimeOfDay.morning,
