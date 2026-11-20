@@ -277,7 +277,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 ),
                                 const SizedBox(height: 1),
                                 Text(
-                                  'Sign in to sync your habits, pets, and streaks to the cloud',
+                                  'Sign in to back up and sync your progress',
                                   style: TextStyle(
                                     fontFamily: GameTextStyles.bodyFamily,
                                     fontSize: 12,
@@ -329,7 +329,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   const SizedBox(height: 24),
 
                   // ── COMPANION & SANCTUARY ───────────────────────────
-                  _buildSectionHeader('Companion & sanctuary', tm),
+                  _buildSectionHeader('Companion', tm),
                   const SizedBox(height: 8),
                   Container(
                     decoration: BoxDecoration(
@@ -518,7 +518,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   const SizedBox(height: 24),
 
                   // ── HABIT JOURNEY STATS ─────────────────────────────
-                  _buildSectionHeader('Ritual journey', tm),
+                  _buildSectionHeader('Today', tm),
                   const SizedBox(height: 8),
                   Container(
                     decoration: BoxDecoration(

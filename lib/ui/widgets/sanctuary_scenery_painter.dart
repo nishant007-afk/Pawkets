@@ -37,15 +37,17 @@ class SanctuarySceneryPainter {
         colors: isDark
             ? [
                 baseCanvas,
-                const Color(0xFF15221C).withValues(alpha: 0.70 * opacityScale),
-                sage.withValues(alpha: 0.12 * opacityScale),
+                const Color(0xFF13201A).withValues(alpha: 0.85 * opacityScale),
+                const Color(0xFF1B2E24).withValues(alpha: 0.75 * opacityScale),
+                sage.withValues(alpha: 0.14 * opacityScale),
               ]
             : [
                 baseCanvas,
-                sage.withValues(alpha: 0.05 * opacityScale),
-                sage.withValues(alpha: 0.11 * opacityScale),
+                const Color(0xFFEAF2EC).withValues(alpha: 0.72 * opacityScale),
+                sage.withValues(alpha: 0.09 * opacityScale),
+                sage.withValues(alpha: 0.14 * opacityScale),
               ],
-        stops: const [0.0, 0.52, 1.0],
+        stops: const [0.0, 0.36, 0.72, 1.0],
       ).createShader(Rect.fromLTWH(0, 0, w, h));
     canvas.drawRect(Rect.fromLTWH(0, 0, w, h), skyPaint);
 
@@ -232,7 +234,37 @@ class SanctuarySceneryPainter {
     canvas.drawPath(
       foreHill,
       Paint()
-        ..color = sage.withValues(alpha: (isDark ? 0.21 : 0.18) * t * opacityScale),
+        ..color = sage.withValues(alpha: (isDark ? 0.22 : 0.18) * t * opacityScale),
     );
+
+    // 8. Soft horizon mist band & gentle night fireflies
+    final mistRect = Rect.fromLTWH(0, farY - 12, w, 46);
+    canvas.drawRect(
+      mistRect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.transparent,
+            (isDark ? const Color(0xFF22362B) : Colors.white)
+                .withValues(alpha: (isDark ? 0.18 : 0.26) * t * opacityScale),
+            Colors.transparent,
+          ],
+        ).createShader(mistRect),
+    );
+
+    if (isDark) {
+      final fireflyGlow = Paint()
+        ..color = const Color(0xFFE5BA5C).withValues(alpha: 0.26 * t * opacityScale);
+      final fireflyCore = Paint()
+        ..color = const Color(0xFFFEF08A).withValues(alpha: 0.65 * t * opacityScale);
+      for (int i = 0; i < 4; i++) {
+        final fx = w * (0.14 + i * 0.23) + math.sin(phase * math.pi * 2 + i) * 6;
+        final fy = foreY + 4 + math.cos(phase * math.pi * 2 + i * 1.4) * 5;
+        canvas.drawCircle(Offset(fx, fy), 5.0, fireflyGlow);
+        canvas.drawCircle(Offset(fx, fy), 1.6, fireflyCore);
+      }
+    }
   }
 }

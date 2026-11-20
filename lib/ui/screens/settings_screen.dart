@@ -207,9 +207,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _buildCleanTile(
                   icon: Icons.dark_mode_outlined,
                   title: 'Dark mode',
-                  subtitle: isDarkMode
-                      ? 'Obsidian night theme'
-                      : 'Botanical daylight theme',
+                  isDark: isDark,
                   tp: tp,
                   ts: ts,
                   trailing: Switch.adaptive(
@@ -224,6 +222,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   icon: Icons.alarm_outlined,
                   title: 'Daily reminder',
                   subtitle: _dailyReminders ? _reminderTime : 'Off',
+                  isDark: isDark,
                   tp: tp,
                   ts: ts,
                   onTap: _dailyReminders ? _pickReminderTime : null,
@@ -247,16 +246,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _buildHairlineDivider(isDark),
                 _buildCleanTile(
                   icon: Icons.notifications_none_rounded,
-                  title: 'Test notification',
-                  subtitle: 'Send an immediate test alert to this device',
+                  title: 'Send test notification',
+                  isDark: isDark,
                   tp: tp,
                   ts: ts,
                   onTap: () async {
                     FeedbackService.lightTap();
                     final sent = await NotificationService.showPushNotification(
                       id: 999001,
-                      title: 'Pawkets Daily Reminder',
-                      body: 'Your companions are ready! Rituals are waiting.',
+                      title: 'Pawkets Reminder',
+                      body: 'Your companion is waiting for today\'s check-in.',
                     );
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -264,8 +263,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           behavior: SnackBarBehavior.floating,
                           content: Text(
                             sent
-                                ? 'Test alert sent! Check your notification bar.'
-                                : 'Notification permission blocked! Please allow Notifications in Settings.',
+                                ? 'Test notification sent.'
+                                : 'Notifications are blocked in system settings.',
                           ),
                           duration: const Duration(seconds: 3),
                         ),
@@ -282,9 +281,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _buildCleanTile(
                   icon: Icons.volume_up_outlined,
                   title: 'Sound & haptics',
-                  subtitle: _hapticFeedback
-                      ? 'Audio and tactile vibrations enabled'
-                      : 'Quiet mode',
+                  isDark: isDark,
                   tp: tp,
                   ts: ts,
                   trailing: Switch.adaptive(
@@ -317,9 +314,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _buildCleanTile(
                   icon: Icons.shield_outlined,
                   title: 'Account & security',
-                  subtitle: isGuest
-                      ? 'Sign in or sync your account credentials'
-                      : 'Password, security verification & credentials',
+                  subtitle: isGuest ? 'Guest session' : authState.user?.email,
+                  isDark: isDark,
                   tp: tp,
                   ts: ts,
                   onTap: () {
@@ -338,8 +334,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _buildHairlineDivider(isDark),
                 _buildCleanTile(
                   icon: Icons.file_download_outlined,
-                  title: 'Export backup',
-                  subtitle: 'Copy your habit archive (JSON) to clipboard',
+                  title: 'Export JSON backup',
+                  isDark: isDark,
                   tp: tp,
                   ts: ts,
                   onTap: _handleExportData,
@@ -363,7 +359,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _buildCleanTile(
                   icon: Icons.mail_outline_rounded,
                   title: 'Contact & support',
-                  subtitle: 'Feedback, bug reports, and assistance',
+                  isDark: isDark,
                   tp: tp,
                   ts: ts,
                   onTap: () {
@@ -383,7 +379,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _buildCleanTile(
                   icon: Icons.privacy_tip_outlined,
                   title: 'Privacy policy',
-                  subtitle: 'How your data is handled and protected',
+                  isDark: isDark,
                   tp: tp,
                   ts: ts,
                   onTap: () {
@@ -403,7 +399,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _buildCleanTile(
                   icon: Icons.description_outlined,
                   title: 'Terms of service',
-                  subtitle: 'Rules, guidelines, and terms of use',
+                  isDark: isDark,
                   tp: tp,
                   ts: ts,
                   onTap: () {
@@ -422,27 +418,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _buildHairlineDivider(isDark),
                 _buildCleanTile(
                   icon: Icons.info_outline_rounded,
-                  title: 'App version',
-                  subtitle: '1.2.0 (Build 63)',
+                  title: 'Version',
+                  isDark: isDark,
                   tp: tp,
                   ts: ts,
-                  trailing: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: primaryCol.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(GameRadius.xs),
-                    ),
-                    child: Text(
-                      'Latest',
-                      style: TextStyle(
-                        fontFamily: GameTextStyles.bodyFamily,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: primaryCol,
-                      ),
+                  trailing: Text(
+                    '1.2.0',
+                    style: TextStyle(
+                      fontFamily: GameTextStyles.monoFamily,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: tm,
                     ),
                   ),
                 ),
@@ -532,7 +518,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       height: 1,
       thickness: 0.5,
       color: GameTheme.borderOf(isDark),
-      indent: 50,
+      indent: 62,
       endIndent: 0,
     );
   }
@@ -541,6 +527,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     required IconData icon,
     required String title,
     String? subtitle,
+    required bool isDark,
     required Color tp,
     Color? ts,
     Widget? trailing,
@@ -551,10 +538,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
-              Icon(icon, size: 20, color: ts ?? tp.withValues(alpha: 0.6)),
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: GameTheme.surfaceElevatedOf(isDark),
+                  borderRadius: BorderRadius.circular(GameRadius.sm),
+                ),
+                child: Icon(icon, size: 18, color: ts ?? tp.withValues(alpha: 0.7)),
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
