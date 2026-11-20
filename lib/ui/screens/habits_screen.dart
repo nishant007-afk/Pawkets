@@ -166,6 +166,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               ),
             ),
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             // Pinned Header (has Search, Archive & Jump to Today controls)

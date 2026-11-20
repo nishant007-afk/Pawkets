@@ -128,8 +128,9 @@ class SanctuarySceneryPainter {
         canvas.drawPath(path, cloudPaint);
       }
 
-      drawFluffyCloud(w * 0.44 + drift * 0.6, (farY * 0.48).clamp(56.0, farY - 28), 1.05);
-      drawFluffyCloud(w * 0.68 - drift * 0.4, (farY * 0.36).clamp(44.0, farY - 38), 0.82);
+      // Keep clouds on the outer sides so they never collide with the center companion halo
+      drawFluffyCloud(w * 0.14 + drift * 0.5, (farY * 0.56).clamp(64.0, farY - 26), 0.92);
+      drawFluffyCloud(w * 0.84 - drift * 0.4, (farY * 0.42).clamp(52.0, farY - 36), 0.85);
     }
 
     // 4. Layered Botanical Pine / Cypress Trees along the ridge
@@ -171,16 +172,16 @@ class SanctuarySceneryPainter {
       drawBotanicalPine(w * 0.93, farY + 6, 0.82, -wave * 0.7, treeBack);
     }
 
-    // 5. Two Smooth Gradient-Shaded Rolling Sage Hills
+    // 5. Three Layered Gradient-Shaded Rolling Sage Hills
     final farHill = Path()
-      ..moveTo(0, farY + 10)
+      ..moveTo(0, farY + 8)
       ..cubicTo(
-        w * 0.30,
-        farY - 20 + wave * 1.2,
-        w * 0.68,
-        farY + 14 - wave * 1.0,
+        w * 0.28,
+        farY - 18 + wave * 1.1,
+        w * 0.66,
+        farY + 12 - wave * 0.9,
         w,
-        farY - 10,
+        farY - 8,
       )
       ..lineTo(w, h)
       ..lineTo(0, h)
@@ -193,22 +194,43 @@ class SanctuarySceneryPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            sage.withValues(alpha: (isDark ? 0.18 : 0.15) * t * opacityScale),
+            sage.withValues(alpha: (isDark ? 0.16 : 0.13) * t * opacityScale),
             sage.withValues(alpha: (isDark ? 0.06 : 0.05) * t * opacityScale),
           ],
-        ).createShader(Rect.fromLTWH(0, farY - 24, w, h - farY + 24)),
+        ).createShader(Rect.fromLTWH(0, farY - 20, w, h - farY + 20)),
     );
 
-    final foreY = h * (horizonBias + 0.14) + riseOffset * 0.5;
-    final foreHill = Path()
-      ..moveTo(0, foreY - 6)
+    final midY = h * (horizonBias + 0.07) + riseOffset * 0.7;
+    final midHill = Path()
+      ..moveTo(0, midY - 4)
       ..cubicTo(
-        w * 0.36,
-        foreY + 16,
-        w * 0.74,
-        foreY - 18,
+        w * 0.34,
+        midY + 14,
+        w * 0.70,
+        midY - 16,
         w,
-        foreY + 6,
+        midY + 4,
+      )
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+
+    canvas.drawPath(
+      midHill,
+      Paint()
+        ..color = sage.withValues(alpha: (isDark ? 0.20 : 0.16) * t * opacityScale),
+    );
+
+    final foreY = h * (horizonBias + 0.15) + riseOffset * 0.4;
+    final foreHill = Path()
+      ..moveTo(0, foreY - 8)
+      ..cubicTo(
+        w * 0.38,
+        foreY + 15,
+        w * 0.76,
+        foreY - 15,
+        w,
+        foreY + 5,
       )
       ..lineTo(w, h)
       ..lineTo(0, h)
@@ -221,8 +243,8 @@ class SanctuarySceneryPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            sage.withValues(alpha: (isDark ? 0.24 : 0.21) * t * opacityScale),
-            baseCanvas.withValues(alpha: 0.95),
+            sage.withValues(alpha: (isDark ? 0.27 : 0.23) * t * opacityScale),
+            baseCanvas.withValues(alpha: 0.96),
           ],
         ).createShader(Rect.fromLTWH(0, foreY - 22, w, h - foreY + 22)),
     );

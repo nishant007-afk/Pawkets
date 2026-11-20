@@ -179,6 +179,7 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
         ],
       ),
       body: SafeArea(
+        bottom: false,
         child: SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 92),
