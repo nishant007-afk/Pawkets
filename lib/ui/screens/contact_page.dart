@@ -169,23 +169,28 @@ class _ContactPageState extends State<ContactPage> {
     return Scaffold(
       backgroundColor: bg,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: bg,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: textPrimary),
+          tooltip: 'Back',
+          onPressed: () {
+            FeedbackService.lightTap();
+            Navigator.pop(context);
+          },
+        ),
         title: Text(
           'Contact & Support',
           style: TextStyle(
+            fontFamily: GameTextStyles.displayFamily,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.3,
             color: textPrimary,
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
           ),
         ),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: textPrimary),
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-          tooltip: 'Back',
-          onPressed: () => Navigator.pop(context),
-        ),
+        centerTitle: false,
       ),
       body: SafeArea(
         child: SingleChildScrollView(

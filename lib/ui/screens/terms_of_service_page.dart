@@ -24,32 +24,36 @@ class TermsOfServicePage extends StatelessWidget {
     return Scaffold(
       backgroundColor: isDark ? GameTheme.darkBackground : GameTheme.canvas,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: isDark ? GameTheme.darkBackground : GameTheme.canvas,
         elevation: 0,
+        scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: textPrimary),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: textPrimary),
           tooltip: 'Back',
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            FeedbackService.lightTap();
+            Navigator.pop(context);
+          },
         ),
+        title: Text(
+          'Terms of Service',
+          style: TextStyle(
+            fontFamily: GameTextStyles.displayFamily,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.3,
+            color: textPrimary,
+          ),
+        ),
+        centerTitle: false,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Terms of Service',
-                style: TextStyle(
-                  fontFamily: GameTextStyles.displayFamily,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.4,
-                  color: textPrimary,
-                ),
-              ),
-              const SizedBox(height: 6),
               Text(
                 'Effective Date: September 2026',
                 style: TextStyle(
@@ -58,7 +62,7 @@ class TermsOfServicePage extends StatelessWidget {
                   color: textMuted,
                 ),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
               _buildTextSection(
                 title: '1. Acceptance of Terms',
                 content: 'By downloading, accessing, or using Pawkets, you agree to be bound by these Terms of Service. If you do not agree to these terms, do not use the application.',

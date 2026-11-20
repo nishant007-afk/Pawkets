@@ -30,10 +30,10 @@ class _BurningFlameState extends State<BurningFlame>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1100),
+      duration: const Duration(milliseconds: 700),
     );
     if (widget.streakDays > 0) {
-      _controller.repeat(reverse: true);
+      _controller.repeat();
     }
   }
 
@@ -41,7 +41,7 @@ class _BurningFlameState extends State<BurningFlame>
   void didUpdateWidget(BurningFlame oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.streakDays > 0 && !_controller.isAnimating) {
-      _controller.repeat(reverse: true);
+      _controller.repeat();
     } else if (widget.streakDays == 0 && _controller.isAnimating) {
       _controller.stop();
       _controller.reset();
@@ -71,13 +71,19 @@ class _BurningFlameState extends State<BurningFlame>
       animation: _controller,
       builder: (context, child) {
         final val = _controller.value;
-        // Organic breathing curve: vertical stretch & anti-phase horizontal stretch
-        final flameScaleY = 0.95 + (0.13 * val);
-        final flameScaleX = 1.04 - (0.07 * val);
-        // Subtle organic sway: ±0.05 radians (~2.8 degrees)
-        final sway = math.sin(val * math.pi) * 0.05;
+        // Compound realistic flame flicker harmonics (micro-licks and rapid height fluctuations)
+        final flicker = 0.50 * math.sin(val * 2 * math.pi) +
+            0.30 * math.sin(val * 6 * math.pi) +
+            0.20 * math.cos(val * 10 * math.pi);
+        // Normalized 0.0 to 1.0 (smoothly continuous at loop wrap)
+        final norm = (flicker + 1.0) / 2.0;
 
-        // Two-layered flame: radiant yellow core underneath shining through the cutout,
+        // Rapid vertical licking stretch: 0.90 to 1.10
+        final flameScaleY = 0.90 + (0.20 * norm);
+        // Anti-phase horizontal pinching (fire narrows as tongues flare upward): 1.04 to 0.95
+        final flameScaleX = 1.04 - (0.09 * norm);
+
+        // Two-layered flame: incandescent golden-white core underneath shining through the cutout,
         // and molten red-orange fire on top!
         Widget flameContent = SizedBox(
           width: widget.size,
@@ -85,20 +91,20 @@ class _BurningFlameState extends State<BurningFlame>
           child: Stack(
             alignment: Alignment.center,
             children: [
-              // Glowing inner flame core shining through the icon's hole
+              // Incandescent inner core dancing vertically with the heat
               Positioned(
-                bottom: widget.size * 0.10,
+                bottom: widget.size * (0.08 + (0.06 * norm)),
                 child: Container(
-                  width: widget.size * 0.36,
-                  height: widget.size * 0.50,
+                  width: widget.size * (0.34 + (0.04 * norm)),
+                  height: widget.size * (0.46 + (0.08 * norm)),
                   decoration: BoxDecoration(
                     gradient: const RadialGradient(
                       colors: [
-                        Color(0xFFFFFFFF),
-                        Color(0xFFFFEA00),
-                        Color(0xFFFF9100),
+                        Color(0xFFFFFFFF), // White-hot core
+                        Color(0xFFFFEA00), // Brilliant yellow
+                        Color(0xFFFF9100), // Fire amber
                       ],
-                      stops: [0.0, 0.45, 1.0],
+                      stops: [0.0, 0.40, 1.0],
                     ),
                     borderRadius: BorderRadius.vertical(
                       top: Radius.circular(widget.size * 0.18),
@@ -134,8 +140,7 @@ class _BurningFlameState extends State<BurningFlame>
 
         return Transform(
           transform: Matrix4.identity()
-            ..scale(flameScaleX, flameScaleY)
-            ..rotateZ(sway),
+            ..scale(flameScaleX, flameScaleY),
           alignment: Alignment.bottomCenter,
           child: widget.showOuterGlow
               ? DecoratedBox(
@@ -144,10 +149,10 @@ class _BurningFlameState extends State<BurningFlame>
                     boxShadow: [
                       BoxShadow(
                         color: const Color(0xFFFF5722).withValues(
-                          alpha: 0.18 + (0.15 * val),
+                          alpha: 0.16 + (0.22 * norm),
                         ),
-                        blurRadius: 6.0 + (4.0 * val),
-                        spreadRadius: 1.0 * val,
+                        blurRadius: 6.0 + (7.0 * norm),
+                        spreadRadius: 0.5 + (2.0 * norm),
                       ),
                     ],
                   ),

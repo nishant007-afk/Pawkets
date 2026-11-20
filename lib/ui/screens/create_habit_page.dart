@@ -747,61 +747,71 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
         _requestExit();
       },
       child: Scaffold(
+        backgroundColor: GameTheme.canvasOf(isDark),
         resizeToAvoidBottomInset: true,
+        appBar: AppBar(
+          backgroundColor: GameTheme.canvasOf(isDark),
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          leading: IconButton(
+            icon: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              size: 20,
+              color: textPrimary,
+            ),
+            tooltip: 'Back',
+            onPressed: () {
+              FeedbackService.lightTap();
+              _requestExit();
+            },
+          ),
+          title: Text(
+            'New Habit',
+            style: TextStyle(
+              fontFamily: GameTextStyles.displayFamily,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.3,
+              color: textPrimary,
+            ),
+          ),
+          centerTitle: false,
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: TextButton.icon(
+                onPressed: _showCuratedBundlesSheet,
+                icon: Icon(
+                  Icons.dashboard_customize_outlined,
+                  size: 16,
+                  color: primaryCol,
+                ),
+                label: Text(
+                  'Templates',
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: primaryCol,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
         body: SafeArea(
           child: SingleChildScrollView(
             physics: const ClampingScrollPhysics(),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: EdgeInsets.fromLTRB(
               20,
-              20,
+              12,
               20,
               28 + MediaQuery.viewInsetsOf(context).bottom,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header with Back Button & Curated Bundles Trigger
-                Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 44,
-                        minHeight: 44,
-                      ),
-                      tooltip: 'Back',
-                      onPressed: _requestExit,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'New Habit',
-                        style: GameTextStyles.h2.copyWith(color: textPrimary),
-                      ),
-                    ),
-                    TextButton.icon(
-                      onPressed: _showCuratedBundlesSheet,
-                      icon: Icon(
-                        Icons.dashboard_customize_outlined,
-                        size: 16,
-                        color: primaryCol,
-                      ),
-                      label: Text(
-                        'Templates',
-                        style: TextStyle(
-                          fontFamily: GameTextStyles.bodyFamily,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: primaryCol,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-
                 // Habit Name Input
                 TextField(
                   controller: _titleController,

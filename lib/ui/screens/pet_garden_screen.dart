@@ -80,12 +80,16 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
     return Scaffold(
       backgroundColor: bg,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: bg,
         elevation: 0,
+        scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          color: textPrimary,
-          onPressed: () => Navigator.pop(context),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: textPrimary),
+          tooltip: 'Back',
+          onPressed: () {
+            FeedbackService.lightTap();
+            Navigator.pop(context);
+          },
         ),
         title: Text(
           widget.isStarterSelection
@@ -93,12 +97,13 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
               : 'Companion Sanctuary',
           style: TextStyle(
             fontFamily: GameTextStyles.displayFamily,
-            fontSize: 19,
+            fontSize: 20,
             fontWeight: FontWeight.w700,
+            letterSpacing: -0.3,
             color: textPrimary,
           ),
         ),
-        centerTitle: true,
+        centerTitle: false,
       ),
       body: SafeArea(
         child: Column(
