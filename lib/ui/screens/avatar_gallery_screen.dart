@@ -187,9 +187,12 @@ class AvatarGalleryScreen extends ConsumerWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          color: tp,
-          onPressed: () => Navigator.pop(context),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: tp),
+          tooltip: 'Back',
+          onPressed: () {
+            FeedbackService.lightTap();
+            Navigator.pop(context);
+          },
         ),
         title: Text(
           'Choose Avatar',
@@ -197,9 +200,11 @@ class AvatarGalleryScreen extends ConsumerWidget {
             fontFamily: GameTextStyles.displayFamily,
             fontSize: 20,
             fontWeight: FontWeight.w700,
+            letterSpacing: -0.3,
             color: tp,
           ),
         ),
+        centerTitle: false,
         actions: [
           Container(
             margin: const EdgeInsets.only(right: 16),

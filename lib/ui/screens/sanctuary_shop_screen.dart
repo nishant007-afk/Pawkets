@@ -127,9 +127,12 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
         automaticallyImplyLeading: false,
         leading: canPop
             ? IconButton(
-                icon: const Icon(Icons.arrow_back_rounded),
-                color: tp,
-                onPressed: () => Navigator.pop(context),
+                icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: tp),
+                tooltip: 'Back',
+                onPressed: () {
+                  FeedbackService.lightTap();
+                  Navigator.pop(context);
+                },
               )
             : null,
         title: Text(
@@ -138,9 +141,11 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
             fontFamily: GameTextStyles.displayFamily,
             fontSize: 20,
             fontWeight: FontWeight.w700,
+            letterSpacing: -0.3,
             color: tp,
           ),
         ),
+        centerTitle: false,
         actions: [
           Container(
             margin: const EdgeInsets.only(right: 16),

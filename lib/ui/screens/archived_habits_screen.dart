@@ -21,10 +21,18 @@ class ArchivedHabitsScreen extends ConsumerWidget {
     final primaryCol = GameTheme.primaryOf(isDark);
 
     return Scaffold(
+      backgroundColor: GameTheme.canvasOf(isDark),
       appBar: AppBar(
+        backgroundColor: GameTheme.canvasOf(isDark),
+        elevation: 0,
+        scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => Navigator.pop(context),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: textPrimary),
+          tooltip: 'Back',
+          onPressed: () {
+            FeedbackService.lightTap();
+            Navigator.pop(context);
+          },
         ),
         title: Text(
           'Archived Habits',
@@ -32,9 +40,11 @@ class ArchivedHabitsScreen extends ConsumerWidget {
             fontFamily: GameTextStyles.displayFamily,
             fontSize: 20,
             fontWeight: FontWeight.w700,
+            letterSpacing: -0.3,
             color: textPrimary,
           ),
         ),
+        centerTitle: false,
       ),
       body: habits.isEmpty
           ? Center(
