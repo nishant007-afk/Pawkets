@@ -128,9 +128,9 @@ class SanctuarySceneryPainter {
         canvas.drawPath(path, cloudPaint);
       }
 
-      // Keep clouds on the outer sides so they never collide with the center companion halo
-      drawFluffyCloud(w * 0.14 + drift * 0.5, (farY * 0.56).clamp(64.0, farY - 26), 0.92);
-      drawFluffyCloud(w * 0.84 - drift * 0.4, (farY * 0.42).clamp(52.0, farY - 36), 0.85);
+      // Keep clouds clear of both the upper-left sun and center companion halo
+      drawFluffyCloud(w * 0.34 + drift * 0.4, (farY * 0.25).clamp(40.0, farY - 48), 0.72);
+      drawFluffyCloud(w * 0.84 - drift * 0.5, (farY * 0.44).clamp(56.0, farY - 32), 0.96);
     }
 
     // 4. Layered Botanical Pine / Cypress Trees along the ridge
@@ -164,15 +164,32 @@ class SanctuarySceneryPainter {
         canvas.drawPath(tree, p);
       }
 
-      drawBotanicalPine(w * 0.08, farY + 4, 0.92, wave * 1.0, treeBack);
-      drawBotanicalPine(w * 0.16, farY + 2, 1.15, -wave * 0.8, treeFront);
-      drawBotanicalPine(w * 0.25, farY + 7, 0.78, wave * 0.7, treeBack);
-      drawBotanicalPine(w * 0.76, farY + 4, 0.84, -wave * 0.8, treeBack);
-      drawBotanicalPine(w * 0.85, farY + 1, 1.12, wave * 1.0, treeFront);
-      drawBotanicalPine(w * 0.93, farY + 6, 0.82, -wave * 0.7, treeBack);
+      // Asymmetric varied-height woodland silhouettes
+      drawBotanicalPine(w * 0.06, farY + 6, 0.74, wave * 0.8, treeBack);
+      drawBotanicalPine(w * 0.13, farY + 1, 1.24, -wave * 0.9, treeFront);
+      drawBotanicalPine(w * 0.22, farY + 7, 0.88, wave * 0.7, treeBack);
+      drawBotanicalPine(w * 0.78, farY + 5, 1.08, -wave * 0.8, treeFront);
+      drawBotanicalPine(w * 0.87, farY + 8, 0.72, wave * 0.7, treeBack);
+      drawBotanicalPine(w * 0.94, farY + 3, 0.96, -wave * 0.8, treeBack);
     }
 
-    // 5. Three Layered Gradient-Shaded Rolling Sage Hills
+    // 5. Subtle Distant Misty Mountain Silhouette + Three Layered Sage Hills
+    final mountain = Path()
+      ..moveTo(0, farY + 4)
+      ..lineTo(w * 0.18, farY - 26)
+      ..lineTo(w * 0.38, farY - 6)
+      ..lineTo(w * 0.62, farY - 32)
+      ..lineTo(w * 0.84, farY - 12)
+      ..lineTo(w, farY - 22)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      mountain,
+      Paint()..color = sage.withValues(alpha: (isDark ? 0.09 : 0.07) * t * opacityScale),
+    );
+
+    // Three Layered Gradient-Shaded Rolling Sage Hills
     final farHill = Path()
       ..moveTo(0, farY + 8)
       ..cubicTo(

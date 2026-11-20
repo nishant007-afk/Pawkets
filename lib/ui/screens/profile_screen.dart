@@ -518,7 +518,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 28),
+                  SizedBox(height: MediaQuery.paddingOf(context).bottom + 96),
                 ],
               ),
             ),

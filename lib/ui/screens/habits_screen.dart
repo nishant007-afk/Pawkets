@@ -444,7 +444,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               child: SingleChildScrollView(
                 key: const ValueKey('habits-content'),
                 physics: const ClampingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 6, 20, 92),
+                padding: EdgeInsets.fromLTRB(20, 6, 20, MediaQuery.paddingOf(context).bottom + 96),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
