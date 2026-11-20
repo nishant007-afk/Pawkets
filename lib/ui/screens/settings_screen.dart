@@ -198,14 +198,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── 1. PREFERENCES ─────────────────────────────────────────
-            _buildSectionHeader('PREFERENCES', tm),
+            // ── 1. Preferences ─────────────────────────────────────────
+            _buildSectionHeader('Preferences', tm),
             const SizedBox(height: 8),
-            _buildInsetContainer(
+            _buildGroupedCard(
               isDark: isDark,
               children: [
                 _buildCleanTile(
-                  title: 'Dark Mode',
+                  icon: Icons.dark_mode_outlined,
+                  title: 'Dark mode',
                   subtitle: isDarkMode
                       ? 'Obsidian night theme'
                       : 'Botanical daylight theme',
@@ -220,7 +221,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 _buildHairlineDivider(isDark),
                 _buildCleanTile(
-                  title: 'Daily Reminder',
+                  icon: Icons.alarm_outlined,
+                  title: 'Daily reminder',
                   subtitle: _dailyReminders ? _reminderTime : 'Off',
                   tp: tp,
                   ts: ts,
@@ -244,7 +246,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 _buildHairlineDivider(isDark),
                 _buildCleanTile(
-                  title: 'Test Notification',
+                  icon: Icons.notifications_none_rounded,
+                  title: 'Test notification',
                   subtitle: 'Send an immediate test alert to this device',
                   tp: tp,
                   ts: ts,
@@ -262,22 +265,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           content: Text(
                             sent
                                 ? 'Test alert sent! Check your notification bar.'
-                                : 'Notification permission blocked! Please allow Notifications in Phone Settings > Apps > Pawkets.',
+                                : 'Notification permission blocked! Please allow Notifications in Settings.',
                           ),
-                          duration: const Duration(seconds: 4),
+                          duration: const Duration(seconds: 3),
                         ),
                       );
                     }
                   },
                   trailing: Icon(
-                    Icons.notifications_active_outlined,
+                    Icons.chevron_right_rounded,
                     size: 20,
-                    color: primaryCol,
+                    color: tm,
                   ),
                 ),
                 _buildHairlineDivider(isDark),
                 _buildCleanTile(
-                  title: 'Sound & Haptics',
+                  icon: Icons.volume_up_outlined,
+                  title: 'Sound & haptics',
                   subtitle: _hapticFeedback
                       ? 'Audio and tactile vibrations enabled'
                       : 'Quiet mode',
@@ -302,16 +306,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ],
             ),
 
-            const SizedBox(height: 28),
+            const SizedBox(height: 24),
 
-            // ── 2. ACCOUNT & SECURITY ──────────────────────────────────
-            _buildSectionHeader('ACCOUNT & SECURITY', tm),
+            // ── 2. Account & Data ──────────────────────────────────────
+            _buildSectionHeader('Account & data', tm),
             const SizedBox(height: 8),
-            _buildInsetContainer(
+            _buildGroupedCard(
               isDark: isDark,
               children: [
                 _buildCleanTile(
-                  title: 'Account & Security',
+                  icon: Icons.shield_outlined,
+                  title: 'Account & security',
                   subtitle: isGuest
                       ? 'Sign in or sync your account credentials'
                       : 'Password, security verification & credentials',
@@ -332,7 +337,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 _buildHairlineDivider(isDark),
                 _buildCleanTile(
-                  title: 'Export Backup',
+                  icon: Icons.file_download_outlined,
+                  title: 'Export backup',
                   subtitle: 'Copy your habit archive (JSON) to clipboard',
                   tp: tp,
                   ts: ts,
@@ -346,16 +352,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ],
             ),
 
-            const SizedBox(height: 28),
+            const SizedBox(height: 24),
 
-            // ── 3. SUPPORT & LEGAL ─────────────────────────────────────
-            _buildSectionHeader('SUPPORT & LEGAL', tm),
+            // ── 3. Support & Legal ─────────────────────────────────────
+            _buildSectionHeader('Support & legal', tm),
             const SizedBox(height: 8),
-            _buildInsetContainer(
+            _buildGroupedCard(
               isDark: isDark,
               children: [
                 _buildCleanTile(
-                  title: 'Contact & Support',
+                  icon: Icons.mail_outline_rounded,
+                  title: 'Contact & support',
                   subtitle: 'Feedback, bug reports, and assistance',
                   tp: tp,
                   ts: ts,
@@ -374,7 +381,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 _buildHairlineDivider(isDark),
                 _buildCleanTile(
-                  title: 'Privacy Policy',
+                  icon: Icons.privacy_tip_outlined,
+                  title: 'Privacy policy',
                   subtitle: 'How your data is handled and protected',
                   tp: tp,
                   ts: ts,
@@ -393,7 +401,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 _buildHairlineDivider(isDark),
                 _buildCleanTile(
-                  title: 'Terms of Service',
+                  icon: Icons.description_outlined,
+                  title: 'Terms of service',
                   subtitle: 'Rules, guidelines, and terms of use',
                   tp: tp,
                   ts: ts,
@@ -412,31 +421,64 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 _buildHairlineDivider(isDark),
                 _buildCleanTile(
-                  title: 'App Version',
-                  subtitle: '1.2.0 (Build 58)',
+                  icon: Icons.info_outline_rounded,
+                  title: 'App version',
+                  subtitle: '1.2.0 (Build 60)',
                   tp: tp,
                   ts: ts,
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: primaryCol.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(GameRadius.xs),
+                    ),
+                    child: Text(
+                      'Latest',
+                      style: TextStyle(
+                        fontFamily: GameTextStyles.bodyFamily,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: primaryCol,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
 
             if (!isGuest) ...[
-              const SizedBox(height: 32),
+              const SizedBox(height: 28),
               Center(
-                child: TextButton.icon(
+                child: OutlinedButton.icon(
                   onPressed: _handleSignOut,
                   icon: const Icon(
                     Icons.logout_rounded,
-                    size: 18,
+                    size: 16,
                     color: GameTheme.accentRuby,
                   ),
                   label: const Text(
-                    'Sign Out',
+                    'Sign out',
                     style: TextStyle(
                       fontFamily: GameTextStyles.bodyFamily,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
                       color: GameTheme.accentRuby,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(
+                      color: GameTheme.accentRuby.withValues(alpha: 0.3),
+                      width: 0.8,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 10,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(GameRadius.md),
                     ),
                   ),
                 ),
@@ -459,26 +501,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         title,
         style: TextStyle(
           fontFamily: GameTextStyles.bodyFamily,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.6,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
           color: tm,
         ),
       ),
     );
   }
 
-  Widget _buildInsetContainer({
+  Widget _buildGroupedCard({
     required bool isDark,
     required List<Widget> children,
   }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Divider(height: 1, thickness: 0.6, color: GameTheme.borderOf(isDark)),
-        ...children,
-        Divider(height: 1, thickness: 0.6, color: GameTheme.borderOf(isDark)),
-      ],
+    return Container(
+      decoration: BoxDecoration(
+        color: GameTheme.surfaceOf(isDark),
+        borderRadius: BorderRadius.circular(GameRadius.lg),
+        border: Border.all(color: GameTheme.borderOf(isDark), width: 0.8),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
+      ),
     );
   }
 
@@ -487,12 +532,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       height: 1,
       thickness: 0.5,
       color: GameTheme.borderOf(isDark),
-      indent: 4,
+      indent: 50,
       endIndent: 0,
     );
   }
 
   Widget _buildCleanTile({
+    required IconData icon,
     required String title,
     String? subtitle,
     required Color tp,
@@ -505,9 +551,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
           child: Row(
             children: [
+              Icon(icon, size: 20, color: ts ?? tp.withValues(alpha: 0.6)),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -517,8 +565,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       title,
                       style: TextStyle(
                         fontFamily: GameTextStyles.bodyFamily,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w500,
                         color: tp,
                       ),
                     ),
@@ -528,8 +576,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         subtitle,
                         style: TextStyle(
                           fontFamily: GameTextStyles.bodyFamily,
-                          fontSize: 12.5,
-                          color: ts ?? const Color(0xFF666B67),
+                          fontSize: 12,
+                          color: ts,
                         ),
                       ),
                     ],
