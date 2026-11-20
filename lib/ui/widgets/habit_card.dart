@@ -304,7 +304,7 @@ class _HabitCardState extends State<HabitCard>
                             Icon(
                               Icons.local_fire_department_rounded,
                               size: 13.5,
-                              color: GameTheme.amberText(isDark),
+                              color: const Color(0xFFEA580C),
                             ),
                             const SizedBox(width: 2),
                             Text(
@@ -313,7 +313,9 @@ class _HabitCardState extends State<HabitCard>
                                 fontFamily: GameTextStyles.monoFamily,
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
-                                color: GameTheme.amberText(isDark),
+                                color: isDark
+                                    ? const Color(0xFFFFB74D)
+                                    : const Color(0xFFC2410C),
                               ),
                             ),
                           ],

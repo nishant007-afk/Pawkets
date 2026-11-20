@@ -1,9 +1,132 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/theme/game_theme.dart';
 import '../../services/feedback_service.dart';
 
-/// A pulsating, tactile streak badge inspired by Duolingo's iconic flame.
+/// An organic burning flame widget with authentic fire gradient and animated flicker.
+class BurningFlame extends StatefulWidget {
+  final int streakDays;
+  final double size;
+  final bool showOuterGlow;
+
+  const BurningFlame({
+    super.key,
+    required this.streakDays,
+    this.size = 16,
+    this.showOuterGlow = true,
+  });
+
+  @override
+  State<BurningFlame> createState() => _BurningFlameState();
+}
+
+class _BurningFlameState extends State<BurningFlame>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    );
+    if (widget.streakDays > 0) {
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void didUpdateWidget(BurningFlame oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.streakDays > 0 && !_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    } else if (widget.streakDays == 0 && _controller.isAnimating) {
+      _controller.stop();
+      _controller.reset();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isLit = widget.streakDays > 0;
+
+    if (!isLit) {
+      return Icon(
+        Icons.local_fire_department_rounded,
+        size: widget.size,
+        color: GameTheme.textMutedOf(isDark),
+      );
+    }
+
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final val = _controller.value;
+        // Organic breathing curve: vertical stretch & anti-phase horizontal stretch
+        final flameScaleY = 0.95 + (0.13 * val);
+        final flameScaleX = 1.04 - (0.07 * val);
+        // Subtle organic sway: ±0.05 radians (~2.8 degrees)
+        final sway = math.sin(val * math.pi) * 0.05;
+
+        Widget flameIcon = ShaderMask(
+          blendMode: BlendMode.srcIn,
+          shaderCallback: (bounds) {
+            return const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color(0xFFFFEE58), // Radiant yellow tip
+                Color(0xFFFF9800), // Fiery amber-orange
+                Color(0xFFE64A19), // Deep ember flame
+              ],
+              stops: [0.0, 0.45, 1.0],
+            ).createShader(bounds);
+          },
+          child: Icon(
+            Icons.local_fire_department_rounded,
+            size: widget.size,
+            color: Colors.white,
+          ),
+        );
+
+        return Transform(
+          transform: Matrix4.identity()
+            ..scale(flameScaleX, flameScaleY)
+            ..rotateZ(sway),
+          alignment: Alignment.bottomCenter,
+          child: widget.showOuterGlow
+              ? DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFFF5722).withValues(
+                          alpha: 0.18 + (0.15 * val),
+                        ),
+                        blurRadius: 6.0 + (4.0 * val),
+                        spreadRadius: 1.0 * val,
+                      ),
+                    ],
+                  ),
+                  child: flameIcon,
+                )
+              : flameIcon,
+        );
+      },
+    );
+  }
+}
+
+/// A tactile streak badge with real fire palette and live burning flame animation.
 class DuoStreakFlameBadge extends StatefulWidget {
   final int streakDays;
   final int shields;
@@ -20,44 +143,7 @@ class DuoStreakFlameBadge extends StatefulWidget {
   State<DuoStreakFlameBadge> createState() => _DuoStreakFlameBadgeState();
 }
 
-class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _animCtl;
-  late final Animation<double> _scaleAnim;
-
-  @override
-  void initState() {
-    super.initState();
-    _animCtl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    );
-    _scaleAnim = Tween<double>(begin: 1.0, end: 1.15).animate(
-      CurvedAnimation(parent: _animCtl, curve: Curves.easeInOut),
-    );
-
-    if (widget.streakDays > 0) {
-      _animCtl.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void didUpdateWidget(DuoStreakFlameBadge oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.streakDays > 0 && !_animCtl.isAnimating) {
-      _animCtl.repeat(reverse: true);
-    } else if (widget.streakDays == 0 && _animCtl.isAnimating) {
-      _animCtl.stop();
-      _animCtl.reset();
-    }
-  }
-
-  @override
-  void dispose() {
-    _animCtl.dispose();
-    super.dispose();
-  }
-
+class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge> {
   void _showStreakSheet(BuildContext context) {
     FeedbackService.lightTap();
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -91,29 +177,43 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
               ),
               const SizedBox(height: 20),
               Container(
-                width: 72,
-                height: 72,
+                width: 76,
+                height: 76,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: widget.streakDays > 0
-                        ? const [Color(0xFFD6A043), Color(0xFFB7791F)]
-                        : const [GameTheme.primaryLight, GameTheme.primary],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  gradient: widget.streakDays > 0
+                      ? const LinearGradient(
+                          colors: [
+                            Color(0xFFFFB74D),
+                            Color(0xFFFF7043),
+                            Color(0xFFE53935),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        )
+                      : LinearGradient(
+                          colors: [
+                            GameTheme.surfaceElevatedOf(isDark),
+                            GameTheme.surfaceOf(isDark),
+                          ],
+                        ),
                   shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFFEA580C).withValues(alpha: 0.35),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
+                  boxShadow: widget.streakDays > 0
+                      ? [
+                          BoxShadow(
+                            color: const Color(0xFFFF5722).withValues(alpha: 0.4),
+                            blurRadius: 20,
+                            spreadRadius: 2,
+                            offset: const Offset(0, 6),
+                          ),
+                        ]
+                      : null,
                 ),
-                child: const Icon(
-                  Icons.local_fire_department_rounded,
-                  size: 42,
-                  color: Colors.white,
+                child: Center(
+                  child: BurningFlame(
+                    streakDays: widget.streakDays,
+                    size: 42,
+                    showOuterGlow: false,
+                  ),
                 ),
               ),
               const SizedBox(height: 14),
@@ -156,12 +256,17 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: primaryCol.withValues(alpha: 0.15),
+                        color: (isDark
+                                ? const Color(0xFF60A5FA)
+                                : const Color(0xFF2563EB))
+                            .withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         Icons.shield_rounded,
-                        color: primaryCol,
+                        color: isDark
+                            ? const Color(0xFF60A5FA)
+                            : const Color(0xFF2563EB),
                         size: 20,
                       ),
                     ),
@@ -230,20 +335,18 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasStreak = widget.streakDays > 0;
 
-    final flameColor = hasStreak
-        ? GameTheme.primary
-        : GameTheme.textMutedOf(isDark);
-
     final pillBg = hasStreak
-        ? GameTheme.amberFill(isDark)
+        ? (isDark ? const Color(0xFF2A170A) : const Color(0xFFFFF7ED))
         : GameTheme.surfaceElevatedOf(isDark);
 
     final borderColor = hasStreak
-        ? GameTheme.amberBorder(isDark).withValues(alpha: 0.65)
+        ? (isDark
+            ? const Color(0xFF7C2D12).withValues(alpha: 0.7)
+            : const Color(0xFFFED7AA))
         : GameTheme.borderOf(isDark);
 
     final textPrimary = hasStreak
-        ? GameTheme.amberText(isDark)
+        ? (isDark ? const Color(0xFFFFB74D) : const Color(0xFFC2410C))
         : GameTheme.textMutedOf(isDark);
 
     return Semantics(
@@ -266,8 +369,9 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
             boxShadow: hasStreak
                 ? [
                     BoxShadow(
-                      color: GameTheme.primary.withValues(alpha: 0.14),
-                      blurRadius: 6,
+                      color: const Color(0xFFEA580C)
+                          .withValues(alpha: isDark ? 0.28 : 0.16),
+                      blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),
                   ]
@@ -276,17 +380,12 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ScaleTransition(
-                scale: hasStreak
-                    ? _scaleAnim
-                    : const AlwaysStoppedAnimation(1.0),
-                child: Icon(
-                  Icons.local_fire_department_rounded,
-                  size: 16,
-                  color: flameColor,
-                ),
+              BurningFlame(
+                streakDays: widget.streakDays,
+                size: 16.5,
+                showOuterGlow: hasStreak,
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 5),
               Text(
                 '${widget.streakDays}',
                 style: TextStyle(
@@ -307,7 +406,9 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge>
                 Icon(
                   Icons.shield_rounded,
                   size: 13,
-                  color: GameTheme.primaryOf(isDark),
+                  color: isDark
+                      ? const Color(0xFF60A5FA)
+                      : const Color(0xFF2563EB),
                 ),
               ],
             ],
