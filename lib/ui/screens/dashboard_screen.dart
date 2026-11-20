@@ -792,35 +792,25 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     GestureDetector(
                       onTap: () async {
                         FeedbackService.lightTap();
-                        final discovery = ref
-                            .read(petProvider.notifier)
-                            .checkAdventureReturn();
-                        if (discovery != null && context.mounted) {
+                        var discovery = pet.lastDiscovery;
+                        if (discovery == null &&
+                            pet.adventureStatus == AdventureStatus.exploring) {
+                          discovery = ref.read(petProvider.notifier).claimDiscovery();
+                        }
+                        discovery ??= AdventureService.getDiscovery();
+                        if (context.mounted) {
                           await showDialog(
                             context: context,
                             builder: (_) => AdventureDiscoveryDialog(
                               petName: pet.name,
-                              discovery: discovery,
-                              onClaim: () {
+                              discovery: discovery!,
+                              flavorText:
+                                  '${pet.name} returned from exploration with a discovery!',
+                              onDismiss: () {
                                 ref
                                     .read(petProvider.notifier)
-                                    .claimAdventureDiscovery(discovery.xpBonus);
-                                Navigator.pop(context);
-                              },
-                            ),
-                          );
-                        } else if (pet.adventureStatus == AdventureStatus.ready &&
-                            context.mounted) {
-                          final fallback = AdventureService.getDiscovery();
-                          await showDialog(
-                            context: context,
-                            builder: (_) => AdventureDiscoveryDialog(
-                              petName: pet.name,
-                              discovery: fallback,
-                              onClaim: () {
-                                ref
-                                    .read(petProvider.notifier)
-                                    .claimAdventureDiscovery(fallback.xpBonus);
+                                    .addBonusFoodXp(discovery!.xpBonus);
+                                ref.read(petProvider.notifier).dismissDiscovery();
                                 Navigator.pop(context);
                               },
                             ),
