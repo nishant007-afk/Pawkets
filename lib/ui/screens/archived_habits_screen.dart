@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
+import '../../services/feedback_service.dart';
 
 class ArchivedHabitsScreen extends ConsumerWidget {
   const ArchivedHabitsScreen({super.key});
