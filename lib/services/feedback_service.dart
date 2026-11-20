@@ -35,12 +35,11 @@ class FeedbackService {
     _playSound('complete');
   }
 
-  /// Soft marimba tap for buttons and tabs.
+  /// Subtle tactile selection only (no noisy sound on routine UI taps).
   static void lightTap() {
     if (isHapticsEnabled) {
       HapticChoreography.selectionClick();
     }
-    _playSound('tap');
   }
 
   /// Warm celebratory arpeggio when a companion levels up or evolves.

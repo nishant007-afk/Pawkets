@@ -85,6 +85,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   final List<int> _selectedDays = [1, 2, 3, 4, 5];
   bool _hasReminder = false;
   TimeOfDay _reminderTime = const TimeOfDay(hour: 8, minute: 0);
+  int _suggestionsPage = 0;
   String? _titleError;
   HabitParserResult? _detectedParserResult;
 
@@ -897,12 +898,78 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
 
                 const SizedBox(height: 20),
 
-                // ── 1-Tap Popular Starters ─────────────────────────────
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
-                  child: Row(
-                    children: _ritualStarters.map((starter) {
+                // ── Paginated Suggestions with Heading ─────────────────
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'SUGGESTIONS',
+                      style: TextStyle(
+                        fontFamily: GameTextStyles.bodyFamily,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                        color: textSecondary,
+                      ),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: _suggestionsPage > 0
+                              ? () => setState(() => _suggestionsPage--)
+                              : null,
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Icon(
+                              Icons.chevron_left_rounded,
+                              size: 18,
+                              color: _suggestionsPage > 0
+                                  ? textPrimary
+                                  : textSecondary.withValues(alpha: 0.35),
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '${_suggestionsPage + 1}/${(_ritualStarters.length / 3).ceil()}',
+                          style: GameTextStyles.monoNumber(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: textSecondary,
+                          ),
+                        ),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: (_suggestionsPage + 1) * 3 < _ritualStarters.length
+                              ? () => setState(() => _suggestionsPage++)
+                              : null,
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: (_suggestionsPage + 1) * 3 < _ritualStarters.length
+                                  ? textPrimary
+                                  : textSecondary.withValues(alpha: 0.35),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  child: Wrap(
+                    key: ValueKey(_suggestionsPage),
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _ritualStarters
+                        .skip(_suggestionsPage * 3)
+                        .take(3)
+                        .map((starter) {
                       return Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: InkWell(

@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/game_theme.dart';
@@ -164,22 +166,36 @@ class PawketsNavBar extends StatelessWidget {
         child: Container(
           height: 58,
           margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          padding: const EdgeInsets.symmetric(horizontal: 6),
           decoration: BoxDecoration(
-            color: navBg,
             borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: navBorder, width: 1.0),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.36 : 0.07),
+                color: Colors.black.withValues(alpha: isDark ? 0.32 : 0.06),
                 blurRadius: 16,
                 offset: const Offset(0, 4),
               ),
             ],
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: List.generate(items.length, destination),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(28),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(
+                  color: navBg.withValues(alpha: isDark ? 0.84 : 0.88),
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: navBorder.withValues(alpha: isDark ? 0.85 : 0.9),
+                    width: 1.0,
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: List.generate(items.length, destination),
+                ),
+              ),
+            ),
           ),
         ),
       ),

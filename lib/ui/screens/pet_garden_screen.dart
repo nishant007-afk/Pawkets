@@ -113,7 +113,7 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
+                physics: const ClampingScrollPhysics(),
                 child: Row(
                   children: List.generate(_speciesList.length, (idx) {
                     final sp = _speciesList[idx];

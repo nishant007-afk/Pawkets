@@ -151,36 +151,28 @@ class _PawketsIconPainter extends CustomPainter {
         break;
 
       case PawketsIconType.leaderboard:
-        // Distinct 3-bar podium with clear gaps & crown dot so active state is sharp
         final left = RRect.fromRectAndRadius(
-          Rect.fromLTWH(w * 0.12, h * 0.54, w * 0.21, h * 0.32),
-          Radius.circular(w * 0.06),
+          Rect.fromLTWH(w * 0.11, h * 0.50, w * 0.22, h * 0.36),
+          Radius.circular(w * 0.055),
         );
         final mid = RRect.fromRectAndRadius(
-          Rect.fromLTWH(w * 0.395, h * 0.34, w * 0.21, h * 0.52),
-          Radius.circular(w * 0.06),
+          Rect.fromLTWH(w * 0.39, h * 0.32, w * 0.22, h * 0.54),
+          Radius.circular(w * 0.055),
         );
         final right = RRect.fromRectAndRadius(
-          Rect.fromLTWH(w * 0.67, h * 0.62, w * 0.21, h * 0.24),
-          Radius.circular(w * 0.06),
+          Rect.fromLTWH(w * 0.67, h * 0.58, w * 0.22, h * 0.28),
+          Radius.circular(w * 0.055),
         );
         if (filled) {
           canvas.drawRRect(left, fill);
           canvas.drawRRect(mid, fill);
           canvas.drawRRect(right, fill);
-          // Crisp crown/star above center bar
-          canvas.drawCircle(Offset(w * 0.50, h * 0.18), w * 0.08, fill);
-          // Subtle inner highlight line on tallest bar
-          canvas.drawLine(
-            Offset(w * 0.50, h * 0.45),
-            Offset(w * 0.50, h * 0.74),
-            cutoutStroke,
-          );
+          canvas.drawCircle(Offset(w * 0.50, h * 0.17), w * 0.085, fill);
         } else {
           canvas.drawRRect(left, stroke);
           canvas.drawRRect(mid, stroke);
           canvas.drawRRect(right, stroke);
-          canvas.drawCircle(Offset(w * 0.50, h * 0.18), w * 0.065, fill);
+          canvas.drawCircle(Offset(w * 0.50, h * 0.17), w * 0.065, fill);
         }
         break;
 

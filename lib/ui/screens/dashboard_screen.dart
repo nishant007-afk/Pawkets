@@ -997,7 +997,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             // Habits segment filters
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
+              physics: const ClampingScrollPhysics(),
               child: Row(
                 children: [
                   _buildSegmentPill(

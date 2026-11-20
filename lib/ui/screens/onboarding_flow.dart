@@ -501,62 +501,14 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                       ),
                       const SizedBox(width: 13),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    comp.name,
-                                    style: TextStyle(
-                                      fontFamily: GameTextStyles.displayFamily,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                      color: textPrimary,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? primaryCol.withValues(alpha: 0.16)
-                                        : GameTheme.surfaceElevatedOf(_isDark),
-                                    borderRadius: BorderRadius.circular(
-                                      GameRadius.pill,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    comp.traitBadge,
-                                    style: TextStyle(
-                                      fontFamily: GameTextStyles.bodyFamily,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      color: isSelected
-                                          ? primaryCol
-                                          : textSecondary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              comp.temperament,
-                              style: TextStyle(
-                                fontFamily: GameTextStyles.bodyFamily,
-                                fontSize: 12,
-                                height: 1.35,
-                                color: textSecondary,
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          comp.name,
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.displayFamily,
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w700,
+                            color: textPrimary,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
