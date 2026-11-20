@@ -667,36 +667,54 @@ class PetPainter extends CustomPainter {
       ..color = species.baseColor
       ..style = PaintingStyle.fill;
 
-    // Smooth woven moss-and-twig crescent nest cradling the egg
-    final nestY = eggCenter.dy + (unit * 4.15);
-    final nestRect = Rect.fromCenter(
-      center: Offset(eggCenter.dx, nestY),
-      width: unit * 11.4,
-      height: unit * 3.0,
+    // Cozy dimensional woven crescent nest cradling the egg base
+    final nestY = eggCenter.dy + (unit * 4.05);
+    final cupPath = Path()
+      ..moveTo(eggCenter.dx - unit * 5.8, nestY - unit * 0.65)
+      ..cubicTo(
+        eggCenter.dx - unit * 5.4,
+        nestY + unit * 2.1,
+        eggCenter.dx + unit * 5.4,
+        nestY + unit * 2.1,
+        eggCenter.dx + unit * 5.8,
+        nestY - unit * 0.65,
+      )
+      ..quadraticBezierTo(eggCenter.dx, nestY + unit * 0.45, eggCenter.dx - unit * 5.8, nestY - unit * 0.65)
+      ..close();
+
+    canvas.drawPath(
+      cupPath,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF9C7248), Color(0xFF6B4726)],
+        ).createShader(Rect.fromCenter(center: Offset(eggCenter.dx, nestY + unit * 0.6), width: unit * 11.6, height: unit * 3.0)),
     );
-    canvas.drawOval(
-      nestRect,
-      Paint()..color = const Color(0xFF7C5532).withValues(alpha: 0.88),
+    // Subtle woven twig highlight arcs
+    final weavePaint = Paint()
+      ..color = const Color(0xFFC49A6C).withValues(alpha: 0.48)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(
+      Rect.fromCenter(center: Offset(eggCenter.dx, nestY + unit * 0.25), width: unit * 9.2, height: unit * 1.6),
+      0.25,
+      2.64,
+      false,
+      weavePaint,
     );
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(eggCenter.dx, nestY - unit * 0.35),
-        width: unit * 9.8,
-        height: unit * 1.9,
-      ),
-      Paint()..color = const Color(0xFF5A3D22).withValues(alpha: 0.65),
-    );
-    // Soft sage-moss rim tufts
-    final mossPaint = Paint()..color = const Color(0xFF4A7C59).withValues(alpha: 0.85);
-    for (final dx in [-4.2, -2.0, 2.2, 4.3]) {
+    // Soft sage-moss leaf accents tucked along the nest sides
+    final mossPaint = Paint()..color = const Color(0xFF5D926C).withValues(alpha: 0.88);
+    for (final dir in [-1.0, 1.0]) {
+      canvas.save();
+      canvas.translate(eggCenter.dx + dir * unit * 4.5, nestY - unit * 0.15);
+      canvas.rotate(dir * 0.45);
       canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(eggCenter.dx + dx * unit, nestY + unit * 0.25),
-          width: unit * 1.9,
-          height: unit * 0.95,
-        ),
+        Rect.fromCenter(center: Offset.zero, width: unit * 1.8, height: unit * 0.85),
         mossPaint,
       );
+      canvas.restore();
     }
 
     canvas.save();

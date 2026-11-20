@@ -160,7 +160,7 @@ class PawketsNavBar extends StatelessWidget {
     }
 
     return Container(
-      color: GameTheme.canvasOf(isDark),
+      color: Colors.transparent,
       child: SafeArea(
         top: false,
         child: Container(
@@ -179,11 +179,11 @@ class PawketsNavBar extends StatelessWidget {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(28),
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 decoration: BoxDecoration(
-                  color: navBg.withValues(alpha: isDark ? 0.84 : 0.88),
+                  color: navBg.withValues(alpha: isDark ? 0.68 : 0.72),
                   borderRadius: BorderRadius.circular(28),
                   border: Border.all(
                     color: navBorder.withValues(alpha: isDark ? 0.85 : 0.9),

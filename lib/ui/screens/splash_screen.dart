@@ -173,10 +173,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                         ),
                         child: Center(
                           child: PawketsMascot(
-                            size: 92,
-                            mood: progress > 0.65
-                                ? MascotMood.waving
-                                : MascotMood.calm,
+                            size: 94,
+                            mood: MascotMood.waving,
+                            animate: !reduceMotion,
                           ),
                         ),
                       ),

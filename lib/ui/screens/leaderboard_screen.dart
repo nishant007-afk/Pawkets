@@ -160,7 +160,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                       )
                     : ListView(
                         physics: const ClampingScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 92),
                         children: [
                           if (entries.isNotEmpty) ...[
                             _buildTopThreePodium(

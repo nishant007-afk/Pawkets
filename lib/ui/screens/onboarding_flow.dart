@@ -325,8 +325,9 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
 
               // Step Content PageView (Supports natural horizontal swipe + button navigation)
               Expanded(
-                child: PageView(
-                  controller: _pageController,
+                child: ClipRect(
+                  child: PageView(
+                    controller: _pageController,
                   physics: const ClampingScrollPhysics(),
                   onPageChanged: (index) {
                     if (_currentStep != index) {
@@ -340,6 +341,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                     _buildStep2Name(textPrimary, textSecondary, borderSubtle),
                     _buildStep3Habits(textPrimary, textSecondary, borderSubtle),
                   ],
+                  ),
                 ),
               ),
 
