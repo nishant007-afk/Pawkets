@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/game_theme.dart';
+import '../widgets/pawkets_mascot.dart';
 import '../widgets/sanctuary_scenery_painter.dart';
 import '../../providers/app_providers.dart';
 import 'main_navigation_screen.dart';
@@ -170,11 +171,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                             ),
                           ],
                         ),
-                        child: CustomPaint(
-                          size: const Size(128, 128),
-                          painter: _SanctuaryGrowingSproutPainter(
-                            progress: progress,
-                            isDark: isDark,
+                        child: Center(
+                          child: PawketsMascot(
+                            size: 92,
+                            mood: progress > 0.65
+                                ? MascotMood.waving
+                                : MascotMood.calm,
                           ),
                         ),
                       ),
