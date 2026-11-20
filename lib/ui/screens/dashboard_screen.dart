@@ -17,6 +17,7 @@ import '../widgets/shimmer_skeleton.dart';
 import '../widgets/habit_toggle_toast.dart';
 import '../widgets/habit_quick_action_sheet.dart';
 import '../widgets/tactile_widgets.dart';
+import '../widgets/pawkets_mascot.dart';
 import '../../services/adventure_service.dart';
 import '../dialogs/adventure_discovery_dialog.dart';
 import 'create_habit_page.dart';
