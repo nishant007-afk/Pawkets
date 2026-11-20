@@ -189,7 +189,13 @@ class _ContactPageState extends State<ContactPage> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.fromLTRB(
+            20,
+            10,
+            20,
+            28 + MediaQuery.viewInsetsOf(context).bottom,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -273,6 +279,7 @@ class _ContactPageState extends State<ContactPage> {
               const SizedBox(height: 8),
               TextField(
                 controller: _nameController,
+                scrollPadding: const EdgeInsets.only(bottom: 140),
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.name],
                 style: TextStyle(color: textPrimary),
@@ -317,6 +324,7 @@ class _ContactPageState extends State<ContactPage> {
               const SizedBox(height: 8),
               TextField(
                 controller: _emailController,
+                scrollPadding: const EdgeInsets.only(bottom: 140),
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.email],
@@ -374,6 +382,7 @@ class _ContactPageState extends State<ContactPage> {
               const SizedBox(height: 8),
               TextField(
                 controller: _messageController,
+                scrollPadding: const EdgeInsets.only(bottom: 140),
                 maxLines: 5,
                 textInputAction: TextInputAction.newline,
                 style: TextStyle(color: textPrimary),

@@ -80,6 +80,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   CategoryItem? _chosenCategory;
   bool _manuallySelectedCategory = false;
   bool _manuallySelectedFrequency = false;
+  bool _manuallySelectedDifficulty = false;
   int _chosenXp = GameConstants.xpMedium;
   final List<int> _selectedDays = [1, 2, 3, 4, 5];
   bool _hasReminder = false;
@@ -189,7 +190,9 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     });
 
     if (!_manuallySelectedCategory && detectedCat == null) {
-      _autoDetectCategory(val);
+      _autoDetectCategoryAndDifficulty(val);
+    } else if (!_manuallySelectedDifficulty) {
+      _autoDetectCategoryAndDifficulty(val);
     }
   }
 
@@ -457,78 +460,191 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     super.dispose();
   }
 
-  void _autoDetectCategory(String title) {
-    if (_manuallySelectedCategory) return;
+  void _autoDetectCategoryAndDifficulty(String title) {
     final lower = title.toLowerCase().trim();
     if (lower.isEmpty) return;
 
     final categories = ref.read(categoriesProvider);
 
-    String? matchedId;
-    if (lower.contains('run') ||
-        lower.contains('walk') ||
-        lower.contains('gym') ||
-        lower.contains('workout') ||
-        lower.contains('cardio') ||
-        lower.contains('pushup') ||
-        lower.contains('squat') ||
-        lower.contains('cycling') ||
-        lower.contains('swim') ||
-        lower.contains('exercise') ||
-        lower.contains('stretch') ||
-        lower.contains('yoga')) {
-      matchedId = 'fitness';
-    } else if (lower.contains('water') ||
-        lower.contains('sleep') ||
-        lower.contains('vitamin') ||
-        lower.contains('fruit') ||
-        lower.contains('vegetable') ||
-        lower.contains('medicine') ||
-        lower.contains('diet') ||
-        lower.contains('sugar') ||
-        lower.contains('teeth') ||
-        lower.contains('brush')) {
-      matchedId = 'health';
-    } else if (lower.contains('study') ||
-        lower.contains('code') ||
-        lower.contains('coding') ||
-        lower.contains('read') ||
-        lower.contains('book') ||
-        lower.contains('work') ||
-        lower.contains('focus') ||
-        lower.contains('write') ||
-        lower.contains('deep work') ||
-        lower.contains('math') ||
-        lower.contains('learn')) {
-      matchedId = 'focus';
-    } else if (lower.contains('meditat') ||
-        lower.contains('breath') ||
-        lower.contains('journal') ||
-        lower.contains('gratitude') ||
-        lower.contains('calm') ||
-        lower.contains('peace') ||
-        lower.contains('reflect') ||
-        lower.contains('mind')) {
-      matchedId = 'mind';
-    } else if (lower.contains('wake') ||
-        lower.contains('bed') ||
-        lower.contains('clean') ||
-        lower.contains('organize') ||
-        lower.contains('screen time') ||
-        lower.contains('quit') ||
-        lower.contains('no junk') ||
-        lower.contains('routine') ||
-        lower.contains('discipline')) {
-      matchedId = 'discipline';
+    // 1. Category Detection
+    if (!_manuallySelectedCategory) {
+      String? matchedId;
+      if (lower.contains('run') ||
+          lower.contains('walk') ||
+          lower.contains('gym') ||
+          lower.contains('workout') ||
+          lower.contains('cardio') ||
+          lower.contains('pushup') ||
+          lower.contains('squat') ||
+          lower.contains('cycling') ||
+          lower.contains('swim') ||
+          lower.contains('exercise') ||
+          lower.contains('stretch') ||
+          lower.contains('yoga') ||
+          lower.contains('plank') ||
+          lower.contains('lift') ||
+          lower.contains('weights') ||
+          lower.contains('train') ||
+          lower.contains('steps')) {
+        matchedId = 'fitness';
+      } else if (lower.contains('water') ||
+          lower.contains('drink') ||
+          lower.contains('hydrate') ||
+          lower.contains('sleep') ||
+          lower.contains('vitamin') ||
+          lower.contains('fruit') ||
+          lower.contains('vegetable') ||
+          lower.contains('veggie') ||
+          lower.contains('medicine') ||
+          lower.contains('diet') ||
+          lower.contains('sugar') ||
+          lower.contains('teeth') ||
+          lower.contains('floss') ||
+          lower.contains('brush') ||
+          lower.contains('sun') ||
+          lower.contains('skin') ||
+          lower.contains('meal') ||
+          lower.contains('healthy')) {
+        matchedId = 'health';
+      } else if (lower.contains('study') ||
+          lower.contains('code') ||
+          lower.contains('coding') ||
+          lower.contains('read') ||
+          lower.contains('book') ||
+          lower.contains('work') ||
+          lower.contains('focus') ||
+          lower.contains('write') ||
+          lower.contains('deep work') ||
+          lower.contains('math') ||
+          lower.contains('learn') ||
+          lower.contains('course') ||
+          lower.contains('lesson') ||
+          lower.contains('assignment') ||
+          lower.contains('homework') ||
+          lower.contains('flashcard') ||
+          lower.contains('language')) {
+        matchedId = 'focus';
+      } else if (lower.contains('meditat') ||
+          lower.contains('breath') ||
+          lower.contains('journal') ||
+          lower.contains('gratitude') ||
+          lower.contains('calm') ||
+          lower.contains('peace') ||
+          lower.contains('reflect') ||
+          lower.contains('mind') ||
+          lower.contains('pray') ||
+          lower.contains('unwind') ||
+          lower.contains('relax')) {
+        matchedId = 'mind';
+      } else if (lower.contains('wake') ||
+          lower.contains('bed') ||
+          lower.contains('clean') ||
+          lower.contains('tidy') ||
+          lower.contains('organize') ||
+          lower.contains('screen time') ||
+          lower.contains('quit') ||
+          lower.contains('no junk') ||
+          lower.contains('routine') ||
+          lower.contains('discipline') ||
+          lower.contains('cold shower') ||
+          lower.contains('save') ||
+          lower.contains('budget') ||
+          lower.contains('chore')) {
+        matchedId = 'discipline';
+      }
+
+      if (matchedId != null) {
+        final found = categories
+            .where((c) => c.id.toLowerCase() == matchedId)
+            .firstOrNull;
+        if (found != null && found != _chosenCategory) {
+          setState(() {
+            _chosenCategory = found;
+          });
+        }
+      }
     }
 
-    if (matchedId != null) {
-      final found = categories
-          .where((c) => c.id.toLowerCase() == matchedId)
-          .firstOrNull;
-      if (found != null && found != _chosenCategory) {
+    // 2. Difficulty Auto-Detection
+    if (!_manuallySelectedDifficulty) {
+      int? matchedXp;
+
+      // Hard indicators (+50 XP):
+      if (lower.contains('marathon') ||
+          lower.contains('10km') ||
+          lower.contains('10 km') ||
+          lower.contains('15km') ||
+          lower.contains('20km') ||
+          lower.contains('half marathon') ||
+          lower.contains('100 pushup') ||
+          lower.contains('50 pushup') ||
+          lower.contains('cold shower') ||
+          lower.contains('2 hour') ||
+          lower.contains('3 hour') ||
+          lower.contains('4 hour') ||
+          lower.contains('2h') ||
+          lower.contains('3h') ||
+          lower.contains('4h') ||
+          lower.contains('90 min') ||
+          lower.contains('120 min') ||
+          lower.contains('heavy lift') ||
+          lower.contains('no sugar') ||
+          lower.contains('fasting') ||
+          lower.contains('fast 16') ||
+          lower.contains('fast 24') ||
+          lower.contains('quit smoking') ||
+          lower.contains('hard') ||
+          lower.contains('intense')) {
+        matchedXp = GameConstants.xpHard;
+      }
+      // Easy indicators (+15 XP):
+      else if (lower.contains('water') ||
+          lower.contains('glass') ||
+          lower.contains('hydrate') ||
+          lower.contains('vitamin') ||
+          lower.contains('pill') ||
+          lower.contains('teeth') ||
+          lower.contains('brush') ||
+          lower.contains('floss') ||
+          lower.contains('make bed') ||
+          lower.contains('stretch') ||
+          lower.contains('breathe') ||
+          lower.contains('1 min') ||
+          lower.contains('2 min') ||
+          lower.contains('5 min') ||
+          lower.contains('5 pages') ||
+          lower.contains('10 pages') ||
+          lower.contains('1 page') ||
+          lower.contains('quick') ||
+          lower.contains('easy') ||
+          lower.contains('smile') ||
+          lower.contains('sunlight') ||
+          lower.contains('weigh')) {
+        matchedXp = GameConstants.xpEasy;
+      }
+      // Medium indicators (+30 XP): standard default or moderate habits
+      else if (lower.contains('gym') ||
+          lower.contains('workout') ||
+          lower.contains('run') ||
+          lower.contains('jog') ||
+          lower.contains('walk') ||
+          lower.contains('yoga') ||
+          lower.contains('read') ||
+          lower.contains('study') ||
+          lower.contains('journal') ||
+          lower.contains('meditat') ||
+          lower.contains('code') ||
+          lower.contains('write') ||
+          lower.contains('20 min') ||
+          lower.contains('30 min') ||
+          lower.contains('45 min') ||
+          lower.contains('medium')) {
+        matchedXp = GameConstants.xpMedium;
+      }
+
+      if (matchedXp != null && matchedXp != _chosenXp) {
         setState(() {
-          _chosenCategory = found;
+          _chosenXp = matchedXp!;
         });
       }
     }
@@ -631,10 +747,17 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
         _requestExit();
       },
       child: Scaffold(
+        resizeToAvoidBottomInset: true,
         body: SafeArea(
           child: SingleChildScrollView(
             physics: const ClampingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.fromLTRB(
+              20,
+              20,
+              20,
+              28 + MediaQuery.viewInsetsOf(context).bottom,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -683,6 +806,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 TextField(
                   controller: _titleController,
                   focusNode: _titleFocusNode,
+                  scrollPadding: const EdgeInsets.only(bottom: 160),
                   style: TextStyle(
                     fontFamily: GameTextStyles.bodyFamily,
                     fontSize: 16,
@@ -726,6 +850,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 // Notes Input
                 TextField(
                   controller: _notesController,
+                  scrollPadding: const EdgeInsets.only(bottom: 160),
                   style: TextStyle(
                     fontFamily: GameTextStyles.bodyFamily,
                     fontSize: 14,
@@ -1037,7 +1162,8 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 Row(
                   children: [
                     _buildDifficultyTab(
-                      'Easy +15',
+                      'Easy',
+                      '+ 15 XP',
                       GameConstants.xpEasy,
                       isDark,
                       textPrimary,
@@ -1045,7 +1171,8 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                     ),
                     const SizedBox(width: 8),
                     _buildDifficultyTab(
-                      'Medium +30',
+                      'Medium',
+                      '+ 30 XP',
                       GameConstants.xpMedium,
                       isDark,
                       textPrimary,
@@ -1053,7 +1180,8 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                     ),
                     const SizedBox(width: 8),
                     _buildDifficultyTab(
-                      'Hard +50',
+                      'Hard',
+                      '+ 50 XP',
                       GameConstants.xpHard,
                       isDark,
                       textPrimary,
@@ -1369,7 +1497,8 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   }
 
   Widget _buildDifficultyTab(
-    String label,
+    String title,
+    String subtitle,
     int xp,
     bool isDark,
     Color textPrimary,
@@ -1408,11 +1537,14 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
       child: GestureDetector(
         onTap: () {
           FeedbackService.lightTap();
-          setState(() => _chosenXp = xp);
+          setState(() {
+            _chosenXp = xp;
+            _manuallySelectedDifficulty = true;
+          });
         },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(GameRadius.md),
@@ -1422,14 +1554,29 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
             ),
           ),
           alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontFamily: GameTextStyles.bodyFamily,
-              fontSize: 12.5,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              color: fg,
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontFamily: GameTextStyles.bodyFamily,
+                  fontSize: 13,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                  color: fg,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  fontFamily: GameTextStyles.monoFamily,
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: fg.withValues(alpha: isSelected ? 0.92 : 0.75),
+                ),
+              ),
+            ],
           ),
         ),
       ),
