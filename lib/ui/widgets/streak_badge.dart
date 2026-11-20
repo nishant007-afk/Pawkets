@@ -77,24 +77,58 @@ class _BurningFlameState extends State<BurningFlame>
         // Subtle organic sway: ±0.05 radians (~2.8 degrees)
         final sway = math.sin(val * math.pi) * 0.05;
 
-        Widget flameIcon = ShaderMask(
-          blendMode: BlendMode.srcIn,
-          shaderCallback: (bounds) {
-            return const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Color(0xFFFFEE58), // Radiant yellow tip
-                Color(0xFFFF9800), // Fiery amber-orange
-                Color(0xFFE64A19), // Deep ember flame
-              ],
-              stops: [0.0, 0.45, 1.0],
-            ).createShader(bounds);
-          },
-          child: Icon(
-            Icons.local_fire_department_rounded,
-            size: widget.size,
-            color: Colors.white,
+        // Two-layered flame: radiant yellow core underneath shining through the cutout,
+        // and molten red-orange fire on top!
+        Widget flameContent = SizedBox(
+          width: widget.size,
+          height: widget.size,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // Glowing inner flame core shining through the icon's hole
+              Positioned(
+                bottom: widget.size * 0.10,
+                child: Container(
+                  width: widget.size * 0.36,
+                  height: widget.size * 0.50,
+                  decoration: BoxDecoration(
+                    gradient: const RadialGradient(
+                      colors: [
+                        Color(0xFFFFFFFF),
+                        Color(0xFFFFEA00),
+                        Color(0xFFFF9100),
+                      ],
+                      stops: [0.0, 0.45, 1.0],
+                    ),
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(widget.size * 0.18),
+                      bottom: Radius.circular(widget.size * 0.22),
+                    ),
+                  ),
+                ),
+              ),
+              // Molten fiery outer flame
+              ShaderMask(
+                blendMode: BlendMode.srcIn,
+                shaderCallback: (bounds) {
+                  return const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xFFFF9100), // Fire amber-orange crest
+                      Color(0xFFFF3D00), // Radiant flame
+                      Color(0xFFC62828), // Deep ember crimson base
+                    ],
+                    stops: [0.0, 0.50, 1.0],
+                  ).createShader(bounds);
+                },
+                child: Icon(
+                  Icons.local_fire_department_rounded,
+                  size: widget.size,
+                  color: Colors.white,
+                ),
+              ),
+            ],
           ),
         );
 
@@ -117,9 +151,9 @@ class _BurningFlameState extends State<BurningFlame>
                       ),
                     ],
                   ),
-                  child: flameIcon,
+                  child: flameContent,
                 )
-              : flameIcon,
+              : flameContent,
         );
       },
     );
@@ -177,33 +211,31 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge> {
               ),
               const SizedBox(height: 20),
               Container(
-                width: 76,
-                height: 76,
+                width: 90,
+                height: 90,
                 decoration: BoxDecoration(
-                  gradient: widget.streakDays > 0
-                      ? const LinearGradient(
-                          colors: [
-                            Color(0xFFFFB74D),
-                            Color(0xFFFF7043),
-                            Color(0xFFE53935),
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        )
-                      : LinearGradient(
-                          colors: [
-                            GameTheme.surfaceElevatedOf(isDark),
-                            GameTheme.surfaceOf(isDark),
-                          ],
-                        ),
+                  color: widget.streakDays > 0
+                      ? (isDark
+                          ? const Color(0xFF2A170A)
+                          : const Color(0xFFFFF7ED))
+                      : GameTheme.surfaceElevatedOf(isDark),
                   shape: BoxShape.circle,
+                  border: Border.all(
+                    color: widget.streakDays > 0
+                        ? (isDark
+                            ? const Color(0xFF7C2D12)
+                            : const Color(0xFFFED7AA))
+                        : GameTheme.borderOf(isDark),
+                    width: 1.5,
+                  ),
                   boxShadow: widget.streakDays > 0
                       ? [
                           BoxShadow(
-                            color: const Color(0xFFFF5722).withValues(alpha: 0.4),
-                            blurRadius: 20,
-                            spreadRadius: 2,
-                            offset: const Offset(0, 6),
+                            color: const Color(0xFFFF5722)
+                                .withValues(alpha: isDark ? 0.35 : 0.22),
+                            blurRadius: 28,
+                            spreadRadius: 3,
+                            offset: const Offset(0, 4),
                           ),
                         ]
                       : null,
@@ -211,8 +243,8 @@ class _DuoStreakFlameBadgeState extends State<DuoStreakFlameBadge> {
                 child: Center(
                   child: BurningFlame(
                     streakDays: widget.streakDays,
-                    size: 42,
-                    showOuterGlow: false,
+                    size: 52,
+                    showOuterGlow: true,
                   ),
                 ),
               ),

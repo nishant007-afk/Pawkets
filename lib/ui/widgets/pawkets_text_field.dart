@@ -122,6 +122,7 @@ class _PawketsTextFieldState extends State<PawketsTextField> {
             child: TextField(
               controller: widget.controller,
               autofocus: widget.autofocus,
+              scrollPadding: const EdgeInsets.only(bottom: 140),
               obscureText: _hidePass,
               enabled: widget.enabled,
               maxLength: widget.maxLength,

@@ -200,7 +200,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            28 + MediaQuery.viewInsetsOf(context).bottom,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -637,6 +643,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         TextField(
           controller: controller,
           maxLength: maxLength,
+          scrollPadding: const EdgeInsets.only(bottom: 140),
           style: TextStyle(
             fontFamily: GameTextStyles.bodyFamily,
             fontSize: 14.5,
