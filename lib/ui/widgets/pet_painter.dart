@@ -667,35 +667,34 @@ class PetPainter extends CustomPainter {
       ..color = species.baseColor
       ..style = PaintingStyle.fill;
 
-    final nestPaint = Paint()
-      ..color = const Color(0xFF854D0E).withValues(alpha: 0.75)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.0
-      ..strokeCap = StrokeCap.round;
-
-    final nestY = size.height - (unit * 2.4);
-    for (int i = -3; i <= 3; i++) {
-      canvas.drawLine(
-        Offset(
-          center.dx + (i * unit * 1.3) - 8,
-          nestY + (math.sin(i * 1.2) * 3),
+    // Smooth woven moss-and-twig crescent nest cradling the egg
+    final nestY = eggCenter.dy + (unit * 4.15);
+    final nestRect = Rect.fromCenter(
+      center: Offset(eggCenter.dx, nestY),
+      width: unit * 11.4,
+      height: unit * 3.0,
+    );
+    canvas.drawOval(
+      nestRect,
+      Paint()..color = const Color(0xFF7C5532).withValues(alpha: 0.88),
+    );
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(eggCenter.dx, nestY - unit * 0.35),
+        width: unit * 9.8,
+        height: unit * 1.9,
+      ),
+      Paint()..color = const Color(0xFF5A3D22).withValues(alpha: 0.65),
+    );
+    // Soft sage-moss rim tufts
+    final mossPaint = Paint()..color = const Color(0xFF4A7C59).withValues(alpha: 0.85);
+    for (final dx in [-4.2, -2.0, 2.2, 4.3]) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(eggCenter.dx + dx * unit, nestY + unit * 0.25),
+          width: unit * 1.9,
+          height: unit * 0.95,
         ),
-        Offset(
-          center.dx + (i * unit * 1.3) + 8,
-          nestY - (math.cos(i * 1.2) * 3),
-        ),
-        nestPaint,
-      );
-    }
-
-    // Woodland moss sprigs interwoven in nest
-    final mossPaint = Paint()
-      ..color = const Color(0xFF2D6A4F)
-      ..style = PaintingStyle.fill;
-    for (int i = -3; i <= 3; i += 2) {
-      canvas.drawCircle(
-        Offset(center.dx + (i * unit * 1.3) + 2, nestY + 2),
-        3.5,
         mossPaint,
       );
     }

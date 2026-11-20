@@ -52,8 +52,8 @@ class SanctuarySceneryPainter {
 
     // 2. Actual Sun (Light) / Crescent Moon & Stars (Dark) in upper sky
     final celestialCenter = Offset(
-      w * 0.80,
-      (farY * 0.28).clamp(32.0, farY - 46),
+      w * 0.18,
+      (farY * 0.28).clamp(36.0, farY - 46),
     );
     final haloRadius = w * 0.26;
     canvas.drawCircle(
@@ -86,7 +86,7 @@ class SanctuarySceneryPainter {
       final starPaint = Paint()
         ..color = const Color(0xFFE2EDE6).withValues(alpha: 0.45 * t * opacityScale);
       for (final pos in [
-        Offset(w * 0.14, farY * 0.20),
+        Offset(w * 0.42, farY * 0.18),
         Offset(w * 0.32, farY * 0.15),
         Offset(w * 0.52, farY * 0.25),
         Offset(w * 0.66, farY * 0.14),
@@ -128,8 +128,8 @@ class SanctuarySceneryPainter {
         canvas.drawPath(path, cloudPaint);
       }
 
-      drawFluffyCloud(w * 0.22 + drift * 0.6, (farY * 0.32).clamp(26.0, farY - 40), 1.05);
-      drawFluffyCloud(w * 0.54 - drift * 0.4, (farY * 0.20).clamp(20.0, farY - 52), 0.82);
+      drawFluffyCloud(w * 0.44 + drift * 0.6, (farY * 0.32).clamp(26.0, farY - 40), 1.05);
+      drawFluffyCloud(w * 0.68 - drift * 0.4, (farY * 0.20).clamp(20.0, farY - 52), 0.82);
     }
 
     // 4. Layered Botanical Pine / Cypress Trees along the ridge
@@ -141,15 +141,27 @@ class SanctuarySceneryPainter {
 
       void drawBotanicalPine(double tx, double baseY, double s, double sway, Paint p) {
         final topX = tx + sway * s;
-        final tree = Path()
-          ..moveTo(topX, baseY - 38 * s)
-          ..cubicTo(topX + 6 * s, baseY - 28 * s, tx + 10 * s, baseY - 20 * s, tx + 8 * s, baseY - 15 * s)
-          ..cubicTo(tx + 14 * s, baseY - 10 * s, tx + 15 * s, baseY + 2 * s, tx + 10 * s, baseY + 6 * s)
-          ..lineTo(tx - 10 * s, baseY + 6 * s)
-          ..cubicTo(tx - 15 * s, baseY + 2 * s, tx - 14 * s, baseY - 10 * s, tx - 8 * s, baseY - 15 * s)
-          ..cubicTo(tx - 10 * s, baseY - 20 * s, topX - 6 * s, baseY - 28 * s, topX, baseY - 38 * s)
-          ..close();
-        canvas.drawPath(tree, p);
+        // Subtle trunk
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: Offset(tx, baseY + 2 * s), width: 3.4 * s, height: 10 * s),
+            Radius.circular(1.5 * s),
+          ),
+          Paint()..color = const Color(0xFF5C4B3B).withValues(alpha: (isDark ? 0.35 : 0.24) * t * opacityScale),
+        );
+        // Layered rounded botanical canopy
+        canvas.drawOval(
+          Rect.fromCenter(center: Offset(tx, baseY - 9 * s), width: 22 * s, height: 18 * s),
+          p,
+        );
+        canvas.drawOval(
+          Rect.fromCenter(center: Offset(tx + sway * 0.5 * s, baseY - 20 * s), width: 17 * s, height: 16 * s),
+          p,
+        );
+        canvas.drawOval(
+          Rect.fromCenter(center: Offset(topX, baseY - 30 * s), width: 11 * s, height: 13 * s),
+          p,
+        );
       }
 
       drawBotanicalPine(w * 0.08, farY + 4, 0.92, wave * 1.0, treeBack);

@@ -158,23 +158,51 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                         padding: EdgeInsets.symmetric(horizontal: 20),
                         child: LeaderboardSkeleton(),
                       )
-                    : ListView.separated(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 8,
-                        ),
-                        itemCount: entries.length + (entries.length <= 2 ? 1 : 0),
-                        separatorBuilder: (_, index) => index < entries.length - 1
-                            ? Divider(
-                                height: 1,
-                                thickness: 0.5,
-                                color: dividerColor,
-                              )
-                            : const SizedBox.shrink(),
-                        itemBuilder: (context, index) {
-                          if (index >= entries.length) {
-                            return Padding(
-                              padding: const EdgeInsets.only(top: 28),
+                    : ListView(
+                        physics: const ClampingScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                        children: [
+                          if (entries.isNotEmpty) ...[
+                            _buildTopThreePodium(
+                              entries.take(3).toList(),
+                              isDark: isDark,
+                              textPrimary: textPrimary,
+                              textSecondary: textSecondary,
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+                          if (entries.length > 3)
+                            Container(
+                              decoration: BoxDecoration(
+                                color: GameTheme.surfaceOf(isDark),
+                                borderRadius: BorderRadius.circular(GameRadius.lg),
+                                border: Border.all(color: dividerColor, width: 0.8),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: Column(
+                                children: [
+                                  for (int i = 3; i < entries.length; i++) ...[
+                                    if (i > 3)
+                                      Divider(
+                                        height: 1,
+                                        thickness: 0.5,
+                                        color: dividerColor,
+                                        indent: 56,
+                                      ),
+                                    _buildStandingsRow(
+                                      rank: i + 1,
+                                      entry: entries[i],
+                                      isDark: isDark,
+                                      textPrimary: textPrimary,
+                                      textSecondary: textSecondary,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          if (entries.length <= 2)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 20),
                               child: Center(
                                 child: Text(
                                   'Complete daily habits to earn XP for this week\'s standings.',
@@ -186,24 +214,142 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                   ),
                                 ),
                               ),
-                            );
-                          }
-                          final entry = entries[index];
-                          final rank = index + 1;
-                          return _buildStandingsRow(
-                            rank: rank,
-                            entry: entry,
-                            isDark: isDark,
-                            textPrimary: textPrimary,
-                            textSecondary: textSecondary,
-                          );
-                        },
+                            ),
+                        ],
                       ),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildTopThreePodium(
+    List<LeaderboardEntry> top, {
+    required bool isDark,
+    required Color textPrimary,
+    required Color textSecondary,
+  }) {
+    final primaryCol = GameTheme.primaryOf(isDark);
+    final border = GameTheme.borderOf(isDark);
+    final medalColors = [
+      const Color(0xFFE5BA5C),
+      const Color(0xFF9CA89F),
+      const Color(0xFFC98A5B),
+    ];
+
+    return Column(
+      children: [
+        for (int i = 0; i < top.length; i++) ...[
+          if (i > 0) const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: top[i].isCurrentUser
+                  ? GameTheme.selectedCardFill(isDark)
+                  : GameTheme.surfaceOf(isDark),
+              borderRadius: BorderRadius.circular(GameRadius.lg),
+              border: Border.all(
+                color: top[i].isCurrentUser ? primaryCol : border,
+                width: top[i].isCurrentUser ? 1.4 : 0.8,
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: medalColors[i].withValues(alpha: 0.18),
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    '${i + 1}',
+                    style: GameTextStyles.monoNumber(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: medalColors[i],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                UserAvatarBadge(
+                  presetId: top[i].isCurrentUser
+                      ? ref.watch(profileProvider).avatarPreset
+                      : UserAvatarBadge
+                          .presets[top[i].username.hashCode.abs() % UserAvatarBadge.presets.length]
+                          .id,
+                  size: 40,
+                  fallbackInitial: top[i].username,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              top[i].username,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                                color: textPrimary,
+                              ),
+                            ),
+                          ),
+                          if (top[i].isCurrentUser) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: primaryCol,
+                                borderRadius: BorderRadius.circular(GameRadius.pill),
+                              ),
+                              child: Text(
+                                'YOU',
+                                style: TextStyle(
+                                  fontFamily: GameTextStyles.bodyFamily,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: GameTheme.onPrimaryOf(isDark),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${top[i].petName} · Lv. ${top[i].petLevel}',
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.bodyFamily,
+                          fontSize: 12,
+                          color: textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  '${top[i].weeklyXp} XP',
+                  style: GameTextStyles.monoNumber(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: top[i].isCurrentUser ? primaryCol : textPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 

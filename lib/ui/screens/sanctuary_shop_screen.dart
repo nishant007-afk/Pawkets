@@ -181,7 +181,7 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -190,7 +190,7 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: isDark ? GameTheme.darkSurfaceCard : Colors.white,
+                  color: GameTheme.surfaceOf(isDark),
                   borderRadius: BorderRadius.circular(GameRadius.lg),
                   border: Border.all(color: border, width: 0.8),
                   boxShadow: [
@@ -235,7 +235,7 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Earn +5 for every habit ritual completed',
+                                'Earn +5 per completed habit',
                                 style: TextStyle(
                                   fontFamily: GameTextStyles.bodyFamily,
                                   fontSize: 12,
@@ -321,52 +321,27 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
 
               const SizedBox(height: 18),
 
-              // ── LISTING ITEMS ──────────────────────────────────────────
+              // ── PRODUCT CARDS ──────────────────────────────────────────
               for (int i = 0; i < filteredItems.length; i++) ...[
-                if (i > 0) Divider(height: 1, thickness: 0.6, color: border),
-                _buildShopRow(
-                  profile: profile,
-                  item: filteredItems[i],
-                  isDark: isDark,
-                  tp: tp,
-                  ts: ts,
-                  primaryCol: primaryCol,
-                  onPrimaryCol: onPrimaryCol,
-                ),
-              ],
-
-              const SizedBox(height: 24),
-
-              // ── FAIR PLAY & SANCTUARY PROMISE ──────────────────────────
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: primaryCol.withValues(alpha: isDark ? 0.10 : 0.06),
-                  borderRadius: BorderRadius.circular(GameRadius.md),
-                  border: Border.all(
-                    color: primaryCol.withValues(alpha: 0.2),
-                    width: 0.8,
+                Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: GameTheme.surfaceOf(isDark),
+                    borderRadius: BorderRadius.circular(GameRadius.lg),
+                    border: Border.all(color: border, width: 0.8),
+                  ),
+                  child: _buildShopRow(
+                    profile: profile,
+                    item: filteredItems[i],
+                    isDark: isDark,
+                    tp: tp,
+                    ts: ts,
+                    primaryCol: primaryCol,
+                    onPrimaryCol: onPrimaryCol,
                   ),
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.info_outline_rounded, size: 18, color: primaryCol),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Sanctuary shop items are cosmetic, motivational, and protective. Leaderboard standing is earned strictly through real habit consistency.',
-                        style: TextStyle(
-                          fontFamily: GameTextStyles.bodyFamily,
-                          fontSize: 11.5,
-                          height: 1.4,
-                          color: ts,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              ],
             ],
           ),
         ),
@@ -397,7 +372,7 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
           decoration: BoxDecoration(
             color: selected
                 ? primaryCol
-                : (isDark ? GameTheme.darkSurfaceCard : Colors.white),
+                : (GameTheme.surfaceOf(isDark)),
             borderRadius: BorderRadius.circular(GameRadius.pill),
             border: Border.all(
               color: selected ? primaryCol : border,
