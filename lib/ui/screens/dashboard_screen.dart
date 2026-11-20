@@ -1249,7 +1249,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 ],
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: MediaQuery.paddingOf(context).bottom + 96),
           ],
         ),
     );
