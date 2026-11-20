@@ -417,7 +417,7 @@ class PetPainter extends CustomPainter {
         end: Alignment.bottomCenter,
         colors: [
           innerColor.withValues(alpha: 0.88),
-          Color.lerp(innerColor, const Color(0xFF0F172A), 0.45)!,
+          Color.lerp(innerColor, const Color(0xFF233028), 0.45)!,
         ],
       ).createShader(innerBounds);
 
@@ -509,7 +509,7 @@ class PetPainter extends CustomPainter {
 
     if (showClaws) {
       final cPaint = Paint()
-        ..color = clawColor ?? const Color(0xFF0F172A)
+        ..color = clawColor ?? const Color(0xFF233028)
         ..strokeWidth = 1.4
         ..strokeCap = StrokeCap.round;
       for (double offset in [-0.20, 0.0, 0.20]) {
@@ -1420,7 +1420,7 @@ class PetPainter extends CustomPainter {
     final basePaint = Paint()..color = species.baseColor;
     final secondaryPaint = Paint()..color = species.secondaryColor;
     final whitePaint = Paint()..color = const Color(0xFFF8FAFC);
-    final darkPaint = Paint()..color = const Color(0xFF0F172A);
+    final darkPaint = Paint()..color = const Color(0xFF233028);
 
     final nestPaint = Paint()
       ..color = const Color(0xFF854D0E).withValues(alpha: 0.75)
@@ -1771,7 +1771,7 @@ class PetPainter extends CustomPainter {
     final basePaint = Paint()..color = species.baseColor;
     final secondaryPaint = Paint()..color = species.secondaryColor;
     final whitePaint = Paint()..color = const Color(0xFFF8FAFC);
-    final darkPaint = Paint()..color = const Color(0xFF0F172A);
+    final darkPaint = Paint()..color = const Color(0xFF233028);
 
     switch (species) {
       case PetSpecies.stormEagle:
@@ -2050,7 +2050,7 @@ class PetPainter extends CustomPainter {
     final eaglePaint = _volumetricPaint(
       bodyBounds,
       species.baseColor,
-      shadowColor: const Color(0xFF0F172A),
+      shadowColor: const Color(0xFF233028),
     );
 
     if (isAdult) {
@@ -2273,7 +2273,7 @@ class PetPainter extends CustomPainter {
 
       // Black claw tips
       final clawPaint = Paint()
-        ..color = const Color(0xFF0F172A)
+        ..color = const Color(0xFF233028)
         ..strokeWidth = 2.0
         ..strokeCap = StrokeCap.round;
       canvas.drawLine(
@@ -2364,7 +2364,7 @@ class PetPainter extends CustomPainter {
 
         // Wing Bone Phalanges
         final bonePaint = Paint()
-          ..color = const Color(0xFF0F172A)
+          ..color = const Color(0xFF233028)
           ..strokeWidth = 2.4
           ..strokeCap = StrokeCap.round
           ..style = PaintingStyle.stroke;
@@ -2444,7 +2444,7 @@ class PetPainter extends CustomPainter {
           )
           ..lineTo(headCenter.dx + dir * u * 1.0, headCenter.dy - u * 2.5)
           ..close();
-        canvas.drawPath(hornPath, Paint()..color = const Color(0xFF0F172A));
+        canvas.drawPath(hornPath, Paint()..color = const Color(0xFF233028));
 
         // Glowing Horn Tip Rune
         canvas.drawCircle(
@@ -2524,7 +2524,7 @@ class PetPainter extends CustomPainter {
 
       if (isAdult) {
         final talonPaint = Paint()
-          ..color = const Color(0xFF0F172A)
+          ..color = const Color(0xFF233028)
           ..strokeWidth = 2.6
           ..strokeCap = StrokeCap.round;
         canvas.drawLine(
@@ -2760,7 +2760,7 @@ class PetPainter extends CustomPainter {
     final stonePaint = _volumetricPaint(
       bodyBounds,
       species.baseColor,
-      shadowColor: const Color(0xFF0F172A),
+      shadowColor: const Color(0xFF233028),
     );
 
     if (isAdult) {
@@ -2850,7 +2850,7 @@ class PetPainter extends CustomPainter {
     final headStone = _volumetricPaint(
       headBounds,
       species.baseColor,
-      shadowColor: const Color(0xFF0F172A),
+      shadowColor: const Color(0xFF233028),
     );
     final headPath = Path()
       ..moveTo(headCenter.dx, headCenter.dy - u * (isAdult ? 2.8 : 2.2))
@@ -2959,7 +2959,7 @@ class PetPainter extends CustomPainter {
     final lynxPaint = _volumetricPaint(
       bodyBounds,
       species.baseColor,
-      shadowColor: const Color(0xFF0F172A),
+      shadowColor: const Color(0xFF233028),
     );
 
     if (isAdult) {
@@ -3049,7 +3049,7 @@ class PetPainter extends CustomPainter {
       ),
       u * (isAdult ? 3.4 : 2.6),
       species.baseColor,
-      const Color(0xFF0F172A),
+      const Color(0xFF233028),
     );
     _paintRealisticEar(
       canvas,
@@ -3060,7 +3060,7 @@ class PetPainter extends CustomPainter {
       ),
       u * (isAdult ? 3.4 : 2.6),
       species.baseColor,
-      const Color(0xFF0F172A),
+      const Color(0xFF233028),
     );
 
     // Contoured Lynx Head
@@ -3072,7 +3072,7 @@ class PetPainter extends CustomPainter {
     final headPaint = _volumetricPaint(
       headBounds,
       species.baseColor,
-      shadowColor: const Color(0xFF0F172A),
+      shadowColor: const Color(0xFF233028),
     );
     final headPath = _buildOrganicHead(
       headCenter,
@@ -3622,7 +3622,7 @@ class PetPainter extends CustomPainter {
         ..lineTo(headCenter.dx + dir * u * 3.6, headCenter.dy - earH)
         ..lineTo(headCenter.dx + dir * u * 4.4, headCenter.dy - earH + u * 1.8)
         ..close();
-      canvas.drawPath(tipPath, Paint()..color = const Color(0xFF0F172A));
+      canvas.drawPath(tipPath, Paint()..color = const Color(0xFF233028));
     }
 
     // Angular Diamond/Triangular Fox Face
@@ -3689,7 +3689,7 @@ class PetPainter extends CustomPainter {
       u * 3.0,
       u * 2.1,
       white.color,
-      noseColor: const Color(0xFF0F172A),
+      noseColor: const Color(0xFF233028),
     );
 
     // Slender Fox Limbs and Realistic Stocking Paws
@@ -3848,7 +3848,7 @@ class PetPainter extends CustomPainter {
       u * 4.4,
       u * 2.8,
       const Color(0xFFCBD5E1),
-      noseColor: const Color(0xFF0F172A),
+      noseColor: const Color(0xFF233028),
     );
 
     // Bear Limbs & Realistic Paws

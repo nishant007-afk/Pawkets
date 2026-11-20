@@ -708,6 +708,7 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<bool> signInWithGoogle({
     required String googleEmail,
     required String googleDisplayName,
+    String? googleUserId,
   }) async {
     final cleanEmail = googleEmail.trim().toLowerCase();
     final cleanName = googleDisplayName.trim().isNotEmpty
@@ -735,11 +736,12 @@ class AuthNotifier extends Notifier<AuthState> {
       targetUser = AuthUser.fromJson(db[cleanEmail]!)
           .copyWith(lastLoginAt: DateTime.now(), displayName: cleanName);
     } else {
-      // Restore only when this device still holds the account's cloud
-      // ownership secret. Google accounts have no password from which the
-      // secret could be re-derived, so a device without the stored secret
-      // starts fresh rather than silently claiming someone else's backup.
-      final storedSecret = await storage.loadOwnerSecret(cleanEmail);
+      // Derive a deterministic owner secret from the verified Google account ID
+      // so users can recover their cloud backup across reinstalls/devices.
+      final derivedGoogleSecret = (googleUserId != null && googleUserId.isNotEmpty)
+          ? SecurityUtils.deriveOwnerSecret(cleanEmail, 'google_oauth:$googleUserId')
+          : null;
+      final storedSecret = (await storage.loadOwnerSecret(cleanEmail)) ?? derivedGoogleSecret;
       if (storedSecret != null) {
         try {
           cloudData = await ref
@@ -798,10 +800,10 @@ class AuthNotifier extends Notifier<AuthState> {
     await storage.saveHasSelectedStarterPet(true);
     await storage.saveHasSeenTutorial(true);
     if (await storage.loadOwnerSecret(cleanEmail) == null) {
-      await storage.saveOwnerSecret(
-        cleanEmail,
-        SecurityUtils.randomOwnerSecret(),
-      );
+      final fallbackSecret = (googleUserId != null && googleUserId.isNotEmpty)
+          ? SecurityUtils.deriveOwnerSecret(cleanEmail, 'google_oauth:$googleUserId')
+          : SecurityUtils.randomOwnerSecret();
+      await storage.saveOwnerSecret(cleanEmail, fallbackSecret);
     }
     final signedInGoogleProfile = storage.loadProfile();
     if (signedInGoogleProfile.id != 'profile_$cleanEmail') {

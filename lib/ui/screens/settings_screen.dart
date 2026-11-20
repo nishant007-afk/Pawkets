@@ -243,40 +243,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     },
                   ),
                 ),
-                _buildHairlineDivider(isDark),
-                _buildCleanTile(
-                  icon: Icons.notifications_none_rounded,
-                  title: 'Send test notification',
-                  isDark: isDark,
-                  tp: tp,
-                  ts: ts,
-                  onTap: () async {
-                    FeedbackService.lightTap();
-                    final sent = await NotificationService.showPushNotification(
-                      id: 999001,
-                      title: 'Pawkets Reminder',
-                      body: 'Your companion is waiting for today\'s check-in.',
-                    );
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          behavior: SnackBarBehavior.floating,
-                          content: Text(
-                            sent
-                                ? 'Test notification sent.'
-                                : 'Notifications are blocked in system settings.',
-                          ),
-                          duration: const Duration(seconds: 3),
-                        ),
-                      );
-                    }
-                  },
-                  trailing: Icon(
-                    Icons.chevron_right_rounded,
-                    size: 20,
-                    color: tm,
-                  ),
-                ),
+
                 _buildHairlineDivider(isDark),
                 _buildCleanTile(
                   icon: Icons.volume_up_outlined,

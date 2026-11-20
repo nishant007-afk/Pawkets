@@ -254,7 +254,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
               height: 1.4,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           ...HabitTemplates.templates.map((template) {
             final isDark = Theme.of(context).brightness == Brightness.dark;
             final primaryCol = GameTheme.primaryOf(isDark);
@@ -895,7 +895,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                   ),
                 ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
 
                 // ── 1-Tap Popular Starters ─────────────────────────────
                 SingleChildScrollView(

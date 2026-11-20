@@ -5,9 +5,9 @@ import '../../core/theme/game_theme.dart';
 
 enum MascotMood { calm, waving, curious, happy, cheering }
 
-/// Pip — the recognizable Botanical Sage mascot of Pawkets.
-/// Features a rounded forest-sage silhouette, warm cream face mask,
-/// expressive blinking eyes, rosy cheeks, and a signature two-leaf sprout.
+/// Pip — the Botanical Sage Penguin mascot of Pawkets.
+/// Rounded sage-pine penguin silhouette, heart-shaped warm cream face & belly,
+/// expressive blinking eyes, cute amber beak, waving flipper, and a tiny head sprout.
 class PawketsMascot extends StatefulWidget {
   final double size;
   final MascotMood mood;
@@ -33,7 +33,7 @@ class _PawketsMascotState extends State<PawketsMascot>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 3600),
+      duration: const Duration(milliseconds: 3400),
     );
     if (widget.animate) {
       _ctrl.repeat();
@@ -62,13 +62,12 @@ class _PawketsMascotState extends State<PawketsMascot>
       animation: _ctrl,
       builder: (context, _) {
         final t = widget.animate ? _ctrl.value : 0.0;
-        final bob = math.sin(t * math.pi * 2) * (widget.size * 0.022);
-        // Natural quick blink around t = 0.78..0.84
+        final bob = math.sin(t * math.pi * 2) * (widget.size * 0.02);
         final isBlinking = t > 0.78 && t < 0.84;
-        final leafSway = math.sin(t * math.pi * 2 + 0.6) * 0.08;
+        final leafSway = math.sin(t * math.pi * 2 + 0.5) * 0.07;
         final waveAngle = widget.mood == MascotMood.waving ||
                 widget.mood == MascotMood.cheering
-            ? math.sin(t * math.pi * 4) * 0.18
+            ? math.sin(t * math.pi * 4) * 0.22
             : 0.0;
 
         return Transform.translate(
@@ -77,7 +76,7 @@ class _PawketsMascotState extends State<PawketsMascot>
             width: widget.size,
             height: widget.size,
             child: CustomPaint(
-              painter: _PawketsMascotPainter(
+              painter: _PenguinMascotPainter(
                 mood: widget.mood,
                 isBlinking: isBlinking,
                 leafSway: leafSway,
@@ -125,7 +124,7 @@ class MascotGuideBanner extends StatelessWidget {
               border: Border.all(color: border, width: 1.2),
               boxShadow: [
                 BoxShadow(
-                  color: GameTheme.borderBottomOf(isDark).withValues(alpha: 0.45),
+                  color: GameTheme.borderBottomOf(isDark).withValues(alpha: 0.4),
                   offset: const Offset(0, 2),
                   blurRadius: 0,
                 ),
@@ -153,13 +152,13 @@ class MascotGuideBanner extends StatelessWidget {
   }
 }
 
-class _PawketsMascotPainter extends CustomPainter {
+class _PenguinMascotPainter extends CustomPainter {
   final MascotMood mood;
   final bool isBlinking;
   final double leafSway;
   final double waveAngle;
 
-  const _PawketsMascotPainter({
+  const _PenguinMascotPainter({
     required this.mood,
     required this.isBlinking,
     required this.leafSway,
@@ -172,272 +171,199 @@ class _PawketsMascotPainter extends CustomPainter {
     final h = size.height;
     final cx = w * 0.50;
 
-    // 1. Signature Sprout on head
-    canvas.save();
-    canvas.translate(cx, h * 0.25);
-    canvas.rotate(leafSway);
+    final sageTop = const Color(0xFF5D926C);
+    final sageMid = const Color(0xFF457554);
+    final sageDeep = const Color(0xFF2F543A);
+    final cream = const Color(0xFFF7F8F3);
+    final amber = const Color(0xFFE59D3C);
+    final amberDark = const Color(0xFFC87D22);
 
-    final stemPaint = Paint()
-      ..color = const Color(0xFF355D41)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.042
-      ..strokeCap = StrokeCap.round;
+    // 1. Signature tiny two-leaf botanical sprout on penguin crown
+    canvas.save();
+    canvas.translate(cx, h * 0.22);
+    canvas.rotate(leafSway);
     canvas.drawPath(
       Path()
         ..moveTo(0, 0)
-        ..quadraticBezierTo(-w * 0.015, -h * 0.09, 0, -h * 0.16),
-      stemPaint,
+        ..quadraticBezierTo(-w * 0.01, -h * 0.07, 0, -h * 0.13),
+      Paint()
+        ..color = sageDeep
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.036
+        ..strokeCap = StrokeCap.round,
     );
-
-    // Left sage leaf
     canvas.drawPath(
       Path()
-        ..moveTo(0, -h * 0.11)
-        ..cubicTo(-w * 0.12, -h * 0.12, -w * 0.17, -h * 0.19, -w * 0.12, -h * 0.22)
-        ..cubicTo(-w * 0.05, -h * 0.23, 0, -h * 0.17, 0, -h * 0.11)
+        ..moveTo(0, -h * 0.09)
+        ..cubicTo(-w * 0.11, -h * 0.10, -w * 0.14, -h * 0.16, -w * 0.09, -h * 0.19)
+        ..cubicTo(-w * 0.03, -h * 0.19, 0, -h * 0.14, 0, -h * 0.09)
         ..close(),
       Paint()..color = const Color(0xFF83B891),
     );
-
-    // Right golden-amber sprout leaf
     canvas.drawPath(
       Path()
-        ..moveTo(0, -h * 0.13)
-        ..cubicTo(w * 0.11, -h * 0.15, w * 0.16, -h * 0.22, w * 0.11, -h * 0.24)
-        ..cubicTo(w * 0.04, -h * 0.24, 0, -h * 0.19, 0, -h * 0.13)
+        ..moveTo(0, -h * 0.11)
+        ..cubicTo(w * 0.10, -h * 0.12, w * 0.13, -h * 0.18, w * 0.08, -h * 0.20)
+        ..cubicTo(w * 0.03, -h * 0.20, 0, -h * 0.15, 0, -h * 0.11)
         ..close(),
       Paint()..color = const Color(0xFFE5BA5C),
     );
     canvas.restore();
 
-    // 2. Cute rounded tufted ears
-    final sageBody = const Color(0xFF4A7C59);
-    final sageHighlight = const Color(0xFF639973);
-    final sageDeep = const Color(0xFF355D41);
-
-    void drawEar(double dir) {
-      final ear = Path()
-        ..moveTo(cx + dir * w * 0.16, h * 0.30)
-        ..quadraticBezierTo(
-          cx + dir * w * 0.35,
-          h * 0.16,
-          cx + dir * w * 0.36,
-          h * 0.34,
-        )
-        ..quadraticBezierTo(
-          cx + dir * w * 0.35,
-          h * 0.44,
-          cx + dir * w * 0.24,
-          h * 0.45,
-        )
-        ..close();
-      canvas.drawPath(ear, Paint()..color = sageBody);
-      canvas.drawCircle(
-        Offset(cx + dir * w * 0.28, h * 0.31),
-        w * 0.045,
-        Paint()..color = const Color(0xFFA7CCB2),
-      );
-    }
-
-    drawEar(-1);
-    drawEar(1);
-
-    // 3. Waving / cheering little wing-paw on the right
-    if (mood == MascotMood.waving || mood == MascotMood.cheering) {
-      canvas.save();
-      canvas.translate(cx + w * 0.31, h * 0.65);
-      canvas.rotate(-0.55 + waveAngle);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(
-            center: Offset(w * 0.05, -h * 0.04),
-            width: w * 0.17,
-            height: h * 0.11,
-          ),
-          Radius.circular(w * 0.06),
-        ),
-        Paint()..color = sageDeep,
-      );
-      canvas.restore();
-    }
-
-    // 4. Rounded chubby botanical body/head silhouette
-    final bodyRect = Rect.fromCenter(
-      center: Offset(cx, h * 0.57),
-      width: w * 0.68,
-      height: h * 0.64,
+    // 2. Cute webbed penguin feet (underneath body)
+    final footPaint = Paint()..color = amberDark;
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(cx - w * 0.13, h * 0.87),
+        width: w * 0.15,
+        height: h * 0.07,
+      ),
+      footPaint,
     );
-    final bodyPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [sageHighlight, sageBody, sageDeep],
-        stops: const [0.0, 0.55, 1.0],
-      ).createShader(bodyRect);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(cx + w * 0.13, h * 0.87),
+        width: w * 0.15,
+        height: h * 0.07,
+      ),
+      footPaint,
+    );
 
+    // 3. Left & Right Penguin Flippers
+    // Left flipper (resting gently)
+    canvas.save();
+    canvas.translate(cx - w * 0.29, h * 0.56);
+    canvas.rotate(0.32);
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(-w * 0.03, h * 0.06), width: w * 0.12, height: h * 0.24),
+      Paint()..color = sageDeep,
+    );
+    canvas.restore();
+
+    // Right flipper (waves in waving/cheering mood!)
+    canvas.save();
+    canvas.translate(cx + w * 0.29, h * 0.56);
+    final isWaving = mood == MascotMood.waving || mood == MascotMood.cheering;
+    canvas.rotate(isWaving ? (-0.95 + waveAngle) : -0.32);
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(w * 0.03, h * 0.05), width: w * 0.12, height: h * 0.24),
+      Paint()..color = sageDeep,
+    );
+    canvas.restore();
+
+    // 4. Rounded Pear/Egg Penguin Body
     final bodyPath = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(bodyRect, Radius.circular(w * 0.31)),
-      );
-    canvas.drawPath(bodyPath, bodyPaint);
+      ..moveTo(cx, h * 0.20)
+      ..cubicTo(cx + w * 0.28, h * 0.20, cx + w * 0.34, h * 0.44, cx + w * 0.33, h * 0.64)
+      ..cubicTo(cx + w * 0.32, h * 0.82, cx + w * 0.18, h * 0.87, cx, h * 0.87)
+      ..cubicTo(cx - w * 0.18, h * 0.87, cx - w * 0.32, h * 0.82, cx - w * 0.33, h * 0.64)
+      ..cubicTo(cx - w * 0.34, h * 0.44, cx - w * 0.28, h * 0.20, cx, h * 0.20)
+      ..close();
 
-    // 5. Warm Cream Face Mask (Duo-inspired high-contrast readable face)
-    final maskColor = const Color(0xFFF6F7F2);
-    final maskPaint = Paint()..color = maskColor;
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(cx - w * 0.125, h * 0.50),
-        width: w * 0.27,
-        height: h * 0.25,
-      ),
-      maskPaint,
-    );
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(cx + w * 0.125, h * 0.50),
-        width: w * 0.27,
-        height: h * 0.25,
-      ),
-      maskPaint,
-    );
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(cx, h * 0.62),
-        width: w * 0.44,
-        height: h * 0.28,
-      ),
-      maskPaint,
+    canvas.drawPath(
+      bodyPath,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [sageTop, sageMid, sageDeep],
+          stops: const [0.0, 0.58, 1.0],
+        ).createShader(Rect.fromLTWH(0, h * 0.20, w, h * 0.68)),
     );
 
-    // Little sage belly leaf badge
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(cx, h * 0.77),
-        width: w * 0.10,
-        height: h * 0.06,
-      ),
-      Paint()..color = const Color(0xFFD5E6D9),
-    );
+    // 5. Classic Penguin Heart-Shaped Face Mask + Rounded Cream Belly
+    final bellyPath = Path()
+      ..moveTo(cx, h * 0.36)
+      // Right brow curve
+      ..cubicTo(cx + w * 0.08, h * 0.28, cx + w * 0.23, h * 0.31, cx + w * 0.23, h * 0.46)
+      ..cubicTo(cx + w * 0.23, h * 0.52, cx + w * 0.25, h * 0.58, cx + w * 0.24, h * 0.68)
+      ..cubicTo(cx + w * 0.22, h * 0.80, cx + w * 0.12, h * 0.84, cx, h * 0.84)
+      ..cubicTo(cx - w * 0.12, h * 0.84, cx - w * 0.22, h * 0.80, cx - w * 0.24, h * 0.68)
+      ..cubicTo(cx - w * 0.25, h * 0.58, cx - w * 0.23, h * 0.52, cx - w * 0.23, h * 0.46)
+      // Left brow curve
+      ..cubicTo(cx - w * 0.23, h * 0.31, cx - w * 0.08, h * 0.28, cx, h * 0.36)
+      ..close();
+    canvas.drawPath(bellyPath, Paint()..color = cream);
 
-    // 6. Rosy apricot cheeks
+    // 6. Rosy Apricot Cheeks
     final cheekPaint = Paint()
       ..color = const Color(0xFFE79C8D).withValues(alpha: 0.55);
     canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(cx - w * 0.20, h * 0.59),
-        width: w * 0.09,
-        height: h * 0.055,
-      ),
+      Rect.fromCenter(center: Offset(cx - w * 0.165, h * 0.51), width: w * 0.085, height: h * 0.05),
       cheekPaint,
     );
     canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(cx + w * 0.20, h * 0.59),
-        width: w * 0.09,
-        height: h * 0.055,
-      ),
+      Rect.fromCenter(center: Offset(cx + w * 0.165, h * 0.51), width: w * 0.085, height: h * 0.05),
       cheekPaint,
     );
 
-    // 7. Expressive Eyes
+    // 7. Expressive Penguin Eyes
     final ink = const Color(0xFF1E2420);
     if (isBlinking || mood == MascotMood.happy || mood == MascotMood.cheering) {
       final arcPaint = Paint()
         ..color = ink
         ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.034
+        ..strokeWidth = w * 0.032
         ..strokeCap = StrokeCap.round;
 
       if (isBlinking) {
-        canvas.drawLine(
-          Offset(cx - w * 0.18, h * 0.50),
-          Offset(cx - w * 0.07, h * 0.50),
-          arcPaint,
-        );
-        canvas.drawLine(
-          Offset(cx + w * 0.07, h * 0.50),
-          Offset(cx + w * 0.18, h * 0.50),
-          arcPaint,
-        );
+        canvas.drawLine(Offset(cx - w * 0.16, h * 0.44), Offset(cx - w * 0.07, h * 0.44), arcPaint);
+        canvas.drawLine(Offset(cx + w * 0.07, h * 0.44), Offset(cx + w * 0.16, h * 0.44), arcPaint);
       } else {
-        // Happy curved arcs
         canvas.drawPath(
           Path()
-            ..moveTo(cx - w * 0.18, h * 0.51)
-            ..quadraticBezierTo(cx - w * 0.125, h * 0.44, cx - w * 0.07, h * 0.51),
+            ..moveTo(cx - w * 0.165, h * 0.45)
+            ..quadraticBezierTo(cx - w * 0.115, h * 0.39, cx - w * 0.065, h * 0.45),
           arcPaint,
         );
         canvas.drawPath(
           Path()
-            ..moveTo(cx + w * 0.07, h * 0.51)
-            ..quadraticBezierTo(cx + w * 0.125, h * 0.44, cx + w * 0.18, h * 0.51),
+            ..moveTo(cx + w * 0.065, h * 0.45)
+            ..quadraticBezierTo(cx + w * 0.115, h * 0.39, cx + w * 0.165, h * 0.45),
           arcPaint,
         );
       }
     } else {
       void drawEye(double ex, double ey) {
-        canvas.drawCircle(Offset(ex, ey), w * 0.068, Paint()..color = ink);
-        // Crisp primary catchlight
+        canvas.drawCircle(Offset(ex, ey), w * 0.062, Paint()..color = ink);
         canvas.drawCircle(
-          Offset(ex - w * 0.022, ey - h * 0.022),
-          w * 0.024,
+          Offset(ex - w * 0.020, ey - h * 0.020),
+          w * 0.022,
           Paint()..color = Colors.white,
         );
-        // Secondary tiny sparkle
         canvas.drawCircle(
-          Offset(ex + w * 0.020, ey + h * 0.020),
-          w * 0.011,
-          Paint()..color = Colors.white.withValues(alpha: 0.75),
+          Offset(ex + w * 0.018, ey + h * 0.018),
+          w * 0.010,
+          Paint()..color = Colors.white.withValues(alpha: 0.78),
         );
       }
 
-      final eyeY = mood == MascotMood.curious ? h * 0.49 : h * 0.50;
-      drawEye(cx - w * 0.125, eyeY);
-      drawEye(cx + w * 0.125, eyeY);
+      final eyeY = mood == MascotMood.curious ? h * 0.43 : h * 0.44;
+      drawEye(cx - w * 0.115, eyeY);
+      drawEye(cx + w * 0.115, eyeY);
     }
 
-    // 8. Cute warm amber beak/nose + gentle smile
-    final nosePath = Path()
-      ..moveTo(cx - w * 0.038, h * 0.55)
-      ..lineTo(cx + w * 0.038, h * 0.55)
-      ..quadraticBezierTo(cx, h * 0.60, cx - w * 0.038, h * 0.55)
+    // 8. Cute Rounded Penguin Beak
+    final beakPath = Path()
+      ..moveTo(cx - w * 0.068, h * 0.49)
+      ..quadraticBezierTo(cx, h * 0.45, cx + w * 0.068, h * 0.49)
+      ..quadraticBezierTo(cx, h * 0.57, cx - w * 0.068, h * 0.49)
       ..close();
-    canvas.drawPath(nosePath, Paint()..color = const Color(0xFFD9943B));
-
-    final smilePaint = Paint()
-      ..color = ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.024
-      ..strokeCap = StrokeCap.round;
+    canvas.drawPath(beakPath, Paint()..color = amber);
     canvas.drawPath(
       Path()
-        ..moveTo(cx - w * 0.055, h * 0.61)
-        ..quadraticBezierTo(cx, h * 0.65, cx + w * 0.055, h * 0.61),
-      smilePaint,
-    );
-
-    // 9. Tiny grounded feet
-    final footPaint = Paint()..color = const Color(0xFFD9943B);
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(cx - w * 0.12, h * 0.88),
-        width: w * 0.11,
-        height: h * 0.055,
-      ),
-      footPaint,
-    );
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(cx + w * 0.12, h * 0.88),
-        width: w * 0.11,
-        height: h * 0.055,
-      ),
-      footPaint,
+        ..moveTo(cx - w * 0.052, h * 0.505)
+        ..quadraticBezierTo(cx, h * 0.555, cx + w * 0.052, h * 0.505),
+      Paint()
+        ..color = amberDark
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.014
+        ..strokeCap = StrokeCap.round,
     );
   }
 
   @override
-  bool shouldRepaint(covariant _PawketsMascotPainter oldDelegate) =>
+  bool shouldRepaint(covariant _PenguinMascotPainter oldDelegate) =>
       oldDelegate.mood != mood ||
       oldDelegate.isBlinking != isBlinking ||
       oldDelegate.leafSway != leafSway ||

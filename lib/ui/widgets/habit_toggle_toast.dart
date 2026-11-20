@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/game_theme.dart';
+import 'streak_badge.dart';
 import '../../models/habit.dart';
 import '../../providers/app_providers.dart';
 import '../dialogs/milestone_celebration.dart';
@@ -109,13 +110,17 @@ class HabitToggleFeedback {
                     color: badgeColor.withValues(alpha: 0.15),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(
-                    showStreak
-                        ? Icons.local_fire_department_rounded
-                        : Icons.check_rounded,
-                    color: badgeColor,
-                    size: 18,
-                  ),
+                  child: showStreak
+                      ? BurningFlame(
+                          streakDays: widget.streak,
+                          size: 18,
+                          showOuterGlow: false,
+                        )
+                      : Icon(
+                          Icons.check_rounded,
+                          color: badgeColor,
+                          size: 18,
+                        ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
