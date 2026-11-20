@@ -1376,8 +1376,33 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     Color textSecondary,
   ) {
     final isSelected = _chosenXp == xp;
-    final primaryCol = GameTheme.primaryOf(isDark);
-    final onPrimaryCol = GameTheme.onPrimaryOf(isDark);
+
+    Color bg;
+    Color border;
+    Color fg;
+
+    if (isSelected) {
+      if (xp == GameConstants.xpEasy) {
+        // Easy: Light Green
+        bg = isDark ? const Color(0xFF1B3828) : const Color(0xFFE8F5E9);
+        border = isDark ? const Color(0xFF2E7D32) : const Color(0xFF81C784);
+        fg = isDark ? const Color(0xFF86EFAC) : const Color(0xFF1B5E20);
+      } else if (xp == GameConstants.xpMedium) {
+        // Medium: Light Yellow
+        bg = isDark ? const Color(0xFF382E14) : const Color(0xFFFEF9C3);
+        border = isDark ? const Color(0xFFCA8A04) : const Color(0xFFFACC15);
+        fg = isDark ? const Color(0xFFFDE047) : const Color(0xFF854D0E);
+      } else {
+        // Hard: Light Red
+        bg = isDark ? const Color(0xFF381A1A) : const Color(0xFFFEE2E2);
+        border = isDark ? const Color(0xFFDC2626) : const Color(0xFFF87171);
+        fg = isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B);
+      }
+    } else {
+      bg = GameTheme.surfaceOf(isDark);
+      border = GameTheme.borderOf(isDark);
+      fg = textSecondary;
+    }
 
     return Expanded(
       child: GestureDetector(
@@ -1389,12 +1414,11 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: isSelected ? primaryCol : GameTheme.surfaceOf(isDark),
+            color: bg,
             borderRadius: BorderRadius.circular(GameRadius.md),
             border: Border.all(
-              color:
-                  isSelected ? Colors.transparent : GameTheme.borderOf(isDark),
-              width: 1.0,
+              color: border,
+              width: isSelected ? 1.4 : 1.0,
             ),
           ),
           alignment: Alignment.center,
@@ -1404,7 +1428,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
               fontFamily: GameTextStyles.bodyFamily,
               fontSize: 12.5,
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              color: isSelected ? onPrimaryCol : textPrimary,
+              color: fg,
             ),
           ),
         ),

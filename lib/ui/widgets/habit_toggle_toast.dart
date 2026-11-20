@@ -84,7 +84,7 @@ class HabitToggleFeedback {
       final toastTitleCol = GameTheme.textPrimaryOf(isDark);
       final toastSubCol = GameTheme.textSecondaryOf(isDark);
       final badgeColor = showStreak
-          ? GameTheme.amberText(isDark)
+          ? const Color(0xFFEA580C)
           : GameTheme.primaryOf(isDark);
 
       messenger

@@ -100,8 +100,8 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
             label: 'Home',
           ),
           PawketsNavItem(
-            icon: Icons.calendar_today_outlined,
-            activeIcon: Icons.calendar_today_rounded,
+            icon: Icons.calendar_month_outlined,
+            activeIcon: Icons.calendar_month_rounded,
             label: 'Routines',
             badge: habitsBadge,
           ),

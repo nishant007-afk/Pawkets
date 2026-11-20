@@ -777,7 +777,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 Expanded(
                   child: _buildStatItem(
                     icon: Icons.local_fire_department_outlined,
-                    iconColor: GameTheme.amberText(isDark),
+                    iconColor: const Color(0xFFEA580C),
                     value: '${maxStreak}d',
                     label: 'Streak',
                     tp: tp,

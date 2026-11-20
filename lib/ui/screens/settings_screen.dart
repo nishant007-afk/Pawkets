@@ -423,7 +423,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _buildCleanTile(
                   icon: Icons.info_outline_rounded,
                   title: 'App version',
-                  subtitle: '1.2.0 (Build 60)',
+                  subtitle: '1.2.0 (Build 61)',
                   tp: tp,
                   ts: ts,
                   trailing: Container(

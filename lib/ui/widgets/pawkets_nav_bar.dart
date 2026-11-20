@@ -81,8 +81,8 @@ class PawketsNavBar extends StatelessWidget {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
                     curve: Curves.easeOutCubic,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: selected ? 18 : 12,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
@@ -91,15 +91,17 @@ class PawketsNavBar extends StatelessWidget {
                     ),
                     child: Stack(
                       clipBehavior: Clip.none,
+                      alignment: Alignment.center,
                       children: [
-                        AnimatedScale(
-                          scale: selected ? 1.08 : 1.0,
-                          duration: const Duration(milliseconds: 180),
-                          curve: Curves.easeOutBack,
-                          child: Icon(
-                            selected ? item.activeIcon : item.icon,
-                            size: 24,
-                            color: selected ? activeColor : inactiveColor,
+                        SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: Center(
+                            child: Icon(
+                              selected ? item.activeIcon : item.icon,
+                              size: 24,
+                              color: selected ? activeColor : inactiveColor,
+                            ),
                           ),
                         ),
                         if (item.badge != null && item.badge! > 0)
