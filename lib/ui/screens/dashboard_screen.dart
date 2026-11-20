@@ -11,6 +11,7 @@ import '../../providers/app_providers.dart';
 import '../../core/theme/game_theme.dart';
 import '../widgets/sanctuary_scenery_painter.dart';
 import '../widgets/pet_canvas.dart';
+import '../widgets/pawkets_icons.dart';
 import '../widgets/streak_badge.dart';
 import '../widgets/pet_evolution_dialog.dart';
 import '../widgets/shimmer_skeleton.dart';
@@ -736,9 +737,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   if (pet.availableFoodXp > 0)
                     TactileButton(
                       text: 'Feed ${pet.name} (+${pet.availableFoodXp} XP)',
-                      icon: Icon(
-                        Icons.restaurant_rounded,
+                      icon: PawketsIcon(
+                        type: PawketsIconType.treats,
                         size: 18,
+                        filled: true,
                         color: GameTheme.onPrimaryOf(isDark),
                       ),
                       height: 48,
@@ -768,8 +770,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              Icons.restaurant_rounded,
+                            PawketsIcon(
+                              type: PawketsIconType.treats,
                               size: 16,
                               color: textMuted,
                             ),

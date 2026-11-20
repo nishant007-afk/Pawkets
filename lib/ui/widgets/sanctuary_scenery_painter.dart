@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/game_theme.dart';
 
-/// Draws a clean, serene Botanical Sage atmospheric backdrop for Auth & Home:
-/// luminous sky gradient, soft diffused sun/moon glow, and two silky rolling hills.
+/// Draws a calm Botanical Sage sanctuary landscape with an actual warm Sun (or Crescent Moon
+/// & stars at night), fluffy multi-puff clouds, layered botanical trees, and rolling sage hills.
 class SanctuarySceneryPainter {
   SanctuarySceneryPainter._();
 
@@ -23,93 +23,153 @@ class SanctuarySceneryPainter {
     final h = size.height;
     final t = reveal.clamp(0.0, 1.0);
     final wave = math.sin(phase * math.pi * 2);
+    final drift = (phase - 0.5) * 16.0;
     final sage = isDark ? GameTheme.primaryLight : GameTheme.primary;
     final baseCanvas = GameTheme.canvasOf(isDark);
-    final riseOffset = (1.0 - t) * 20.0;
+    final riseOffset = (1.0 - t) * 18.0;
 
-    // 1. Clean atmospheric sky wash
+    // 1. Atmospheric Sky Wash
     final skyPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: isDark
             ? [
-                const Color(0xFF0E1411),
-                const Color(0xFF14211A).withValues(alpha: 0.92 * opacityScale),
+                const Color(0xFF0E1612),
+                const Color(0xFF15241C).withValues(alpha: 0.92 * opacityScale),
                 baseCanvas,
               ]
             : [
-                const Color(0xFFE3EFE6).withValues(alpha: 0.90 * opacityScale),
-                const Color(0xFFEDF4EE).withValues(alpha: 0.70 * opacityScale),
+                const Color(0xFFDCEEE2).withValues(alpha: 0.95 * opacityScale),
+                const Color(0xFFEAF3EC).withValues(alpha: 0.80 * opacityScale),
                 baseCanvas,
               ],
-        stops: const [0.0, 0.48, 1.0],
+        stops: const [0.0, 0.52, 1.0],
       ).createShader(Rect.fromLTWH(0, 0, w, h));
     canvas.drawRect(Rect.fromLTWH(0, 0, w, h), skyPaint);
 
     final farY = h * horizonBias + riseOffset;
 
-    // 2. Soft diffused sun/moon glow (no harsh disc or distracting dots)
-    final glowCenter = Offset(w * 0.78, (farY * 0.34).clamp(28.0, farY - 36));
-    final glowRadius = w * 0.48;
+    // 2. Actual Sun (Light) / Crescent Moon & Stars (Dark) in upper sky
+    final celestialCenter = Offset(
+      w * 0.80,
+      (farY * 0.28).clamp(32.0, farY - 46),
+    );
+    final haloRadius = w * 0.26;
     canvas.drawCircle(
-      glowCenter,
-      glowRadius,
+      celestialCenter,
+      haloRadius,
       Paint()
         ..shader = RadialGradient(
           colors: [
-            (isDark ? const Color(0xFF73A983) : const Color(0xFFF3D58D))
-                .withValues(alpha: (isDark ? 0.16 : 0.24) * t * opacityScale),
+            (isDark ? const Color(0xFF9EB5A6) : const Color(0xFFF6D57E))
+                .withValues(alpha: (isDark ? 0.18 : 0.34) * t * opacityScale),
             Colors.transparent,
           ],
-        ).createShader(Rect.fromCircle(center: glowCenter, radius: glowRadius)),
+        ).createShader(Rect.fromCircle(center: celestialCenter, radius: haloRadius)),
     );
 
     if (isDark) {
       final moonPaint = Paint()
-        ..color = const Color(0xFFE3ECE6).withValues(alpha: 0.30 * t * opacityScale);
-      final moonCenter = Offset(w * 0.80, (farY * 0.28).clamp(24.0, farY - 48));
+        ..color = const Color(0xFFE6EFE9).withValues(alpha: 0.58 * t * opacityScale);
       final moonPath = Path.combine(
         PathOperation.difference,
-        Path()..addOval(Rect.fromCircle(center: moonCenter, radius: 10)),
-        Path()..addOval(Rect.fromCircle(center: moonCenter + const Offset(4.2, -3.2), radius: 9)),
+        Path()..addOval(Rect.fromCircle(center: celestialCenter, radius: 13)),
+        Path()
+          ..addOval(Rect.fromCircle(
+            center: celestialCenter + const Offset(5.0, -3.5),
+            radius: 11.5,
+          )),
       );
       canvas.drawPath(moonPath, moonPaint);
+
+      final starPaint = Paint()
+        ..color = const Color(0xFFE2EDE6).withValues(alpha: 0.45 * t * opacityScale);
+      for (final pos in [
+        Offset(w * 0.14, farY * 0.20),
+        Offset(w * 0.32, farY * 0.15),
+        Offset(w * 0.52, farY * 0.25),
+        Offset(w * 0.66, farY * 0.14),
+      ]) {
+        if (pos.dy < farY - 32) {
+          canvas.drawCircle(pos, 1.5, starPaint);
+        }
+      }
+    } else {
+      // Soft outer sun ring + warm golden sun disc
+      canvas.drawCircle(
+        celestialCenter,
+        20,
+        Paint()
+          ..color = const Color(0xFFF4C95D).withValues(alpha: 0.24 * t * opacityScale),
+      );
+      canvas.drawCircle(
+        celestialCenter,
+        13.5,
+        Paint()
+          ..color = const Color(0xFFF2BE49).withValues(alpha: 0.85 * t * opacityScale),
+      );
     }
 
-    // 3. Soft drifting clouds (very subtle, wide, pill-free)
+    // 3. Actual Fluffy Multi-Puff Clouds (Light Mode)
     if (drawClouds && !isDark) {
-      final drift = (phase - 0.5) * 10.0;
       final cloudPaint = Paint()
-        ..color = Colors.white.withValues(alpha: 0.42 * t * opacityScale);
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(w * 0.24 + drift, (farY * 0.36).clamp(22.0, farY - 40)),
-          width: 76,
-          height: 22,
-        ),
-        cloudPaint,
-      );
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(w * 0.58 - drift * 0.6, (farY * 0.22).clamp(16.0, farY - 50)),
-          width: 56,
-          height: 16,
-        ),
-        cloudPaint,
-      );
+        ..color = Colors.white.withValues(alpha: 0.82 * t * opacityScale);
+
+      void drawFluffyCloud(double cx, double cy, double s) {
+        final path = Path()
+          ..addRRect(RRect.fromRectAndRadius(
+            Rect.fromCenter(center: Offset(cx, cy + 4 * s), width: 54 * s, height: 18 * s),
+            Radius.circular(9 * s),
+          ))
+          ..addOval(Rect.fromCircle(center: Offset(cx - 12 * s, cy - 1 * s), radius: 11 * s))
+          ..addOval(Rect.fromCircle(center: Offset(cx + 2 * s, cy - 6 * s), radius: 14 * s))
+          ..addOval(Rect.fromCircle(center: Offset(cx + 15 * s, cy), radius: 10 * s));
+        canvas.drawPath(path, cloudPaint);
+      }
+
+      drawFluffyCloud(w * 0.22 + drift * 0.6, (farY * 0.32).clamp(26.0, farY - 40), 1.05);
+      drawFluffyCloud(w * 0.54 - drift * 0.4, (farY * 0.20).clamp(20.0, farY - 52), 0.82);
     }
 
-    // 4. Two smooth, wide, gradient-shaded rolling hills (clean modern silhouette)
+    // 4. Layered Botanical Pine / Cypress Trees along the ridge
+    if (drawTrees) {
+      final treeBack = Paint()
+        ..color = sage.withValues(alpha: (isDark ? 0.26 : 0.22) * t * opacityScale);
+      final treeFront = Paint()
+        ..color = sage.withValues(alpha: (isDark ? 0.34 : 0.30) * t * opacityScale);
+
+      void drawBotanicalPine(double tx, double baseY, double s, double sway, Paint p) {
+        final topX = tx + sway * s;
+        final tree = Path()
+          ..moveTo(topX, baseY - 38 * s)
+          ..cubicTo(topX + 6 * s, baseY - 28 * s, tx + 10 * s, baseY - 20 * s, tx + 8 * s, baseY - 15 * s)
+          ..cubicTo(tx + 14 * s, baseY - 10 * s, tx + 15 * s, baseY + 2 * s, tx + 10 * s, baseY + 6 * s)
+          ..lineTo(tx - 10 * s, baseY + 6 * s)
+          ..cubicTo(tx - 15 * s, baseY + 2 * s, tx - 14 * s, baseY - 10 * s, tx - 8 * s, baseY - 15 * s)
+          ..cubicTo(tx - 10 * s, baseY - 20 * s, topX - 6 * s, baseY - 28 * s, topX, baseY - 38 * s)
+          ..close();
+        canvas.drawPath(tree, p);
+      }
+
+      drawBotanicalPine(w * 0.08, farY + 4, 0.92, wave * 1.0, treeBack);
+      drawBotanicalPine(w * 0.16, farY + 2, 1.15, -wave * 0.8, treeFront);
+      drawBotanicalPine(w * 0.25, farY + 7, 0.78, wave * 0.7, treeBack);
+      drawBotanicalPine(w * 0.76, farY + 4, 0.84, -wave * 0.8, treeBack);
+      drawBotanicalPine(w * 0.85, farY + 1, 1.12, wave * 1.0, treeFront);
+      drawBotanicalPine(w * 0.93, farY + 6, 0.82, -wave * 0.7, treeBack);
+    }
+
+    // 5. Two Smooth Gradient-Shaded Rolling Sage Hills
     final farHill = Path()
-      ..moveTo(0, farY + 12)
+      ..moveTo(0, farY + 10)
       ..cubicTo(
         w * 0.30,
-        farY - 24 + wave * 1.4,
+        farY - 20 + wave * 1.2,
         w * 0.68,
-        farY + 16 - wave * 1.2,
+        farY + 14 - wave * 1.0,
         w,
-        farY - 12,
+        farY - 10,
       )
       ..lineTo(w, h)
       ..lineTo(0, h)
@@ -122,10 +182,10 @@ class SanctuarySceneryPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            sage.withValues(alpha: (isDark ? 0.14 : 0.12) * t * opacityScale),
-            sage.withValues(alpha: (isDark ? 0.04 : 0.03) * t * opacityScale),
+            sage.withValues(alpha: (isDark ? 0.18 : 0.15) * t * opacityScale),
+            sage.withValues(alpha: (isDark ? 0.06 : 0.05) * t * opacityScale),
           ],
-        ).createShader(Rect.fromLTWH(0, farY - 28, w, h - farY + 28)),
+        ).createShader(Rect.fromLTWH(0, farY - 24, w, h - farY + 24)),
     );
 
     final foreY = h * (horizonBias + 0.14) + riseOffset * 0.5;
@@ -133,9 +193,9 @@ class SanctuarySceneryPainter {
       ..moveTo(0, foreY - 6)
       ..cubicTo(
         w * 0.36,
-        foreY + 18,
+        foreY + 16,
         w * 0.74,
-        foreY - 20,
+        foreY - 18,
         w,
         foreY + 6,
       )
@@ -150,10 +210,10 @@ class SanctuarySceneryPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            sage.withValues(alpha: (isDark ? 0.20 : 0.17) * t * opacityScale),
+            sage.withValues(alpha: (isDark ? 0.24 : 0.21) * t * opacityScale),
             baseCanvas.withValues(alpha: 0.95),
           ],
-        ).createShader(Rect.fromLTWH(0, foreY - 24, w, h - foreY + 24)),
+        ).createShader(Rect.fromLTWH(0, foreY - 22, w, h - foreY + 22)),
     );
   }
 }

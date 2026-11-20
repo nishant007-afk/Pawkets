@@ -118,13 +118,14 @@ class _UnifiedFlamePainter extends CustomPainter {
       );
     }
 
-    // Classic clean symmetrical teardrop flame silhouette
+    // Iconic 2-tongue curved flame silhouette (plump base + graceful main tongue + side lick)
     final outer = Path()
-      ..moveTo(w * 0.50, h * 0.93)
-      ..cubicTo(w * 0.20, h * 0.92, w * 0.17, h * 0.58, w * 0.36, h * 0.36)
-      ..cubicTo(w * 0.44, h * 0.27, w * 0.48 + sway, h * 0.14 - breathe, w * 0.50 + sway, h * 0.08 - breathe)
-      ..cubicTo(w * 0.54 + sway, h * 0.16 - breathe, w * 0.58, h * 0.27, w * 0.65, h * 0.36)
-      ..cubicTo(w * 0.83, h * 0.58, w * 0.80, h * 0.92, w * 0.50, h * 0.93)
+      ..moveTo(w * 0.50, h * 0.94)
+      ..cubicTo(w * 0.18, h * 0.93, w * 0.14, h * 0.58, w * 0.30, h * 0.38)
+      ..quadraticBezierTo(w * 0.34, h * 0.48, w * 0.39, h * 0.46)
+      ..cubicTo(w * 0.38, h * 0.28, w * 0.47 + sway, h * 0.15 - breathe, w * 0.53 + sway, h * 0.07 - breathe)
+      ..cubicTo(w * 0.62 + sway, h * 0.22 - breathe, w * 0.66, h * 0.34, w * 0.72, h * 0.42)
+      ..cubicTo(w * 0.85, h * 0.58, w * 0.82, h * 0.93, w * 0.50, h * 0.94)
       ..close();
 
     final inner = Path()
@@ -148,9 +149,9 @@ class _UnifiedFlamePainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            Color(0xFFFFB703),
-            Color(0xFFF97316),
-            Color(0xFFEA580C),
+            Color(0xFFFFD166),
+            Color(0xFFFF7B00),
+            Color(0xFFE63946),
           ],
           stops: [0.0, 0.55, 1.0],
         ).createShader(Rect.fromLTWH(0, 0, w, h)),

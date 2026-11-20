@@ -10,6 +10,7 @@ import '../../providers/auth_provider.dart';
 import '../../services/feedback_service.dart';
 import '../../services/streak_experiment_service.dart';
 import '../widgets/pet_face_avatar.dart';
+import '../widgets/pawkets_icons.dart';
 import '../widgets/streak_badge.dart';
 import '../widgets/user_avatar_badge.dart';
 import 'auth_page.dart';
@@ -740,8 +741,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 _buildStatDivider(isDark),
                 Expanded(
                   child: _buildStatItem(
-                    icon: Icons.bolt_rounded,
-                    iconColor: GameTheme.amberText(isDark),
+                    iconWidget: PawketsIcon(
+                      type: PawketsIconType.xp,
+                      size: 15,
+                      filled: true,
+                      color: GameTheme.amberText(isDark),
+                    ),
                     value: '$totalXp',
                     label: 'Total XP',
                     tp: tp,
@@ -751,8 +756,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 _buildStatDivider(isDark),
                 Expanded(
                   child: _buildStatItem(
-                    icon: Icons.water_drop_rounded,
-                    iconColor: primaryCol,
+                    iconWidget: PawketsIcon(
+                      type: PawketsIconType.dewdrop,
+                      size: 15,
+                      filled: true,
+                      color: primaryCol,
+                    ),
                     value: '${profile.dewdrops}',
                     label: 'Dewdrops',
                     tp: tp,

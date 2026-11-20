@@ -1568,9 +1568,10 @@ class PetPainter extends CustomPainter {
     final s = scale;
     final u = unit * s;
     final bob = math.sin(animValue * 2 * math.pi) * u * 0.14;
-    final bodyCenter = Offset(center.dx, center.dy + u * 1.85 + bob * 0.5);
-    final headCenter = Offset(center.dx, center.dy - u * 1.95 + bob);
-    final headR = u * (isAdult ? 3.85 : 3.95);
+    // Stage 3 (Young): chubby sitting big-headed proportions; Stage 4 (Adult): taller guardian proportions
+    final bodyCenter = Offset(center.dx, center.dy + u * (isAdult ? 1.85 : 2.15) + bob * 0.5);
+    final headCenter = Offset(center.dx, center.dy - u * (isAdult ? 2.20 : 1.55) + bob);
+    final headR = u * (isAdult ? 3.55 : 4.25);
 
     if (isAscended) {
       final haloCenter = Offset(headCenter.dx, headCenter.dy - headR * 1.18);
@@ -1604,11 +1605,11 @@ class PetPainter extends CustomPainter {
       );
     }
 
-    final bodyW = u * (isAdult ? 6.2 : 5.8);
-    final bodyH = u * (isAdult ? 5.6 : 5.0);
+    final bodyW = u * (isAdult ? 6.4 : 5.2);
+    final bodyH = u * (isAdult ? 6.1 : 4.2);
     final bodyRect = Rect.fromCenter(center: bodyCenter, width: bodyW, height: bodyH);
     final bodyPath = Path()
-      ..addRRect(RRect.fromRectAndRadius(bodyRect, Radius.circular(u * 2.65)));
+      ..addRRect(RRect.fromRectAndRadius(bodyRect, Radius.circular(u * (isAdult ? 2.65 : 2.1))));
 
     canvas.drawPath(bodyPath, _volumetricPaint(bodyRect, species.baseColor));
     canvas.drawPath(
@@ -1622,11 +1623,18 @@ class PetPainter extends CustomPainter {
     canvas.drawOval(
       Rect.fromCenter(
         center: Offset(bodyCenter.dx, bodyCenter.dy + u * 0.35),
-        width: bodyW * 0.60,
-        height: bodyH * 0.68,
+        width: bodyW * (isAdult ? 0.62 : 0.56),
+        height: bodyH * (isAdult ? 0.72 : 0.62),
       ),
       Paint()..color = const Color(0xFFF7F6F0),
     );
+
+    // Adult-only species body accents to distinguish Stage 4 clearly from Stage 3
+    if (isAdult && species == PetSpecies.snowLeopard) {
+      final rosette = Paint()..color = species.secondaryColor.withValues(alpha: 0.36);
+      canvas.drawCircle(Offset(bodyCenter.dx - bodyW * 0.34, bodyCenter.dy - bodyH * 0.10), u * 0.42, rosette);
+      canvas.drawCircle(Offset(bodyCenter.dx + bodyW * 0.34, bodyCenter.dy + bodyH * 0.08), u * 0.38, rosette);
+    }
 
     if (isAdult) {
       final scarfY = bodyCenter.dy - bodyH * 0.36;
@@ -1647,8 +1655,8 @@ class PetPainter extends CustomPainter {
     final armAngle = math.sin(animValue * 2 * math.pi) * 0.08;
     for (final dir in [-1.0, 1.0]) {
       canvas.save();
-      canvas.translate(bodyCenter.dx + dir * bodyW * 0.42, bodyCenter.dy - u * 0.35);
-      canvas.rotate(dir * (0.35 + armAngle));
+      canvas.translate(bodyCenter.dx + dir * bodyW * 0.42, bodyCenter.dy - u * (isAdult ? 0.35 : 0.15));
+      canvas.rotate(dir * ((isAdult ? 0.25 : 0.85) + armAngle));
       final armRect = Rect.fromCenter(
         center: Offset(0, u * 0.75),
         width: u * 1.45,
