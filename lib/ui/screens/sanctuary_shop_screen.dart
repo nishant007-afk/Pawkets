@@ -182,7 +182,7 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
         bottom: false,
         child: SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(20, 4, 20, MediaQuery.paddingOf(context).bottom + 96),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 82),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

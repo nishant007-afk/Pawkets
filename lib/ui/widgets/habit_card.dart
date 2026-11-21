@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../models/habit.dart';
 import '../../core/theme/game_theme.dart';
 import '../../services/feedback_service.dart';
+import 'pawkets_icons.dart';
 import 'streak_badge.dart';
 
 class HabitCard extends StatefulWidget {
@@ -327,7 +328,7 @@ class _HabitCardState extends State<HabitCard>
                     if (widget.onQuickAction != null) ...[
                       const SizedBox(width: 4),
                       IconButton(
-                        icon: const Icon(Icons.edit_outlined, size: 19),
+                        icon: PawketsIcon(type: PawketsIconType.edit, size: 18, color: textSecondary.withValues(alpha: 0.65)),
                         color: textSecondary.withValues(alpha: 0.65),
                         padding: const EdgeInsets.all(10),
                         constraints:

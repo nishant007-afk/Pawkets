@@ -151,21 +151,9 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     final hideCalendar = _isSearchOpen || isKeyboardOpen;
 
     return Scaffold(
-      floatingActionButton: (activeHabits.isEmpty || hideCalendar)
-          ? null
-          : Semantics(
-              label: 'Add new habit',
-              button: true,
-              child: FloatingActionButton(
-                onPressed: _navigateToCreateHabit,
-                backgroundColor: primaryCol,
-                foregroundColor: onPrimaryCol,
-                elevation: 2,
-                shape: const CircleBorder(),
-                child: const Icon(Icons.add_rounded, size: 26),
-              ),
-            ),
-      body: SafeArea(
+      body: Stack(
+        children: [
+          SafeArea(
         bottom: false,
         child: Column(
           children: [
@@ -444,7 +432,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               child: SingleChildScrollView(
                 key: const ValueKey('habits-content'),
                 physics: const ClampingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(20, 6, 20, MediaQuery.paddingOf(context).bottom + 96),
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 82),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -690,6 +678,25 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
             ),
           ],
         ),
+      ),
+          if (activeHabits.isNotEmpty && !hideCalendar)
+            Positioned(
+              right: 20,
+              bottom: 84,
+              child: Semantics(
+                label: 'Add new habit',
+                button: true,
+                child: FloatingActionButton(
+                  onPressed: _navigateToCreateHabit,
+                  backgroundColor: primaryCol,
+                  foregroundColor: onPrimaryCol,
+                  elevation: 3,
+                  shape: const CircleBorder(),
+                  child: const Icon(Icons.add_rounded, size: 26),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
