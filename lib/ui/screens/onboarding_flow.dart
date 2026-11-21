@@ -457,7 +457,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           mascotSize: 56,
           mood: MascotMood.waving,
           message:
-              "Hi, I'm Pip! Pick a companion to grow alongside your daily habits.",
+              'Now pick a companion to grow alongside your habits.',
         ),
         const SizedBox(height: 14),
         Text(
@@ -594,8 +594,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
             mascotSize: 54,
             mood: MascotMood.curious,
             message: _petNameCtl.text.trim().isEmpty
-                ? 'What should we call your companion?'
-                : '${_petNameCtl.text.trim()} is a great name. You can change it anytime.',
+                ? 'What should we call your ${_companionList.firstWhere((c) => c.species == _selectedSpecies).name}?'
+                : '${_petNameCtl.text.trim()} is a great name for your ${_companionList.firstWhere((c) => c.species == _selectedSpecies).name}.',
           ),
           const SizedBox(height: 16),
           Center(
