@@ -29,6 +29,7 @@ enum PawketsIconType {
   lock,
   fingerprint,
   delete,
+  badge,
 }
 
 /// Custom-drawn rounded vector icons tailored to Pawkets' cute Botanical Sage aesthetic.
@@ -479,6 +480,16 @@ class _PawketsIconPainter extends CustomPainter {
           RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.28, h * 0.30, w * 0.44, h * 0.52), Radius.circular(w * 0.08)),
           stroke,
         );
+        break;
+
+      case PawketsIconType.badge:
+        final card = RRect.fromRectAndRadius(
+          Rect.fromLTWH(w * 0.22, h * 0.20, w * 0.56, h * 0.64),
+          Radius.circular(w * 0.10),
+        );
+        canvas.drawRRect(card, stroke);
+        canvas.drawCircle(Offset(w * 0.50, h * 0.44), w * 0.12, stroke);
+        canvas.drawLine(Offset(w * 0.36, h * 0.68), Offset(w * 0.64, h * 0.68), stroke);
         break;
     }
   }

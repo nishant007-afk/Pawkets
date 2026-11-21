@@ -1204,7 +1204,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                 isDark: isDark,
                 children: [
                   _tile(
-                    icon: Icons.badge_outlined,
+                    icon: PawketsIconType.badge,
                     title: 'Display name',
                     subtitle: profile.effectiveDisplayName.isNotEmpty
                         ? profile.effectiveDisplayName
@@ -1495,7 +1495,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
   }
 
   Widget _tile({
-    required PawketsIconType icon,
+    required dynamic icon,
     required String title,
     String? subtitle,
     Color? titleColor,
@@ -1524,7 +1524,11 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                     : _surface(context),
                 borderRadius: BorderRadius.circular(GameRadius.sm),
               ),
-              child: Center(child: PawketsIcon(type: icon, size: 18, color: iconColor ?? ts)),
+              child: Center(
+                child: icon is PawketsIconType
+                    ? PawketsIcon(type: icon, size: 18, color: iconColor ?? ts)
+                    : Icon(icon as IconData, size: 18, color: iconColor ?? ts),
+              ),
             ),
             const SizedBox(width: 14),
             Expanded(
