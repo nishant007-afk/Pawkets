@@ -1,0 +1,309 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/game_theme.dart';
+import '../../services/feedback_service.dart';
+import 'pawkets_mascot.dart';
+import 'tactile_widgets.dart';
+
+class SpotlightStep {
+  final GlobalKey targetKey;
+  final String title;
+  final String message;
+  final MascotMood mood;
+  final double borderRadius;
+
+  const SpotlightStep({
+    required this.targetKey,
+    required this.title,
+    required this.message,
+    this.mood = MascotMood.waving,
+    this.borderRadius = 24,
+  });
+}
+
+/// Interactive animated spotlight tutorial guided by Pip.
+/// Smoothly animates a rounded cutout around each target widget on screen.
+class PipSpotlightTutorial extends StatefulWidget {
+  final List<SpotlightStep> steps;
+  final VoidCallback onComplete;
+
+  const PipSpotlightTutorial({
+    super.key,
+    required this.steps,
+    required this.onComplete,
+  });
+
+  @override
+  State<PipSpotlightTutorial> createState() => _PipSpotlightTutorialState();
+}
+
+class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
+    with SingleTickerProviderStateMixin {
+  int _index = 0;
+  Rect? _currentRect;
+  Rect? _previousRect;
+  late final AnimationController _animCtl;
+  late final Animation<double> _curve;
+
+  @override
+  void initState() {
+    super.initState();
+    _animCtl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 360),
+    );
+    _curve = CurvedAnimation(
+      parent: _animCtl,
+      curve: Curves.easeOutCubic,
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measureCurrent());
+  }
+
+  @override
+  void dispose() {
+    _animCtl.dispose();
+    super.dispose();
+  }
+
+  void _measureCurrent() {
+    if (!mounted || _index >= widget.steps.length) return;
+    final key = widget.steps[_index].targetKey;
+    final ctx = key.currentContext;
+    if (ctx == null) {
+      // Skip unmounted step cleanly
+      if (_index < widget.steps.length - 1) {
+        setState(() => _index++);
+        WidgetsBinding.instance.addPostFrameCallback((_) => _measureCurrent());
+      } else {
+        widget.onComplete();
+      }
+      return;
+    }
+    final box = ctx.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final pos = box.localToGlobal(Offset.zero);
+    final nextRect = (pos & box.size).inflate(8);
+    setState(() {
+      _previousRect = _currentRect ?? nextRect;
+      _currentRect = nextRect;
+    });
+    _animCtl.forward(from: 0.0);
+  }
+
+  void _next() {
+    FeedbackService.lightTap();
+    if (_index < widget.steps.length - 1) {
+      setState(() => _index++);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _measureCurrent());
+    } else {
+      widget.onComplete();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final screenH = MediaQuery.sizeOf(context).height;
+    final step = widget.steps[_index];
+    final targetRect = _currentRect;
+    final placeCardBelow =
+        targetRect == null || targetRect.center.dy < screenH * 0.52;
+
+    return Material(
+      color: Colors.transparent,
+      child: Stack(
+        children: [
+          // Animated spotlight scrim
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _next,
+              child: AnimatedBuilder(
+                animation: _curve,
+                builder: (context, _) {
+                  final rect = targetRect == null
+                      ? null
+                      : Rect.lerp(_previousRect ?? targetRect, targetRect, _curve.value);
+                  return CustomPaint(
+                    painter: _SpotlightScrimPainter(
+                      holeRect: rect,
+                      radius: step.borderRadius,
+                      scrimColor: Colors.black.withValues(alpha: 0.68),
+                      ringColor: GameTheme.primaryLight,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+
+          // Pip guide card positioned cleanly away from the spotlight target
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.easeOutCubic,
+            left: 20,
+            right: 20,
+            top: placeCardBelow
+                ? ((targetRect?.bottom ?? screenH * 0.35) + 18)
+                    .clamp(60.0, screenH - 250.0)
+                : null,
+            bottom: placeCardBelow
+                ? null
+                : (screenH - (targetRect?.top ?? screenH * 0.65) + 18)
+                    .clamp(96.0, screenH - 250.0),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: GameTheme.surfaceOf(isDark),
+                borderRadius: BorderRadius.circular(GameRadius.xl),
+                border: Border.all(
+                  color: GameTheme.primaryOf(isDark).withValues(alpha: 0.45),
+                  width: 1.4,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.28),
+                    blurRadius: 24,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      PawketsMascot(size: 56, mood: step.mood),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 200),
+                          child: Column(
+                            key: ValueKey(_index),
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                step.title,
+                                style: TextStyle(
+                                  fontFamily: GameTextStyles.displayFamily,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: GameTheme.textPrimaryOf(isDark),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                step.message,
+                                style: TextStyle(
+                                  fontFamily: GameTextStyles.bodyFamily,
+                                  fontSize: 13,
+                                  height: 1.38,
+                                  color: GameTheme.textSecondaryOf(isDark),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Row(
+                        children: List.generate(widget.steps.length, (i) {
+                          final active = i == _index;
+                          return AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            margin: const EdgeInsets.only(right: 5),
+                            width: active ? 18 : 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: active
+                                  ? GameTheme.primaryOf(isDark)
+                                  : GameTheme.borderOf(isDark),
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          );
+                        }),
+                      ),
+                      const Spacer(),
+                      TextButton(
+                        onPressed: () {
+                          FeedbackService.lightTap();
+                          widget.onComplete();
+                        },
+                        child: Text(
+                          'Skip',
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.bodyFamily,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: GameTheme.textSecondaryOf(isDark),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      SizedBox(
+                        width: 108,
+                        child: TactileButton(
+                          text: _index == widget.steps.length - 1
+                              ? "Let's Go"
+                              : 'Next',
+                          height: 38,
+                          onPressed: _next,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SpotlightScrimPainter extends CustomPainter {
+  final Rect? holeRect;
+  final double radius;
+  final Color scrimColor;
+  final Color ringColor;
+
+  const _SpotlightScrimPainter({
+    required this.holeRect,
+    required this.radius,
+    required this.scrimColor,
+    required this.ringColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final full = Path()..addRect(Offset.zero & size);
+    if (holeRect == null) {
+      canvas.drawPath(full, Paint()..color = scrimColor);
+      return;
+    }
+
+    final holeRRect = RRect.fromRectAndRadius(holeRect!, Radius.circular(radius));
+    final hole = Path()..addRRect(holeRRect);
+    final overlay = Path.combine(PathOperation.difference, full, hole);
+    canvas.drawPath(overlay, Paint()..color = scrimColor);
+    canvas.drawRRect(
+      holeRRect,
+      Paint()
+        ..color = ringColor.withValues(alpha: 0.85)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SpotlightScrimPainter oldDelegate) =>
+      oldDelegate.holeRect != holeRect ||
+      oldDelegate.radius != radius ||
+      oldDelegate.scrimColor != scrimColor;
+}

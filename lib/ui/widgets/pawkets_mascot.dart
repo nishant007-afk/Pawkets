@@ -229,24 +229,22 @@ class _PenguinMascotPainter extends CustomPainter {
       footPaint,
     );
 
-    // 3. Left & Right Penguin Flippers
-    // Left flipper (resting gently)
+    // 3. Left & Right Penguin Flippers (clearly visible outside body)
     canvas.save();
-    canvas.translate(cx - w * 0.29, h * 0.56);
-    canvas.rotate(0.32);
+    canvas.translate(cx - w * 0.31, h * 0.54);
+    canvas.rotate(0.55);
     canvas.drawOval(
-      Rect.fromCenter(center: Offset(-w * 0.03, h * 0.06), width: w * 0.12, height: h * 0.24),
+      Rect.fromCenter(center: Offset(-w * 0.04, h * 0.06), width: w * 0.14, height: h * 0.26),
       Paint()..color = sageDeep,
     );
     canvas.restore();
 
-    // Right flipper (waves in waving/cheering mood!)
     canvas.save();
-    canvas.translate(cx + w * 0.29, h * 0.56);
+    canvas.translate(cx + w * 0.31, h * 0.54);
     final isWaving = mood == MascotMood.waving || mood == MascotMood.cheering;
-    canvas.rotate(isWaving ? (-0.95 + waveAngle) : -0.32);
+    canvas.rotate(isWaving ? (-1.05 + waveAngle) : -0.55);
     canvas.drawOval(
-      Rect.fromCenter(center: Offset(w * 0.03, h * 0.05), width: w * 0.12, height: h * 0.24),
+      Rect.fromCenter(center: Offset(w * 0.04, h * 0.05), width: w * 0.14, height: h * 0.26),
       Paint()..color = sageDeep,
     );
     canvas.restore();
