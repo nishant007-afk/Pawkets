@@ -207,7 +207,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               width: 0.8,
                             ),
                           ),
-                          child: Center(child: PawketsIcon(type: PawketsIconType.settings, size: 19, color: ts)),
+                          child: Center(child: Icon(Icons.settings_rounded, size: 20, color: ts)),
                         ),
                         tooltip: 'Settings',
                         onPressed: () {
@@ -263,8 +263,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               borderRadius: BorderRadius.circular(GameRadius.md),
                             ),
                             child: Center(
-                              child: PawketsIcon(
-                                type: PawketsIconType.cloud,
+                              child: Icon(
+                                Icons.cloud_outlined,
                                 size: 20,
                                 color: primaryCol,
                               ),

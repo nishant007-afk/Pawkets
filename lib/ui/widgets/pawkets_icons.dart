@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 enum PawketsIconType {
@@ -316,21 +317,42 @@ class _PawketsIconPainter extends CustomPainter {
         break;
 
       case PawketsIconType.settings:
-        canvas.drawCircle(Offset(w * 0.50, h * 0.50), w * 0.16, stroke);
-        canvas.drawCircle(Offset(w * 0.50, h * 0.50), w * 0.34, stroke);
-        for (int i = 0; i < 4; i++) {
-          final dx = i == 0 ? 0.0 : (i == 2 ? 0.0 : (i == 1 ? 0.42 : -0.42));
-          final dy = i == 0 ? -0.42 : (i == 2 ? 0.42 : 0.0);
-          canvas.drawCircle(Offset(w * (0.50 + dx), h * (0.50 + dy)), w * 0.04, fill);
+        // Clean rounded 6-tooth gear cog
+        final cx = w * 0.50;
+        final cy = h * 0.50;
+        final toothPaint = Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.14
+          ..strokeCap = StrokeCap.round;
+        for (int i = 0; i < 6; i++) {
+          final a = i * math.pi / 3;
+          canvas.drawLine(
+            Offset(cx + math.cos(a) * w * 0.28, cy + math.sin(a) * w * 0.28),
+            Offset(cx + math.cos(a) * w * 0.38, cy + math.sin(a) * w * 0.38),
+            toothPaint,
+          );
         }
+        canvas.drawCircle(Offset(cx, cy), w * 0.26, stroke);
+        canvas.drawCircle(Offset(cx, cy), w * 0.10, stroke);
         break;
 
       case PawketsIconType.darkMode:
-        final moon = Path.combine(
-          PathOperation.difference,
-          Path()..addOval(Rect.fromCircle(center: Offset(w * 0.50, h * 0.50), radius: w * 0.32)),
-          Path()..addOval(Rect.fromCircle(center: Offset(w * 0.64, h * 0.38), radius: w * 0.27)),
-        );
+        final moon = Path()
+          ..moveTo(w * 0.58, h * 0.19)
+          ..arcToPoint(
+            Offset(w * 0.81, h * 0.58),
+            radius: Radius.circular(w * 0.33),
+            clockwise: false,
+            largeArc: true,
+          )
+          ..arcToPoint(
+            Offset(w * 0.58, h * 0.19),
+            radius: Radius.circular(w * 0.27),
+            clockwise: true,
+            largeArc: false,
+          )
+          ..close();
         canvas.drawPath(moon, stroke);
         break;
 
@@ -453,11 +475,16 @@ class _PawketsIconPainter extends CustomPainter {
         break;
 
       case PawketsIconType.cloud:
-        final cl = Path()
-          ..addRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.18, h * 0.48, w * 0.64, h * 0.26), Radius.circular(w * 0.13)))
-          ..addOval(Rect.fromCircle(center: Offset(w * 0.44, h * 0.44), radius: w * 0.16))
-          ..addOval(Rect.fromCircle(center: Offset(w * 0.62, h * 0.48), radius: w * 0.12));
-        canvas.drawPath(cl, stroke);
+        // Clean single-contour rounded cloud
+        final cloud = Path()
+          ..moveTo(w * 0.25, h * 0.72)
+          ..lineTo(w * 0.73, h * 0.72)
+          ..cubicTo(w * 0.88, h * 0.72, w * 0.90, h * 0.50, w * 0.74, h * 0.48)
+          ..cubicTo(w * 0.73, h * 0.27, w * 0.45, h * 0.22, w * 0.36, h * 0.39)
+          ..cubicTo(w * 0.21, h * 0.37, w * 0.11, h * 0.53, w * 0.15, h * 0.64)
+          ..cubicTo(w * 0.17, h * 0.69, w * 0.21, h * 0.72, w * 0.25, h * 0.72)
+          ..close();
+        canvas.drawPath(cloud, stroke);
         break;
 
       case PawketsIconType.fingerprint:
