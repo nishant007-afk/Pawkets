@@ -407,8 +407,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   Widget _buildStep0PipIntro(Color textPrimary, Color textSecondary) {
     const quips = [
       "Hey, I'm Pip!",
-      "Glad you're here.",
-      "Ready when you are!",
+      "Tap me again, I don't bite.",
+      "Alright, ready when you are!",
     ];
     final heading = quips[_pipTapCount % quips.length];
     final mood = _pipTapCount % 2 == 0 ? MascotMood.waving : MascotMood.cheering;
@@ -449,7 +449,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18),
           child: Text(
-            "Let's set up a few easy daily habits and pick a companion to keep you company.",
+            "I'll help you pick a few easy habits and find a companion to grow with you.",
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: GameTextStyles.bodyFamily,
@@ -482,12 +482,12 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           mascotSize: 56,
           mood: MascotMood.happy,
           message: _selectedSpecies == PetSpecies.redPanda
-              ? 'Red Pandas love cozy mornings. Who feels like your match?'
+              ? 'Red Pandas are big fans of slow, cozy mornings. Good pick?'
               : _selectedSpecies == PetSpecies.forestFox
-                  ? 'Forest Foxes are curious and quick. Ready to pick one?'
+                  ? 'Forest Foxes are super curious and always on the move.'
                   : _selectedSpecies == PetSpecies.snowLeopard
-                      ? 'Snow Leopards thrive on calm focus. Pick your favorite!'
-                      : 'Iron Bears are steady and loyal. Pick your companion!',
+                      ? 'Snow Leopards are calm and quiet. Great if you like deep focus.'
+                      : 'Iron Bears are steady and reliable. They never miss a day.',
         ),
         const SizedBox(height: 14),
         Text(
@@ -624,8 +624,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
             mascotSize: 54,
             mood: MascotMood.curious,
             message: _petNameCtl.text.trim().isEmpty
-                ? 'What should we call your ${_companionList.firstWhere((c) => c.species == _selectedSpecies).name}?'
-                : '${_petNameCtl.text.trim()} is a great name for your ${_companionList.firstWhere((c) => c.species == _selectedSpecies).name}.',
+                ? 'So, what are we naming your ${_companionList.firstWhere((c) => c.species == _selectedSpecies).name}?'
+                : '${_petNameCtl.text.trim()}? Yeah, that suits a ${_companionList.firstWhere((c) => c.species == _selectedSpecies).name} really well.',
           ),
           const SizedBox(height: 16),
           Center(
@@ -824,10 +824,12 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
               ? MascotMood.cheering
               : MascotMood.calm,
           message: _selectedHabits.isEmpty
-              ? 'Pick even one tiny habit to start — you can tweak these later.'
-              : (_selectedHabits.length == 1
-                  ? 'Just 1 to start? Smart. Easy wins stick best.'
-                  : '${_selectedHabits.length} habits picked — a great daily rhythm.'),
+              ? 'Even one small habit is a good start. You can always change these later.'
+              : _selectedHabits.length == 1
+                  ? 'Starting with just one? Smart move. Small wins are the easiest to keep.'
+                  : _selectedHabits.length == 4
+                      ? 'All 4! Ambitious, I like it. Take them one at a time.'
+                      : "${_selectedHabits.length} habits. That's a solid daily routine without overdoing it.",
         ),
         const SizedBox(height: 14),
         Text(
