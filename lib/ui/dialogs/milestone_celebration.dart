@@ -18,6 +18,22 @@ class MilestoneCelebration extends StatefulWidget {
     required this.onDismiss,
   });
 
+  static void show(
+    BuildContext context, {
+    required int streakDays,
+    required String petName,
+  }) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => MilestoneCelebration(
+        streakDays: streakDays,
+        petName: petName,
+        onDismiss: () => Navigator.of(ctx).pop(),
+      ),
+    );
+  }
+
   @override
   State<MilestoneCelebration> createState() => _MilestoneCelebrationState();
 }
