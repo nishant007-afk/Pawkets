@@ -14,6 +14,21 @@ enum PawketsIconType {
   add,
   search,
   archive,
+  settings,
+  darkMode,
+  alarm,
+  sound,
+  backup,
+  mail,
+  privacy,
+  terms,
+  info,
+  logout,
+  garden,
+  cloud,
+  lock,
+  fingerprint,
+  delete,
 }
 
 /// Custom-drawn rounded vector icons tailored to Pawkets' cute Botanical Sage aesthetic.
@@ -297,6 +312,173 @@ class _PawketsIconPainter extends CustomPainter {
         canvas.drawRRect(box, stroke);
         canvas.drawRRect(lid, stroke);
         canvas.drawLine(Offset(w * 0.40, h * 0.54), Offset(w * 0.60, h * 0.54), stroke);
+        break;
+
+      case PawketsIconType.settings:
+        canvas.drawCircle(Offset(w * 0.50, h * 0.50), w * 0.16, stroke);
+        canvas.drawCircle(Offset(w * 0.50, h * 0.50), w * 0.34, stroke);
+        for (int i = 0; i < 4; i++) {
+          final dx = i == 0 ? 0.0 : (i == 2 ? 0.0 : (i == 1 ? 0.42 : -0.42));
+          final dy = i == 0 ? -0.42 : (i == 2 ? 0.42 : 0.0);
+          canvas.drawCircle(Offset(w * (0.50 + dx), h * (0.50 + dy)), w * 0.04, fill);
+        }
+        break;
+
+      case PawketsIconType.darkMode:
+        final moon = Path.combine(
+          PathOperation.difference,
+          Path()..addOval(Rect.fromCircle(center: Offset(w * 0.50, h * 0.50), radius: w * 0.32)),
+          Path()..addOval(Rect.fromCircle(center: Offset(w * 0.64, h * 0.38), radius: w * 0.27)),
+        );
+        canvas.drawPath(moon, stroke);
+        break;
+
+      case PawketsIconType.alarm:
+        canvas.drawCircle(Offset(w * 0.50, h * 0.54), w * 0.30, stroke);
+        canvas.drawLine(Offset(w * 0.50, h * 0.38), Offset(w * 0.50, h * 0.54), stroke);
+        canvas.drawLine(Offset(w * 0.50, h * 0.54), Offset(w * 0.62, h * 0.62), stroke);
+        canvas.drawLine(Offset(w * 0.22, h * 0.24), Offset(w * 0.32, h * 0.18), stroke);
+        canvas.drawLine(Offset(w * 0.78, h * 0.24), Offset(w * 0.68, h * 0.18), stroke);
+        break;
+
+      case PawketsIconType.sound:
+        final spk = Path()
+          ..moveTo(w * 0.20, h * 0.40)
+          ..lineTo(w * 0.36, h * 0.40)
+          ..lineTo(w * 0.54, h * 0.24)
+          ..lineTo(w * 0.54, h * 0.76)
+          ..lineTo(w * 0.36, h * 0.60)
+          ..lineTo(w * 0.20, h * 0.60)
+          ..close();
+        canvas.drawPath(spk, stroke);
+        canvas.drawArc(Rect.fromCircle(center: Offset(w * 0.58, h * 0.50), radius: w * 0.18), -0.8, 1.6, false, stroke);
+        break;
+
+      case PawketsIconType.backup:
+        canvas.drawLine(Offset(w * 0.50, h * 0.20), Offset(w * 0.50, h * 0.62), stroke);
+        canvas.drawPath(
+          Path()
+            ..moveTo(w * 0.34, h * 0.48)
+            ..lineTo(w * 0.50, h * 0.64)
+            ..lineTo(w * 0.66, h * 0.48),
+          stroke,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(w * 0.22, h * 0.68)
+            ..lineTo(w * 0.22, h * 0.80)
+            ..lineTo(w * 0.78, h * 0.80)
+            ..lineTo(w * 0.78, h * 0.68),
+          stroke,
+        );
+        break;
+
+      case PawketsIconType.mail:
+        final env = RRect.fromRectAndRadius(
+          Rect.fromLTWH(w * 0.16, h * 0.26, w * 0.68, h * 0.48),
+          Radius.circular(w * 0.12),
+        );
+        canvas.drawRRect(env, stroke);
+        canvas.drawPath(
+          Path()
+            ..moveTo(w * 0.20, h * 0.32)
+            ..lineTo(w * 0.50, h * 0.54)
+            ..lineTo(w * 0.80, h * 0.32),
+          stroke,
+        );
+        break;
+
+      case PawketsIconType.privacy:
+      case PawketsIconType.lock:
+        final body = RRect.fromRectAndRadius(
+          Rect.fromLTWH(w * 0.22, h * 0.44, w * 0.56, h * 0.40),
+          Radius.circular(w * 0.12),
+        );
+        canvas.drawRRect(body, stroke);
+        canvas.drawPath(
+          Path()
+            ..moveTo(w * 0.34, h * 0.44)
+            ..lineTo(w * 0.34, h * 0.32)
+            ..cubicTo(w * 0.34, h * 0.16, w * 0.66, h * 0.16, w * 0.66, h * 0.32)
+            ..lineTo(w * 0.66, h * 0.44),
+          stroke,
+        );
+        break;
+
+      case PawketsIconType.terms:
+        final doc = RRect.fromRectAndRadius(
+          Rect.fromLTWH(w * 0.22, h * 0.16, w * 0.56, h * 0.68),
+          Radius.circular(w * 0.12),
+        );
+        canvas.drawRRect(doc, stroke);
+        canvas.drawLine(Offset(w * 0.35, h * 0.38), Offset(w * 0.65, h * 0.38), stroke);
+        canvas.drawLine(Offset(w * 0.35, h * 0.52), Offset(w * 0.65, h * 0.52), stroke);
+        canvas.drawLine(Offset(w * 0.35, h * 0.66), Offset(w * 0.54, h * 0.66), stroke);
+        break;
+
+      case PawketsIconType.info:
+        canvas.drawCircle(Offset(w * 0.50, h * 0.50), w * 0.34, stroke);
+        canvas.drawCircle(Offset(w * 0.50, h * 0.35), w * 0.045, fill);
+        canvas.drawLine(Offset(w * 0.50, h * 0.47), Offset(w * 0.50, h * 0.67), stroke);
+        break;
+
+      case PawketsIconType.logout:
+        canvas.drawPath(
+          Path()
+            ..moveTo(w * 0.48, h * 0.22)
+            ..lineTo(w * 0.24, h * 0.22)
+            ..lineTo(w * 0.24, h * 0.78)
+            ..lineTo(w * 0.48, h * 0.78),
+          stroke,
+        );
+        canvas.drawLine(Offset(w * 0.44, h * 0.50), Offset(w * 0.78, h * 0.50), stroke);
+        canvas.drawPath(
+          Path()
+            ..moveTo(w * 0.66, h * 0.36)
+            ..lineTo(w * 0.80, h * 0.50)
+            ..lineTo(w * 0.66, h * 0.64),
+          stroke,
+        );
+        break;
+
+      case PawketsIconType.garden:
+        final leaf = Path()
+          ..moveTo(w * 0.50, h * 0.18)
+          ..cubicTo(w * 0.78, h * 0.24, w * 0.80, h * 0.68, w * 0.50, h * 0.76)
+          ..cubicTo(w * 0.20, h * 0.68, w * 0.22, h * 0.24, w * 0.50, h * 0.18)
+          ..close();
+        canvas.drawPath(leaf, stroke);
+        canvas.drawLine(Offset(w * 0.50, h * 0.42), Offset(w * 0.50, h * 0.86), stroke);
+        break;
+
+      case PawketsIconType.cloud:
+        final cl = Path()
+          ..addRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.18, h * 0.48, w * 0.64, h * 0.26), Radius.circular(w * 0.13)))
+          ..addOval(Rect.fromCircle(center: Offset(w * 0.44, h * 0.44), radius: w * 0.16))
+          ..addOval(Rect.fromCircle(center: Offset(w * 0.62, h * 0.48), radius: w * 0.12));
+        canvas.drawPath(cl, stroke);
+        break;
+
+      case PawketsIconType.fingerprint:
+        canvas.drawArc(Rect.fromCircle(center: Offset(w * 0.50, h * 0.52), radius: w * 0.30), 3.4, 2.6, false, stroke);
+        canvas.drawArc(Rect.fromCircle(center: Offset(w * 0.50, h * 0.52), radius: w * 0.18), 3.2, 3.0, false, stroke);
+        canvas.drawLine(Offset(w * 0.50, h * 0.50), Offset(w * 0.50, h * 0.76), stroke);
+        break;
+
+      case PawketsIconType.delete:
+        canvas.drawLine(Offset(w * 0.22, h * 0.30), Offset(w * 0.78, h * 0.30), stroke);
+        canvas.drawPath(
+          Path()
+            ..moveTo(w * 0.38, h * 0.30)
+            ..lineTo(w * 0.42, h * 0.20)
+            ..lineTo(w * 0.58, h * 0.20)
+            ..lineTo(w * 0.62, h * 0.30),
+          stroke,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.28, h * 0.30, w * 0.44, h * 0.52), Radius.circular(w * 0.08)),
+          stroke,
+        );
         break;
     }
   }

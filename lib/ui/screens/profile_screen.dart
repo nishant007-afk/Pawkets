@@ -207,11 +207,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               width: 0.8,
                             ),
                           ),
-                          child: Icon(
-                            Icons.settings_outlined,
-                            size: 19,
-                            color: ts,
-                          ),
+                          child: Center(child: PawketsIcon(type: PawketsIconType.settings, size: 19, color: ts)),
                         ),
                         tooltip: 'Settings',
                         onPressed: () {
@@ -259,11 +255,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ),
                       child: Row(
                         children: [
-                          Icon(
-                            Icons.cloud_outlined,
-                            color: primaryCol,
-                            size: 22,
-                          ),
+                          PawketsIcon(type: PawketsIconType.cloud, size: 22, color: primaryCol),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -442,10 +434,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                     ),
                                   );
                                 },
-                                icon: const Icon(
-                                  Icons.nature_people_outlined,
-                                  size: 16,
-                                ),
+                                icon: PawketsIcon(type: PawketsIconType.garden, size: 16, color: tp),
                                 label: const Text('Garden'),
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: tp,

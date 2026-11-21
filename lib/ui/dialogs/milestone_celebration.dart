@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/game_theme.dart';
 import '../../services/feedback_service.dart';
+import '../widgets/streak_badge.dart';
 
 /// Celebrates streak milestones (7, 30, 100, 365 days).
 /// Uses reserved, dramatic animations only for landmark days.
@@ -64,23 +65,27 @@ class _MilestoneCelebrationState extends State<MilestoneCelebration>
   }
 
   String get _title {
-    if (widget.streakDays >= 365) return 'Legendary Streak!';
-    if (widget.streakDays >= 100) return 'Incredible Dedication!';
-    if (widget.streakDays >= 30) return 'One Month Strong!';
-    return 'One Week!';
+    if (widget.streakDays >= 100) return '100-Day Streak!';
+    if (widget.streakDays >= 50) return '50-Day Streak!';
+    if (widget.streakDays >= 10) return '10-Day Streak!';
+    if (widget.streakDays == 1) return 'First Spark!';
+    return '${widget.streakDays}-Day Streak!';
   }
 
   String get _subtitle {
-    if (widget.streakDays >= 365) {
-      return 'A full year of showing up for ${widget.petName}. You are extraordinary.';
-    }
     if (widget.streakDays >= 100) {
-      return '100 days of consistency. ${widget.petName} is so proud of you!';
+      return '100 days of showing up. ${widget.petName} is thriving with you.';
     }
-    if (widget.streakDays >= 30) {
-      return '30 days! ${widget.petName} has grown so much thanks to you.';
+    if (widget.streakDays >= 50) {
+      return '50 days strong! ${widget.petName} is glowing from your consistency.';
     }
-    return '7 days! ${widget.petName} can feel your dedication.';
+    if (widget.streakDays >= 10) {
+      return '10 days in a row! ${widget.petName} loves your daily rhythm.';
+    }
+    if (widget.streakDays == 1) {
+      return 'Day 1 lit! Every great streak starts with one small habit.';
+    }
+    return '${widget.streakDays} days! ${widget.petName} can feel your dedication.';
   }
 
   IconData get _milestoneIcon {

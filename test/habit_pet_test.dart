@@ -176,18 +176,19 @@ void main() {
     test('PetStage resolves correctly across levels and evolution', () {
       // Level 1: Egg
       expect(PetStage.fromLevel(1), PetStage.egg);
-      // Level 2-3: Hatchling (Egg hatches at level 2!)
+      // Level 2-5: Hatchling (Egg hatches at level 2!)
       expect(PetStage.fromLevel(2), PetStage.hatchling);
       expect(PetStage.fromLevel(3), PetStage.hatchling);
-      // Level 4-5: Young / Baby
-      expect(PetStage.fromLevel(4), PetStage.baby);
-      expect(PetStage.fromLevel(5), PetStage.baby);
-      // Level 6-24: Adult Guardian
-      expect(PetStage.fromLevel(6), PetStage.adult);
-      expect(PetStage.fromLevel(15), PetStage.adult);
+      expect(PetStage.fromLevel(5), PetStage.hatchling);
+      // Level 6-12: Young / Baby
+      expect(PetStage.fromLevel(6), PetStage.baby);
+      expect(PetStage.fromLevel(12), PetStage.baby);
+      // Level 13-34: Adult Guardian
+      expect(PetStage.fromLevel(13), PetStage.adult);
       expect(PetStage.fromLevel(24), PetStage.adult);
-      // Level 25+: Ascended
-      expect(PetStage.fromLevel(25), PetStage.ascended);
+      expect(PetStage.fromLevel(34), PetStage.adult);
+      // Level 35+: Ascended
+      expect(PetStage.fromLevel(35), PetStage.ascended);
       expect(PetStage.fromLevel(50), PetStage.ascended);
     });
 
@@ -198,9 +199,9 @@ void main() {
       final lvl10 = GameConstants.xpForLevel(10);
       final lvl20 = GameConstants.xpForLevel(20);
 
-      expect(lvl1, 200);
-      expect(lvl2, 285);
-      expect(lvl3, 420);
+      expect(lvl1, 350);
+      expect(lvl2, 535);
+      expect(lvl3, 810);
       expect(lvl10 > lvl3 * 4, isTrue);
       expect(lvl20 > lvl10 * 3, isTrue);
     });
@@ -217,10 +218,10 @@ void main() {
       final initialPet = container.read(petProvider);
       expect(initialPet.petStage, PetStage.egg);
 
-      // Level 1 requires 200 XP, Level 2 requires 285 XP.
-      // At level 3 (after 485 XP total), the egg hatches into Hatchling!
-      container.read(petProvider.notifier).addFoodXp(600);
-      final event = container.read(petProvider.notifier).feedPet(500);
+      // Level 1 requires 350 XP, Level 2 requires 535 XP.
+      // At level 3 (after 885 XP total), the egg has hatched into Hatchling!
+      container.read(petProvider.notifier).addFoodXp(1000);
+      final event = container.read(petProvider.notifier).feedPet(900);
 
       expect(event, isNotNull);
       expect(event!.oldLevel, 1);

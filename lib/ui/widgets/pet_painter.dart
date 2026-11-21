@@ -1632,9 +1632,9 @@ class PetPainter extends CustomPainter {
     canvas.drawPath(
       bodyPath,
       Paint()
-        ..color = const Color(0xFF1E2B22).withValues(alpha: 0.12)
+        ..color = const Color(0xFF1E2B22).withValues(alpha: 0.28)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
+        ..strokeWidth = 1.7,
     );
 
     canvas.drawOval(
@@ -1765,9 +1765,9 @@ class PetPainter extends CustomPainter {
     canvas.drawPath(
       headPath,
       Paint()
-        ..color = const Color(0xFF1E2B22).withValues(alpha: 0.13)
+        ..color = const Color(0xFF1E2B22).withValues(alpha: 0.28)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.3,
+        ..strokeWidth = 1.7,
     );
 
     final cream = const Color(0xFFF8F7F2);

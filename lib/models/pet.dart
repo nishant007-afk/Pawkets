@@ -56,9 +56,9 @@ enum PetStage {
 
   static PetStage fromLevel(int level) {
     if (level <= 1) return PetStage.egg;
-    if (level <= 3) return PetStage.hatchling;
-    if (level <= 5) return PetStage.baby;
-    if (level <= 24) return PetStage.adult;
+    if (level <= 5) return PetStage.hatchling;
+    if (level <= 12) return PetStage.baby;
+    if (level <= 34) return PetStage.adult;
     return PetStage.ascended;
   }
 }

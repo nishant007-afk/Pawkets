@@ -12,6 +12,7 @@ import '../../providers/auth_provider.dart';
 import '../../services/feedback_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/streak_experiment_service.dart';
+import '../widgets/pawkets_icons.dart';
 import 'account_details_screen.dart';
 import 'auth_page.dart';
 import 'contact_page.dart';
@@ -205,7 +206,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               isDark: isDark,
               children: [
                 _buildCleanTile(
-                  icon: Icons.dark_mode_outlined,
+                  icon: PawketsIconType.darkMode,
                   title: 'Dark mode',
                   isDark: isDark,
                   tp: tp,
@@ -219,7 +220,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 _buildHairlineDivider(isDark),
                 _buildCleanTile(
-                  icon: Icons.alarm_outlined,
+                  icon: PawketsIconType.alarm,
                   title: 'Daily reminder',
                   subtitle: _dailyReminders ? _reminderTime : 'Off',
                   isDark: isDark,
@@ -246,7 +247,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
                 _buildHairlineDivider(isDark),
                 _buildCleanTile(
-                  icon: Icons.volume_up_outlined,
+                  icon: PawketsIconType.sound,
                   title: 'Sound & haptics',
                   isDark: isDark,
                   tp: tp,
@@ -279,7 +280,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               isDark: isDark,
               children: [
                 _buildCleanTile(
-                  icon: Icons.shield_outlined,
+                  icon: PawketsIconType.shield,
                   title: 'Account & security',
                   subtitle: isGuest ? 'Guest session' : authState.user?.email,
                   isDark: isDark,
@@ -300,7 +301,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 _buildHairlineDivider(isDark),
                 _buildCleanTile(
-                  icon: Icons.file_download_outlined,
+                  icon: PawketsIconType.backup,
                   title: 'Export JSON backup',
                   isDark: isDark,
                   tp: tp,
@@ -324,7 +325,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               isDark: isDark,
               children: [
                 _buildCleanTile(
-                  icon: Icons.mail_outline_rounded,
+                  icon: PawketsIconType.mail,
                   title: 'Contact & support',
                   isDark: isDark,
                   tp: tp,
@@ -344,7 +345,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 _buildHairlineDivider(isDark),
                 _buildCleanTile(
-                  icon: Icons.privacy_tip_outlined,
+                  icon: PawketsIconType.privacy,
                   title: 'Privacy policy',
                   isDark: isDark,
                   tp: tp,
@@ -364,7 +365,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 _buildHairlineDivider(isDark),
                 _buildCleanTile(
-                  icon: Icons.description_outlined,
+                  icon: PawketsIconType.terms,
                   title: 'Terms of service',
                   isDark: isDark,
                   tp: tp,
@@ -384,7 +385,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 _buildHairlineDivider(isDark),
                 _buildCleanTile(
-                  icon: Icons.info_outline_rounded,
+                  icon: PawketsIconType.info,
                   title: 'Version',
                   isDark: isDark,
                   tp: tp,
@@ -491,7 +492,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Widget _buildCleanTile({
-    required IconData icon,
+    required PawketsIconType icon,
     required String title,
     String? subtitle,
     required bool isDark,
@@ -515,7 +516,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   color: GameTheme.surfaceElevatedOf(isDark),
                   borderRadius: BorderRadius.circular(GameRadius.sm),
                 ),
-                child: Icon(icon, size: 18, color: ts ?? tp.withValues(alpha: 0.7)),
+                child: Center(child: PawketsIcon(type: icon, size: 18, color: ts ?? tp.withValues(alpha: 0.75))),
               ),
               const SizedBox(width: 14),
               Expanded(
