@@ -842,6 +842,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         ),
                       ),
                     ),
+                  ),
 
 
                 ],
@@ -1011,9 +1012,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             const SizedBox(height: 14),
 
             // Habits List (minHeight prevents page from shrinking when switching to empty time filter)
-            ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 220),
-              child: Column(
+            KeyedSubtree(
+              key: _tutHabitsKey,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 220),
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
             if (pendingHabits.isNotEmpty) ...[
@@ -1218,6 +1221,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 ],
               ),
             ),
+          ),
             const SizedBox(height: 68),
           ],
         ),
