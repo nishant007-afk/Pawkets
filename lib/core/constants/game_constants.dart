@@ -235,8 +235,8 @@ class GameConstants {
   /// Level 15: 6290 XP
   /// Level 25: 16040 XP
   static int xpForLevel(int level) {
-    if (level <= 1) return 200;
+    if (level <= 1) return 350;
     final step = level - 1;
-    return 200 + (step * 60) + (step * step * 25);
+    return 350 + (step * 140) + (step * step * 45);
   }
 }

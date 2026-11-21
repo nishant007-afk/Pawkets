@@ -75,6 +75,19 @@ class HabitToggleFeedback {
           .where((h) => h.id == habitId)
           .firstOrNull;
       final streak = habit?.currentStreak ?? 1;
+      if (isToday && (streak == 1 || streak == 10 || streak == 50 || streak == 100)) {
+        final prefs = ref.read(storageServiceProvider).prefs;
+        final key = 'hp_celebrated_streak_${streak}_${DateTime.now().toIso8601String().substring(0, 10)}';
+        if (!(prefs.getBool(key) ?? false)) {
+          prefs.setBool(key, true);
+          final petName = ref.read(petProvider).name;
+          Future.delayed(const Duration(milliseconds: 220), () {
+            if (context.mounted) {
+              MilestoneCelebration.show(context, streakDays: streak, petName: petName);
+            }
+          });
+        }
+      }
       final pet = ref.read(petProvider);
       final showStreak = streak > 1 && isToday;
       final isDark = Theme.of(context).brightness == Brightness.dark;

@@ -10,6 +10,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/pet_provider.dart';
 import '../../services/feedback_service.dart';
 import '../widgets/otp_digit_input.dart';
+import '../widgets/pawkets_icons.dart';
 import '../widgets/user_avatar_badge.dart';
 import 'auth_page.dart';
 
@@ -1226,7 +1227,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                   ),
                   Divider(color: bd, height: 1, indent: 50, endIndent: 0),
                   _tile(
-                    icon: Icons.alternate_email_rounded,
+                    icon: PawketsIconType.mail,
                     title: 'Username',
                     subtitle: '@${profile.username}',
                     trailing: Text(
@@ -1245,7 +1246,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                   ),
                   Divider(color: bd, height: 1, indent: 50, endIndent: 0),
                   _tile(
-                    icon: Icons.mail_outline_rounded,
+                    icon: PawketsIconType.mail,
                     title: 'Account email',
                     subtitle: isGuest
                         ? 'No email linked'
@@ -1288,7 +1289,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                   ),
                   Divider(color: bd, height: 1, indent: 50, endIndent: 0),
                   _tile(
-                    icon: Icons.fingerprint_rounded,
+                    icon: PawketsIconType.fingerprint,
                     title: 'Account ID',
                     subtitle: shortUid,
                     trailing: Icon(
@@ -1312,7 +1313,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                 isDark: isDark,
                 children: [
                   _tile(
-                    icon: Icons.lock_outline_rounded,
+                    icon: PawketsIconType.lock,
                     title: 'Change password',
                     subtitle: isGuest ? 'Sign in to set a password' : null,
                     trailing: Icon(
@@ -1329,7 +1330,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                   ),
                   Divider(color: bd, height: 1, indent: 62, endIndent: 0),
                   _tile(
-                    icon: Icons.shield_outlined,
+                    icon: PawketsIconType.shield,
                     title: 'Email OTP verification',
                     trailing: Text(
                       'Enabled',
@@ -1347,7 +1348,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                   ),
                   Divider(color: bd, height: 1, indent: 62, endIndent: 0),
                   _tile(
-                    icon: Icons.cloud_outlined,
+                    icon: PawketsIconType.cloud,
                     title: 'Cloud sync',
                     trailing: Text(
                       isGuest ? 'Local only' : 'Synced',
@@ -1376,7 +1377,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                 isDark: isDark,
                 children: [
                   _tile(
-                    icon: Icons.file_download_outlined,
+                    icon: PawketsIconType.backup,
                     title: 'Export JSON backup',
                     trailing: Icon(
                       Icons.chevron_right_rounded,
@@ -1391,7 +1392,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                   if (!isGuest) ...[
                     Divider(color: bd, height: 1, indent: 62, endIndent: 0),
                     _tile(
-                      icon: Icons.logout_rounded,
+                      icon: PawketsIconType.logout,
                       title: 'Sign out',
                       titleColor: ts,
                       iconColor: ts,
@@ -1408,7 +1409,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                   ],
                   Divider(color: bd, height: 1, indent: 62, endIndent: 0),
                   _tile(
-                    icon: Icons.delete_outline_rounded,
+                    icon: PawketsIconType.delete,
                     title: 'Delete account',
                     titleColor: GameTheme.accentRuby,
                     iconColor: GameTheme.accentRuby,
@@ -1494,7 +1495,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
   }
 
   Widget _tile({
-    required IconData icon,
+    required PawketsIconType icon,
     required String title,
     String? subtitle,
     Color? titleColor,
@@ -1523,11 +1524,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                     : _surface(context),
                 borderRadius: BorderRadius.circular(GameRadius.sm),
               ),
-              child: Icon(
-                icon,
-                size: 18,
-                color: iconColor ?? ts,
-              ),
+              child: Center(child: PawketsIcon(type: icon, size: 18, color: iconColor ?? ts)),
             ),
             const SizedBox(width: 14),
             Expanded(
