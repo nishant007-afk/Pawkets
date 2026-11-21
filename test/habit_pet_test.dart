@@ -515,7 +515,7 @@ void main() {
           id: 'pet_user',
           name: 'Thunder Lynx',
           species: PetSpecies.cyberLynx,
-          level: 8,
+          level: 15,
           currentXp: 150,
           availableFoodXp: 80,
         ),
@@ -533,7 +533,7 @@ void main() {
       expect(loadedHabits.first.title, 'Morning Yoga');
       expect(loadedPet.name, 'Thunder Lynx');
       expect(loadedPet.species, PetSpecies.cyberLynx);
-      expect(loadedPet.level, 8);
+      expect(loadedPet.level, 15);
       expect(loadedPet.stageTitle, 'Adult');
     });
   });
@@ -844,10 +844,10 @@ void main() {
       expect(container.read(petProvider).availableFoodXp, 15 * 30);
 
       // Feeding the bank levels up exactly once:
-      // Level 1 takes 200 XP -> advances to Level 2 with 250 remaining.
+      // Level 1 takes 350 XP -> advances to Level 2 with 100 remaining.
       container.read(petProvider.notifier).feedPet(450);
       expect(container.read(petProvider).level, 2);
-      expect(container.read(petProvider).currentXp, 250);
+      expect(container.read(petProvider).currentXp, 100);
       expect(container.read(petProvider).totalXpFed, 450);
     });
 
@@ -1254,17 +1254,17 @@ void main() {
       expect(userEntry.weeklyXp, 0);
       expect(userEntry.petLevel, 1);
 
-      // Feed pet to level up (200 XP needed for level 2) and earn 200 XP
+      // Feed pet to level up (350 XP needed for level 2) and earn 350 XP
       // this week - the leaderboard shows weekly earned XP, not lifetime.
-      container.read(petProvider.notifier).addFoodXp(200);
-      container.read(petProvider.notifier).feedPet(200);
-      container.read(profileProvider.notifier).addLifetimeXp(200);
+      container.read(petProvider.notifier).addFoodXp(350);
+      container.read(petProvider.notifier).feedPet(350);
+      container.read(profileProvider.notifier).addLifetimeXp(350);
 
       final updatedEntries = container.read(leaderboardProvider);
       final updatedUserEntry = updatedEntries.firstWhere(
         (e) => e.isCurrentUser,
       );
-      expect(updatedUserEntry.weeklyXp, 200);
+      expect(updatedUserEntry.weeklyXp, 350);
       expect(updatedUserEntry.petLevel, 2);
     });
   });
@@ -2536,7 +2536,12 @@ void main() {
 
         await tester.tap(find.text('REDO'));
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(seconds: 1));
+        if (find.text('Keep Going!').evaluate().isNotEmpty) {
+          await tester.tap(find.text('Keep Going!'));
+          await tester.pump();
+        }
+        await tester.pump(const Duration(seconds: 1));
         expect(ref!.read(habitsProvider).first.completedDates, contains(today));
       },
     );

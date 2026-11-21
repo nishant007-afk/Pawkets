@@ -83,7 +83,9 @@ class _MilestoneCelebrationState extends State<MilestoneCelebration>
   String get _title {
     if (widget.streakDays >= 100) return '100-Day Streak!';
     if (widget.streakDays >= 50) return '50-Day Streak!';
+    if (widget.streakDays >= 30) return 'One Month Strong!';
     if (widget.streakDays >= 10) return '10-Day Streak!';
+    if (widget.streakDays == 7) return 'One Week!';
     if (widget.streakDays == 1) return 'First Spark!';
     return '${widget.streakDays}-Day Streak!';
   }
