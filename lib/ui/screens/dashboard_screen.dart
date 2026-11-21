@@ -113,15 +113,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           SpotlightStep(
             targetKey: _tutPetKey,
             title: 'Meet $petName',
-            message: 'Your companion grows as you check off daily habits and level them up.',
+            message: "This is $petName! Right now they're still an egg, but checking off habits helps them hatch and grow.",
             mood: MascotMood.waving,
-            borderRadius: 200,
-            inflate: 2,
+            borderRadius: 100,
+            inflate: 4,
           ),
           SpotlightStep(
             targetKey: _tutFeedKey,
             title: 'Feed & Nurture',
-            message: 'Completed habits store XP treats here. Tap to feed $petName anytime.',
+            message: 'Whenever you finish a habit, XP treats land in this bowl. Tap here anytime to feed $petName.',
             mood: MascotMood.happy,
             borderRadius: 28,
             inflate: 4,
@@ -129,7 +129,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           SpotlightStep(
             targetKey: _tutHabitsKey,
             title: 'Daily Habits',
-            message: 'Tap the circle next to any habit to check it off and earn XP + Dewdrops.',
+            message: "Here's your daily list. Tap the circle next to a habit when you're done to earn XP and Dewdrops.",
             mood: MascotMood.curious,
             borderRadius: 18,
             inflate: 6,
@@ -137,7 +137,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           SpotlightStep(
             targetKey: _tutStreakKey,
             title: 'Streak & Shields',
-            message: 'Even one small habit a day keeps your streak flame lit.',
+            message: 'Up here is your streak and shields. Even one habit a day keeps your flame going.',
             mood: MascotMood.cheering,
             borderRadius: 20,
             inflate: 6,

@@ -59,6 +59,9 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
       curve: Curves.easeOutCubic,
     );
     WidgetsBinding.instance.addPostFrameCallback((_) => _measureCurrent());
+    Future.delayed(const Duration(milliseconds: 580), () {
+      if (mounted && _index == 0) _measureCurrent();
+    });
   }
 
   @override
@@ -284,15 +287,22 @@ class _SpotlightScrimPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final full = Path()..addRect(Offset.zero & size);
     if (holeRect == null) {
-      canvas.drawPath(full, Paint()..color = scrimColor);
+      canvas.drawRect(Offset.zero & size, Paint()..color = scrimColor);
       return;
     }
 
-    final holeRRect = RRect.fromRectAndRadius(holeRect!, Radius.circular(radius));
-    final hole = Path()..addRRect(holeRRect);
-    final overlay = Path.combine(PathOperation.difference, full, hole);
+    final maxR = (holeRect!.width < holeRect!.height
+            ? holeRect!.width
+            : holeRect!.height) /
+        2.0;
+    final clampedR = radius > maxR ? maxR : radius;
+    final holeRRect =
+        RRect.fromRectAndRadius(holeRect!, Radius.circular(clampedR));
+    final overlay = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
+      ..addRRect(holeRRect);
     canvas.drawPath(overlay, Paint()..color = scrimColor);
     canvas.drawRRect(
       holeRRect,
