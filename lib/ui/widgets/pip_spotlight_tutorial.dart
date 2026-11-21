@@ -148,7 +148,7 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
             left: 20,
             right: 20,
             top: placeCardBelow
-                ? ((targetRect?.bottom ?? screenH * 0.35) + 18)
+                ? (targetRect.bottom + (_index == 0 ? 38.0 : 18.0))
                     .clamp(60.0, screenH - 250.0)
                 : null,
             bottom: placeCardBelow
@@ -295,21 +295,31 @@ class _SpotlightScrimPainter extends CustomPainter {
             ? holeRect!.width
             : holeRect!.height) /
         2.0;
-    final clampedR = radius > maxR ? maxR : radius;
-    final holeRRect =
-        RRect.fromRectAndRadius(holeRect!, Radius.circular(clampedR));
-    final overlay = Path()
-      ..fillType = PathFillType.evenOdd
-      ..addRect(Offset.zero & size)
-      ..addRRect(holeRRect);
-    canvas.drawPath(overlay, Paint()..color = scrimColor);
-    canvas.drawRRect(
-      holeRRect,
-      Paint()
-        ..color = ringColor.withValues(alpha: 0.85)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0,
-    );
+    final isCircle = radius >= maxR - 1.0 &&
+        (holeRect!.width - holeRect!.height).abs() < 4.0;
+    final ringPaint = Paint()
+      ..color = ringColor.withValues(alpha: 0.85)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+
+    if (isCircle) {
+      final overlay = Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect(Offset.zero & size)
+        ..addOval(holeRect!);
+      canvas.drawPath(overlay, Paint()..color = scrimColor);
+      canvas.drawOval(holeRect!, ringPaint);
+    } else {
+      final clampedR = radius > maxR - 1.0 ? (maxR - 1.0).clamp(0.0, maxR) : radius;
+      final holeRRect =
+          RRect.fromRectAndRadius(holeRect!, Radius.circular(clampedR));
+      final overlay = Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect(Offset.zero & size)
+        ..addRRect(holeRRect);
+      canvas.drawPath(overlay, Paint()..color = scrimColor);
+      canvas.drawRRect(holeRRect, ringPaint);
+    }
   }
 
   @override

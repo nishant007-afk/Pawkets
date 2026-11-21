@@ -255,7 +255,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ),
                       child: Row(
                         children: [
-                          PawketsIcon(type: PawketsIconType.cloud, size: 22, color: primaryCol),
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: primaryCol.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(GameRadius.md),
+                            ),
+                            child: Center(
+                              child: PawketsIcon(
+                                type: PawketsIconType.cloud,
+                                size: 20,
+                                color: primaryCol,
+                              ),
+                            ),
+                          ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
