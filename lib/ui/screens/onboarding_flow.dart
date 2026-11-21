@@ -146,9 +146,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     if (_currentStep > 0) {
       FocusScope.of(context).unfocus();
       FeedbackService.lightTap();
-      setState(() => _currentStep--);
       _pageController.animateToPage(
-        _currentStep,
+        _currentStep - 1,
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeOutCubic,
       );
