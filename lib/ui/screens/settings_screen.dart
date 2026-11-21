@@ -195,7 +195,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
       body: SingleChildScrollView(
         physics: const ClampingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -271,7 +271,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ],
             ),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 14),
 
             // ── 2. Account & Data ──────────────────────────────────────
             _buildSectionHeader('Account & data', tm),
@@ -316,7 +316,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ],
             ),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 14),
 
             // ── 3. Support & Legal ─────────────────────────────────────
             _buildSectionHeader('Support & legal', tm),
@@ -404,7 +404,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
 
             if (!isGuest) ...[
-              const SizedBox(height: 28),
+              const SizedBox(height: 16),
               Center(
                 child: OutlinedButton.icon(
                   onPressed: _handleSignOut,
@@ -439,7 +439,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ],
 
-            const SizedBox(height: 32),
+            const SizedBox(height: 16),
           ],
         ),
       ),
@@ -506,7 +506,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           child: Row(
             children: [
               Container(

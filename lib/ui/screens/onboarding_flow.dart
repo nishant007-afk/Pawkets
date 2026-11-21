@@ -130,7 +130,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   void _onNext() {
     FocusScope.of(context).unfocus();
     FeedbackService.lightTap();
-    if (_currentStep < 2) {
+    if (_currentStep < 3) {
       _pageController.animateToPage(
         _currentStep + 1,
         duration: const Duration(milliseconds: 300),
@@ -218,8 +218,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     // 4. Mark onboarding complete & disable tutorial overlay
     storage.saveHasSelectedStarterPet(true);
     storage.saveHasCompletedAuthGate(true);
-    storage.saveHasSeenTutorial(true);
-    ref.read(tutorialTriggerProvider.notifier).state = false;
+    storage.saveHasSeenTutorial(false);
+    ref.read(tutorialTriggerProvider.notifier).state = true;
 
     // Peaceful direct landing on Home Sanctuary
     Navigator.of(context).pushAndRemoveUntil(
@@ -281,7 +281,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Step ${_currentStep + 1} of 3',
+                        'Step ${_currentStep + 1} of 4',
                         style: TextStyle(
                           fontFamily: GameTextStyles.bodyFamily,
                           fontSize: 12.5,
@@ -293,7 +293,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                       const SizedBox(height: 6),
                       Row(
                         mainAxisSize: MainAxisSize.min,
-                        children: List.generate(3, (i) {
+                        children: List.generate(4, (i) {
                           final isActive = i == _currentStep;
                           final isPast = i < _currentStep;
                           return AnimatedContainer(
@@ -337,9 +337,10 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                     }
                   },
                   children: [
+                    _buildStep0PipIntro(textPrimary, textSecondary),
+                    _buildStep3Habits(textPrimary, textSecondary, borderSubtle),
                     _buildStep1Companion(textPrimary, textSecondary, borderSubtle),
                     _buildStep2Name(textPrimary, textSecondary, borderSubtle),
-                    _buildStep3Habits(textPrimary, textSecondary, borderSubtle),
                   ],
                   ),
                 ),
@@ -348,9 +349,9 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
               // Bottom Actions
               const SizedBox(height: 10),
               TactileButton(
-                text: _currentStep == 2 ? 'Enter Sanctuary' : 'Continue',
+                text: _currentStep == 3 ? 'Enter Sanctuary' : 'Continue',
                 icon: Icon(
-                  _currentStep == 2
+                  _currentStep == 3
                       ? Icons.spa_rounded
                       : Icons.arrow_forward_rounded,
                   size: 18,
@@ -398,6 +399,43 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         ),
       ),
     ),
+    );
+  }
+
+  // ── Step 0: Meet Pip Intro ─────────────────────────────────────────────
+  Widget _buildStep0PipIntro(Color textPrimary, Color textSecondary) {
+    return Column(
+      key: const ValueKey('step_0_intro'),
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const PawketsMascot(size: 132, mood: MascotMood.waving),
+        const SizedBox(height: 24),
+        Text(
+          "Hi, I'm Pip!",
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: GameTextStyles.displayFamily,
+            fontSize: 28,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+            color: textPrimary,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+            'Welcome to Pawkets. Build calm daily habits and raise a companion that grows with every small win.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: GameTextStyles.bodyFamily,
+              fontSize: 15,
+              height: 1.45,
+              color: textSecondary,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
