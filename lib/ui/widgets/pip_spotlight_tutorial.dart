@@ -59,9 +59,6 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
       curve: Curves.easeOutCubic,
     );
     WidgetsBinding.instance.addPostFrameCallback((_) => _measureCurrent());
-    Future.delayed(const Duration(milliseconds: 580), () {
-      if (mounted && _index == 0) _measureCurrent();
-    });
   }
 
   @override
@@ -109,10 +106,12 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final screenH = MediaQuery.sizeOf(context).height;
-    final step = widget.steps[_index];
     final targetRect = _currentRect;
-    final placeCardBelow =
-        targetRect == null || targetRect.center.dy < screenH * 0.52;
+    if (targetRect == null) {
+      return const SizedBox.shrink();
+    }
+    final step = widget.steps[_index];
+    final placeCardBelow = targetRect.center.dy < screenH * 0.52;
 
     return Material(
       color: Colors.transparent,
