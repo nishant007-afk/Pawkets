@@ -449,7 +449,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18),
           child: Text(
-            "I'll help you pick a few easy habits and find a companion to grow with you.",
+            "I'm your sanctuary guide. Let's set up a few daily habits and pick a companion to grow with you.",
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: GameTextStyles.bodyFamily,

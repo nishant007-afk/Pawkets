@@ -79,7 +79,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         curve: Curves.easeOutCubic,
       ),
     );
-    _entranceCtl.forward();
+    if (ref.read(tutorialTriggerProvider)) {
+      _entranceCtl.value = 1.0;
+    } else {
+      _entranceCtl.forward();
+    }
     _jumpAnim = TweenSequence<double>([
       TweenSequenceItem(
         tween: Tween<double>(begin: 0.0, end: -16.0)
@@ -112,8 +116,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         steps: [
           SpotlightStep(
             targetKey: _tutPetKey,
-            title: 'Meet $petName',
-            message: "This is $petName! Right now they're still an egg, but checking off habits helps them hatch and grow.",
+            title: "Hey, I'm Pip!",
+            message: "Welcome to your sanctuary! That egg is $petName. Check off daily habits to help them hatch and grow.",
             mood: MascotMood.waving,
             borderRadius: 100,
             inflate: 4,
