@@ -104,8 +104,62 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     });
   }
 
+  void _maybeShowTutorialOverlay(String petName) {
+    if (_tutorialOverlay != null) return;
+    final overlay = Overlay.of(context, rootOverlay: true);
+    _tutorialOverlay = OverlayEntry(
+      builder: (_) => PipSpotlightTutorial(
+        steps: [
+          SpotlightStep(
+            targetKey: _tutPetKey,
+            title: 'Meet $petName',
+            message: 'Your companion grows as you check off daily habits and level them up.',
+            mood: MascotMood.waving,
+            borderRadius: 200,
+            inflate: 2,
+          ),
+          SpotlightStep(
+            targetKey: _tutFeedKey,
+            title: 'Feed & Nurture',
+            message: 'Completed habits store XP treats here. Tap to feed $petName anytime.',
+            mood: MascotMood.happy,
+            borderRadius: 28,
+            inflate: 4,
+          ),
+          SpotlightStep(
+            targetKey: _tutHabitsKey,
+            title: 'Daily Habits',
+            message: 'Tap the circle next to any habit to check it off and earn XP + Dewdrops.',
+            mood: MascotMood.curious,
+            borderRadius: 18,
+            inflate: 6,
+          ),
+          SpotlightStep(
+            targetKey: _tutStreakKey,
+            title: 'Streak & Shields',
+            message: 'Even one small habit a day keeps your streak flame lit.',
+            mood: MascotMood.cheering,
+            borderRadius: 20,
+            inflate: 6,
+          ),
+        ],
+        onComplete: () {
+          _tutorialOverlay?.remove();
+          _tutorialOverlay = null;
+          if (mounted) {
+            ref.read(storageServiceProvider).saveHasSeenTutorial(true);
+            ref.read(tutorialTriggerProvider.notifier).state = false;
+          }
+        },
+      ),
+    );
+    overlay.insert(_tutorialOverlay!);
+  }
+
   @override
   void dispose() {
+    _tutorialOverlay?.remove();
+    _tutorialOverlay = null;
     _feedAnimCtl.dispose();
     _ambientStageCtl.dispose();
     _entranceCtl.dispose();
@@ -131,6 +185,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   final GlobalKey _tutFeedKey = GlobalKey();
   final GlobalKey _tutHabitsKey = GlobalKey();
   final GlobalKey _tutStreakKey = GlobalKey();
+
+  OverlayEntry? _tutorialOverlay;
 
   String? _recoveryMessage;
   String? _recoveryHabitId;
@@ -381,6 +437,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       DateTime.now(),
     );
 
+    if (ref.watch(tutorialTriggerProvider) && !_isLoading && _tutorialOverlay == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && ref.read(tutorialTriggerProvider)) {
+          _maybeShowTutorialOverlay(pet.name);
+        }
+      });
+    }
+
     return Scaffold(
       backgroundColor: GameTheme.surfaceOf(isDark),
       body: Stack(
@@ -438,49 +502,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     ),
                   ),
           ),
-          if (ref.watch(tutorialTriggerProvider) && !_isLoading)
-            Positioned.fill(
-              child: PipSpotlightTutorial(
-                steps: [
-                  SpotlightStep(
-                    targetKey: _tutPetKey,
-                    title: 'Meet ${pet.name}',
-                    message:
-                        'Your companion grows as you complete daily habits and level them up.',
-                    mood: MascotMood.waving,
-                    borderRadius: 90,
-                  ),
-                  SpotlightStep(
-                    targetKey: _tutFeedKey,
-                    title: 'Feed & Nurture',
-                    message:
-                        'Completed habits store XP treats here. Tap to feed ${pet.name} anytime.',
-                    mood: MascotMood.happy,
-                    borderRadius: 28,
-                  ),
-                  SpotlightStep(
-                    targetKey: _tutHabitsKey,
-                    title: 'Daily Habits',
-                    message:
-                        'Tap the circle next to any habit to check it off and earn XP + Dewdrops.',
-                    mood: MascotMood.curious,
-                    borderRadius: 16,
-                  ),
-                  SpotlightStep(
-                    targetKey: _tutStreakKey,
-                    title: 'Streak & Shields',
-                    message:
-                        'Complete at least 1 habit a day to keep your streak flame lit.',
-                    mood: MascotMood.cheering,
-                    borderRadius: 20,
-                  ),
-                ],
-                onComplete: () {
-                  ref.read(storageServiceProvider).saveHasSeenTutorial(true);
-                  ref.read(tutorialTriggerProvider.notifier).state = false;
-                },
-              ),
-            ),
 
           // Status bar fade gradient (non-blocking) so scrolling content fades before the clock
           Positioned(

@@ -565,7 +565,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
 
         expect(find.byType(OnboardingFlow), findsOneWidget);
-        expect(find.text("Hi, I'm Pip!"), findsOneWidget);
+        expect(find.text("Hey, I'm Pip!"), findsOneWidget);
       },
     );
 

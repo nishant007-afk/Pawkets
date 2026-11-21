@@ -21,7 +21,8 @@ class OnboardingFlow extends ConsumerStatefulWidget {
 }
 
 class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
-  int _currentStep = 0; // 0: Companion, 1: Name, 2: Habits
+  int _currentStep = 0;
+  int _pipTapCount = 0;
   PetSpecies _selectedSpecies = PetSpecies.redPanda;
   late final TextEditingController _petNameCtl;
   late final PageController _pageController;
@@ -404,34 +405,58 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
 
   // ── Step 0: Meet Pip Intro ─────────────────────────────────────────────
   Widget _buildStep0PipIntro(Color textPrimary, Color textSecondary) {
+    const quips = [
+      "Hey, I'm Pip!",
+      "Glad you're here.",
+      "Ready when you are!",
+    ];
+    final heading = quips[_pipTapCount % quips.length];
+    final mood = _pipTapCount % 2 == 0 ? MascotMood.waving : MascotMood.cheering;
+
     return Column(
       key: const ValueKey('step_0_intro'),
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const PawketsMascot(size: 132, mood: MascotMood.waving),
-        const SizedBox(height: 24),
-        Text(
-          "Hi, I'm Pip!",
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: GameTextStyles.displayFamily,
-            fontSize: 28,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.5,
-            color: textPrimary,
+        GestureDetector(
+          onTap: () {
+            FeedbackService.petTapped();
+            setState(() => _pipTapCount++);
+          },
+          child: AnimatedScale(
+            scale: _pipTapCount % 2 == 1 ? 1.06 : 1.0,
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutBack,
+            child: PawketsMascot(size: 136, mood: mood),
+          ),
+        ),
+        const SizedBox(height: 22),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          child: Text(
+            heading,
+            key: ValueKey(heading),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: GameTextStyles.displayFamily,
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.5,
+              color: textPrimary,
+            ),
           ),
         ),
         const SizedBox(height: 10),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 18),
           child: Text(
-            'Welcome to Pawkets. Build calm daily habits and raise a companion that grows with every small win.',
+            "Let's set up a few easy daily habits and pick a companion to keep you company.",
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: GameTextStyles.bodyFamily,
               fontSize: 15,
-              height: 1.45,
+              fontWeight: FontWeight.w500,
               color: textSecondary,
+              height: 1.45,
             ),
           ),
         ),
@@ -455,9 +480,14 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         const SizedBox(height: 4),
         MascotGuideBanner(
           mascotSize: 56,
-          mood: MascotMood.waving,
-          message:
-              'Now pick a companion to grow alongside your habits.',
+          mood: MascotMood.happy,
+          message: _selectedSpecies == PetSpecies.redPanda
+              ? 'Red Pandas love cozy mornings. Who feels like your match?'
+              : _selectedSpecies == PetSpecies.forestFox
+                  ? 'Forest Foxes are curious and quick. Ready to pick one?'
+                  : _selectedSpecies == PetSpecies.snowLeopard
+                      ? 'Snow Leopards thrive on calm focus. Pick your favorite!'
+                      : 'Iron Bears are steady and loyal. Pick your companion!',
         ),
         const SizedBox(height: 14),
         Text(
@@ -794,8 +824,10 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
               ? MascotMood.cheering
               : MascotMood.calm,
           message: _selectedHabits.isEmpty
-              ? 'Pick at least one small habit to get started.'
-              : '${_selectedHabits.length} ${_selectedHabits.length == 1 ? "habit" : "habits"} picked. Small daily steps build real streaks.',
+              ? 'Pick even one tiny habit to start — you can tweak these later.'
+              : (_selectedHabits.length == 1
+                  ? 'Just 1 to start? Smart. Easy wins stick best.'
+                  : '${_selectedHabits.length} habits picked — a great daily rhythm.'),
         ),
         const SizedBox(height: 14),
         Text(

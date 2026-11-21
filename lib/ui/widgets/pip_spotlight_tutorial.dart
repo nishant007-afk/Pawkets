@@ -11,6 +11,7 @@ class SpotlightStep {
   final String message;
   final MascotMood mood;
   final double borderRadius;
+  final double inflate;
 
   const SpotlightStep({
     required this.targetKey,
@@ -18,6 +19,7 @@ class SpotlightStep {
     required this.message,
     this.mood = MascotMood.waving,
     this.borderRadius = 24,
+    this.inflate = 6,
   });
 }
 
@@ -82,7 +84,7 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
     final box = ctx.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
     final pos = box.localToGlobal(Offset.zero);
-    final nextRect = (pos & box.size).inflate(8);
+    final nextRect = (pos & box.size).inflate(widget.steps[_index].inflate);
     setState(() {
       _previousRect = _currentRect ?? nextRect;
       _currentRect = nextRect;
