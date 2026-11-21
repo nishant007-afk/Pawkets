@@ -162,7 +162,7 @@ class PawketsNavBar extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
         child: Container(
           height: 58,
           decoration: BoxDecoration(

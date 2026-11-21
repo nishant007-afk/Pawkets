@@ -1249,7 +1249,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 ],
               ),
             ),
-            SizedBox(height: MediaQuery.paddingOf(context).bottom + 96),
+            const SizedBox(height: 68),
           ],
         ),
     );
@@ -1600,7 +1600,7 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
                     ),
                   const SizedBox(width: 4),
                   IconButton(
-                    icon: const Icon(Icons.edit_outlined, size: 19),
+                    icon: PawketsIcon(type: PawketsIconType.edit, size: 18, color: widget.textSecondary.withValues(alpha: 0.65)),
                     color: widget.textSecondary.withValues(alpha: 0.6),
                     padding: const EdgeInsets.all(10),
                     constraints:

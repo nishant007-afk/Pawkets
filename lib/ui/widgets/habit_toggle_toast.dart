@@ -29,7 +29,7 @@ class HabitToggleFeedback {
     bool isOnRoutines = false,
   }) {
     final messenger = ScaffoldMessenger.of(context);
-    final bottomMargin = isOnRoutines ? 80.0 : 16.0;
+    const bottomMargin = 8.0;
 
     if (result.capReached) {
       messenger

@@ -10,6 +10,10 @@ enum PawketsIconType {
   shield,
   treats,
   xp,
+  edit,
+  add,
+  search,
+  archive,
 }
 
 /// Custom-drawn rounded vector icons tailored to Pawkets' cute Botanical Sage aesthetic.
@@ -254,6 +258,45 @@ class _PawketsIconPainter extends CustomPainter {
           ..close();
         if (filled) canvas.drawPath(bolt, fill);
         canvas.drawPath(bolt, stroke);
+        break;
+
+      case PawketsIconType.edit:
+        // Soft rounded pencil
+        final pencil = Path()
+          ..moveTo(w * 0.22, h * 0.78)
+          ..lineTo(w * 0.26, h * 0.58)
+          ..lineTo(w * 0.66, h * 0.18)
+          ..quadraticBezierTo(w * 0.74, h * 0.12, w * 0.82, h * 0.20)
+          ..quadraticBezierTo(w * 0.88, h * 0.28, w * 0.82, h * 0.34)
+          ..lineTo(w * 0.42, h * 0.74)
+          ..close();
+        canvas.drawPath(pencil, stroke);
+        canvas.drawLine(Offset(w * 0.58, h * 0.26), Offset(w * 0.74, h * 0.42), stroke);
+        break;
+
+      case PawketsIconType.add:
+        canvas.drawCircle(Offset(w * 0.50, h * 0.50), w * 0.36, stroke);
+        canvas.drawLine(Offset(w * 0.50, h * 0.34), Offset(w * 0.50, h * 0.66), stroke);
+        canvas.drawLine(Offset(w * 0.34, h * 0.50), Offset(w * 0.66, h * 0.50), stroke);
+        break;
+
+      case PawketsIconType.search:
+        canvas.drawCircle(Offset(w * 0.45, h * 0.45), w * 0.26, stroke);
+        canvas.drawLine(Offset(w * 0.64, h * 0.64), Offset(w * 0.82, h * 0.82), stroke);
+        break;
+
+      case PawketsIconType.archive:
+        final box = RRect.fromRectAndRadius(
+          Rect.fromLTWH(w * 0.18, h * 0.34, w * 0.64, h * 0.50),
+          Radius.circular(w * 0.12),
+        );
+        final lid = RRect.fromRectAndRadius(
+          Rect.fromLTWH(w * 0.13, h * 0.20, w * 0.74, h * 0.16),
+          Radius.circular(w * 0.08),
+        );
+        canvas.drawRRect(box, stroke);
+        canvas.drawRRect(lid, stroke);
+        canvas.drawLine(Offset(w * 0.40, h * 0.54), Offset(w * 0.60, h * 0.54), stroke);
         break;
     }
   }
