@@ -179,7 +179,7 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
             left: 20,
             right: 20,
             top: placeCardBelow
-                ? (targetRect.bottom + (_index == 0 ? 38.0 : 18.0))
+                ? (targetRect.bottom + (_index == 0 ? 48.0 : 18.0))
                     .clamp(60.0, screenH - 250.0)
                 : null,
             bottom: placeCardBelow

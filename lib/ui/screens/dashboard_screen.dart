@@ -356,7 +356,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
     final actualAmount =
         amount > pet.availableFoodXp ? pet.availableFoodXp : amount;
-    FeedbackService.habitCompleted();
+    FeedbackService.feedPet();
     setState(() {
       _lastFedAmount = actualAmount;
       _isFeeding = true;
@@ -1062,8 +1062,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   key: ValueKey(pendingHabits[i].id),
                   habit: pendingHabits[i],
                   onToggle: () {
-                    FeedbackService.habitCompleted();
                     final habit = pendingHabits[i];
+                    if (!habit.isCompletedToday) {
+                      FeedbackService.habitCompleted();
+                    }
                     final result = ref
                         .read(habitsProvider.notifier)
                         .toggleHabit(habit.id);
@@ -1229,8 +1231,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                 key: ValueKey(completedHabits[i].id),
                                 habit: completedHabits[i],
                                 onToggle: () {
-                                  FeedbackService.habitCompleted();
                                   final habit = completedHabits[i];
+                                  if (!habit.isCompletedToday) {
+                                    FeedbackService.habitCompleted();
+                                  }
                                   final result = ref
                                       .read(habitsProvider.notifier)
                                       .toggleHabit(habit.id);

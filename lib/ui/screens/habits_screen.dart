@@ -59,7 +59,6 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
   }
 
   void _handleHabitToggle(Habit habit) {
-    FeedbackService.habitCompleted();
     final isToday =
         Habit.formatDate(_selectedDate) == Habit.formatDate(DateTime.now());
     final result = isToday

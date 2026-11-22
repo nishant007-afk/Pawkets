@@ -14,6 +14,8 @@ import kotlin.math.sin
 class MainActivity : FlutterActivity() {
     private val soundChannel = "com.habitpet.habit_pet/sound"
     private val soundExecutor = Executors.newSingleThreadExecutor()
+    @Volatile private var activeTrack: AudioTrack? = null
+    @Volatile private var latestPlayId: Long = 0L
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -21,7 +23,14 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 if (call.method == "play") {
                     val type = call.argument<String>("type") ?: "tap"
-                    soundExecutor.execute { playCuteChime(type) }
+                    val playId = ++latestPlayId
+                    try {
+                        activeTrack?.pause()
+                        activeTrack?.flush()
+                    } catch (_: Throwable) {}
+                    soundExecutor.execute {
+                        if (playId == latestPlayId) playCuteChime(type, playId)
+                    }
                     result.success(null)
                 } else {
                     result.notImplemented()
@@ -29,22 +38,22 @@ class MainActivity : FlutterActivity() {
             }
     }
 
-    private fun playCuteChime(type: String) {
+    private fun playCuteChime(type: String, playId: Long) {
         try {
             when (type) {
-                "tap" -> playToneSequence(doubleArrayOf(587.33), intArrayOf(45), 0.14)
-                "complete" -> playToneSequence(doubleArrayOf(523.25, 659.25), intArrayOf(75, 120), 0.20)
-                "feed" -> playToneSequence(doubleArrayOf(392.00, 523.25), intArrayOf(80, 110), 0.18)
-                "pet" -> playToneSequence(doubleArrayOf(659.25, 783.99), intArrayOf(60, 90), 0.16)
-                "levelUp" -> playToneSequence(doubleArrayOf(523.25, 659.25, 783.99, 1046.50), intArrayOf(70, 70, 80, 170), 0.22)
-                "error" -> playToneSequence(doubleArrayOf(240.0, 196.0), intArrayOf(80, 120), 0.18)
+                "tap" -> playToneSequence(doubleArrayOf(587.33), intArrayOf(45), 0.14, playId)
+                "complete" -> playToneSequence(doubleArrayOf(523.25, 659.25), intArrayOf(75, 120), 0.20, playId)
+                "feed" -> playToneSequence(doubleArrayOf(392.00, 523.25), intArrayOf(80, 110), 0.18, playId)
+                "pet" -> playToneSequence(doubleArrayOf(659.25, 783.99), intArrayOf(60, 90), 0.16, playId)
+                "levelUp" -> playToneSequence(doubleArrayOf(523.25, 659.25, 783.99, 1046.50), intArrayOf(70, 70, 80, 170), 0.22, playId)
+                "error" -> playToneSequence(doubleArrayOf(240.0, 196.0), intArrayOf(80, 120), 0.18, playId)
             }
         } catch (_: Throwable) {
             // Silently ignore audio hardware errors
         }
     }
 
-    private fun playToneSequence(freqs: DoubleArray, durationsMs: IntArray, volume: Double) {
+    private fun playToneSequence(freqs: DoubleArray, durationsMs: IntArray, volume: Double, playId: Long) {
         val sampleRate = 22050
         var totalSamples = 0
         for (d in durationsMs) totalSamples += (sampleRate * d) / 1000
@@ -83,10 +92,24 @@ class MainActivity : FlutterActivity() {
             .setTransferMode(AudioTrack.MODE_STATIC)
             .build()
 
+        if (playId != latestPlayId) {
+            track.release()
+            return
+        }
+        activeTrack = track
         track.write(pcm, 0, pcm.size)
         track.play()
         val totalMs = durationsMs.sum().toLong() + 40L
-        Thread.sleep(totalMs)
+        val step = 15L
+        var elapsed = 0L
+        while (elapsed < totalMs && playId == latestPlayId) {
+            Thread.sleep(step)
+            elapsed += step
+        }
+        try {
+            track.stop()
+        } catch (_: Throwable) {}
+        if (activeTrack === track) activeTrack = null
         track.release()
     }
 }

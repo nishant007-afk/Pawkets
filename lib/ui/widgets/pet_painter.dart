@@ -1730,9 +1730,12 @@ class PetPainter extends CustomPainter {
       case PetSpecies.ironBear:
       case PetSpecies.crystalGolem:
         canvas.drawCircle(
-          Offset(u * 0.9, -u * 0.2),
-          u * 1.05,
-          Paint()..color = species.secondaryColor,
+          Offset(u * 0.65, -u * 0.15),
+          u * 0.95,
+          Paint()
+            ..color = species == PetSpecies.ironBear
+                ? Color.lerp(species.baseColor, const Color(0xFF1E2B22), 0.14)!
+                : species.secondaryColor,
         );
         break;
       default:
