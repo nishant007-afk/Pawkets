@@ -128,17 +128,7 @@ class MascotGuideBanner extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        TweenAnimationBuilder<double>(
-          key: ValueKey(message),
-          tween: Tween<double>(begin: 0.92, end: 1.0),
-          duration: const Duration(milliseconds: 320),
-          curve: Curves.easeOutBack,
-          builder: (context, scale, child) => Transform.scale(
-            scale: scale,
-            child: child,
-          ),
-          child: PawketsMascot(size: mascotSize, mood: mood),
-        ),
+        PawketsMascot(size: mascotSize, mood: mood),
         const SizedBox(width: 12),
         Expanded(
           child: Container(
