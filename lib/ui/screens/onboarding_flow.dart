@@ -221,9 +221,14 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     storage.saveHasSeenTutorial(false);
     ref.read(tutorialTriggerProvider.notifier).state = true;
 
-    // Peaceful direct landing on Home Sanctuary
+    // Peaceful fade landing on Home Sanctuary (avoids SlideTransition offset during spotlight measurement)
     Navigator.of(context).pushAndRemoveUntil(
-      GameTheme.smoothRoute(const MainNavigationScreen(initialIndex: 0)),
+      PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 220),
+        pageBuilder: (_, __, ___) => const MainNavigationScreen(initialIndex: 0),
+        transitionsBuilder: (_, anim, __, child) =>
+            FadeTransition(opacity: anim, child: child),
+      ),
       (route) => false,
     );
   }
@@ -349,7 +354,9 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
               // Bottom Actions
               const SizedBox(height: 10),
               TactileButton(
-                text: _currentStep == 3 ? 'Enter Sanctuary' : 'Continue',
+                text: _currentStep == 0
+                    ? 'Get Started'
+                    : (_currentStep == 3 ? 'Enter Sanctuary' : 'Continue'),
                 icon: Icon(
                   _currentStep == 3
                       ? Icons.spa_rounded
@@ -623,8 +630,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
             mascotSize: 54,
             mood: MascotMood.curious,
             message: _petNameCtl.text.trim().isEmpty
-                ? 'So, what are we naming your ${_companionList.firstWhere((c) => c.species == _selectedSpecies).name}?'
-                : '${_petNameCtl.text.trim()}? Yeah, that suits a ${_companionList.firstWhere((c) => c.species == _selectedSpecies).name} really well.',
+                ? 'Give your ${_companionList.firstWhere((c) => c.species == _selectedSpecies).name} a name of your choice!'
+                : 'Give your companion a name of your choice. ${_petNameCtl.text.trim()} fits really well!',
           ),
           const SizedBox(height: 16),
           Center(
@@ -823,12 +830,14 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
               ? MascotMood.cheering
               : MascotMood.calm,
           message: _selectedHabits.isEmpty
-              ? 'Even one small habit is a good start. You can always change these later.'
+              ? 'Pick any starting habit below. You can always change these later.'
               : _selectedHabits.length == 1
-                  ? 'Starting with just one? Smart move. Small wins are the easiest to keep.'
-                  : _selectedHabits.length == 4
-                      ? 'All 4! Ambitious, I like it. Take them one at a time.'
-                      : "${_selectedHabits.length} habits. That's a solid daily routine without overdoing it.",
+                  ? 'Starting with 1 habit keeps things simple and easy to stick with.'
+                  : _selectedHabits.length == 3
+                      ? "Let's select some starting habits to build your daily rhythm!"
+                      : _selectedHabits.length == 4
+                          ? 'All 4 starting habits picked! Take them one step at a time.'
+                          : '2 starting habits picked. Nice and steady!',
         ),
         const SizedBox(height: 14),
         Text(

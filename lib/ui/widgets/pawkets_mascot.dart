@@ -62,25 +62,40 @@ class _PawketsMascotState extends State<PawketsMascot>
       animation: _ctrl,
       builder: (context, _) {
         final t = widget.animate ? _ctrl.value : 0.0;
-        final bob = math.sin(t * math.pi * 2) * (widget.size * 0.02);
-        final isBlinking = t > 0.78 && t < 0.84;
-        final leafSway = math.sin(t * math.pi * 2 + 0.5) * 0.07;
+        final phase = t * math.pi * 2;
+        final bob = math.sin(phase) * (widget.size * 0.032);
+        final breath = math.sin(phase - 0.6);
+        final tilt = math.sin(phase + 0.4) *
+            (widget.mood == MascotMood.curious || widget.mood == MascotMood.cheering
+                ? 0.065
+                : 0.042);
+        final isBlinking = (t > 0.76 && t < 0.81) || (t > 0.86 && t < 0.90);
+        final leafSway = math.sin(phase + 0.7) * 0.11;
+        final idleSway = math.sin(phase + 0.3) * 0.09;
         final waveAngle = widget.mood == MascotMood.waving ||
                 widget.mood == MascotMood.cheering
-            ? math.sin(t * math.pi * 4) * 0.22
+            ? math.sin(t * math.pi * 6) * 0.28
             : 0.0;
 
         return Transform.translate(
           offset: Offset(0, bob),
-          child: SizedBox(
-            width: widget.size,
-            height: widget.size,
-            child: CustomPaint(
-              painter: _PenguinMascotPainter(
-                mood: widget.mood,
-                isBlinking: isBlinking,
-                leafSway: leafSway,
-                waveAngle: waveAngle,
+          child: Transform.rotate(
+            angle: tilt,
+            child: Transform.scale(
+              scaleX: 1.0 + breath * 0.018,
+              scaleY: 1.0 - breath * 0.018,
+              child: SizedBox(
+                width: widget.size,
+                height: widget.size,
+                child: CustomPaint(
+                  painter: _PenguinMascotPainter(
+                    mood: widget.mood,
+                    isBlinking: isBlinking,
+                    leafSway: leafSway,
+                    idleSway: idleSway,
+                    waveAngle: waveAngle,
+                  ),
+                ),
               ),
             ),
           ),
@@ -113,7 +128,17 @@ class MascotGuideBanner extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        PawketsMascot(size: mascotSize, mood: mood),
+        TweenAnimationBuilder<double>(
+          key: ValueKey(message),
+          tween: Tween<double>(begin: 0.92, end: 1.0),
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutBack,
+          builder: (context, scale, child) => Transform.scale(
+            scale: scale,
+            child: child,
+          ),
+          child: PawketsMascot(size: mascotSize, mood: mood),
+        ),
         const SizedBox(width: 12),
         Expanded(
           child: Container(
@@ -156,12 +181,14 @@ class _PenguinMascotPainter extends CustomPainter {
   final MascotMood mood;
   final bool isBlinking;
   final double leafSway;
+  final double idleSway;
   final double waveAngle;
 
   const _PenguinMascotPainter({
     required this.mood,
     required this.isBlinking,
     required this.leafSway,
+    required this.idleSway,
     required this.waveAngle,
   });
 
@@ -232,7 +259,7 @@ class _PenguinMascotPainter extends CustomPainter {
     // 3. Left & Right Penguin Flippers (clearly visible outside body)
     canvas.save();
     canvas.translate(cx - w * 0.31, h * 0.54);
-    canvas.rotate(0.55);
+    canvas.rotate(0.55 + idleSway);
     canvas.drawOval(
       Rect.fromCenter(center: Offset(-w * 0.04, h * 0.06), width: w * 0.14, height: h * 0.26),
       Paint()..color = sageDeep,
@@ -240,9 +267,9 @@ class _PenguinMascotPainter extends CustomPainter {
     canvas.restore();
 
     canvas.save();
-    canvas.translate(cx + w * 0.31, h * 0.54);
+    canvas.translate(cx + w * 0.31, h * 0.50);
     final isWaving = mood == MascotMood.waving || mood == MascotMood.cheering;
-    canvas.rotate(isWaving ? (-1.05 + waveAngle) : -0.55);
+    canvas.rotate(isWaving ? (-2.25 + waveAngle) : (-0.55 - idleSway));
     canvas.drawOval(
       Rect.fromCenter(center: Offset(w * 0.04, h * 0.05), width: w * 0.14, height: h * 0.26),
       Paint()..color = sageDeep,
@@ -341,21 +368,33 @@ class _PenguinMascotPainter extends CustomPainter {
       drawEye(cx + w * 0.115, eyeY);
     }
 
-    // 8. Cute Rounded Penguin Beak
+    // 8. Cute Rounded Penguin Beak (open happy smile when waving/happy/cheering)
+    final isSmiling = mood == MascotMood.waving ||
+        mood == MascotMood.happy ||
+        mood == MascotMood.cheering;
     final beakPath = Path()
-      ..moveTo(cx - w * 0.068, h * 0.49)
-      ..quadraticBezierTo(cx, h * 0.45, cx + w * 0.068, h * 0.49)
-      ..quadraticBezierTo(cx, h * 0.57, cx - w * 0.068, h * 0.49)
+      ..moveTo(cx - w * 0.072, h * 0.485)
+      ..quadraticBezierTo(cx, h * 0.445, cx + w * 0.072, h * 0.485)
+      ..quadraticBezierTo(cx, isSmiling ? h * 0.585 : h * 0.565, cx - w * 0.072, h * 0.485)
       ..close();
     canvas.drawPath(beakPath, Paint()..color = amber);
+    if (isSmiling) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(cx - w * 0.048, h * 0.505)
+          ..quadraticBezierTo(cx, h * 0.565, cx + w * 0.048, h * 0.505)
+          ..close(),
+        Paint()..color = const Color(0xFFD96B52),
+      );
+    }
     canvas.drawPath(
       Path()
-        ..moveTo(cx - w * 0.052, h * 0.505)
-        ..quadraticBezierTo(cx, h * 0.555, cx + w * 0.052, h * 0.505),
+        ..moveTo(cx - w * 0.056, h * 0.50)
+        ..quadraticBezierTo(cx, isSmiling ? h * 0.565 : h * 0.545, cx + w * 0.056, h * 0.50),
       Paint()
         ..color = amberDark
         ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.014
+        ..strokeWidth = w * 0.015
         ..strokeCap = StrokeCap.round,
     );
   }
@@ -365,5 +404,6 @@ class _PenguinMascotPainter extends CustomPainter {
       oldDelegate.mood != mood ||
       oldDelegate.isBlinking != isBlinking ||
       oldDelegate.leafSway != leafSway ||
+      oldDelegate.idleSway != idleSway ||
       oldDelegate.waveAngle != waveAngle;
 }

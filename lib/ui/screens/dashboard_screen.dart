@@ -443,7 +443,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
     if (ref.watch(tutorialTriggerProvider) && !_isLoading && _tutorialOverlay == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && ref.read(tutorialTriggerProvider)) {
+        if (!mounted || !ref.read(tutorialTriggerProvider)) return;
+        final routeAnim = ModalRoute.of(context)?.animation;
+        if (routeAnim != null && !routeAnim.isCompleted) {
+          void onDone(AnimationStatus status) {
+            if (status == AnimationStatus.completed) {
+              routeAnim.removeStatusListener(onDone);
+              if (mounted && ref.read(tutorialTriggerProvider)) {
+                _maybeShowTutorialOverlay(pet.name);
+              }
+            }
+          }
+          routeAnim.addStatusListener(onDone);
+        } else {
           _maybeShowTutorialOverlay(pet.name);
         }
       });
