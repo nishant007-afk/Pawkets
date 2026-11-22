@@ -13,29 +13,29 @@ enum PetStage {
     stageNumber: 2,
     title: 'Hatchling',
     minLevel: 2,
-    maxLevel: 3,
+    maxLevel: 5,
     description:
         'Just hatched! Peeking out from its cream and ivory cracked eggshell.',
   ),
   baby(
     stageNumber: 3,
     title: 'Young',
-    minLevel: 4,
-    maxLevel: 5,
+    minLevel: 6,
+    maxLevel: 12,
     description:
         'A playful young companion exploring the meadow on steady paws.',
   ),
   adult(
     stageNumber: 4,
     title: 'Adult',
-    minLevel: 6,
-    maxLevel: 24,
-    description: 'Majestic full-body woodland guardian wearing a leaf cape.',
+    minLevel: 13,
+    maxLevel: 34,
+    description: 'Steady full-body woodland guardian wearing a sage scarf and golden medallion.',
   ),
   ascended(
     stageNumber: 5,
     title: 'Radiant',
-    minLevel: 25,
+    minLevel: 35,
     maxLevel: 999,
     description: 'At its peak. A radiant companion shaped by unwavering dedication.',
   );

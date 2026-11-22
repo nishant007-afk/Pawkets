@@ -156,8 +156,10 @@ class MascotGuideBanner extends StatelessWidget {
               ],
             ),
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
+              duration: const Duration(milliseconds: 160),
               switchInCurve: Curves.easeOutCubic,
+              layoutBuilder: (currentChild, _) =>
+                  currentChild ?? const SizedBox.shrink(),
               child: Text(
                 message,
                 key: ValueKey(message),

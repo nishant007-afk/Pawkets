@@ -13,11 +13,19 @@ class FeedbackService {
 
   static bool isHapticsEnabled = true;
   static bool isAudioEnabled = true;
+  static int _lastSoundMs = 0;
+  static String _lastSoundType = '';
 
   static void _playSound(String type, {SystemSoundType fallback = SystemSoundType.click}) {
     if (!isAudioEnabled || kIsWeb || Platform.environment.containsKey('FLUTTER_TEST')) {
       return;
     }
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (now - _lastSoundMs < 220 && !(type == 'levelUp' && _lastSoundType != 'levelUp')) {
+      return;
+    }
+    _lastSoundMs = now;
+    _lastSoundType = type;
     if (Platform.isAndroid) {
       _soundChannel.invokeMethod('play', {'type': type}).catchError((_) {
         SystemSound.play(fallback);
