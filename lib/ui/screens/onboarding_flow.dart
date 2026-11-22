@@ -25,7 +25,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   int _pipTapCount = 0;
   PetSpecies _selectedSpecies = PetSpecies.redPanda;
   late final TextEditingController _petNameCtl;
-  late final PageController _pageController;
+
 
   final Set<String> _selectedHabits = {
     'Hydration',
@@ -116,13 +116,11 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   void initState() {
     super.initState();
     _petNameCtl = TextEditingController(text: 'Luna');
-    _pageController = PageController();
   }
 
   @override
   void dispose() {
     _petNameCtl.dispose();
-    _pageController.dispose();
     super.dispose();
   }
 
@@ -132,11 +130,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     FocusScope.of(context).unfocus();
     FeedbackService.lightTap();
     if (_currentStep < 3) {
-      _pageController.animateToPage(
-        _currentStep + 1,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOutCubic,
-      );
+      setState(() => _currentStep++);
     } else {
       _finishOnboarding();
     }
@@ -146,11 +140,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     if (_currentStep > 0) {
       FocusScope.of(context).unfocus();
       FeedbackService.lightTap();
-      _pageController.animateToPage(
-        _currentStep - 1,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOutCubic,
-      );
+      setState(() => _currentStep--);
     }
   }
 
@@ -328,25 +318,34 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
 
               const SizedBox(height: 12),
 
-              // Step Content PageView (Supports natural horizontal swipe + button navigation)
+              // Step Content (Horizontal swipe + button navigation, only active step shown)
               Expanded(
-                child: ClipRect(
-                  child: PageView(
-                    controller: _pageController,
-                  physics: const ClampingScrollPhysics(),
-                  onPageChanged: (index) {
-                    if (_currentStep != index) {
-                      FocusScope.of(context).unfocus();
-                      FeedbackService.lightTap();
-                      setState(() => _currentStep = index);
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onHorizontalDragEnd: (details) {
+                    final v = details.primaryVelocity ?? 0;
+                    if (v < -300 && _currentStep < 3) {
+                      _onNext();
+                    } else if (v > 300 && _currentStep > 0) {
+                      _onBack();
                     }
                   },
-                  children: [
-                    _buildStep0PipIntro(textPrimary, textSecondary),
-                    _buildStep3Habits(textPrimary, textSecondary, borderSubtle),
-                    _buildStep1Companion(textPrimary, textSecondary, borderSubtle),
-                    _buildStep2Name(textPrimary, textSecondary, borderSubtle),
-                  ],
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    switchInCurve: Curves.easeOutCubic,
+                    layoutBuilder: (currentChild, _) =>
+                        currentChild ?? const SizedBox.shrink(),
+                    transitionBuilder: (child, anim) =>
+                        FadeTransition(opacity: anim, child: child),
+                    child: KeyedSubtree(
+                      key: ValueKey(_currentStep),
+                      child: switch (_currentStep) {
+                        0 => _buildStep0PipIntro(textPrimary, textSecondary),
+                        1 => _buildStep3Habits(textPrimary, textSecondary, borderSubtle),
+                        2 => _buildStep1Companion(textPrimary, textSecondary, borderSubtle),
+                        _ => _buildStep2Name(textPrimary, textSecondary, borderSubtle),
+                      },
+                    ),
                   ),
                 ),
               ),
