@@ -460,9 +460,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
             style: TextStyle(
               fontFamily: GameTextStyles.bodyFamily,
               fontSize: 15,
-              fontWeight: FontWeight.w500,
-              color: textSecondary,
               height: 1.45,
+              color: textSecondary,
             ),
           ),
         ),
@@ -486,14 +485,14 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         const SizedBox(height: 4),
         MascotGuideBanner(
           mascotSize: 56,
-          mood: MascotMood.happy,
+          mood: MascotMood.curious,
           message: _selectedSpecies == PetSpecies.redPanda
-              ? 'Red Pandas are big fans of slow, cozy mornings. Good pick?'
+              ? 'Select a pet of your choice! Red Pandas love cozy mornings.'
               : _selectedSpecies == PetSpecies.forestFox
-                  ? 'Forest Foxes are super curious and always on the move.'
+                  ? 'Select a pet of your choice! Forest Foxes are curious and quick.'
                   : _selectedSpecies == PetSpecies.snowLeopard
-                      ? 'Snow Leopards are calm and quiet. Great if you like deep focus.'
-                      : 'Iron Bears are steady and reliable. They never miss a day.',
+                      ? 'Select a pet of your choice! Snow Leopards are calm and focused.'
+                      : 'Select a pet of your choice! Iron Bears are steady and loyal.',
         ),
         const SizedBox(height: 14),
         Text(
@@ -827,7 +826,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         MascotGuideBanner(
           mascotSize: 56,
           mood: _selectedHabits.isNotEmpty
-              ? MascotMood.cheering
+              ? MascotMood.happy
               : MascotMood.calm,
           message: _selectedHabits.isEmpty
               ? 'Pick any starting habit below. You can always change these later.'

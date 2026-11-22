@@ -69,7 +69,7 @@ class _PawketsMascotState extends State<PawketsMascot>
             (widget.mood == MascotMood.curious || widget.mood == MascotMood.cheering
                 ? 0.065
                 : 0.042);
-        final isBlinking = (t > 0.76 && t < 0.81) || (t > 0.86 && t < 0.90);
+        final isBlinking = t > 0.78 && t < 0.82;
         final leafSway = math.sin(phase + 0.7) * 0.11;
         final idleSway = math.sin(phase + 0.3) * 0.09;
         final waveAngle = widget.mood == MascotMood.waving ||
@@ -256,10 +256,12 @@ class _PenguinMascotPainter extends CustomPainter {
       footPaint,
     );
 
-    // 3. Left & Right Penguin Flippers (clearly visible outside body)
+    // 3. Left & Right Penguin Flippers (mood-specific natural poses)
+    final isWaving = mood == MascotMood.waving;
+    final isCheering = mood == MascotMood.cheering;
     canvas.save();
-    canvas.translate(cx - w * 0.31, h * 0.54);
-    canvas.rotate(0.55 + idleSway);
+    canvas.translate(cx - w * 0.31, isCheering ? h * 0.50 : h * 0.54);
+    canvas.rotate(isCheering ? (2.10 - waveAngle * 0.8) : (0.55 + idleSway));
     canvas.drawOval(
       Rect.fromCenter(center: Offset(-w * 0.04, h * 0.06), width: w * 0.14, height: h * 0.26),
       Paint()..color = sageDeep,
@@ -267,9 +269,14 @@ class _PenguinMascotPainter extends CustomPainter {
     canvas.restore();
 
     canvas.save();
-    canvas.translate(cx + w * 0.31, h * 0.50);
-    final isWaving = mood == MascotMood.waving || mood == MascotMood.cheering;
-    canvas.rotate(isWaving ? (-2.25 + waveAngle) : (-0.55 - idleSway));
+    canvas.translate(cx + w * 0.31, (isWaving || isCheering) ? h * 0.50 : h * 0.54);
+    canvas.rotate(
+      isWaving
+          ? (-2.25 + waveAngle)
+          : isCheering
+              ? (-2.10 + waveAngle * 0.8)
+              : (-0.55 - idleSway),
+    );
     canvas.drawOval(
       Rect.fromCenter(center: Offset(w * 0.04, h * 0.05), width: w * 0.14, height: h * 0.26),
       Paint()..color = sageDeep,
@@ -322,32 +329,16 @@ class _PenguinMascotPainter extends CustomPainter {
       cheekPaint,
     );
 
-    // 7. Expressive Penguin Eyes
+    // 7. Expressive Penguin Eyes (open & bright across moods; natural brief blink)
     final ink = const Color(0xFF1E2420);
-    if (isBlinking || mood == MascotMood.happy || mood == MascotMood.cheering) {
+    if (isBlinking) {
       final arcPaint = Paint()
         ..color = ink
         ..style = PaintingStyle.stroke
         ..strokeWidth = w * 0.032
         ..strokeCap = StrokeCap.round;
-
-      if (isBlinking) {
-        canvas.drawLine(Offset(cx - w * 0.16, h * 0.44), Offset(cx - w * 0.07, h * 0.44), arcPaint);
-        canvas.drawLine(Offset(cx + w * 0.07, h * 0.44), Offset(cx + w * 0.16, h * 0.44), arcPaint);
-      } else {
-        canvas.drawPath(
-          Path()
-            ..moveTo(cx - w * 0.165, h * 0.45)
-            ..quadraticBezierTo(cx - w * 0.115, h * 0.39, cx - w * 0.065, h * 0.45),
-          arcPaint,
-        );
-        canvas.drawPath(
-          Path()
-            ..moveTo(cx + w * 0.065, h * 0.45)
-            ..quadraticBezierTo(cx + w * 0.115, h * 0.39, cx + w * 0.165, h * 0.45),
-          arcPaint,
-        );
-      }
+      canvas.drawLine(Offset(cx - w * 0.16, h * 0.44), Offset(cx - w * 0.07, h * 0.44), arcPaint);
+      canvas.drawLine(Offset(cx + w * 0.07, h * 0.44), Offset(cx + w * 0.16, h * 0.44), arcPaint);
     } else {
       void drawEye(double ex, double ey) {
         canvas.drawCircle(Offset(ex, ey), w * 0.062, Paint()..color = ink);

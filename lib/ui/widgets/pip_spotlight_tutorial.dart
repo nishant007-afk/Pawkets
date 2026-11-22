@@ -40,12 +40,16 @@ class PipSpotlightTutorial extends StatefulWidget {
 }
 
 class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   int _index = 0;
   Rect? _currentRect;
   Rect? _previousRect;
+  double? _previousRadius;
   late final AnimationController _animCtl;
   late final Animation<double> _curve;
+  late final AnimationController _enterCtl;
+  late final Animation<double> _enterFade;
+  late final Animation<double> _enterScale;
 
   @override
   void initState() {
@@ -58,12 +62,24 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
       parent: _animCtl,
       curve: Curves.easeOutCubic,
     );
+    _enterCtl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 280),
+    );
+    _enterFade = CurvedAnimation(
+      parent: _enterCtl,
+      curve: Curves.easeOutCubic,
+    );
+    _enterScale = Tween<double>(begin: 0.94, end: 1.0).animate(
+      CurvedAnimation(parent: _enterCtl, curve: Curves.easeOutCubic),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) => _measureCurrent());
   }
 
   @override
   void dispose() {
     _animCtl.dispose();
+    _enterCtl.dispose();
     super.dispose();
   }
 
@@ -85,16 +101,24 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
     if (box == null || !box.hasSize) return;
     final pos = box.localToGlobal(Offset.zero);
     final nextRect = (pos & box.size).inflate(widget.steps[_index].inflate);
+    final isFirst = _currentRect == null;
     setState(() {
       _previousRect = _currentRect ?? nextRect;
+      _previousRadius ??= widget.steps[_index].borderRadius;
       _currentRect = nextRect;
     });
-    _animCtl.forward(from: 0.0);
+    if (isFirst) {
+      _animCtl.value = 1.0;
+      _enterCtl.forward(from: 0.0);
+    } else {
+      _animCtl.forward(from: 0.0);
+    }
   }
 
   void _next() {
     FeedbackService.lightTap();
     if (_index < widget.steps.length - 1) {
+      _previousRadius = widget.steps[_index].borderRadius;
       setState(() => _index++);
       WidgetsBinding.instance.addPostFrameCallback((_) => _measureCurrent());
     } else {
@@ -113,9 +137,11 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
     final step = widget.steps[_index];
     final placeCardBelow = targetRect.center.dy < screenH * 0.52;
 
-    return Material(
-      color: Colors.transparent,
-      child: Stack(
+    return FadeTransition(
+      opacity: _enterFade,
+      child: Material(
+        color: Colors.transparent,
+        child: Stack(
         children: [
           // Animated spotlight scrim
           Positioned.fill(
@@ -125,13 +151,18 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
               child: AnimatedBuilder(
                 animation: _curve,
                 builder: (context, _) {
-                  final rect = targetRect == null
-                      ? null
-                      : Rect.lerp(_previousRect ?? targetRect, targetRect, _curve.value);
+                  final rect = Rect.lerp(
+                    _previousRect ?? targetRect,
+                    targetRect,
+                    _curve.value,
+                  );
+                  final r = (_previousRadius ?? step.borderRadius) +
+                      (step.borderRadius - (_previousRadius ?? step.borderRadius)) *
+                          _curve.value;
                   return CustomPaint(
                     painter: _SpotlightScrimPainter(
                       holeRect: rect,
-                      radius: step.borderRadius,
+                      radius: r,
                       scrimColor: Colors.black.withValues(alpha: 0.68),
                       ringColor: GameTheme.primaryLight,
                     ),
@@ -155,8 +186,10 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
                 ? null
                 : (screenH - (targetRect?.top ?? screenH * 0.65) + 18)
                     .clamp(96.0, screenH - 250.0),
-            child: Container(
-              padding: const EdgeInsets.all(16),
+            child: ScaleTransition(
+              scale: _enterScale,
+              child: Container(
+                padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: GameTheme.surfaceOf(isDark),
                 borderRadius: BorderRadius.circular(GameRadius.xl),
@@ -263,9 +296,11 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
                   ),
                 ],
               ),
+              ),
             ),
           ),
         ],
+        ),
       ),
     );
   }
