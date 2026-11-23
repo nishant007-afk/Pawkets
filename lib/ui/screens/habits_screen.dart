@@ -11,6 +11,7 @@ import '../../services/feedback_service.dart';
 import '../widgets/habit_card.dart';
 import '../widgets/habit_quick_action_sheet.dart';
 import '../widgets/habit_toggle_toast.dart';
+import '../widgets/pawkets_mascot.dart';
 import 'create_habit_page.dart';
 import 'archived_habits_screen.dart';
 
@@ -1356,6 +1357,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     final textPrimary = GameTheme.textPrimaryOf(isDark);
     final primaryCol = GameTheme.primaryOf(isDark);
     final onPrimaryCol = GameTheme.onPrimaryOf(isDark);
+    final isSearching = _searchQuery.trim().isNotEmpty;
 
     return Container(
       width: double.infinity,
@@ -1368,18 +1370,13 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
       ),
       child: Column(
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: GameTheme.primarySurfaceOf(isDark),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(Icons.spa_rounded, size: 26, color: primaryCol),
+          PawketsMascot(
+            size: 64,
+            mood: isSearching ? MascotMood.curious : MascotMood.happy,
           ),
           const SizedBox(height: 14),
           Text(
-            'No Habits Yet',
+            isSearching ? 'No Matching Habits' : 'No Habits Yet',
             style: TextStyle(
               fontFamily: GameTextStyles.displayFamily,
               fontSize: 18,

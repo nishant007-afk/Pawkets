@@ -110,9 +110,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            SizedBox(
+            Container(
               width: double.infinity,
-              height: 48,
+              constraints: const BoxConstraints(minHeight: 48),
               child: ElevatedButton(
                 onPressed: () => Navigator.pop(ctx),
                 style: ElevatedButton.styleFrom(

@@ -350,7 +350,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
   void _feedPet(int amount) async {
     final pet = ref.read(petProvider);
-    if (pet.availableFoodXp <= 0) {
+    if (_isFeeding || pet.availableFoodXp <= 0) {
       return;
     }
 
@@ -1111,19 +1111,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 ),
                 child: Column(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: GameTheme.primarySurfaceOf(isDark),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.spa_outlined,
-                        size: 30,
-                        color: GameTheme.primaryOf(isDark),
-                      ),
+                    const PawketsMascot(
+                      size: 68,
+                      mood: MascotMood.waving,
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     Text(
                       'No Habits Yet',
                       style: TextStyle(

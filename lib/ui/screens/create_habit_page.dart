@@ -88,6 +88,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   int _suggestionsPage = 0;
   String? _titleError;
   HabitParserResult? _detectedParserResult;
+  bool _isSubmitting = false;
 
   bool get _hasUnsavedInput => _titleController.text.trim().isNotEmpty;
 
@@ -652,11 +653,14 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   }
 
   Future<void> _submit() async {
+    if (_isSubmitting) return;
+    _isSubmitting = true;
     final text = SecurityUtils.sanitizeText(
       _titleController.text,
       maxLength: 80,
     );
     if (text.isEmpty) {
+      _isSubmitting = false;
       setState(() {
         _titleError = 'Habit title is required';
       });
@@ -666,6 +670,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     final currentHabits = ref.read(habitsProvider);
     if (currentHabits.where((h) => !h.isArchived).length >=
         GameConstants.maxHabits) {
+      _isSubmitting = false;
       return;
     }
 
@@ -686,7 +691,10 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
           description: notes.isNotEmpty ? notes : null,
         );
 
-    if (!success) return;
+    if (!success) {
+      _isSubmitting = false;
+      return;
+    }
 
     final storage = ref.read(storageServiceProvider);
     if (_hasReminder) {

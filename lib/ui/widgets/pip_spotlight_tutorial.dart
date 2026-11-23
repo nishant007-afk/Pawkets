@@ -282,8 +282,8 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
                         ),
                       ),
                       const SizedBox(width: 6),
-                      SizedBox(
-                        width: 108,
+                      Container(
+                        constraints: const BoxConstraints(minWidth: 108),
                         child: TactileButton(
                           text: _index == widget.steps.length - 1
                               ? "Let's Go"
