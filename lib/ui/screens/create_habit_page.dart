@@ -1018,6 +1018,16 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
 
                 const SizedBox(height: 22),
 
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: GameTheme.surfaceOf(isDark),
+                    borderRadius: BorderRadius.circular(GameRadius.lg),
+                    border: Border.all(color: borderColor, width: 0.8),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                 // ── Category & Icon Selector ───────────────────────────
                 Text(
                   'CATEGORY',
@@ -1066,7 +1076,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                   ],
                 ),
 
-                const SizedBox(height: 22),
+                const SizedBox(height: 18),
 
                 // ── Frequency Segmented Control ─────────────────────────
                 Text(
@@ -1172,7 +1182,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                   ),
                 ],
 
-                const SizedBox(height: 22),
+                const SizedBox(height: 18),
 
                 // ── Routine Placement ──────────────────────────────────
                 Text(
@@ -1222,7 +1232,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                   ],
                 ),
 
-                const SizedBox(height: 22),
+                const SizedBox(height: 18),
 
                 // ── Difficulty & XP ────────────────────────────────────
                 Text(
@@ -1267,7 +1277,12 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                   ],
                 ),
 
-                const SizedBox(height: 22),
+                const SizedBox(height: 18),
+
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
 
                 // ── Reminder Toggle + Time Selector ────────────────────
                 Row(

@@ -22,6 +22,7 @@ class OnboardingFlow extends ConsumerStatefulWidget {
 
 class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   int _currentStep = 0;
+  int _swipeDirection = 1;
   int _pipTapCount = 0;
   PetSpecies _selectedSpecies = PetSpecies.redPanda;
   late final TextEditingController _petNameCtl;
@@ -130,7 +131,10 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     FocusScope.of(context).unfocus();
     FeedbackService.lightTap();
     if (_currentStep < 3) {
-      setState(() => _currentStep++);
+      setState(() {
+        _swipeDirection = 1;
+        _currentStep++;
+      });
     } else {
       _finishOnboarding();
     }
@@ -140,7 +144,10 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     if (_currentStep > 0) {
       FocusScope.of(context).unfocus();
       FeedbackService.lightTap();
-      setState(() => _currentStep--);
+      setState(() {
+        _swipeDirection = -1;
+        _currentStep--;
+      });
     }
   }
 
@@ -330,14 +337,29 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                       _onBack();
                     }
                   },
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
-                    switchInCurve: Curves.easeOutCubic,
-                    layoutBuilder: (currentChild, _) =>
-                        currentChild ?? const SizedBox.shrink(),
-                    transitionBuilder: (child, anim) =>
-                        FadeTransition(opacity: anim, child: child),
-                    child: KeyedSubtree(
+                  child: ClipRect(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 260),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, anim) {
+                        final isIncoming =
+                            child.key == ValueKey(_currentStep);
+                        final beginOffset = isIncoming
+                            ? Offset(0.14 * _swipeDirection, 0)
+                            : Offset(-0.14 * _swipeDirection, 0);
+                        return FadeTransition(
+                          opacity: anim,
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                              begin: beginOffset,
+                              end: Offset.zero,
+                            ).animate(anim),
+                            child: child,
+                          ),
+                        );
+                      },
+                      child: KeyedSubtree(
                       key: ValueKey(_currentStep),
                       child: switch (_currentStep) {
                         0 => _buildStep0PipIntro(textPrimary, textSecondary),
@@ -345,6 +367,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                         2 => _buildStep1Companion(textPrimary, textSecondary, borderSubtle),
                         _ => _buildStep2Name(textPrimary, textSecondary, borderSubtle),
                       },
+                    ),
                     ),
                   ),
                 ),

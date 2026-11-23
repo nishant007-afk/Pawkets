@@ -186,128 +186,7 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ── WALLET OVERVIEW BANNER ─────────────────────────────────
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: GameTheme.surfaceOf(isDark),
-                  borderRadius: BorderRadius.circular(GameRadius.lg),
-                  border: Border.all(color: border, width: 0.8),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: primaryCol.withValues(alpha: 0.14),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.water_drop_rounded,
-                            color: primaryCol,
-                            size: 24,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${profile.dewdrops} Dewdrops Available',
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.displayFamily,
-                                  fontSize: 16.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: tp,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Earn +5 per completed habit',
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.bodyFamily,
-                                  fontSize: 12,
-                                  color: ts,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    Divider(height: 1, thickness: 0.6, color: border),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Row(
-                            children: [
-                              PawketsIcon(
-                                type: PawketsIconType.shield,
-                                size: 16,
-                                filled: profile.streakShields > 0,
-                                color: profile.streakShields > 0
-                                    ? GameTheme.primaryOf(isDark)
-                                    : tm,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                '${profile.streakShields}/5 Shields',
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.bodyFamily,
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: tp,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Expanded(
-                          child: Row(
-                            children: [
-                              PawketsIcon(
-                                type: PawketsIconType.treats,
-                                size: 16,
-                                filled: pet.availableFoodXp > 0,
-                                color: pet.availableFoodXp > 0
-                                    ? GameTheme.accentGold
-                                    : tm,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                '${pet.availableFoodXp} Treats Stored',
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.bodyFamily,
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: tp,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 16),
+              const SizedBox(height: 6),
 
               // ── CATEGORY FILTER CHIPS ──────────────────────────────────
               Row(
@@ -444,6 +323,8 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
                 const SizedBox(height: 2),
                 Text(
                   item.description,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: GameTextStyles.bodyFamily,
                     fontSize: 12,
@@ -494,39 +375,56 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
               ),
             )
           else if (item.adLocked)
-            ElevatedButton.icon(
+            TextButton.icon(
               onPressed: () => _handleAdUnlock(item),
-              icon: const Icon(Icons.play_circle_outline_rounded, size: 15),
-              label: const Text(
+              icon: Icon(Icons.play_circle_outline_rounded, size: 15, color: GameTheme.amberText(isDark)),
+              label: Text(
                 'Watch Ad',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: GameTheme.amberText(isDark),
+                ),
               ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: GameTheme.amberText(isDark),
-                foregroundColor: Colors.white,
-                elevation: 0,
+              style: TextButton.styleFrom(
+                backgroundColor: GameTheme.amberFill(isDark),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(GameRadius.pill),
+                  side: BorderSide(color: GameTheme.amberBorder(isDark).withValues(alpha: 0.45)),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               ),
             )
           else
-            ElevatedButton.icon(
+            TextButton.icon(
               onPressed: () => _handleDewdropBuy(profile, item),
-              icon: const Icon(Icons.water_drop_rounded, size: 14),
+              icon: Icon(
+                Icons.water_drop_rounded,
+                size: 14,
+                color: profile.dewdrops >= item.dewdropCost ? primaryCol : ts,
+              ),
               label: Text(
                 '${item.dewdropCost}',
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontFamily: GameTextStyles.monoFamily,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: profile.dewdrops >= item.dewdropCost ? primaryCol : ts,
+                ),
               ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: primaryCol,
-                foregroundColor: onPrimaryCol,
-                elevation: 0,
+              style: TextButton.styleFrom(
+                backgroundColor: profile.dewdrops >= item.dewdropCost
+                    ? GameTheme.primarySurfaceOf(isDark)
+                    : GameTheme.surfaceElevatedOf(isDark),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(GameRadius.pill),
+                  side: BorderSide(
+                    color: profile.dewdrops >= item.dewdropCost
+                        ? primaryCol.withValues(alpha: 0.35)
+                        : GameTheme.borderOf(isDark),
+                  ),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               ),
             ),
         ],
