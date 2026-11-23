@@ -110,7 +110,6 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     'Koda',
     'Nori',
     'Bruno',
-    'Oso',
   ];
 
   @override
@@ -644,75 +643,62 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       physics: const ClampingScrollPhysics(),
       child: Column(
         key: const ValueKey('step_2'),
-        crossAxisAlignment: CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 4),
           MascotGuideBanner(
-            mascotSize: 54,
-            mood: MascotMood.curious,
+            mascotSize: 56,
+            mood: _petNameCtl.text.trim().isEmpty
+                ? MascotMood.curious
+                : MascotMood.happy,
             message: _petNameCtl.text.trim().isEmpty
                 ? 'Give your ${_companionList.firstWhere((c) => c.species == _selectedSpecies).name} a name of your choice!'
                 : 'Give your companion a name of your choice. ${_petNameCtl.text.trim()} fits really well!',
           ),
-          const SizedBox(height: 16),
-          Center(
-            child: Container(
-              width: 104,
-              height: 104,
-              decoration: BoxDecoration(
-                color: GameTheme.surfaceElevatedOf(_isDark),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: primaryCol.withValues(alpha: 0.45),
-                  width: 1.5,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: primaryCol.withValues(alpha: _isDark ? 0.16 : 0.10),
-                    blurRadius: 18,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: Center(
-                child: PetFaceAvatar(species: _selectedSpecies, size: 84),
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          // Clear stage expectations badge
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: GameTheme.amberFill(_isDark),
-              borderRadius: BorderRadius.circular(GameRadius.pill),
-              border: Border.all(
-                color: GameTheme.amberBorder(_isDark).withValues(alpha: 0.5),
-                width: 0.8,
-              ),
-            ),
-            child: Text(
-              'Adult Form Preview · Starts as Level 1 Egg',
-              style: TextStyle(
-                fontFamily: GameTextStyles.bodyFamily,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: GameTheme.amberText(_isDark),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Text(
             'Name Your Companion',
             style: TextStyle(
               fontFamily: GameTextStyles.displayFamily,
-              fontSize: 23,
+              fontSize: 21,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.4,
               color: textPrimary,
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
+          Center(
+            child: Column(
+              children: [
+                Container(
+                  width: 92,
+                  height: 92,
+                  decoration: BoxDecoration(
+                    color: GameTheme.surfaceElevatedOf(_isDark),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: primaryCol.withValues(alpha: 0.4),
+                      width: 1.4,
+                    ),
+                  ),
+                  child: Center(
+                    child: PetFaceAvatar(species: _selectedSpecies, size: 74),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Starts as a Level 1 Egg',
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
 
           // Name Text Field
           Align(
