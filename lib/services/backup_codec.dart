@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../core/constants/game_constants.dart';
 import '../models/habit.dart';
 import '../models/pet.dart';
 import '../models/user_profile.dart';
@@ -59,6 +60,9 @@ class BackupCodec {
         habits = (decoded['habits'] as List)
             .map((q) => Habit.fromJson(q as Map<String, dynamic>))
             .toList();
+        if (habits.length > GameConstants.maxHabits) {
+          habits = habits.take(GameConstants.maxHabits).toList();
+        }
       }
       Pet? pet;
       if (decoded['pet'] is Map<String, dynamic>) {

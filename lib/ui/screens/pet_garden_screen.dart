@@ -275,109 +275,110 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
               ),
             ),
 
-            // ── Stage Timeline: Egg — Hatchling — Young — Adult ───────────
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 8),
-              child: _buildStageTimeline(
-                displayStage: displayStage,
-                currentLevel: currentPet.level,
-                isDark: isDark,
-              ),
-            ),
-
-            const SizedBox(height: 12),
-
-            // ── Companion Notes (Milestone Lore & Dynamic Stats) ──────────
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 28),
-              child: Column(
-                children: [
-                  Text(
-                    isPreviewing
-                        ? '${activeSpecies.name} · ${displayStage.title} Stage'
-                        : isCurrentlyActive
-                            ? '${currentPet.name} · ${actualStage.title} Stage (Lv. ${currentPet.level})'
-                            : '${activeSpecies.name} · ${displayStage.title} Stage',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: GameTextStyles.displayFamily,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: textPrimary,
+            // ── Lower Section: Scrollable Timeline, Lore Notes & Bottom Action ──
+            Expanded(
+              flex: 4,
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 6),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Stage Timeline: Egg — Hatchling — Young — Adult
+                    _buildStageTimeline(
+                      displayStage: displayStage,
+                      currentLevel: currentPet.level,
+                      isDark: isDark,
                     ),
-                  ),
-                  if (isPreviewing) ...[
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 5,
+
+                    const SizedBox(height: 12),
+
+                    // Companion Notes (Milestone Lore & Dynamic Stats)
+                    Text(
+                      isPreviewing
+                          ? '${activeSpecies.name} · ${displayStage.title} Stage'
+                          : isCurrentlyActive
+                              ? '${currentPet.name} · ${actualStage.title} Stage (Lv. ${currentPet.level})'
+                              : '${activeSpecies.name} · ${displayStage.title} Stage',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: GameTextStyles.displayFamily,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: textPrimary,
                       ),
-                      decoration: BoxDecoration(
-                        color: isLocked
-                            ? GameTheme.amberFill(isDark)
-                            : GameTheme.completedRowFill(isDark),
-                        borderRadius: BorderRadius.circular(GameRadius.pill),
-                        border: Border.all(
-                          color: isLocked
-                              ? GameTheme.amberBorder(isDark)
-                              : GameTheme.completedRowBorder(isDark),
-                          width: 1,
+                    ),
+                    if (isPreviewing) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 5,
                         ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            isLocked
-                                ? Icons.lock_outline_rounded
-                                : Icons.visibility_outlined,
-                            size: 13,
+                        decoration: BoxDecoration(
+                          color: isLocked
+                              ? GameTheme.amberFill(isDark)
+                              : GameTheme.completedRowFill(isDark),
+                          borderRadius: BorderRadius.circular(GameRadius.pill),
+                          border: Border.all(
                             color: isLocked
-                                ? GameTheme.amberText(isDark)
-                                : GameTheme.forestOf(isDark),
+                                ? GameTheme.amberBorder(isDark)
+                                : GameTheme.completedRowBorder(isDark),
+                            width: 1,
                           ),
-                          const SizedBox(width: 5),
-                          Text(
-                            isLocked
-                                ? 'Previewing ${displayStage.title} Stage · Unlocks at Lv. ${displayStage.minLevel}'
-                                : 'Previewing ${displayStage.title} Stage (Unlocked)',
-                            style: TextStyle(
-                              fontFamily: GameTextStyles.bodyFamily,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              isLocked
+                                  ? Icons.lock_outline_rounded
+                                  : Icons.visibility_outlined,
+                              size: 13,
                               color: isLocked
                                   ? GameTheme.amberText(isDark)
                                   : GameTheme.forestOf(isDark),
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 5),
+                            Text(
+                              isLocked
+                                  ? 'Previewing ${displayStage.title} Stage · Unlocks at Lv. ${displayStage.minLevel}'
+                                  : 'Previewing ${displayStage.title} Stage (Unlocked)',
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: isLocked
+                                    ? GameTheme.amberText(isDark)
+                                    : GameTheme.forestOf(isDark),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    Text(
+                      displayStage.description,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: GameTextStyles.bodyFamily,
+                        fontSize: 13,
+                        height: 1.45,
+                        color: textSecondary,
                       ),
                     ),
                   ],
-                  const SizedBox(height: 8),
-                  Text(
-                    displayStage.description,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: GameTextStyles.bodyFamily,
-                      fontSize: 13,
-                      height: 1.45,
-                      color: textSecondary,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
 
-            const Spacer(flex: 2),
-
-            // ── Bottom Action ──────────────────────────────────────────────
+            // ── Bottom Action Pinned Above Bottom Insets ───────────────────
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              child: SizedBox(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+              child: Container(
                 width: double.infinity,
-                height: 52,
+                constraints: const BoxConstraints(minHeight: 52),
                 child: ElevatedButton(
                   onPressed: isCurrentlyActive
                       ? null

@@ -22,6 +22,7 @@ class SanctuaryShopScreen extends ConsumerStatefulWidget {
 
 class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
   int _selectedFilter = 0; // 0: All, 1: Perks & Supplies, 2: Avatars
+  bool _isProcessingAction = false;
 
   void _showMsg(BuildContext context, String msg) {
     ScaffoldMessenger.of(context)
@@ -39,9 +40,12 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
   }
 
   void _handleAdUnlock(SanctuaryShopItem item) {
+    if (_isProcessingAction) return;
+    _isProcessingAction = true;
     FeedbackService.lightTap();
     AdService.showRewardedAd(
       onRewardEarned: (_, __) {
+        _isProcessingAction = false;
         if (!mounted) return;
         if (item.id == 'reward_treat_box') {
           ref.read(petProvider.notifier).earnTreats(60);
@@ -55,13 +59,22 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
         }
         FeedbackService.levelUp();
       },
+      onAdClosed: () {
+        _isProcessingAction = false;
+      },
       onAdFailed: (err) {
+        _isProcessingAction = false;
         if (mounted) _showMsg(context, err);
       },
     );
   }
 
   void _handleDewdropBuy(UserProfile profile, SanctuaryShopItem item) {
+    if (_isProcessingAction) return;
+    _isProcessingAction = true;
+    Future.delayed(const Duration(milliseconds: 350), () {
+      _isProcessingAction = false;
+    });
     FeedbackService.lightTap();
     if (item.id == 'perk_streak_shield' && profile.streakShields >= 5) {
       _showMsg(context, 'You already hold the maximum of 5 Streak Shields.');
