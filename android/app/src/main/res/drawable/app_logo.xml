@@ -6,13 +6,6 @@
     android:viewportHeight="96">
     <path android:fillColor="#F7F4EA"
         android:pathData="M24,6 L72,6 A18,18 0 0,1 90,24 L90,72 A18,18 0 0,1 72,90 L24,90 A18,18 0 0,1 6,72 L6,24 A18,18 0 0,1 24,6 Z" />
-    <!-- Signature Two-Leaf Sprout -->
-    <path android:strokeColor="#2F543A" android:strokeWidth="3.5" android:strokeLineCap="round"
-        android:pathData="M48,21 Q47,14 48,9" />
-    <path android:fillColor="#83B891"
-        android:pathData="M48,13 C38,12 34,6 39,4 C44,4 48,9 48,13 Z" />
-    <path android:fillColor="#E5BA5C"
-        android:pathData="M48,11 C57,10 61,4 56,2 C51,2 48,7 48,11 Z" />
 
     <!-- Webbed Amber Feet -->
     <path android:fillColor="#C87D22" android:pathData="M35.5,83.5 A7,3.3 0 1,1 35.4,83.5 Z" />

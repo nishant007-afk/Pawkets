@@ -7,7 +7,7 @@ enum MascotMood { calm, waving, curious, happy, cheering }
 
 /// Pip — the Botanical Sage Penguin mascot of Pawkets.
 /// Rounded sage-pine penguin silhouette, heart-shaped warm cream face & belly,
-/// expressive blinking eyes, cute amber beak, waving flipper, and a tiny head sprout.
+/// expressive blinking eyes, cute amber beak, and waving flipper.
 class PawketsMascot extends StatefulWidget {
   final double size;
   final MascotMood mood;
@@ -70,7 +70,6 @@ class _PawketsMascotState extends State<PawketsMascot>
                 ? 0.065
                 : 0.042);
         final isBlinking = t > 0.78 && t < 0.82;
-        final leafSway = math.sin(phase + 0.7) * 0.11;
         final idleSway = math.sin(phase + 0.3) * 0.09;
         final waveAngle = widget.mood == MascotMood.waving ||
                 widget.mood == MascotMood.cheering
@@ -91,7 +90,6 @@ class _PawketsMascotState extends State<PawketsMascot>
                   painter: _PenguinMascotPainter(
                     mood: widget.mood,
                     isBlinking: isBlinking,
-                    leafSway: leafSway,
                     idleSway: idleSway,
                     waveAngle: waveAngle,
                   ),
@@ -172,14 +170,12 @@ class MascotGuideBanner extends StatelessWidget {
 class _PenguinMascotPainter extends CustomPainter {
   final MascotMood mood;
   final bool isBlinking;
-  final double leafSway;
   final double idleSway;
   final double waveAngle;
 
   const _PenguinMascotPainter({
     required this.mood,
     required this.isBlinking,
-    required this.leafSway,
     required this.idleSway,
     required this.waveAngle,
   });
@@ -197,39 +193,7 @@ class _PenguinMascotPainter extends CustomPainter {
     final amber = const Color(0xFFE59D3C);
     final amberDark = const Color(0xFFC87D22);
 
-    // 1. Signature tiny two-leaf botanical sprout on penguin crown
-    canvas.save();
-    canvas.translate(cx, h * 0.22);
-    canvas.rotate(leafSway);
-    canvas.drawPath(
-      Path()
-        ..moveTo(0, 0)
-        ..quadraticBezierTo(-w * 0.01, -h * 0.07, 0, -h * 0.13),
-      Paint()
-        ..color = sageDeep
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.036
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(0, -h * 0.09)
-        ..cubicTo(-w * 0.11, -h * 0.10, -w * 0.14, -h * 0.16, -w * 0.09, -h * 0.19)
-        ..cubicTo(-w * 0.03, -h * 0.19, 0, -h * 0.14, 0, -h * 0.09)
-        ..close(),
-      Paint()..color = const Color(0xFF83B891),
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(0, -h * 0.11)
-        ..cubicTo(w * 0.10, -h * 0.12, w * 0.13, -h * 0.18, w * 0.08, -h * 0.20)
-        ..cubicTo(w * 0.03, -h * 0.20, 0, -h * 0.15, 0, -h * 0.11)
-        ..close(),
-      Paint()..color = const Color(0xFFE5BA5C),
-    );
-    canvas.restore();
-
-    // 2. Cute webbed penguin feet (underneath body)
+    // 1. Cute webbed penguin feet (underneath body)
     final footPaint = Paint()..color = amberDark;
     canvas.drawOval(
       Rect.fromCenter(
@@ -248,7 +212,7 @@ class _PenguinMascotPainter extends CustomPainter {
       footPaint,
     );
 
-    // 3. Left & Right Penguin Flippers (mood-specific natural poses)
+    // 2. Left & Right Penguin Flippers (mood-specific natural poses)
     final isWaving = mood == MascotMood.waving;
     final isCheering = mood == MascotMood.cheering;
     canvas.save();
@@ -275,7 +239,7 @@ class _PenguinMascotPainter extends CustomPainter {
     );
     canvas.restore();
 
-    // 4. Rounded Pear/Egg Penguin Body
+    // 3. Rounded Pear/Egg Penguin Body
     final bodyPath = Path()
       ..moveTo(cx, h * 0.20)
       ..cubicTo(cx + w * 0.28, h * 0.20, cx + w * 0.34, h * 0.44, cx + w * 0.33, h * 0.64)
@@ -295,7 +259,7 @@ class _PenguinMascotPainter extends CustomPainter {
         ).createShader(Rect.fromLTWH(0, h * 0.20, w, h * 0.68)),
     );
 
-    // 5. Classic Penguin Heart-Shaped Face Mask + Rounded Cream Belly
+    // 4. Classic Penguin Heart-Shaped Face Mask + Rounded Cream Belly
     final bellyPath = Path()
       ..moveTo(cx, h * 0.36)
       // Right brow curve
@@ -309,7 +273,7 @@ class _PenguinMascotPainter extends CustomPainter {
       ..close();
     canvas.drawPath(bellyPath, Paint()..color = cream);
 
-    // 6. Rosy Apricot Cheeks
+    // 5. Rosy Apricot Cheeks
     final cheekPaint = Paint()
       ..color = const Color(0xFFE79C8D).withValues(alpha: 0.55);
     canvas.drawOval(
@@ -321,7 +285,7 @@ class _PenguinMascotPainter extends CustomPainter {
       cheekPaint,
     );
 
-    // 7. Expressive Penguin Eyes (open & bright across moods; natural brief blink)
+    // 6. Expressive Penguin Eyes (open & bright across moods; natural brief blink)
     final ink = const Color(0xFF1E2420);
     if (isBlinking) {
       final arcPaint = Paint()
@@ -351,7 +315,7 @@ class _PenguinMascotPainter extends CustomPainter {
       drawEye(cx + w * 0.115, eyeY);
     }
 
-    // 8. Cute Rounded Penguin Beak (open happy smile when waving/happy/cheering)
+    // 7. Cute Rounded Penguin Beak (open happy smile when waving/happy/cheering)
     final isSmiling = mood == MascotMood.waving ||
         mood == MascotMood.happy ||
         mood == MascotMood.cheering;
@@ -386,7 +350,6 @@ class _PenguinMascotPainter extends CustomPainter {
   bool shouldRepaint(covariant _PenguinMascotPainter oldDelegate) =>
       oldDelegate.mood != mood ||
       oldDelegate.isBlinking != isBlinking ||
-      oldDelegate.leafSway != leafSway ||
       oldDelegate.idleSway != idleSway ||
       oldDelegate.waveAngle != waveAngle;
 }

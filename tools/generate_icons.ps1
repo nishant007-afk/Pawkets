@@ -75,27 +75,7 @@ function Render-PawketsIcon([int]$size, [string]$destPath) {
     $headPath = Create-RoundedRectPath ([float]($s*0.23)) ([float]($s*0.35)) ([float]($s*0.54)) ([float]($s*0.43)) ([float]($s*0.21))
     $g.FillPath($whiteBrush, $headPath)
 
-    # 5. Habit Growth Sprout
-    $sproutStemPen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 74, 222, 128), [Math]::Max(1.5, $s * 0.03))
-    $sproutStemPen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
-    $sproutStemPen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
-    $g.DrawLine($sproutStemPen, [float]($s*0.50), [float]($s*0.35), [float]($s*0.50), [float]($s*0.24))
-
-    $leafLBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 74, 222, 128))
-    $leafL = New-Object System.Drawing.Drawing2D.GraphicsPath
-    $leafL.AddBezier([float]($s*0.50), [float]($s*0.26), [float]($s*0.43), [float]($s*0.24), [float]($s*0.38), [float]($s*0.19), [float]($s*0.40), [float]($s*0.16))
-    $leafL.AddBezier([float]($s*0.40), [float]($s*0.16), [float]($s*0.46), [float]($s*0.17), [float]($s*0.50), [float]($s*0.22), [float]($s*0.50), [float]($s*0.26))
-    $leafL.CloseFigure()
-    $g.FillPath($leafLBrush, $leafL)
-
-    $leafRBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 250, 204, 21))
-    $leafR = New-Object System.Drawing.Drawing2D.GraphicsPath
-    $leafR.AddBezier([float]($s*0.50), [float]($s*0.26), [float]($s*0.57), [float]($s*0.24), [float]($s*0.62), [float]($s*0.19), [float]($s*0.60), [float]($s*0.16))
-    $leafR.AddBezier([float]($s*0.60), [float]($s*0.16), [float]($s*0.54), [float]($s*0.17), [float]($s*0.50), [float]($s*0.22), [float]($s*0.50), [float]($s*0.26))
-    $leafR.CloseFigure()
-    $g.FillPath($leafRBrush, $leafR)
-
-    # 6. Face Details (Joyful eyes, nose, mouth)
+    # 5. Face Details (Joyful eyes, nose, mouth)
     $inkPen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 23, 56, 36), [Math]::Max(1.2, $s * 0.032))
     $inkPen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
     $inkPen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
