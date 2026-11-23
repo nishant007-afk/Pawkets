@@ -297,7 +297,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ),
                           ),
                           const SizedBox(width: 10),
-                          ElevatedButton(
+                          TextButton(
                             onPressed: () {
                               FeedbackService.lightTap();
                               Navigator.push(
@@ -307,17 +307,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 ),
                               );
                             },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: primaryCol,
-                              foregroundColor: onPrimaryCol,
-                              elevation: 0,
+                            style: TextButton.styleFrom(
+                              backgroundColor: primaryCol.withValues(alpha: 0.12),
+                              foregroundColor: primaryCol,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 14,
                                 vertical: 8,
                               ),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(
-                                  GameRadius.md,
+                                  GameRadius.pill,
                                 ),
                               ),
                             ),
@@ -326,7 +325,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               style: TextStyle(
                                 fontFamily: GameTextStyles.bodyFamily,
                                 fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
@@ -411,21 +410,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 ],
                               ),
                             ),
-                            IconButton(
-                              icon: Icon(
-                                Icons.info_outline_rounded,
-                                size: 19,
-                                color: tm,
-                              ),
-                              tooltip: 'Sanctuary guide',
-                              onPressed: () => _showSanctuaryGuide(
-                                isDark,
-                                tp,
-                                ts,
-                                primaryCol,
-                                onPrimaryCol,
-                              ),
-                            ),
+
                           ],
                         ),
                         const SizedBox(height: 14),
@@ -469,7 +454,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: ElevatedButton.icon(
+                              child: OutlinedButton.icon(
                                 onPressed: () {
                                   FeedbackService.lightTap();
                                   Navigator.push(
@@ -479,31 +464,26 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                     ),
                                   );
                                 },
-                                icon: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.water_drop_outlined,
-                                      size: 14,
-                                      color: onPrimaryCol,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      '${profile.dewdrops}',
-                                      style: TextStyle(
-                                        fontFamily: GameTextStyles.monoFamily,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: onPrimaryCol,
-                                      ),
-                                    ),
-                                  ],
+                                icon: Icon(
+                                  Icons.water_drop_outlined,
+                                  size: 15,
+                                  color: primaryCol,
                                 ),
-                                label: const Text('Shop'),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: primaryCol,
-                                  foregroundColor: onPrimaryCol,
-                                  elevation: 0,
+                                label: Text(
+                                  '${profile.dewdrops} · Shop',
+                                  style: TextStyle(
+                                    fontFamily: GameTextStyles.bodyFamily,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: tp,
+                                  ),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: primaryCol.withValues(alpha: 0.08),
+                                  side: BorderSide(
+                                    color: primaryCol.withValues(alpha: 0.25),
+                                    width: 0.8,
+                                  ),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(
                                       GameRadius.md,
