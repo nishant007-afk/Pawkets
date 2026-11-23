@@ -341,6 +341,13 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                       duration: const Duration(milliseconds: 260),
                       switchInCurve: Curves.easeOutCubic,
                       switchOutCurve: Curves.easeInCubic,
+                      layoutBuilder: (currentChild, previousChildren) => Stack(
+                        alignment: Alignment.topCenter,
+                        children: [
+                          ...previousChildren,
+                          if (currentChild != null) currentChild,
+                        ],
+                      ),
                       transitionBuilder: (child, anim) {
                         final isIncoming =
                             child.key == ValueKey(_currentStep);
@@ -361,7 +368,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                       child: KeyedSubtree(
                       key: ValueKey(_currentStep),
                       child: switch (_currentStep) {
-                        0 => _buildStep0PipIntro(textPrimary, textSecondary),
+                        0 => Center(child: _buildStep0PipIntro(textPrimary, textSecondary)),
                         1 => _buildStep3Habits(textPrimary, textSecondary, borderSubtle),
                         2 => _buildStep1Companion(textPrimary, textSecondary, borderSubtle),
                         _ => _buildStep2Name(textPrimary, textSecondary, borderSubtle),
