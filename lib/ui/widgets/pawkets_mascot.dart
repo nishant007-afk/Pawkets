@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/game_theme.dart';
 
-enum MascotMood { calm, waving, curious, happy, cheering }
+enum MascotMood { calm, waving, curious, happy, cheering, sleepy }
 
 /// Pip — the Botanical Sage Penguin mascot of Pawkets.
 /// Rounded sage-pine penguin silhouette, heart-shaped warm cream face & belly,
@@ -63,18 +63,54 @@ class _PawketsMascotState extends State<PawketsMascot>
       builder: (context, _) {
         final t = widget.animate ? _ctrl.value : 0.0;
         final phase = t * math.pi * 2;
-        final bob = math.sin(phase) * (widget.size * 0.032);
-        final breath = math.sin(phase - 0.6);
-        final tilt = math.sin(phase + 0.4) *
-            (widget.mood == MascotMood.curious || widget.mood == MascotMood.cheering
-                ? 0.065
-                : 0.042);
+
+        final double bob;
+        final double breath;
+        final double tilt;
+        final double waveAngle;
+
+        switch (widget.mood) {
+          case MascotMood.cheering:
+            bob = -math.sin(phase).abs() * (widget.size * 0.055);
+            breath = math.sin(phase * 2) * 0.024;
+            tilt = math.sin(phase) * 0.06;
+            waveAngle = math.sin(t * math.pi * 8) * 0.35;
+            break;
+          case MascotMood.curious:
+            bob = math.sin(phase * 0.6) * (widget.size * 0.024);
+            breath = math.sin(phase - 0.4) * 0.015;
+            tilt = 0.12 + math.sin(phase) * 0.045;
+            waveAngle = 0.0;
+            break;
+          case MascotMood.waving:
+            bob = math.sin(phase) * (widget.size * 0.032);
+            breath = math.sin(phase - 0.6) * 0.018;
+            tilt = math.sin(phase + 0.4) * 0.042;
+            waveAngle = math.sin(t * math.pi * 6) * 0.28;
+            break;
+          case MascotMood.happy:
+            bob = math.sin(phase) * (widget.size * 0.042);
+            breath = math.sin(phase - 0.6) * 0.022;
+            tilt = math.sin(phase) * 0.035;
+            waveAngle = math.sin(phase) * 0.08;
+            break;
+          case MascotMood.sleepy:
+            bob = math.sin(phase * 0.5) * (widget.size * 0.012);
+            breath = math.sin(phase * 0.6) * 0.028;
+            tilt = -0.04 + math.sin(phase * 0.5) * 0.015;
+            waveAngle = 0.0;
+            break;
+          case MascotMood.calm:
+          default:
+            bob = math.sin(phase * 0.7) * (widget.size * 0.018);
+            breath = math.sin(phase * 0.7) * 0.015;
+            tilt = math.sin(phase * 0.7) * 0.025;
+            waveAngle = 0.0;
+            break;
+        }
+
         final isBlinking = t > 0.78 && t < 0.82;
         final idleSway = math.sin(phase + 0.3) * 0.09;
-        final waveAngle = widget.mood == MascotMood.waving ||
-                widget.mood == MascotMood.cheering
-            ? math.sin(t * math.pi * 6) * 0.28
-            : 0.0;
 
         return Transform.translate(
           offset: Offset(0, bob),
@@ -285,16 +321,22 @@ class _PenguinMascotPainter extends CustomPainter {
       cheekPaint,
     );
 
-    // 6. Expressive Penguin Eyes (open & bright across moods; natural brief blink)
+    // 6. Expressive Penguin Eyes (open & bright across moods; natural brief blink or sleepy closed curves)
     final ink = const Color(0xFF1E2420);
-    if (isBlinking) {
+    if (isBlinking || mood == MascotMood.sleepy) {
       final arcPaint = Paint()
         ..color = ink
         ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.032
+        ..strokeWidth = w * 0.030
         ..strokeCap = StrokeCap.round;
-      canvas.drawLine(Offset(cx - w * 0.16, h * 0.44), Offset(cx - w * 0.07, h * 0.44), arcPaint);
-      canvas.drawLine(Offset(cx + w * 0.07, h * 0.44), Offset(cx + w * 0.16, h * 0.44), arcPaint);
+      final leftEyeArc = Path()
+        ..moveTo(cx - w * 0.16, h * 0.445)
+        ..quadraticBezierTo(cx - w * 0.115, h * 0.420, cx - w * 0.07, h * 0.445);
+      final rightEyeArc = Path()
+        ..moveTo(cx + w * 0.07, h * 0.445)
+        ..quadraticBezierTo(cx + w * 0.115, h * 0.420, cx + w * 0.16, h * 0.445);
+      canvas.drawPath(leftEyeArc, arcPaint);
+      canvas.drawPath(rightEyeArc, arcPaint);
     } else {
       void drawEye(double ex, double ey) {
         canvas.drawCircle(Offset(ex, ey), w * 0.062, Paint()..color = ink);
@@ -315,10 +357,11 @@ class _PenguinMascotPainter extends CustomPainter {
       drawEye(cx + w * 0.115, eyeY);
     }
 
-    // 7. Cute Rounded Penguin Beak (open happy smile when waving/happy/cheering)
+    // 7. Cute Rounded Penguin Beak (open happy smile when waving/happy/cheering/sleepy)
     final isSmiling = mood == MascotMood.waving ||
         mood == MascotMood.happy ||
-        mood == MascotMood.cheering;
+        mood == MascotMood.cheering ||
+        mood == MascotMood.sleepy;
     final beakPath = Path()
       ..moveTo(cx - w * 0.072, h * 0.485)
       ..quadraticBezierTo(cx, h * 0.445, cx + w * 0.072, h * 0.485)

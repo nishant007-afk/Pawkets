@@ -126,10 +126,21 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
     }
   }
 
+  void _previous() {
+    FeedbackService.lightTap();
+    if (_index > 0) {
+      _previousRadius = widget.steps[_index].borderRadius;
+      setState(() => _index--);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _measureCurrent());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final screenH = MediaQuery.sizeOf(context).height;
+    final safeBottom = MediaQuery.paddingOf(context).bottom;
+    final safeTop = MediaQuery.paddingOf(context).top;
     final targetRect = _currentRect;
     if (targetRect == null) {
       return const SizedBox.shrink();
@@ -179,13 +190,13 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
             left: 20,
             right: 20,
             top: placeCardBelow
-                ? (targetRect.bottom + (_index == 0 ? 48.0 : 18.0))
-                    .clamp(60.0, screenH - 250.0)
+                ? (targetRect.bottom + (_index == 0 ? 32.0 : 16.0))
+                    .clamp(safeTop + 16.0, screenH - 260.0)
                 : null,
             bottom: placeCardBelow
                 ? null
-                : (screenH - (targetRect?.top ?? screenH * 0.65) + 18)
-                    .clamp(96.0, screenH - 250.0),
+                : (screenH - targetRect.top + 16.0)
+                    .clamp(safeBottom + 20.0, screenH - 260.0),
             child: ScaleTransition(
               scale: _enterScale,
               child: Container(
@@ -266,21 +277,45 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
                         }),
                       ),
                       const Spacer(),
-                      TextButton(
-                        onPressed: () {
-                          FeedbackService.lightTap();
-                          widget.onComplete();
-                        },
-                        child: Text(
-                          'Skip',
-                          style: TextStyle(
-                            fontFamily: GameTextStyles.bodyFamily,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: GameTheme.textSecondaryOf(isDark),
+                      if (_index > 0) ...[
+                        TextButton(
+                          onPressed: _previous,
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            minimumSize: const Size(48, 36),
+                          ),
+                          child: Text(
+                            'Back',
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.bodyFamily,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: GameTheme.textSecondaryOf(isDark),
+                            ),
                           ),
                         ),
-                      ),
+                        const SizedBox(width: 4),
+                      ],
+                      if (_index < widget.steps.length - 1)
+                        TextButton(
+                          onPressed: () {
+                            FeedbackService.lightTap();
+                            widget.onComplete();
+                          },
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            minimumSize: const Size(48, 36),
+                          ),
+                          child: Text(
+                            'Skip',
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.bodyFamily,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: GameTheme.textSecondaryOf(isDark),
+                            ),
+                          ),
+                        ),
                       const SizedBox(width: 6),
                       Container(
                         constraints: const BoxConstraints(minWidth: 108),
@@ -288,7 +323,14 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
                           text: _index == widget.steps.length - 1
                               ? "Let's Go"
                               : 'Next',
-                          height: 38,
+                          icon: Icon(
+                            _index == widget.steps.length - 1
+                                ? Icons.check_circle_rounded
+                                : Icons.arrow_forward_rounded,
+                            size: 16,
+                            color: GameTheme.onPrimaryOf(isDark),
+                          ),
+                          height: 42,
                           onPressed: _next,
                         ),
                       ),

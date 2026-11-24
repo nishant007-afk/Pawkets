@@ -135,7 +135,7 @@ class _MilestoneCelebrationState extends State<MilestoneCelebration>
               margin: const EdgeInsets.all(24),
               padding: const EdgeInsets.all(32),
               decoration: BoxDecoration(
-                color: isDark ? GameTheme.darkSurfaceCard : GameTheme.surface,
+                color: GameTheme.surfaceOf(isDark),
                 borderRadius: BorderRadius.circular(GameRadius.xxl),
                 border: Border.all(
                   color: _accentColor.withValues(

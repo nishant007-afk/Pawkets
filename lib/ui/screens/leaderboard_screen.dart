@@ -10,6 +10,7 @@ import '../../models/leaderboard_entry.dart';
 import '../../core/theme/game_theme.dart';
 import '../../services/sync_service.dart';
 import '../../services/feedback_service.dart';
+import '../widgets/pawkets_mascot.dart';
 import '../widgets/user_avatar_badge.dart';
 import '../widgets/shimmer_skeleton.dart';
 
@@ -171,6 +172,12 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                               textSecondary: textSecondary,
                             ),
                             const SizedBox(height: 16),
+                          ] else ...[
+                            _buildEmptyStandingsCard(
+                              isDark: isDark,
+                              textPrimary: textPrimary,
+                              textSecondary: textSecondary,
+                            ),
                           ],
                           if (entries.length > 3)
                             Container(
@@ -232,125 +239,330 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     required Color textPrimary,
     required Color textSecondary,
   }) {
-    final primaryCol = GameTheme.primaryOf(isDark);
-    final border = GameTheme.borderOf(isDark);
-    final medalColors = [
-      const Color(0xFFE5BA5C),
-      const Color(0xFF9CA89F),
-      const Color(0xFFC98A5B),
-    ];
+    if (top.isEmpty) return const SizedBox.shrink();
 
-    return Column(
-      children: [
-        for (int i = 0; i < top.length; i++) ...[
-          if (i > 0) const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: top[i].isCurrentUser
-                  ? GameTheme.selectedCardFill(isDark)
-                  : GameTheme.surfaceOf(isDark),
-              borderRadius: BorderRadius.circular(GameRadius.lg),
-              border: Border.all(
-                color: top[i].isCurrentUser ? primaryCol : border,
-                width: top[i].isCurrentUser ? 1.4 : 0.8,
+    final rank1 = top[0];
+    final rank2 = top.length > 1 ? top[1] : null;
+    final rank3 = top.length > 2 ? top[2] : null;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 16, 10, 0),
+      decoration: BoxDecoration(
+        color: GameTheme.surfaceOf(isDark),
+        borderRadius: BorderRadius.circular(GameRadius.xl),
+        border: Border.all(color: GameTheme.borderOf(isDark), width: 0.8),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          // 2nd Place (Silver - Left)
+          Expanded(
+            child: _buildPodiumStep(
+              rank: 2,
+              entry: rank2,
+              pedestalHeight: 96,
+              medalColor: const Color(0xFFA0AEC0),
+              pedestalGradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFCBD5E0), Color(0xFF718096)],
               ),
+              isDark: isDark,
+              textPrimary: textPrimary,
+              textSecondary: textSecondary,
             ),
-            child: Row(
-              children: [
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    color: medalColors[i].withValues(alpha: 0.18),
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    '${i + 1}',
-                    style: GameTextStyles.monoNumber(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: medalColors[i],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                UserAvatarBadge(
-                  presetId: top[i].isCurrentUser
-                      ? ref.watch(profileProvider).avatarPreset
-                      : UserAvatarBadge
-                          .presets[top[i].username.hashCode.abs() % UserAvatarBadge.presets.length]
-                          .id,
-                  size: 40,
-                  fallbackInitial: top[i].username,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              top[i].username,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: GameTextStyles.bodyFamily,
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
-                                color: textPrimary,
-                              ),
-                            ),
-                          ),
-                          if (top[i].isCurrentUser) ...[
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: primaryCol,
-                                borderRadius: BorderRadius.circular(GameRadius.pill),
-                              ),
-                              child: Text(
-                                'YOU',
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.bodyFamily,
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: GameTheme.onPrimaryOf(isDark),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${top[i].petName} · Lv. ${top[i].petLevel}',
-                        style: TextStyle(
-                          fontFamily: GameTextStyles.bodyFamily,
-                          fontSize: 12,
-                          color: textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Text(
-                  '${top[i].weeklyXp} XP',
-                  style: GameTextStyles.monoNumber(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: top[i].isCurrentUser ? primaryCol : textPrimary,
-                  ),
-                ),
-              ],
+          ),
+          const SizedBox(width: 8),
+
+          // 1st Place (Gold - Center - Tallest!)
+          Expanded(
+            child: _buildPodiumStep(
+              rank: 1,
+              entry: rank1,
+              pedestalHeight: 126,
+              medalColor: const Color(0xFFE5BA5C),
+              pedestalGradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFF6D365), Color(0xFFD4A034)],
+              ),
+              isDark: isDark,
+              textPrimary: textPrimary,
+              textSecondary: textSecondary,
+            ),
+          ),
+          const SizedBox(width: 8),
+
+          // 3rd Place (Bronze - Right)
+          Expanded(
+            child: _buildPodiumStep(
+              rank: 3,
+              entry: rank3,
+              pedestalHeight: 76,
+              medalColor: const Color(0xFFC98A5B),
+              pedestalGradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFE0A97E), Color(0xFFA86237)],
+              ),
+              isDark: isDark,
+              textPrimary: textPrimary,
+              textSecondary: textSecondary,
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildPodiumStep({
+    required int rank,
+    required LeaderboardEntry? entry,
+    required double pedestalHeight,
+    required Color medalColor,
+    required Gradient pedestalGradient,
+    required bool isDark,
+    required Color textPrimary,
+    required Color textSecondary,
+  }) {
+    final isFirst = rank == 1;
+    final avatarSize = isFirst ? 50.0 : 42.0;
+
+    if (entry == null) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: avatarSize,
+            height: avatarSize,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: GameTheme.canvasOf(isDark),
+              border: Border.all(color: GameTheme.borderOf(isDark)),
+            ),
+            child: Icon(Icons.person_outline_rounded, color: textSecondary, size: 22),
+          ),
+          const SizedBox(height: 8),
+          Text('-', style: TextStyle(color: textSecondary, fontSize: 13)),
+          const SizedBox(height: 12),
+          Container(
+            height: pedestalHeight,
+            decoration: BoxDecoration(
+              color: GameTheme.canvasOf(isDark),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(GameRadius.md)),
+              border: Border.all(color: GameTheme.borderOf(isDark)),
+            ),
+            alignment: Alignment.topCenter,
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(
+              '$rank',
+              style: GameTextStyles.monoNumber(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: textSecondary.withValues(alpha: 0.5),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    final isMe = entry.isCurrentUser;
+    final primaryCol = GameTheme.primaryOf(isDark);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Crown for 1st place, or space placeholder
+        if (isFirst)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 2),
+            child: Icon(
+              Icons.workspace_premium_rounded,
+              color: Color(0xFFF59E0B),
+              size: 24,
+            ),
+          )
+        else
+          const SizedBox(height: 26),
+
+        // Avatar with medal-colored ring
+        Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(2.5),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: SweepGradient(
+                  colors: [
+                    medalColor,
+                    medalColor.withValues(alpha: 0.5),
+                    medalColor,
+                  ],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: medalColor.withValues(alpha: 0.35),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: UserAvatarBadge(
+                presetId: isMe
+                    ? ref.watch(profileProvider).avatarPreset
+                    : UserAvatarBadge.presets[entry.username.hashCode.abs() % UserAvatarBadge.presets.length].id,
+                size: avatarSize,
+                fallbackInitial: entry.username,
+              ),
+            ),
+            if (isMe)
+              Positioned(
+                bottom: -5,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                  decoration: BoxDecoration(
+                    color: primaryCol,
+                    borderRadius: BorderRadius.circular(GameRadius.pill),
+                  ),
+                  child: Text(
+                    'YOU',
+                    style: TextStyle(
+                      fontFamily: GameTextStyles.bodyFamily,
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w800,
+                      color: GameTheme.onPrimaryOf(isDark),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+
+        // Username
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Text(
+            entry.username,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: GameTextStyles.bodyFamily,
+              fontSize: isFirst ? 13.5 : 12.0,
+              fontWeight: FontWeight.w700,
+              color: isMe ? primaryCol : textPrimary,
+            ),
+          ),
+        ),
+        const SizedBox(height: 2),
+
+        // XP Pill
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+          decoration: BoxDecoration(
+            color: medalColor.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(GameRadius.pill),
+          ),
+          child: Text(
+            '${entry.weeklyXp} XP',
+            style: GameTextStyles.monoNumber(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              color: isDark ? medalColor : Color.lerp(medalColor, Colors.black, 0.25)!,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+
+        // 3D Stepped Pedestal Block
+        Container(
+          height: pedestalHeight,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            gradient: pedestalGradient,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(GameRadius.lg)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.15),
+                blurRadius: 6,
+                offset: const Offset(0, -2),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                '$rank',
+                style: GameTextStyles.monoNumber(
+                  fontSize: isFirst ? 34 : 26,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                ),
+              ),
+              Icon(
+                isFirst ? Icons.star_rounded : Icons.military_tech_rounded,
+                size: isFirst ? 18 : 14,
+                color: Colors.white.withValues(alpha: 0.8),
+              ),
+            ],
+          ),
+        ),
       ],
+    );
+  }
+
+  Widget _buildEmptyStandingsCard({
+    required bool isDark,
+    required Color textPrimary,
+    required Color textSecondary,
+  }) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: GameTheme.surfaceOf(isDark),
+        borderRadius: BorderRadius.circular(GameRadius.xl),
+        border: Border.all(color: GameTheme.borderOf(isDark)),
+      ),
+      child: Column(
+        children: [
+          const PawketsMascot(size: 68, mood: MascotMood.cheering),
+          const SizedBox(height: 14),
+          Text(
+            'The Woodland Arena Awaits!',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: GameTextStyles.displayFamily,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: textPrimary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'The podium is waiting for its champions this week. Complete your daily rituals to earn XP and take the crown!',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: GameTextStyles.bodyFamily,
+              fontSize: 13,
+              height: 1.4,
+              color: textSecondary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 

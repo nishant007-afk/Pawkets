@@ -103,7 +103,7 @@ class _AdventureDiscoveryDialogState extends State<AdventureDiscoveryDialog>
                 margin: const EdgeInsets.all(24),
                 padding: const EdgeInsets.all(28),
                 decoration: BoxDecoration(
-                  color: isDark ? GameTheme.darkSurfaceCard : GameTheme.surface,
+                  color: GameTheme.surfaceOf(isDark),
                   borderRadius: BorderRadius.circular(GameRadius.xxl),
                   border: Border.all(
                     color: _typeColor.withValues(alpha: 0.3),
@@ -119,9 +119,7 @@ class _AdventureDiscoveryDialogState extends State<AdventureDiscoveryDialog>
                         fontFamily: GameTextStyles.bodyFamily,
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: isDark
-                            ? GameTheme.darkTextSecondary
-                            : GameTheme.lightTextSecondary,
+                        color: GameTheme.textSecondaryOf(isDark),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -166,9 +164,7 @@ class _AdventureDiscoveryDialogState extends State<AdventureDiscoveryDialog>
                         fontFamily: GameTextStyles.displayFamily,
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
-                        color: isDark
-                            ? GameTheme.darkTextPrimary
-                            : GameTheme.lightTextPrimary,
+                        color: GameTheme.textPrimaryOf(isDark),
                       ),
                     ),
                     const SizedBox(height: 8),

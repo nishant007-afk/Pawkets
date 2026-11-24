@@ -116,32 +116,32 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         steps: [
           SpotlightStep(
             targetKey: _tutPetKey,
-            title: "Hey, I'm Pip!",
-            message: "Welcome to your sanctuary! That egg is $petName. Check off daily habits to help them hatch and grow.",
+            title: "Greetings, Wanderer!",
+            message: "I am Pip, your sanctuary guide. That cozy nest holds $petName. Daily rituals provide the warmth and care they need to hatch.",
             mood: MascotMood.waving,
             borderRadius: 100,
             inflate: 4,
           ),
           SpotlightStep(
             targetKey: _tutFeedKey,
-            title: 'Feed & Nurture',
-            message: 'Whenever you finish a habit, XP treats land in this bowl. Tap here anytime to feed $petName.',
+            title: 'Nectar & Feasts',
+            message: 'Each completed routine fills this feeding bowl with XP delights. Tap here to nourish $petName and watch their level rise!',
             mood: MascotMood.happy,
             borderRadius: 28,
             inflate: 4,
           ),
           SpotlightStep(
             targetKey: _tutHabitsKey,
-            title: 'Daily Habits',
-            message: "Here's your daily list. Tap the circle next to a habit when you're done to earn XP and Dewdrops.",
+            title: 'Sacred Rituals',
+            message: "Your daily compass lives here. Tap the ring when a ritual is finished to claim Dewdrops and fuel our sanctuary journey.",
             mood: MascotMood.curious,
             borderRadius: 18,
             inflate: 6,
           ),
           SpotlightStep(
             targetKey: _tutStreakKey,
-            title: 'Streak & Shields',
-            message: 'Up here is your streak and shields. Even one habit a day keeps your flame going.',
+            title: 'The Eternal Flame',
+            message: 'This flame measures your continuous dedication. Keep the spark alive every day, guarded by your protective shields.',
             mood: MascotMood.cheering,
             borderRadius: 20,
             inflate: 6,
@@ -162,6 +162,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
   @override
   void dispose() {
+    _speechResetTimer?.cancel();
     _tutorialOverlay?.remove();
     _tutorialOverlay = null;
     _feedAnimCtl.dispose();
@@ -381,6 +382,34 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             .commitPendingPet(levelUpEvent.resultingPet);
       }
     }
+  }
+
+  int _quoteIndex = 0;
+  String? _customPetSpeech;
+  Timer? _speechResetTimer;
+
+  static const List<String> _companionQuotes = [
+    "Every small ritual feeds our inner flame!",
+    "I believe in you! Let's conquer today's goals.",
+    "Look how much we've grown together!",
+    "One habit at a time, step by step.",
+    "You're doing great! Keep the momentum alive.",
+    "Even on quiet days, showing up counts.",
+    "Ready for the next adventure? I am!",
+    "Your consistency is my favorite super-power.",
+  ];
+
+  void _onPetTapped() {
+    FeedbackService.levelUp();
+    _feedAnimCtl.forward(from: 0.0);
+    setState(() {
+      _customPetSpeech = _companionQuotes[_quoteIndex % _companionQuotes.length];
+      _quoteIndex++;
+    });
+    _speechResetTimer?.cancel();
+    _speechResetTimer = Timer(const Duration(seconds: 5), () {
+      if (mounted) setState(() => _customPetSpeech = null);
+    });
   }
 
   String _getPetSpeech(Pet pet, int completedToday, int totalToday) {
@@ -610,7 +639,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   GestureDetector(
                     key: _tutPetKey,
                     behavior: HitTestBehavior.opaque,
-                    onTap: () {
+                    onTap: _onPetTapped,
+                    onLongPress: () {
                       FeedbackService.lightTap();
                       Navigator.push(
                         context,
@@ -697,6 +727,52 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       ],
                     ),
                   ),
+                  ),
+
+                  const SizedBox(height: 6),
+
+                  // Companion Speech Bubble (Duolingo-style)
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 250),
+                    child: Container(
+                      key: ValueKey(_customPetSpeech ?? _getPetSpeech(pet, completedCount, totalCount)),
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6.5),
+                      decoration: BoxDecoration(
+                        color: GameTheme.surfaceOf(isDark),
+                        borderRadius: BorderRadius.circular(GameRadius.pill),
+                        border: Border.all(
+                          color: primaryCol.withValues(alpha: 0.35),
+                          width: 1.2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.04),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.chat_bubble_outline_rounded, size: 13, color: primaryCol),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              _customPetSpeech ?? _getPetSpeech(pet, completedCount, totalCount),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: textPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
 
                   const SizedBox(height: 6),
