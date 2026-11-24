@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/game_theme.dart';
+import '../../models/habit.dart';
 import '../../providers/app_providers.dart';
 import '../../services/feedback_service.dart';
+import '../widgets/pawkets_mascot.dart';
 
 class ArchivedHabitsScreen extends ConsumerWidget {
   const ArchivedHabitsScreen({super.key});
@@ -46,6 +48,49 @@ class ArchivedHabitsScreen extends ConsumerWidget {
           ),
         ),
         centerTitle: false,
+        actions: [
+          if (habits.isNotEmpty)
+            TextButton.icon(
+              onPressed: () {
+                FeedbackService.lightTap();
+                final habitList = List<Habit>.from(habits);
+                for (final h in habitList) {
+                  ref.read(habitsProvider.notifier).toggleArchiveHabit(h.id);
+                }
+                ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    behavior: SnackBarBehavior.floating,
+                    content: Text(
+                      'Restored ${habitList.length} habit${habitList.length > 1 ? "s" : ""}!',
+                    ),
+                    action: SnackBarAction(
+                      label: 'UNDO',
+                      textColor: primaryCol,
+                      onPressed: () {
+                        for (final h in habitList) {
+                          ref
+                              .read(habitsProvider.notifier)
+                              .toggleArchiveHabit(h.id);
+                        }
+                      },
+                    ),
+                  ),
+                );
+              },
+              icon: Icon(Icons.unarchive_outlined, size: 16, color: primaryCol),
+              label: Text(
+                'Restore All',
+                style: TextStyle(
+                  fontFamily: GameTextStyles.bodyFamily,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: primaryCol,
+                ),
+              ),
+            ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: habits.isEmpty
           ? Center(
@@ -60,22 +105,10 @@ class ArchivedHabitsScreen extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(
-                        color: GameTheme.primarySurfaceOf(isDark),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.inventory_2_outlined,
-                        color: primaryCol,
-                        size: 30,
-                      ),
-                    ),
+                    const PawketsMascot(size: 68, mood: MascotMood.sleepy),
                     const SizedBox(height: 14),
                     Text(
-                      'Nothing archived',
+                      'The Slumber Vault',
                       style: TextStyle(
                         fontFamily: GameTextStyles.displayFamily,
                         fontSize: 18,
@@ -85,7 +118,7 @@ class ArchivedHabitsScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Archived habits rest quietly here. You can restore them to your active routines anytime.',
+                      'No habits are resting here right now. Paused rituals will hibernate safely in this grove until you\'re ready to revive them.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: GameTextStyles.bodyFamily,
@@ -162,12 +195,25 @@ class ArchivedHabitsScreen extends ConsumerWidget {
                       ),
                       TextButton.icon(
                         onPressed: () {
+                          FeedbackService.lightTap();
                           ref
                               .read(habitsProvider.notifier)
                               .toggleArchiveHabit(h.id);
                           ScaffoldMessenger.of(context).hideCurrentSnackBar();
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Habit restored')),
+                            SnackBar(
+                              behavior: SnackBarBehavior.floating,
+                              content: Text('Restored "${h.title}"'),
+                              action: SnackBarAction(
+                                label: 'UNDO',
+                                textColor: primaryCol,
+                                onPressed: () {
+                                  ref
+                                      .read(habitsProvider.notifier)
+                                      .toggleArchiveHabit(h.id);
+                                },
+                              ),
+                            ),
                           );
                         },
                         icon: Icon(

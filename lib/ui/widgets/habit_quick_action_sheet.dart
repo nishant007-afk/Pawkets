@@ -34,6 +34,7 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
   late final TextEditingController _notesController;
   late HabitTimeOfDay _timeOfDay;
   late int _xpReward;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -57,12 +58,14 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
   }
 
   void _save() {
-    FocusManager.instance.primaryFocus?.unfocus();
+    if (_isSaving) return;
     final newTitle = SecurityUtils.sanitizeText(
       _titleController.text,
       maxLength: 80,
     );
     if (newTitle.isEmpty) return;
+    _isSaving = true;
+    FocusManager.instance.primaryFocus?.unfocus();
 
     final sanitizedNotes = SecurityUtils.sanitizeText(
       _notesController.text,
@@ -105,6 +108,8 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
   }
 
   void _toggleArchive() {
+    if (_isSaving) return;
+    _isSaving = true;
     FeedbackService.lightTap();
     final wasArchived = widget.habit.isArchived;
     final habitId = widget.habit.id;
@@ -152,6 +157,8 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
             ),
             ElevatedButton(
               onPressed: () {
+                if (_isSaving) return;
+                _isSaving = true;
                 final deletedHabit = widget.habit;
                 final habits = ref.read(habitsProvider.notifier);
                 Navigator.pop(ctx);
@@ -202,6 +209,82 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Streak & completions overview pill
+        Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(GameRadius.md),
+            border: Border.all(color: border, width: 0.8),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.local_fire_department_rounded,
+                    size: 16,
+                    color: GameTheme.accentFlame,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${widget.habit.currentStreak}d Streak',
+                    style: TextStyle(
+                      fontFamily: GameTextStyles.monoFamily,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.check_circle_outline_rounded,
+                    size: 15,
+                    color: primaryCol,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${widget.habit.completedDates.length} Done',
+                    style: TextStyle(
+                      fontFamily: GameTextStyles.monoFamily,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.bolt_rounded,
+                    size: 16,
+                    color: GameTheme.accentGold,
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    '+${widget.habit.xpReward} XP',
+                    style: TextStyle(
+                      fontFamily: GameTextStyles.monoFamily,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+
         // Title Input
         PawketsTextField(
           controller: _titleController,

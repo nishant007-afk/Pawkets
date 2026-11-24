@@ -87,7 +87,7 @@ class AvatarGalleryScreen extends ConsumerWidget {
           crossAxisCount: 3,
           mainAxisSpacing: 14,
           crossAxisSpacing: 12,
-          childAspectRatio: 0.92,
+          childAspectRatio: 0.82,
         ),
         itemBuilder: (context, idx) {
           final preset = items[idx];

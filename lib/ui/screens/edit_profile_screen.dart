@@ -77,8 +77,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   }
 
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  bool _isSaving = false;
 
   void _save() {
+    if (_isSaving) return;
+    _isSaving = true;
     FocusManager.instance.primaryFocus?.unfocus();
     final storage = ref.read(storageServiceProvider);
     final profile = ref.read(profileProvider);
