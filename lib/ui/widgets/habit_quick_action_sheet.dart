@@ -227,7 +227,7 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
                   const Icon(
                     Icons.local_fire_department_rounded,
                     size: 16,
-                    color: GameTheme.accentFlame,
+                    color: GameTheme.accentAmber,
                   ),
                   const SizedBox(width: 4),
                   Text(
