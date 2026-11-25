@@ -122,12 +122,14 @@ class _PawketsMascotState extends State<PawketsMascot>
               child: SizedBox(
                 width: widget.size,
                 height: widget.size,
-                child: CustomPaint(
-                  painter: _PenguinMascotPainter(
-                    mood: widget.mood,
-                    isBlinking: isBlinking,
-                    idleSway: idleSway,
-                    waveAngle: waveAngle,
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _PenguinMascotPainter(
+                      mood: widget.mood,
+                      isBlinking: isBlinking,
+                      idleSway: idleSway,
+                      waveAngle: waveAngle,
+                    ),
                   ),
                 ),
               ),

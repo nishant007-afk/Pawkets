@@ -102,18 +102,74 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ref.read(habitsProvider.notifier).recheckRollover();
-      StreakExperimentService.initSession(ref.read(storageServiceProvider).prefs);
-      _checkStarterPet();
-      _checkResurrection();
-      _initRecoveryBanner();
-
-      setState(() => _isLoading = false);
+      _runStartupSequence();
     });
   }
 
+  bool _isModalQueueBusy = false;
+
+  Future<void> _runStartupSequence() async {
+    if (!mounted) return;
+    ref.read(habitsProvider.notifier).recheckRollover();
+    StreakExperimentService.initSession(ref.read(storageServiceProvider).prefs);
+    _initRecoveryBanner();
+    setState(() => _isLoading = false);
+
+    final storage = ref.read(storageServiceProvider);
+
+    // Priority 1: Starter Pet Selection (for fresh installs / unselected starter)
+    if (!storage.loadHasSelectedStarterPet() && !storage.loadHasSeenTutorial()) {
+      _isModalQueueBusy = true;
+      await Navigator.push(
+        context,
+        GameTheme.smoothRoute(
+          const PetGardenScreen(isStarterSelection: true),
+        ),
+      );
+      _isModalQueueBusy = false;
+      if (!mounted) return;
+
+      if (ref.read(tutorialTriggerProvider)) {
+        await Future.delayed(const Duration(milliseconds: 350));
+        if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+          final pet = ref.read(petProvider);
+          _maybeShowTutorialOverlay(pet.name);
+        }
+      }
+      return;
+    }
+
+    // Priority 2: Resurrection Welcome Modal (for users away 7+ days)
+    final now = DateTime.now();
+    final todayKey = Habit.formatDate(now);
+    final lastOpen = storage.loadLastAppOpenDate();
+    storage.saveLastAppOpenDate(todayKey);
+
+    if (lastOpen != null && lastOpen.isNotEmpty) {
+      final lastDate = DateTime.tryParse(lastOpen);
+      if (lastDate != null) {
+        final daysAway = now.difference(lastDate).inDays;
+        if (daysAway >= 7) {
+          _isModalQueueBusy = true;
+          await ResurrectionWelcomeDialog.show(context, daysAway: daysAway);
+          _isModalQueueBusy = false;
+          if (!mounted) return;
+        }
+      }
+    }
+
+    // Priority 3: Tutorial Spotlight (deferred so it never collides with modals)
+    if (ref.read(tutorialTriggerProvider) && _tutorialOverlay == null && !_isModalQueueBusy) {
+      await Future.delayed(const Duration(milliseconds: 350));
+      if (mounted && ModalRoute.of(context)?.isCurrent == true && !_isModalQueueBusy) {
+        final pet = ref.read(petProvider);
+        _maybeShowTutorialOverlay(pet.name);
+      }
+    }
+  }
+
   void _maybeShowTutorialOverlay(String petName) {
-    if (_tutorialOverlay != null) return;
+    if (_tutorialOverlay != null || _isModalQueueBusy || ModalRoute.of(context)?.isCurrent != true) return;
     final overlay = Overlay.of(context, rootOverlay: true);
     _tutorialOverlay = OverlayEntry(
       builder: (_) => PipSpotlightTutorial(
@@ -174,40 +230,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     _entranceCtl.dispose();
     _scrollController.dispose();
     super.dispose();
-  }
-
-  void _checkStarterPet() {
-    final storage = ref.read(storageServiceProvider);
-    if (!storage.loadHasSelectedStarterPet() && !storage.loadHasSeenTutorial()) {
-      Navigator.push(
-        context,
-        GameTheme.smoothRoute(
-          const PetGardenScreen(isStarterSelection: true),
-        ),
-      );
-    }
-  }
-
-  void _checkResurrection() {
-    final storage = ref.read(storageServiceProvider);
-    final now = DateTime.now();
-    final todayKey = Habit.formatDate(now);
-    final lastOpen = storage.loadLastAppOpenDate();
-    storage.saveLastAppOpenDate(todayKey);
-
-    if (lastOpen != null && lastOpen.isNotEmpty) {
-      final lastDate = DateTime.tryParse(lastOpen);
-      if (lastDate != null) {
-        final daysAway = now.difference(lastDate).inDays;
-        if (daysAway >= 7) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) {
-              ResurrectionWelcomeDialog.show(context, daysAway: daysAway);
-            }
-          });
-        }
-      }
-    }
   }
 
   // ── Inline recovery messaging ──────────────────────────────────────────
@@ -551,15 +573,26 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       DateTime.now(),
     );
 
-    if (ref.watch(tutorialTriggerProvider) && !_isLoading && _tutorialOverlay == null) {
+    if (ref.watch(tutorialTriggerProvider) &&
+        !_isLoading &&
+        _tutorialOverlay == null &&
+        !_isModalQueueBusy) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !ref.read(tutorialTriggerProvider)) return;
+        if (!mounted ||
+            !ref.read(tutorialTriggerProvider) ||
+            _isModalQueueBusy ||
+            ModalRoute.of(context)?.isCurrent != true) {
+          return;
+        }
         final routeAnim = ModalRoute.of(context)?.animation;
         if (routeAnim != null && !routeAnim.isCompleted) {
           void onDone(AnimationStatus status) {
             if (status == AnimationStatus.completed) {
               routeAnim.removeStatusListener(onDone);
-              if (mounted && ref.read(tutorialTriggerProvider)) {
+              if (mounted &&
+                  ref.read(tutorialTriggerProvider) &&
+                  !_isModalQueueBusy &&
+                  ModalRoute.of(context)?.isCurrent == true) {
                 _maybeShowTutorialOverlay(pet.name);
               }
             }
@@ -687,10 +720,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           Positioned.fill(
             child: AnimatedBuilder(
               animation: _ambientStageCtl,
-              builder: (context, _) => CustomPaint(
-                painter: _WoodlandStagePainter(
-                  isDark: isDark,
-                  animValue: reduceMotion ? 0.5 : _ambientStageCtl.value,
+              builder: (context, _) => RepaintBoundary(
+                child: CustomPaint(
+                  painter: _WoodlandStagePainter(
+                    isDark: isDark,
+                    animValue: reduceMotion ? 0.5 : _ambientStageCtl.value,
+                  ),
                 ),
               ),
             ),
@@ -735,11 +770,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       alignment: Alignment.center,
                       children: [
                         // Single Clean Circular XP Progress Halo
-                        CustomPaint(
-                          size: const Size(175, 175),
-                          painter: _XpHaloPainter(
-                            progress: pet.progressToNextLevel,
-                            isDark: isDark,
+                        RepaintBoundary(
+                          child: CustomPaint(
+                            size: const Size(175, 175),
+                            painter: _XpHaloPainter(
+                              progress: pet.progressToNextLevel,
+                              isDark: isDark,
+                            ),
                           ),
                         ),
 

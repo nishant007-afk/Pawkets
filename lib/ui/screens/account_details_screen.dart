@@ -137,15 +137,30 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     ),
   );
 
+  Future<T?> _showSmoothSheet<T>({
+    required WidgetBuilder builder,
+    bool isScrollControlled = true,
+  }) {
+    return showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: isScrollControlled,
+      backgroundColor: Colors.transparent,
+      sheetAnimationStyle: AnimationStyle(
+        duration: const Duration(milliseconds: 300),
+        reverseDuration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      ),
+      builder: (ctx) => RepaintBoundary(child: builder(ctx)),
+    );
+  }
+
   // ─── Edit Username Sheet ──────────────────────────────────────────────
   void _showEditUsernameDialog(String current) {
     final ctrl = TextEditingController(text: current);
     String? err;
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    _showSmoothSheet(
       builder: (ctx) => StatefulBuilder(
         builder: (dc, set) {
           void submit() {
@@ -274,10 +289,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     final ctrl = TextEditingController(text: current);
     String? err;
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    _showSmoothSheet(
       builder: (ctx) => StatefulBuilder(
         builder: (dc, set) {
           void submit() {
@@ -439,10 +451,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     bool obsNew = true;
     bool otpPhase = false;
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    _showSmoothSheet(
       builder: (ctx) => StatefulBuilder(
         builder: (dc, set) {
           Widget pwField(
@@ -712,9 +721,8 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
 
   // ─── Sign Out Confirmation ────────────────────────────────────────────
   void _showSignOutDialog() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
+    _showSmoothSheet(
+      isScrollControlled: false,
       builder: (ctx) => Container(
         decoration: BoxDecoration(
           color: _card(ctx),
@@ -806,10 +814,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     bool submitting = false;
     bool otpPhase = false;
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    _showSmoothSheet(
       builder: (ctx) => StatefulBuilder(
         builder: (dc, set) {
           return Padding(

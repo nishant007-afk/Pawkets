@@ -115,6 +115,18 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
     }
   }
 
+  bool _isDismissing = false;
+
+  Future<void> _finishTutorial() async {
+    if (_isDismissing) return;
+    _isDismissing = true;
+    FeedbackService.lightTap();
+    await _enterCtl.reverse();
+    if (mounted) {
+      widget.onComplete();
+    }
+  }
+
   void _next() {
     FeedbackService.lightTap();
     if (_index < widget.steps.length - 1) {
@@ -122,7 +134,7 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
       setState(() => _index++);
       WidgetsBinding.instance.addPostFrameCallback((_) => _measureCurrent());
     } else {
-      widget.onComplete();
+      _finishTutorial();
     }
   }
 
@@ -170,12 +182,14 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
                   final r = (_previousRadius ?? step.borderRadius) +
                       (step.borderRadius - (_previousRadius ?? step.borderRadius)) *
                           _curve.value;
-                  return CustomPaint(
-                    painter: _SpotlightScrimPainter(
-                      holeRect: rect,
-                      radius: r,
-                      scrimColor: Colors.black.withValues(alpha: 0.68),
-                      ringColor: GameTheme.primaryLight,
+                  return RepaintBoundary(
+                    child: CustomPaint(
+                      painter: _SpotlightScrimPainter(
+                        holeRect: rect,
+                        radius: r,
+                        scrimColor: Colors.black.withValues(alpha: 0.68),
+                        ringColor: GameTheme.primaryLight,
+                      ),
                     ),
                   );
                 },
@@ -298,10 +312,7 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
                       ],
                       if (_index < widget.steps.length - 1)
                         TextButton(
-                          onPressed: () {
-                            FeedbackService.lightTap();
-                            widget.onComplete();
-                          },
+                          onPressed: _finishTutorial,
                           style: TextButton.styleFrom(
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             minimumSize: const Size(48, 36),

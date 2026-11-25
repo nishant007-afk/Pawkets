@@ -23,7 +23,7 @@ class ResurrectionWelcomeDialog extends ConsumerWidget {
 
   static Future<void> show(BuildContext context, {required int daysAway}) {
     FeedbackService.levelUp();
-    return showDialog(
+    return GameTheme.showSmoothDialog(
       context: context,
       barrierDismissible: false,
       builder: (_) => ResurrectionWelcomeDialog(daysAway: daysAway),
