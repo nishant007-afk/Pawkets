@@ -630,8 +630,8 @@ class _StreakPlaybookSheetState extends ConsumerState<StreakPlaybookSheet> {
                           ),
                           const SizedBox(height: 6),
                           DuoProgressBar(
-                            progress: (streak / 7.0).clamp(0.0, 1.0),
-                            activeColor: const Color(0xFFE5BA5C),
+                            value: (streak / 7.0).clamp(0.0, 1.0),
+                            fillColor: const Color(0xFFE5BA5C),
                             height: 7,
                           ),
                         ],
