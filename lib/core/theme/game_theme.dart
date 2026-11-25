@@ -115,12 +115,13 @@ class GameTheme {
   static Color amberBorder(bool isDark) => isDark ? accentAmberBorderDark : accentAmberBorderLight;
   static Color amberText(bool isDark) => isDark ? accentAmberTextDark : accentAmberTextLight;
 
-  /// Unified smooth page route with subtle slide + fade.
+  /// Unified smooth page route with subtle slide + synchronized fade.
+  /// Wrapped in RepaintBoundary for 60/120 FPS high-refresh rate fluidity.
   static PageRouteBuilder<T> smoothRoute<T>(Widget page) {
     return PageRouteBuilder<T>(
       settings: RouteSettings(name: page.runtimeType.toString()),
       transitionDuration: const Duration(milliseconds: 280),
-      reverseTransitionDuration: const Duration(milliseconds: 240),
+      reverseTransitionDuration: const Duration(milliseconds: 220),
       pageBuilder: (context, animation, secondaryAnimation) => page,
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         if (MediaQuery.of(context).disableAnimations) {
@@ -136,17 +137,59 @@ class GameTheme {
           curve: Curves.easeOutCubic,
           reverseCurve: Curves.easeInCubic,
         );
-        return SlideTransition(
-          position: Tween<Offset>(
-            begin: Offset.zero,
-            end: const Offset(-0.22, 0.0),
-          ).animate(secondaryCurved),
+        return RepaintBoundary(
           child: SlideTransition(
             position: Tween<Offset>(
-              begin: const Offset(1.0, 0.0),
-              end: Offset.zero,
-            ).animate(primaryCurved),
-            child: child,
+              begin: Offset.zero,
+              end: const Offset(-0.06, 0.0),
+            ).animate(secondaryCurved),
+            child: FadeTransition(
+              opacity: primaryCurved,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0.14, 0.0),
+                  end: Offset.zero,
+                ).animate(primaryCurved),
+                child: child,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Unified silky smooth modal dialog with subtle scale + cubic fade and RepaintBoundary.
+  static Future<T?> showSmoothDialog<T>({
+    required BuildContext context,
+    required WidgetBuilder builder,
+    bool barrierDismissible = true,
+    Color? barrierColor,
+    String? barrierLabel,
+  }) {
+    return showGeneralDialog<T>(
+      context: context,
+      barrierDismissible: barrierDismissible,
+      barrierLabel: barrierLabel ?? 'Dismiss',
+      barrierColor: barrierColor ?? Colors.black.withValues(alpha: 0.52),
+      transitionDuration: const Duration(milliseconds: 260),
+      pageBuilder: (ctx, anim1, anim2) => builder(ctx),
+      transitionBuilder: (ctx, anim1, anim2, child) {
+        if (MediaQuery.of(ctx).disableAnimations) {
+          return child;
+        }
+        final curved = CurvedAnimation(
+          parent: anim1,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return RepaintBoundary(
+          child: FadeTransition(
+            opacity: curved,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.92, end: 1.0).animate(curved),
+              child: child,
+            ),
           ),
         );
       },

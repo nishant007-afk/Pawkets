@@ -98,7 +98,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
       return;
     }
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    showDialog<void>(
+    GameTheme.showSmoothDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: GameTheme.surfaceOf(isDark),

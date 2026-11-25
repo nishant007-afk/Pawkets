@@ -43,21 +43,29 @@ class StreakPlaybookSheet extends ConsumerStatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Consumer(
-        builder: (context, ref, _) {
-          final habits = ref.watch(habitsProvider);
-          final profile = ref.watch(profileProvider);
-          final computedStreak = streakDays ??
-              StreakExperimentService.computeSanctuaryStreak(
-                habits,
-                DateTime.now(),
-              );
-          final currentShields = shields ?? profile.streakShields;
-          return StreakPlaybookSheet(
-            streakDays: computedStreak,
-            shields: currentShields,
-          );
-        },
+      sheetAnimationStyle: AnimationStyle(
+        duration: const Duration(milliseconds: 320),
+        reverseDuration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      ),
+      builder: (ctx) => RepaintBoundary(
+        child: Consumer(
+          builder: (context, ref, _) {
+            final habits = ref.watch(habitsProvider);
+            final profile = ref.watch(profileProvider);
+            final computedStreak = streakDays ??
+                StreakExperimentService.computeSanctuaryStreak(
+                  habits,
+                  DateTime.now(),
+                );
+            final currentShields = shields ?? profile.streakShields;
+            return StreakPlaybookSheet(
+              streakDays: computedStreak,
+              shields: currentShields,
+            );
+          },
+        ),
       ),
     );
   }

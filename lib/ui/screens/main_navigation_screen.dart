@@ -185,16 +185,20 @@ class _FadeIndexedStackState extends State<FadeIndexedStack>
     if (reduceMotion) {
       return IndexedStack(
         index: _index,
-        children: widget.children,
+        children: widget.children
+            .map((c) => RepaintBoundary(child: c))
+            .toList(growable: false),
       );
     }
     return FadeTransition(
-      opacity: Tween<double>(begin: 0.86, end: 1.0).animate(
+      opacity: Tween<double>(begin: 0.90, end: 1.0).animate(
         CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
       ),
       child: IndexedStack(
         index: _index,
-        children: widget.children,
+        children: widget.children
+            .map((c) => RepaintBoundary(child: c))
+            .toList(growable: false),
       ),
     );
   }

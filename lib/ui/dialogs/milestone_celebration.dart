@@ -23,7 +23,7 @@ class MilestoneCelebration extends StatefulWidget {
     required int streakDays,
     required String petName,
   }) {
-    showDialog(
+    GameTheme.showSmoothDialog(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => MilestoneCelebration(
@@ -52,7 +52,7 @@ class _MilestoneCelebrationState extends State<MilestoneCelebration>
 
     _scaleController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 800),
+      duration: const Duration(milliseconds: 350),
     );
 
     _glowController = AnimationController(
@@ -60,9 +60,11 @@ class _MilestoneCelebrationState extends State<MilestoneCelebration>
       duration: const Duration(milliseconds: 1500),
     );
 
-    _scaleAnimation = CurvedAnimation(
-      parent: _scaleController,
-      curve: GameMotion.emphasized,
+    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _scaleController,
+        curve: Curves.easeOutBack,
+      ),
     );
 
     _glowAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
@@ -129,34 +131,34 @@ class _MilestoneCelebrationState extends State<MilestoneCelebration>
       child: AnimatedBuilder(
         animation: Listenable.merge([_scaleAnimation, _glowAnimation]),
         builder: (context, child) {
-          return Transform.scale(
-            scale: _scaleAnimation.value,
-            child: Container(
-              margin: const EdgeInsets.all(24),
-              padding: const EdgeInsets.all(32),
-              decoration: BoxDecoration(
-                color: GameTheme.surfaceOf(isDark),
-                borderRadius: BorderRadius.circular(GameRadius.xxl),
-                border: Border.all(
-                  color: _accentColor.withValues(
-                    alpha: 0.3 + _glowAnimation.value * 0.2,
-                  ),
-                  width: 2,
+          return Container(
+            margin: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(32),
+            decoration: BoxDecoration(
+              color: GameTheme.surfaceOf(isDark),
+              borderRadius: BorderRadius.circular(GameRadius.xxl),
+              border: Border.all(
+                color: _accentColor.withValues(
+                  alpha: 0.3 + _glowAnimation.value * 0.2,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: _accentColor.withValues(
-                      alpha: 0.15 + _glowAnimation.value * 0.1,
-                    ),
-                    blurRadius: 20,
-                    spreadRadius: 2,
-                  ),
-                ],
+                width: 2,
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
+              boxShadow: [
+                BoxShadow(
+                  color: _accentColor.withValues(
+                    alpha: 0.15 + _glowAnimation.value * 0.1,
+                  ),
+                  blurRadius: 20,
+                  spreadRadius: 2,
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Transform.scale(
+                  scale: _scaleAnimation.value,
+                  child: Container(
                     width: 80,
                     height: 80,
                     decoration: BoxDecoration(
@@ -169,6 +171,7 @@ class _MilestoneCelebrationState extends State<MilestoneCelebration>
                     ),
                     child: Icon(_milestoneIcon, size: 40, color: _accentColor),
                   ),
+                ),
                   const SizedBox(height: 18),
                   Text(
                     _title,
@@ -232,31 +235,30 @@ class _MilestoneCelebrationState extends State<MilestoneCelebration>
                   ),
                 ],
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
+      );
+    }
+  }
+
+  /// Shows milestone celebration if the current streak is a landmark day.
+  bool showMilestoneIfNeeded({
+    required BuildContext context,
+    required int streakDays,
+    required String petName,
+  }) {
+    const milestones = [7, 14, 30, 50, 100, 365];
+    if (!milestones.contains(streakDays)) return false;
+
+    GameTheme.showSmoothDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => MilestoneCelebration(
+        streakDays: streakDays,
+        petName: petName,
+        onDismiss: () => Navigator.of(context).pop(),
       ),
     );
+    return true;
   }
-}
-
-/// Shows milestone celebration if the current streak is a landmark day.
-bool showMilestoneIfNeeded({
-  required BuildContext context,
-  required int streakDays,
-  required String petName,
-}) {
-  const milestones = [7, 30, 100, 365];
-  if (!milestones.contains(streakDays)) return false;
-
-  showDialog(
-    context: context,
-    barrierDismissible: false,
-    builder: (context) => MilestoneCelebration(
-      streakDays: streakDays,
-      petName: petName,
-      onDismiss: () => Navigator.of(context).pop(),
-    ),
-  );
-  return true;
-}

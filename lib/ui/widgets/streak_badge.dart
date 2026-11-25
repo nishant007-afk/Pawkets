@@ -69,12 +69,14 @@ class _BurningFlameState extends State<BurningFlame>
         return SizedBox(
           width: widget.size,
           height: widget.size,
-          child: CustomPaint(
-            painter: _UnifiedFlamePainter(
-              phase: isLit && widget.animate ? _controller.value : 0.0,
-              isLit: isLit,
-              mutedColor: GameTheme.textMutedOf(isDark),
-              showOuterGlow: widget.showOuterGlow && isLit,
+          child: RepaintBoundary(
+            child: CustomPaint(
+              painter: _UnifiedFlamePainter(
+                phase: isLit && widget.animate ? _controller.value : 0.0,
+                isLit: isLit,
+                mutedColor: GameTheme.textMutedOf(isDark),
+                showOuterGlow: widget.showOuterGlow && isLit,
+              ),
             ),
           ),
         );

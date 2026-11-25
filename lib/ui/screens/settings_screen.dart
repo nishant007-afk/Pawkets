@@ -105,7 +105,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   void _handleSignOut() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    showDialog(
+    GameTheme.showSmoothDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: GameTheme.surfaceOf(isDark),

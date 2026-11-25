@@ -920,15 +920,22 @@ class _AuthPageState extends ConsumerState<AuthPage>
       context: context,
       isScrollControlled: true,
       backgroundColor: GameTheme.surfaceOf(isDark),
+      sheetAnimationStyle: AnimationStyle(
+        duration: const Duration(milliseconds: 300),
+        reverseDuration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      ),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(GameRadius.xxl),
         ),
       ),
-      builder: (bCtx) => StatefulBuilder(
-        builder: (ctx, setSheetState) {
-          final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
-          return Padding(
+      builder: (bCtx) => RepaintBoundary(
+        child: StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
+            return Padding(
             padding: EdgeInsets.fromLTRB(22, 16, 22, 18 + bottomInset),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -1055,6 +1062,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
             ),
           );
         },
+      ),
       ),
     );
   }

@@ -26,21 +26,28 @@ Future<T?> showPawketsSheet<T>(
     isScrollControlled: true,
     showDragHandle: false,
     backgroundColor: background,
+    sheetAnimationStyle: AnimationStyle(
+      duration: const Duration(milliseconds: 300),
+      reverseDuration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    ),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(GameRadius.xl)),
     ),
-    builder: (sheetContext) => SafeArea(
-      top: true,
-      bottom: false,
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 18,
-            bottom: MediaQuery.viewInsetsOf(sheetContext).bottom + 20,
-          ),
-        child: Column(
+    builder: (sheetContext) => RepaintBoundary(
+      child: SafeArea(
+        top: true,
+        bottom: false,
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: EdgeInsets.only(
+              left: 20,
+              right: 20,
+              top: 18,
+              bottom: MediaQuery.viewInsetsOf(sheetContext).bottom + 20,
+            ),
+            child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -85,6 +92,7 @@ Future<T?> showPawketsSheet<T>(
         ),
       ),
       ),
+    ),
     ),
   );
 }

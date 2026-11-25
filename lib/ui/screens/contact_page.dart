@@ -91,7 +91,7 @@ class _ContactPageState extends State<ContactPage> {
       setState(() => _isSending = false);
       FeedbackService.habitCompleted();
 
-      showDialog(
+      GameTheme.showSmoothDialog(
         context: context,
         builder: (ctx) {
           final isDark = Theme.of(ctx).brightness == Brightness.dark;

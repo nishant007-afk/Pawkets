@@ -138,7 +138,7 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textMuted = GameTheme.textMutedOf(isDark);
 
-    showDialog(
+    GameTheme.showSmoothDialog(
       context: context,
       builder: (ctx) {
         return AlertDialog(
