@@ -11,6 +11,7 @@ import '../../core/theme/game_theme.dart';
 import '../../services/sync_service.dart';
 import '../../services/feedback_service.dart';
 import '../widgets/pawkets_mascot.dart';
+import '../widgets/streak_badge.dart';
 import '../widgets/user_avatar_badge.dart';
 import '../widgets/shimmer_skeleton.dart';
 
@@ -467,21 +468,54 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
         ),
         const SizedBox(height: 2),
 
-        // XP Pill
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-          decoration: BoxDecoration(
-            color: medalColor.withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(GameRadius.pill),
-          ),
-          child: Text(
-            '${entry.weeklyXp} XP',
-            style: GameTextStyles.monoNumber(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w800,
-              color: isDark ? medalColor : Color.lerp(medalColor, Colors.black, 0.25)!,
+        // XP & Streak Pill Row
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: medalColor.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(GameRadius.pill),
+              ),
+              child: Text(
+                '${entry.weeklyXp} XP',
+                style: GameTextStyles.monoNumber(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  color: isDark ? medalColor : Color.lerp(medalColor, Colors.black, 0.25)!,
+                ),
+              ),
             ),
-          ),
+            const SizedBox(width: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF2A170A) : const Color(0xFFFFF7ED),
+                borderRadius: BorderRadius.circular(GameRadius.pill),
+                border: Border.all(
+                  color: const Color(0xFFFF8A1F).withValues(alpha: 0.5),
+                  width: 0.8,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  BurningFlame(streakDays: entry.streakDays, size: 10, animate: false),
+                  const SizedBox(width: 2.5),
+                  Text(
+                    '${entry.streakDays}d',
+                    style: TextStyle(
+                      fontFamily: GameTextStyles.monoFamily,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                      color: isDark ? const Color(0xFFFFB74D) : const Color(0xFFC2410C),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
 
@@ -661,16 +695,38 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
             ),
           ),
 
-          Text(
-            '${entry.weeklyXp} XP',
-            style: TextStyle(
-              fontFamily: GameTextStyles.monoFamily,
-              fontSize: 14,
-              fontWeight: isUser || isTop3 ? FontWeight.w700 : FontWeight.w500,
-              color: isUser
-                  ? GameTheme.selectedCardTitle(isDark)
-                  : textPrimary,
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${entry.weeklyXp} XP',
+                style: TextStyle(
+                  fontFamily: GameTextStyles.monoFamily,
+                  fontSize: 14,
+                  fontWeight: isUser || isTop3 ? FontWeight.w700 : FontWeight.w500,
+                  color: isUser
+                      ? GameTheme.selectedCardTitle(isDark)
+                      : textPrimary,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  BurningFlame(streakDays: entry.streakDays, size: 11, animate: false),
+                  const SizedBox(width: 3),
+                  Text(
+                    '${entry.streakDays}d',
+                    style: TextStyle(
+                      fontFamily: GameTextStyles.monoFamily,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? const Color(0xFFFFB74D) : const Color(0xFFC2410C),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ],
       ),

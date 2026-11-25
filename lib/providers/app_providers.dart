@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/leaderboard_entry.dart';
 import '../services/storage_service.dart';
+import '../services/streak_experiment_service.dart';
 import '../services/sync_service.dart';
 import '../services/telemetry_service.dart';
+import 'habits_provider.dart';
 import 'pet_provider.dart';
 import 'profile_provider.dart';
 
@@ -58,6 +60,10 @@ final leaderboardProvider = Provider<List<LeaderboardEntry>>((ref) {
           petLevel: ref.watch(petProvider).level,
           weeklyXp: ref.watch(profileProvider).weekXpAsOf(DateTime.now()),
           rankTier: ref.watch(profileProvider).rankTier,
+          streakDays: StreakExperimentService.computeSanctuaryStreak(
+            ref.watch(habitsProvider),
+            DateTime.now(),
+          ),
           isCurrentUser: true,
         ),
       ];

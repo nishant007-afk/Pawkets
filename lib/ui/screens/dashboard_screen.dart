@@ -21,6 +21,8 @@ import '../widgets/habit_quick_action_sheet.dart';
 import '../widgets/tactile_widgets.dart';
 import '../widgets/pawkets_mascot.dart';
 import '../widgets/pip_spotlight_tutorial.dart';
+import '../widgets/streak_playbook_sheet.dart';
+import '../dialogs/resurrection_welcome_dialog.dart';
 import '../../services/adventure_service.dart';
 import '../dialogs/adventure_discovery_dialog.dart';
 import 'create_habit_page.dart';
@@ -103,6 +105,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       ref.read(habitsProvider.notifier).recheckRollover();
       StreakExperimentService.initSession(ref.read(storageServiceProvider).prefs);
       _checkStarterPet();
+      _checkResurrection();
       _initRecoveryBanner();
 
       setState(() => _isLoading = false);
@@ -182,6 +185,28 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           const PetGardenScreen(isStarterSelection: true),
         ),
       );
+    }
+  }
+
+  void _checkResurrection() {
+    final storage = ref.read(storageServiceProvider);
+    final now = DateTime.now();
+    final todayKey = Habit.formatDate(now);
+    final lastOpen = storage.loadLastAppOpenDate();
+    storage.saveLastAppOpenDate(todayKey);
+
+    if (lastOpen != null && lastOpen.isNotEmpty) {
+      final lastDate = DateTime.tryParse(lastOpen);
+      if (lastDate != null) {
+        final daysAway = now.difference(lastDate).inDays;
+        if (daysAway >= 7) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              ResurrectionWelcomeDialog.show(context, daysAway: daysAway);
+            }
+          });
+        }
+      }
     }
   }
 
@@ -284,6 +309,47 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     });
   }
 
+  void _repairStreakWithDewdrops() {
+    final habitId = _recoveryHabitId;
+    if (habitId == null) {
+      StreakPlaybookSheet.show(context);
+      return;
+    }
+    final profile = ref.read(profileProvider);
+    if (profile.dewdrops < 25) {
+      StreakPlaybookSheet.show(context);
+      return;
+    }
+
+    final yesterdayKey = Habit.formatDate(
+      DateTime.now().subtract(const Duration(days: 1)),
+    );
+    final applied = ref
+        .read(habitsProvider.notifier)
+        .useShieldOn(habitId, yesterdayKey);
+    if (applied) {
+      ref.read(profileProvider.notifier).addDewdrops(-25);
+      StreakExperimentService.recordStreakSaved(ref.read(storageServiceProvider).prefs);
+      FeedbackService.levelUp();
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text('Streak repaired with 25 Dewdrops! Forgiveness applied.'),
+            duration: Duration(seconds: 3),
+          ),
+        );
+    } else {
+      StreakPlaybookSheet.show(context);
+    }
+    setState(() {
+      _recoveryMessage = null;
+      _recoveryHabitId = null;
+      _recoveryCanShield = false;
+    });
+  }
+
   void _dismissRecoveryBanner() {
     FeedbackService.lightTap();
     setState(() {
@@ -336,7 +402,21 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   color: GameTheme.primary,
                 ),
               ),
+            )
+          else ...[
+            TextButton(
+              onPressed: _repairStreakWithDewdrops,
+              child: const Text(
+                'Repair (25 Dewdrops)',
+                style: TextStyle(
+                  fontFamily: GameTextStyles.bodyFamily,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFFD97706),
+                ),
+              ),
             ),
+          ],
           IconButton(
             onPressed: _dismissRecoveryBanner,
             icon: Icon(Icons.close_rounded, size: 16, color: textSecondary),

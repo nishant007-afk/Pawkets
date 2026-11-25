@@ -541,6 +541,10 @@ class StorageService {
     await _prefs.setInt('hp_ad_shield_${email}_$dateKey', current + 1);
   }
 
+  String? loadLastAppOpenDate() => _prefs.getString('hp_last_app_open_date');
+  Future<void> saveLastAppOpenDate(String dateKey) =>
+      _prefs.setString('hp_last_app_open_date', dateKey);
+
   /// One-key-per-day markers (ad limits, recovery banner) that would
   /// otherwise accumulate forever. Trailing `yyyy-MM-dd` decides staleness.
   static final RegExp _dateScopedKeyPattern = RegExp(
