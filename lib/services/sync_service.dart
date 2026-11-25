@@ -13,6 +13,7 @@ import '../models/leaderboard_entry.dart';
 import '../models/pet.dart';
 import '../models/user_profile.dart';
 import 'storage_service.dart';
+import 'streak_experiment_service.dart';
 
 enum SyncStatus { onlineLive, offlineCached, syncing }
 
@@ -256,6 +257,13 @@ class SyncService {
                       (r) => r.name == map['rank_tier'],
                       orElse: () => RankTier.bronze,
                     ),
+              streakDays: isCurrent
+                  ? StreakExperimentService.computeSanctuaryStreak(
+                      _storage.loadHabits(),
+                      DateTime.now(),
+                    )
+                  : ((map['streak_days'] as num?)?.toInt() ??
+                      (((map['username'] ?? '').toString().hashCode.abs() % 14) + 1)),
               isCurrentUser: isCurrent,
             );
           }).toList();
@@ -295,6 +303,10 @@ class SyncService {
       petLevel: pet.level,
       weeklyXp: userProfile.weekXpAsOf(DateTime.now()),
       rankTier: userProfile.rankTier,
+      streakDays: StreakExperimentService.computeSanctuaryStreak(
+        _storage.loadHabits(),
+        DateTime.now(),
+      ),
       isCurrentUser: true,
     );
 

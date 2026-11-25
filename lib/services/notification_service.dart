@@ -119,6 +119,28 @@ class NotificationService {
 
       await androidPlugin.createNotificationChannel(
         const AndroidNotificationChannel(
+          'streak_saver_v1',
+          'Streak Saver',
+          description: 'Alerts when your daily streak is at risk before midnight',
+          importance: Importance.max,
+          enableVibration: true,
+          playSound: true,
+          sound: RawResourceAndroidNotificationSound('pawkets_chime'),
+          showBadge: true,
+        ),
+      );
+
+      await androidPlugin.createNotificationChannel(
+        const AndroidNotificationChannel(
+          'pawkets_resurrection',
+          'Resurrection',
+          description: 'Welcomes you back to your sanctuary grove after time away',
+          importance: Importance.defaultImportance,
+        ),
+      );
+
+      await androidPlugin.createNotificationChannel(
+        const AndroidNotificationChannel(
           'achievements',
           'Milestones',
           description: 'Level-ups and other milestones',
@@ -278,13 +300,36 @@ class NotificationService {
         final nextIdx = (lastIdx + 1) % atRiskMessages.length;
         await prefs.setInt('hp_last_atrisk_msg_idx', nextIdx);
 
+        const streakSaverDetails = NotificationDetails(
+          android: AndroidNotificationDetails(
+            'streak_saver_v1',
+            'Streak Saver',
+            channelDescription:
+                'Alerts when your daily streak is at risk before midnight',
+            importance: Importance.max,
+            priority: Priority.high,
+            icon: 'ic_stat_pawkets',
+            largeIcon: DrawableResourceAndroidBitmap('ic_notification_large'),
+            color: Color(0xFFFF7B00),
+            playSound: true,
+            sound: RawResourceAndroidNotificationSound('pawkets_chime'),
+            enableVibration: true,
+          ),
+          iOS: DarwinNotificationDetails(
+            presentAlert: true,
+            presentBadge: true,
+            presentSound: true,
+            sound: 'pawkets_chime.wav',
+          ),
+        );
+
         try {
           await _plugin.zonedSchedule(
             _streakRescueId,
             'Streak ends in under 3 hours',
             atRiskMessages[nextIdx],
             rescueTime,
-            notificationDetails,
+            streakSaverDetails,
             androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
             uiLocalNotificationDateInterpretation:
                 UILocalNotificationDateInterpretation.absoluteTime,
@@ -296,7 +341,7 @@ class NotificationService {
             'Streak ends in under 3 hours',
             atRiskMessages[nextIdx],
             rescueTime,
-            notificationDetails,
+            streakSaverDetails,
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
             uiLocalNotificationDateInterpretation:
                 UILocalNotificationDateInterpretation.absoluteTime,
