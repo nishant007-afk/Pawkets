@@ -112,6 +112,26 @@ class WidgetService {
         (prev, h) => h.currentStreak > prev ? h.currentStreak : prev,
       );
 
+      final now = DateTime.now();
+      final hour = now.hour;
+      final HabitTimeOfDay currentWindow;
+      if (hour >= 5 && hour < 12) {
+        currentWindow = HabitTimeOfDay.morning;
+      } else if (hour >= 12 && hour < 17) {
+        currentWindow = HabitTimeOfDay.afternoon;
+      } else if (hour >= 17 && hour < 21) {
+        currentWindow = HabitTimeOfDay.evening;
+      } else {
+        currentWindow = HabitTimeOfDay.anytime;
+      }
+      final leftInCurrentWindow = pendingToday.where((h) {
+        if (h.timeOfDay == HabitTimeOfDay.anytime) return true;
+        return h.timeOfDay == currentWindow;
+      }).length;
+      final currentWindowLabel = currentWindow == HabitTimeOfDay.anytime
+          ? 'now'
+          : currentWindow.label.toLowerCase();
+
       final payload = WidgetSyncData(
         petName: pet.name,
         petSpecies: pet.species.name,
@@ -128,10 +148,13 @@ class WidgetService {
       await prefs.setString(_widgetDataKey, jsonEncode(payload.toJson()));
 
       // Push data to home_widget for native Android/iOS widget
-      final xpProgress = pet.currentXp / pet.requiredXpForNextLevel;
+      final xpProgress = (pet.requiredXpForNextLevel > 0)
+          ? (pet.currentXp / pet.requiredXpForNextLevel).clamp(0.0, 1.0)
+          : 0.0;
       await HomeWidget.saveWidgetData('pet_name', pet.name);
       await HomeWidget.saveWidgetData('pet_level', pet.level.toString());
       await HomeWidget.saveWidgetData('pet_species', pet.species.name);
+      await HomeWidget.saveWidgetData('pet_stage', pet.petStage.title);
       await HomeWidget.saveWidgetData(
         'habits_completed',
         completedToday.toString(),
@@ -141,12 +164,28 @@ class WidgetService {
         activeTodayHabits.length.toString(),
       );
       await HomeWidget.saveWidgetData(
+        'remaining_today',
+        remainingToday.toString(),
+      );
+      await HomeWidget.saveWidgetData(
         'current_streak',
         highestStreak.toString(),
       );
       await HomeWidget.saveWidgetData(
+        'left_current_hour',
+        leftInCurrentWindow.toString(),
+      );
+      await HomeWidget.saveWidgetData(
+        'current_window_label',
+        currentWindowLabel,
+      );
+      await HomeWidget.saveWidgetData(
         'xp_progress',
-        xpProgress.toStringAsFixed(1),
+        xpProgress.toStringAsFixed(3),
+      );
+      await HomeWidget.saveWidgetData(
+        'xp_percent',
+        (xpProgress * 100).round().toString(),
       );
       for (int i = 0; i < 3; i++) {
         final item = i < topHabits.length ? topHabits[i] : null;
