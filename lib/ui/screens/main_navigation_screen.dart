@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
+import '../../services/widget_service.dart';
 import '../widgets/pawkets_icons.dart';
 import '../widgets/pawkets_nav_bar.dart';
 import 'dashboard_screen.dart';
@@ -27,16 +30,22 @@ class MainNavigationScreen extends ConsumerStatefulWidget {
 class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
     with WidgetsBindingObserver {
   late int _currentIndex;
+  Timer? _dayChangeTimer;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
     WidgetsBinding.instance.addObserver(this);
+    _dayChangeTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (!mounted) return;
+      ref.read(habitsProvider.notifier).recheckRollover();
+    });
   }
 
   @override
   void dispose() {
+    _dayChangeTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -45,6 +54,9 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
       ref.read(habitsProvider.notifier).recheckRollover();
+      final pet = ref.read(petProvider);
+      final habits = ref.read(habitsProvider);
+      WidgetService.syncWidgetData(pet: pet, habits: habits).catchError((_) {});
     }
   }
 

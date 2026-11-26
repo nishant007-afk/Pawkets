@@ -122,6 +122,14 @@ class HabitsNotifier extends Notifier<List<Habit>> {
     final updated = _applyRollover(state);
     if (!identical(updated, state)) {
       state = updated;
+      _triggerCloudBackup();
+      try {
+        final pet = ref.read(petProvider);
+        WidgetService.syncWidgetData(pet: pet, habits: state).catchError((e) {
+          debugPrint('Widget sync error: $e');
+          return true;
+        });
+      } catch (_) {}
     }
     return updated;
   }

@@ -1195,6 +1195,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
             const SizedBox(height: 12),
 
+            if (_recoveryMessage != null) ...[
+              _buildRecoveryBanner(
+                textPrimary: textPrimary,
+                textSecondary: textSecondary,
+                surfaceRaised: surfaceRaised,
+                borderSubtle: borderSubtle,
+              ),
+              const SizedBox(height: 12),
+            ],
+
             // Habits segment filters
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,

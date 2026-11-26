@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -32,6 +33,8 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
   DateTime _selectedDate = DateTime.now();
   late DateTime _calendarMonth;
   bool _isCalendarExpanded = false;
+  Timer? _dayTimer;
+  late String _todayKey;
 
   @override
   void initState() {
@@ -40,10 +43,26 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     _searchFocusNode = FocusNode();
     final now = DateTime.now();
     _calendarMonth = DateTime(now.year, now.month, 1);
+    _todayKey = Habit.formatDate(now);
+    _dayTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (!mounted) return;
+      final newKey = Habit.formatDate(DateTime.now());
+      if (newKey != _todayKey) {
+        final oldKey = _todayKey;
+        setState(() {
+          _todayKey = newKey;
+          if (Habit.formatDate(_selectedDate) == oldKey) {
+            _selectedDate = DateTime.now();
+            _calendarMonth = DateTime(_selectedDate.year, _selectedDate.month, 1);
+          }
+        });
+      }
+    });
   }
 
   @override
   void dispose() {
+    _dayTimer?.cancel();
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();
@@ -618,6 +637,15 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
 
                     const SizedBox(height: 20),
 
+                    _buildSelectedDayHeader(
+                      isDark: isDark,
+                      textPrimary: textPrimary,
+                      textSecondary: textSecondary,
+                      textMuted: textMuted,
+                      activeHabits: activeHabits,
+                    ),
+                    const SizedBox(height: 12),
+
                     // ── Habits Routine Stacks ──────────────────────────────
                     if (activeHabits.isEmpty) ...[
                       _buildEmptyState(
@@ -782,6 +810,95 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildSelectedDayHeader({
+    required bool isDark,
+    required Color textPrimary,
+    required Color textSecondary,
+    required Color textMuted,
+    required List<Habit> activeHabits,
+  }) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final selected = DateTime(
+      _selectedDate.year,
+      _selectedDate.month,
+      _selectedDate.day,
+    );
+    final isToday = selected == today;
+    final isYesterday =
+        selected == today.subtract(const Duration(days: 1));
+    final selectedKey = Habit.formatDate(selected);
+    final completedCount = activeHabits
+        .where((h) => h.completedDates.contains(selectedKey))
+        .length;
+    final total = activeHabits.length;
+    final primary = GameTheme.primaryOf(isDark);
+
+    String label;
+    if (isToday) {
+      label = 'Today';
+    } else if (isYesterday) {
+      label = 'Yesterday';
+    } else {
+      label = DateFormat('EEE, MMM d').format(selected);
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontFamily: GameTextStyles.displayFamily,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: textPrimary,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                total == 0
+                    ? 'No habits for this day'
+                    : '$completedCount of $total completed',
+                style: TextStyle(
+                  fontFamily: GameTextStyles.bodyFamily,
+                  fontSize: 12,
+                  color: textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (!isToday)
+          TextButton(
+            onPressed: () {
+              FeedbackService.lightTap();
+              setState(() {
+                _selectedDate = DateTime.now();
+                _calendarMonth = DateTime(now.year, now.month, 1);
+              });
+            },
+            style: TextButton.styleFrom(
+              foregroundColor: primary,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              minimumSize: const Size(0, 36),
+            ),
+            child: const Text(
+              'Today',
+              style: TextStyle(
+                fontFamily: GameTextStyles.bodyFamily,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+      ],
     );
   }
 

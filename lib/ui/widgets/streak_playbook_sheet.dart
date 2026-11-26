@@ -525,126 +525,163 @@ class _StreakPlaybookSheetState extends ConsumerState<StreakPlaybookSheet> {
 
                   const SizedBox(height: 14),
 
-                  // 3. The Streak Society VIP Card (PDF Page 3)
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: isSociety
-                          ? (isDark ? const Color(0xFF261D0C) : const Color(0xFFFFFBEB))
-                          : surfaceElevated,
-                      borderRadius: BorderRadius.circular(GameRadius.xl),
-                      border: Border.all(
-                        color: isSociety
-                            ? const Color(0xFFE5BA5C)
-                            : border,
-                        width: isSociety ? 1.4 : 0.8,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+                  // 3. Milestones & Streak Society
+                  Builder(
+                    builder: (context) {
+                      const milestones = [3, 7, 14, 30, 50, 100, 365];
+                      int? nextMilestone;
+                      for (final m in milestones) {
+                        if (streak < m) {
+                          nextMilestone = m;
+                          break;
+                        }
+                      }
+                      final prevMilestone = nextMilestone == null
+                          ? 365
+                          : milestones
+                              .where((m) => m < nextMilestone!)
+                              .fold<int>(0, (p, m) => m > p ? m : p);
+                      final milestoneProgress = nextMilestone == null
+                          ? 1.0
+                          : ((streak - prevMilestone) / (nextMilestone - prevMilestone))
+                              .clamp(0.0, 1.0);
+                      final bestHabitStreak = activeHabits.isEmpty
+                          ? streak
+                          : activeHabits
+                              .map((h) => h.bestStreak)
+                              .fold<int>(streak, (p, v) => v > p ? v : p);
+
+                      return Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: isSociety
+                              ? (isDark ? const Color(0xFF261D0C) : const Color(0xFFFFFBEB))
+                              : surfaceElevated,
+                          borderRadius: BorderRadius.circular(GameRadius.xl),
+                          border: Border.all(
+                            color: isSociety
+                                ? const Color(0xFFE5BA5C)
+                                : border,
+                            width: isSociety ? 1.4 : 0.8,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFE5BA5C).withValues(alpha: 0.18),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.workspace_premium_rounded,
-                                color: Color(0xFFE5BA5C),
-                                size: 20,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
+                            Row(
+                              children: [
+                                Container(
+                                  width: 34,
+                                  height: 34,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFE5BA5C).withValues(alpha: 0.18),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.workspace_premium_rounded,
+                                    color: Color(0xFFE5BA5C),
+                                    size: 20,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        'THE STREAK SOCIETY',
-                                        style: TextStyle(
-                                          fontFamily: GameTextStyles.displayFamily,
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w800,
-                                          letterSpacing: 0.6,
-                                          color: textPrimary,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFE5BA5C),
-                                          borderRadius: BorderRadius.circular(GameRadius.pill),
-                                        ),
-                                        child: Text(
-                                          isSociety ? 'VIP MEMBER' : '7+ DAYS',
-                                          style: const TextStyle(
-                                            fontFamily: GameTextStyles.monoFamily,
-                                            fontSize: 8.5,
-                                            fontWeight: FontWeight.w900,
-                                            color: Colors.black,
+                                      Row(
+                                        children: [
+                                          Text(
+                                            'THE STREAK SOCIETY',
+                                            style: TextStyle(
+                                              fontFamily: GameTextStyles.displayFamily,
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w800,
+                                              letterSpacing: 0.6,
+                                              color: textPrimary,
+                                            ),
                                           ),
+                                          const SizedBox(width: 6),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFE5BA5C),
+                                              borderRadius: BorderRadius.circular(GameRadius.pill),
+                                            ),
+                                            child: Text(
+                                              isSociety ? 'VIP MEMBER' : '7+ DAYS',
+                                              style: const TextStyle(
+                                                fontFamily: GameTextStyles.monoFamily,
+                                                fontSize: 8.5,
+                                                fontWeight: FontWeight.w900,
+                                                color: Colors.black,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        isSociety
+                                            ? 'You\'ve reached the 7-day consistency milestone. Keep your flame steady.'
+                                            : 'Reach 7 days to join. Consistent 7-day streaks make habits much easier to keep.',
+                                        style: TextStyle(
+                                          fontFamily: GameTextStyles.bodyFamily,
+                                          fontSize: 12,
+                                          height: 1.35,
+                                          color: textSecondary,
                                         ),
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    isSociety
-                                        ? '3.6x consistency milestone active! Duolingo data shows 7-day champions finish courses.'
-                                        : 'Reach 7 days to join. 7-day champions are 3.6x more likely to finish their routines.',
-                                    style: TextStyle(
-                                      fontFamily: GameTextStyles.bodyFamily,
-                                      fontSize: 12,
-                                      height: 1.35,
-                                      color: textSecondary,
-                                    ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  nextMilestone == null
+                                      ? 'All milestones reached'
+                                      : 'Next milestone: $nextMilestone days',
+                                  style: TextStyle(
+                                    fontFamily: GameTextStyles.bodyFamily,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: textSecondary,
                                   ),
-                                ],
+                                ),
+                                Text(
+                                  nextMilestone == null ? '$streak days' : '$streak / $nextMilestone',
+                                  style: const TextStyle(
+                                    fontFamily: GameTextStyles.monoFamily,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFFE5BA5C),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            DuoProgressBar(
+                              value: milestoneProgress,
+                              fillColor: const Color(0xFFE5BA5C),
+                              height: 7,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Best streak: $bestHabitStreak days',
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: textSecondary,
                               ),
                             ),
                           ],
                         ),
-                        if (!isSociety) ...[
-                          const SizedBox(height: 12),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'Progress to Society',
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.bodyFamily,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: textSecondary,
-                                ),
-                              ),
-                              Text(
-                                '$streak / 7 Days',
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.monoFamily,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: const Color(0xFFE5BA5C),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          DuoProgressBar(
-                            value: (streak / 7.0).clamp(0.0, 1.0),
-                            fillColor: const Color(0xFFE5BA5C),
-                            height: 7,
-                          ),
-                        ],
-                      ],
-                    ),
+                      );
+                    },
                   ),
 
                   const SizedBox(height: 14),

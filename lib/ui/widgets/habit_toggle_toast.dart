@@ -18,8 +18,6 @@ import '../dialogs/milestone_celebration.dart';
 class HabitToggleFeedback {
   HabitToggleFeedback._();
 
-  static const _milestones = [7, 30, 100, 365];
-
   static void afterToggle(
     BuildContext context,
     WidgetRef ref, {
@@ -170,38 +168,6 @@ class HabitToggleFeedback {
         );
     }
 
-    if (isToday) {
-      _maybeCelebrateMilestone(context, ref, habitId);
-    }
-  }
-
-  static void _maybeCelebrateMilestone(
-    BuildContext context,
-    WidgetRef ref,
-    String habitId,
-  ) {
-    Habit? habit;
-    for (final h in ref.read(habitsProvider)) {
-      if (h.id == habitId) {
-        habit = h;
-        break;
-      }
-    }
-    if (habit == null) return;
-
-    final streak = habit.currentStreak;
-    if (!_milestones.contains(streak)) return;
-
-    final storage = ref.read(storageServiceProvider);
-    final key = 'hp_milestone_seen_${habit.id}_$streak';
-    if (storage.prefs.getBool(key) == true) return;
-    storage.prefs.setBool(key, true);
-
-    showMilestoneIfNeeded(
-      context: context,
-      streakDays: streak,
-      petName: ref.read(petProvider).name,
-    );
   }
 
   static SnackBar _snack(String text, [double bottomMargin = 16.0]) {
