@@ -689,6 +689,9 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     }
 
     final storage = ref.read(storageServiceProvider);
+    // Captured before the awaits below - the page can be closed while the
+    // notification permission dialog is open.
+    final messenger = ScaffoldMessenger.of(context);
     if (_hasReminder) {
       final timeStr =
           '${_reminderTime.hour.toString().padLeft(2, '0')}:${_reminderTime.minute.toString().padLeft(2, '0')}';
@@ -703,7 +706,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
       habits: ref.read(habitsProvider),
     ).catchError((e) => debugPrint('Reminder refresh error: $e'));
 
-    final messenger = ScaffoldMessenger.of(context);
+    if (!mounted) return;
     Navigator.pop(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(

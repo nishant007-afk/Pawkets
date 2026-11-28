@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -486,6 +487,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
   // ── Theme helpers (Calm Botanical Sage & Mist) ───────────────────────
 
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  Color get _canvasBg => GameTheme.canvasOf(_isDark);
   Color get _sheetBg => GameTheme.surfaceOf(_isDark);
   Color get _fieldFill => GameTheme.surfaceElevatedOf(_isDark);
   Color get _border => GameTheme.borderOf(_isDark);
@@ -1357,30 +1359,6 @@ class _AuthPageState extends ConsumerState<AuthPage>
             height: 50,
             loading: isLoading,
             onTap: (canSubmit && !isLoading) ? _submit : null,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildCriteriaChip(String label, bool met) {
-    final col = met ? GameTheme.forestOf(_isDark) : _textMut;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          met ? Icons.check_circle_rounded : Icons.circle_outlined,
-          size: 11,
-          color: col,
-        ),
-        const SizedBox(width: 3),
-        Text(
-          label,
-          style: TextStyle(
-            fontFamily: GameTextStyles.bodyFamily,
-            fontSize: 10.5,
-            fontWeight: met ? FontWeight.w700 : FontWeight.w500,
-            color: col,
           ),
         ),
       ],
