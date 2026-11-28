@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/habit.dart';
-import '../models/pet.dart';
 import '../core/constants/game_constants.dart';
 import '../services/adventure_service.dart';
 import '../services/notification_service.dart';
@@ -233,7 +232,7 @@ class HabitsNotifier extends Notifier<List<Habit>> {
     if (targetStr == todayStr) {
       return toggleHabit(id);
     }
-    if (targetStr > todayStr) {
+    if (targetStr.compareTo(todayStr) > 0) {
       // A day cannot be completed before it happens.
       return const HabitToggleResult();
     }

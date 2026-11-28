@@ -464,33 +464,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 18, color: iconColor),
-        const SizedBox(height: 6),
-        Text(
-          value,
-          style: TextStyle(
-            fontFamily: GameTextStyles.monoFamily,
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            color: tp,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: TextStyle(
-            fontFamily: GameTextStyles.bodyFamily,
-            fontSize: 11.5,
-            color: ts,
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildUnifiedProfileCard({
     required UserProfile profile,
     required Pet pet,

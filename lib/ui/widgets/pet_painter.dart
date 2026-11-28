@@ -157,9 +157,6 @@ class PetPainter extends CustomPainter {
 
   void _paintOrganicEgg(Canvas canvas, Size size, Offset center, double unit) {
     final eggCenter = Offset(center.dx, center.dy + (unit * 0.5));
-    final eggPaint = Paint()
-      ..color = species.baseColor
-      ..style = PaintingStyle.fill;
 
     // Cozy dimensional woven crescent nest cradling the egg base
     final nestY = eggCenter.dy + (unit * 4.05);
