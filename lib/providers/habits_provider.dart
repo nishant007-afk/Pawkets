@@ -127,7 +127,7 @@ class HabitsNotifier extends Notifier<List<Habit>> {
       // A new calendar day must notify listeners even when the stored habit
       // objects are unchanged, otherwise the dashboard can keep showing
       // yesterday's completion state until some other state change happens.
-      state = dayChanged ? List<Habit>.of(updated) : updated;
+      state = updated;
       _triggerCloudBackup();
       try {
         final pet = ref.read(petProvider);

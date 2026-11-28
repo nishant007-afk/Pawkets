@@ -30,6 +30,12 @@ class HabitToggleFeedback {
     final messenger = ScaffoldMessenger.of(context);
     const bottomMargin = 8.0;
 
+    if (isToday && result.xpAwarded >= 0) {
+      // A milestone belongs to the streak, not to the points it paid out -
+      // it must still fire when the daily cap withheld the XP.
+      _maybeCelebrateMilestone(context, ref, habitId);
+    }
+
     if (result.capReached) {
       messenger
         ..hideCurrentSnackBar()
@@ -81,25 +87,24 @@ class HabitToggleFeedback {
             ),
           ),
         );
+    } else if (result.xpAwarded == 0) {
+      // A completion that paid nothing, or an undo of a capped completion.
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          _snack(
+            result.completed
+                ? 'Habit updated - no XP was awarded today.'
+                : 'Undone - no XP was awarded today.',
+            bottomMargin,
+          ),
+        );
     } else if (result.xpAwarded > 0) {
       final habit = ref
           .read(habitsProvider)
           .where((h) => h.id == habitId)
           .firstOrNull;
       final streak = habit?.currentStreak ?? 1;
-      if (isToday && (streak == 7 || streak == 14 || streak == 30 || streak == 50 || streak == 100 || streak == 365)) {
-        final prefs = ref.read(storageServiceProvider).prefs;
-        final key = 'hp_celebrated_streak_${streak}_${DateTime.now().toIso8601String().substring(0, 10)}';
-        if (!(prefs.getBool(key) ?? false)) {
-          prefs.setBool(key, true);
-          final petName = ref.read(petProvider).name;
-          Future.delayed(const Duration(milliseconds: 450), () {
-            if (context.mounted) {
-              MilestoneCelebration.show(context, streakDays: streak, petName: petName);
-            }
-          });
-        }
-      }
       final pet = ref.read(petProvider);
       final showStreak = streak > 1 && isToday;
       final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -182,6 +187,38 @@ class HabitToggleFeedback {
         );
     }
 
+  }
+
+  /// Fires the milestone celebration once per landmark per day.
+  static void _maybeCelebrateMilestone(
+    BuildContext context,
+    WidgetRef ref,
+    String habitId,
+  ) {
+    final habit = ref
+        .read(habitsProvider)
+        .where((h) => h.id == habitId)
+        .firstOrNull;
+    final streak = habit?.currentStreak ?? 0;
+    const landmarks = {7, 14, 30, 50, 100, 365};
+    if (!landmarks.contains(streak)) return;
+
+    final prefs = ref.read(storageServiceProvider).prefs;
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final key = 'hp_celebrated_streak_${streak}_$today';
+    if (prefs.getBool(key) ?? false) return;
+    prefs.setBool(key, true);
+
+    final petName = ref.read(petProvider).name;
+    Future.delayed(const Duration(milliseconds: 450), () {
+      if (context.mounted) {
+        MilestoneCelebration.show(
+          context,
+          streakDays: streak,
+          petName: petName,
+        );
+      }
+    });
   }
 
   static SnackBar _snack(String text, [double bottomMargin = 16.0]) {
