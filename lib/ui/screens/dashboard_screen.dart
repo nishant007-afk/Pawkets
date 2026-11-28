@@ -1292,9 +1292,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 ),
                 child: Center(
                   child: Text(
-                    _timeFilter == null
-                        ? 'All daily rituals complete for today.'
-                        : 'All ${_timeFilter!.label.toLowerCase()} rituals completed.',
+                    filteredHabits.isEmpty
+                        ? (_timeFilter == null
+                              ? 'No daily rituals set yet.'
+                              : 'No ${_timeFilter!.label.toLowerCase()} rituals set yet.')
+                        : (_timeFilter == null
+                              ? 'All daily rituals complete for today.'
+                              : 'All ${_timeFilter!.label.toLowerCase()} rituals completed.'),
                     style: TextStyle(
                       fontFamily: GameTextStyles.bodyFamily,
                       fontSize: 13,
