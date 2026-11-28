@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
 import '../../services/widget_service.dart';
 import '../widgets/pawkets_icons.dart';

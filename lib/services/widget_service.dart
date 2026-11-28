@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/pet.dart';
 import '../models/habit.dart';
+import 'streak_experiment_service.dart';
 
 class WidgetHabitItem {
   final String id;
@@ -30,6 +31,8 @@ class WidgetSyncData {
   final int remainingHabitsToday;
   final int completedHabitsToday;
   final int streak;
+  final int leftInCurrentWindow;
+  final String currentWindowLabel;
   final List<WidgetHabitItem> topHabits;
   final DateTime lastUpdated;
 
@@ -42,6 +45,8 @@ class WidgetSyncData {
     required this.remainingHabitsToday,
     required this.completedHabitsToday,
     required this.streak,
+    this.leftInCurrentWindow = 0,
+    this.currentWindowLabel = 'now',
     this.topHabits = const [],
     required this.lastUpdated,
   });
@@ -55,6 +60,8 @@ class WidgetSyncData {
     'remainingHabitsToday': remainingHabitsToday,
     'completedHabitsToday': completedHabitsToday,
     'streak': streak,
+    'leftInCurrentWindow': leftInCurrentWindow,
+    'currentWindowLabel': currentWindowLabel,
     'topHabits': topHabits.map((h) => h.toJson()).toList(),
     'lastUpdated': lastUpdated.toIso8601String(),
   };
@@ -70,6 +77,8 @@ class WidgetSyncData {
       remainingHabitsToday: (json['remainingHabitsToday'] as num?)?.toInt() ?? 0,
       completedHabitsToday: (json['completedHabitsToday'] as num?)?.toInt() ?? 0,
       streak: (json['streak'] as num?)?.toInt() ?? 0,
+      leftInCurrentWindow: (json['leftInCurrentWindow'] as num?)?.toInt() ?? 0,
+      currentWindowLabel: json['currentWindowLabel'] as String? ?? 'now',
       topHabits: rawTop
           .whereType<Map<String, dynamic>>()
           .map(WidgetHabitItem.fromJson)
@@ -107,12 +116,12 @@ class WidgetService {
           .map((h) => WidgetHabitItem(id: h.id, title: h.title))
           .toList();
 
-      final highestStreak = habits.fold<int>(
-        0,
-        (prev, h) => h.currentStreak > prev ? h.currentStreak : prev,
+      final now = DateTime.now();
+      final highestStreak = StreakExperimentService.computeSanctuaryStreak(
+        habits,
+        now,
       );
 
-      final now = DateTime.now();
       final hour = now.hour;
       final HabitTimeOfDay currentWindow;
       if (hour >= 5 && hour < 12) {
@@ -141,6 +150,8 @@ class WidgetService {
         remainingHabitsToday: remainingToday,
         completedHabitsToday: completedToday,
         streak: highestStreak,
+        leftInCurrentWindow: leftInCurrentWindow,
+        currentWindowLabel: currentWindowLabel,
         topHabits: topHabits,
         lastUpdated: DateTime.now(),
       );

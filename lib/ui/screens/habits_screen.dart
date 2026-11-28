@@ -78,6 +78,25 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     );
   }
 
+  /// The next week/month is only reachable while it still holds a day that
+  /// can be picked - a day in the future cannot be completed.
+  bool get _canGoForward {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    if (_isCalendarExpanded) {
+      final nextMonth = DateTime(
+        _calendarMonth.year,
+        _calendarMonth.month + 1,
+        1,
+      );
+      return !nextMonth.isAfter(today);
+    }
+    final nextWeekStart = Habit.weekStart(
+      _selectedDate,
+    ).add(const Duration(days: 7));
+    return !nextWeekStart.isAfter(today);
+  }
+
   void _handleHabitToggle(Habit habit) {
     final isToday =
         Habit.formatDate(_selectedDate) == Habit.formatDate(DateTime.now());
@@ -93,6 +112,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
       result: result,
       isToday: isToday,
       isOnRoutines: true,
+      targetDate: _selectedDate,
     );
   }
 
@@ -641,7 +661,6 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                       isDark: isDark,
                       textPrimary: textPrimary,
                       textSecondary: textSecondary,
-                      textMuted: textMuted,
                       activeHabits: activeHabits,
                     ),
                     const SizedBox(height: 12),
@@ -817,7 +836,6 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     required bool isDark,
     required Color textPrimary,
     required Color textSecondary,
-    required Color textMuted,
     required List<Habit> activeHabits,
   }) {
     final now = DateTime.now();
@@ -1065,7 +1083,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                     ),
                     color: textSecondary,
                     tooltip: _isCalendarExpanded ? 'Next month' : 'Next week',
-                    onPressed: () {
+                    onPressed: _canGoForward ? () {
                       FeedbackService.lightTap();
                       setState(() {
                         if (_isCalendarExpanded) {
@@ -1085,7 +1103,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                           );
                         }
                       });
-                    },
+                    } : null,
                   ),
                 ],
               ),
@@ -1201,7 +1219,9 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
       child: Row(
         children: List.generate(7, (dayIdx) {
           final date = weekStart.add(Duration(days: dayIdx));
+          final isFuture = date.isAfter(today);
           final isSelected =
+              !isFuture &&
               date.year == _selectedDate.year &&
               date.month == _selectedDate.month &&
               date.day == _selectedDate.day;
@@ -1210,22 +1230,27 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               date.month == today.month &&
               date.day == today.day;
           final dateKey = Habit.formatDate(date);
-          final completedCount = activeHabits
+          final eligible = activeHabits
+              .where((h) => !h.createdAt.isAfter(date))
+              .toList();
+          final completedCount = eligible
               .where((h) => h.completedDates.contains(dateKey))
               .length;
           final hasCompleted = completedCount > 0;
           final allCompleted =
-              activeHabits.isNotEmpty && completedCount >= activeHabits.length;
+              eligible.isNotEmpty && completedCount >= eligible.length;
 
           return Expanded(
             child: GestureDetector(
-              onTap: () {
-                FeedbackService.lightTap();
-                setState(() {
-                  _selectedDate = date;
-                  _calendarMonth = DateTime(date.year, date.month, 1);
-                });
-              },
+              onTap: isFuture
+                  ? null
+                  : () {
+                      FeedbackService.lightTap();
+                      setState(() {
+                        _selectedDate = date;
+                        _calendarMonth = DateTime(date.year, date.month, 1);
+                      });
+                    },
               behavior: HitTestBehavior.opaque,
               child: SizedBox(
                 height: 40,
@@ -1261,7 +1286,11 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                               : FontWeight.w500,
                           color: isSelected
                               ? onPrimaryCol
-                              : (isToday ? primaryCol : textPrimary),
+                              : (isToday
+                                    ? primaryCol
+                                    : (isFuture
+                                          ? textPrimary.withValues(alpha: 0.3)
+                                          : textPrimary)),
                         ),
                       ),
                     ),
@@ -1327,7 +1356,9 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                 return const Expanded(child: SizedBox(height: 38));
               }
 
+              final isFuture = date.isAfter(today);
               final isSelected =
+                  !isFuture &&
                   date.year == _selectedDate.year &&
                   date.month == _selectedDate.month &&
                   date.day == _selectedDate.day;
@@ -1336,20 +1367,24 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                   date.month == today.month &&
                   date.day == today.day;
               final dateKey = Habit.formatDate(date);
-              final completedCount = activeHabits
+              final eligible = activeHabits
+                  .where((h) => !h.createdAt.isAfter(date))
+                  .toList();
+              final completedCount = eligible
                   .where((h) => h.completedDates.contains(dateKey))
                   .length;
               final hasCompleted = completedCount > 0;
               final allCompleted =
-                  activeHabits.isNotEmpty &&
-                  completedCount >= activeHabits.length;
+                  eligible.isNotEmpty && completedCount >= eligible.length;
 
               return Expanded(
                 child: GestureDetector(
-                  onTap: () {
-                    FeedbackService.lightTap();
-                    setState(() => _selectedDate = date);
-                  },
+                  onTap: isFuture
+                      ? null
+                      : () {
+                          FeedbackService.lightTap();
+                          setState(() => _selectedDate = date);
+                        },
                   behavior: HitTestBehavior.opaque,
                   child: Container(
                     height: 38,
@@ -1383,7 +1418,13 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                                   : FontWeight.w500,
                               color: isSelected
                                   ? onPrimaryCol
-                                  : (isToday ? primaryCol : textPrimary),
+                                  : (isToday
+                                        ? primaryCol
+                                        : (isFuture
+                                              ? textPrimary.withValues(
+                                                  alpha: 0.3,
+                                                )
+                                              : textPrimary)),
                             ),
                           ),
                         ),

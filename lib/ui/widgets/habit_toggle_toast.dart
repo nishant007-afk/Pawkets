@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/theme/game_theme.dart';
 import 'streak_badge.dart';
-import '../../models/habit.dart';
 import '../../providers/app_providers.dart';
 import '../dialogs/milestone_celebration.dart';
 
@@ -25,6 +25,7 @@ class HabitToggleFeedback {
     required HabitToggleResult result,
     bool isToday = true,
     bool isOnRoutines = false,
+    DateTime? targetDate,
   }) {
     final messenger = ScaffoldMessenger.of(context);
     const bottomMargin = 8.0;
@@ -34,6 +35,19 @@ class HabitToggleFeedback {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           _snack('Daily cap reached - habit checked without XP today.', bottomMargin),
+        );
+    } else if (!isToday) {
+      // Backfilled days only change history - there is no XP to announce.
+      final day = DateFormat('EEE, MMM d').format(targetDate ?? DateTime.now());
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          _snack(
+            result.completed
+                ? 'Marked done on $day - no XP for past days.'
+                : 'Removed from $day.',
+            bottomMargin,
+          ),
         );
     } else if (result.xpAwarded < 0) {
       messenger

@@ -87,7 +87,6 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   TimeOfDay _reminderTime = const TimeOfDay(hour: 8, minute: 0);
   int _suggestionsPage = 0;
   String? _titleError;
-  HabitParserResult? _detectedParserResult;
   bool _isSubmitting = false;
 
   bool get _hasUnsavedInput => _titleController.text.trim().isNotEmpty;
@@ -175,13 +174,6 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     }
 
     setState(() {
-      _detectedParserResult =
-          (parsed.time != null ||
-                  (parsed.frequency != null && parsed.frequency != 'daily') ||
-                  parsed.category != null)
-              ? parsed
-              : null;
-
       if (!_manuallySelectedFrequency && detectedFreq != null) {
         _chosenFrequency = detectedFreq;
       }
@@ -1397,48 +1389,6 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 ),
                 const SizedBox(height: 28),
               ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFrequencyTab(
-    String label,
-    HabitFrequency freq,
-    bool isDark,
-    Color textPrimary,
-    Color textSecondary,
-  ) {
-    final isSelected = _chosenFrequency == freq;
-    final primaryCol = GameTheme.primaryOf(isDark);
-    final onPrimaryCol = GameTheme.onPrimaryOf(isDark);
-
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          FeedbackService.lightTap();
-          setState(() {
-            _chosenFrequency = freq;
-            _manuallySelectedFrequency = true;
-          });
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: isSelected ? primaryCol : Colors.transparent,
-            borderRadius: BorderRadius.circular(GameRadius.md - 2),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontFamily: GameTextStyles.bodyFamily,
-              fontSize: 13,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              color: isSelected ? onPrimaryCol : textSecondary,
             ),
           ),
         ),

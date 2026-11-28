@@ -15,7 +15,6 @@ import 'services/adventure_service.dart';
 import 'models/habit.dart';
 import 'models/pet.dart';
 import 'models/leaderboard_entry.dart';
-import 'models/user_profile.dart';
 import 'providers/app_providers.dart';
 import 'ui/screens/splash_screen.dart';
 import 'ui/screens/onboarding_flow.dart';

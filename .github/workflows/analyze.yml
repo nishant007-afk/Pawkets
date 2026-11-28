@@ -2,6 +2,9 @@ name: Analyze & Test
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 jobs:
   analyze:
@@ -17,5 +20,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter analyze
+      # Infos are not fatal: newer Flutter releases flag the whole
+      # material.dart import as deprecated, which is not actionable here.
+      - run: flutter analyze --no-fatal-infos
       - run: flutter test

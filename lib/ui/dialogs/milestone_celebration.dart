@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/game_theme.dart';
 import '../../services/feedback_service.dart';
-import '../widgets/streak_badge.dart';
 
 /// Celebrates streak milestones (7, 30, 100, 365 days).
 /// Uses reserved, dramatic animations only for landmark days.

@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/theme/game_theme.dart';
-import '../../services/feedback_service.dart';
 import 'streak_playbook_sheet.dart';
 
 /// Unified burning flame icon & animation used across the entire app.

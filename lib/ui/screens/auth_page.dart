@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -487,7 +486,6 @@ class _AuthPageState extends ConsumerState<AuthPage>
   // ── Theme helpers (Calm Botanical Sage & Mist) ───────────────────────
 
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
-  Color get _canvasBg => GameTheme.canvasOf(_isDark);
   Color get _sheetBg => GameTheme.surfaceOf(_isDark);
   Color get _fieldFill => GameTheme.surfaceElevatedOf(_isDark);
   Color get _border => GameTheme.borderOf(_isDark);
@@ -1362,101 +1360,6 @@ class _AuthPageState extends ConsumerState<AuthPage>
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildPasswordStrengthMeter() {
-    final pass = _signupPasswordCtl.text;
-    if (pass.isEmpty) {
-      return const SizedBox(height: 2);
-    }
-
-    final hasMinLength = pass.length >= 8;
-    final hasUppercase = RegExp(r'[A-Z]').hasMatch(pass);
-    final hasNumber = RegExp(r'[0-9]').hasMatch(pass);
-    final hasSymbol = RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(pass);
-
-    int score = 0;
-    if (hasMinLength) score++;
-    if (hasUppercase) score++;
-    if (hasNumber) score++;
-    if (hasSymbol) score++;
-
-    Color activeCol;
-    String labelText;
-    switch (score) {
-      case 1:
-        activeCol = GameTheme.accentRuby;
-        labelText = 'Weak';
-        break;
-      case 2:
-        activeCol = const Color(0xFFD49B35);
-        labelText = 'Fair';
-        break;
-      case 3:
-        activeCol = GameTheme.amberText(_isDark);
-        labelText = 'Good';
-        break;
-      case 4:
-        activeCol = GameTheme.forestOf(_isDark);
-        labelText = 'Strong';
-        break;
-      default:
-        activeCol = _border;
-        labelText = 'Too short';
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 2),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Row(
-                  children: List.generate(4, (i) {
-                    final isFilled = i < score;
-                    return Expanded(
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        height: 3.5,
-                        margin: EdgeInsets.only(right: i < 3 ? 4 : 0),
-                        decoration: BoxDecoration(
-                          color: isFilled ? activeCol : _border,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-              ),
-              const SizedBox(width: 8),
-              AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 180),
-                style: TextStyle(
-                  fontFamily: GameTextStyles.bodyFamily,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: activeCol,
-                ),
-                child: Text(labelText),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              _buildCriteriaChip('8+ chars', hasMinLength),
-              _buildCriteriaChip('1 uppercase', hasUppercase),
-              _buildCriteriaChip('1 number', hasNumber),
-              _buildCriteriaChip('1 symbol', hasSymbol),
-            ],
-          ),
-        ],
-      ),
     );
   }
 

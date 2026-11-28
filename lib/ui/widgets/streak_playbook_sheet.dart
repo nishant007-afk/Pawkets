@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,7 +10,6 @@ import '../../services/ad_service.dart';
 import '../../services/feedback_service.dart';
 import '../../services/streak_experiment_service.dart';
 import 'duo_progress_bar.dart';
-import 'pawkets_mascot.dart';
 import 'streak_badge.dart';
 import 'tactile_widgets.dart';
 

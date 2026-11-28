@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'game_theme.dart';
-
 /// smoui design tokens and motion specifications adapted for Pawkets Flutter app.
 ///
 /// Based on smoui's craft principles:

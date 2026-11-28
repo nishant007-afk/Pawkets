@@ -548,8 +548,6 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                   ? GameTheme.selectedCardFill(_isDark)
                   : GameTheme.surfaceOf(_isDark);
 
-              final cardBorder = isSelected ? primaryCol : borderSubtle;
-
               return GestureDetector(
                 onTap: () {
                   FeedbackService.lightTap();
@@ -879,8 +877,6 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
               final cardBg = isChecked
                   ? GameTheme.selectedCardFill(_isDark)
                   : GameTheme.surfaceOf(_isDark);
-
-              final cardBorder = isChecked ? primaryCol : borderSubtle;
 
               return GestureDetector(
                 onTap: () {
