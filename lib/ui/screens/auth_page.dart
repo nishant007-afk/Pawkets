@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -487,7 +486,6 @@ class _AuthPageState extends ConsumerState<AuthPage>
   // ── Theme helpers (Calm Botanical Sage & Mist) ───────────────────────
 
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
-  Color get _canvasBg => GameTheme.canvasOf(_isDark);
   Color get _sheetBg => GameTheme.surfaceOf(_isDark);
   Color get _fieldFill => GameTheme.surfaceElevatedOf(_isDark);
   Color get _border => GameTheme.borderOf(_isDark);
