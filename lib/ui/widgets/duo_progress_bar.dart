@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/game_theme.dart';
-
 /// A vibrant, animated progress bar inspired by Duolingo's tactile design.
 ///
 /// Features:

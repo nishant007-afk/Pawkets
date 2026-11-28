@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/constants/game_constants.dart';
 import '../../core/theme/game_theme.dart';
 import '../../models/pet.dart';
 import '../../models/user_profile.dart';
@@ -55,98 +54,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     _navigateToEditProfile();
   }
 
-  void _showSanctuaryGuide(
-    bool isDark,
-    Color tp,
-    Color ts,
-    Color primaryCol,
-    Color onPrimaryCol,
-  ) {
-    FeedbackService.lightTap();
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: GameTheme.surfaceOf(isDark),
-      sheetAnimationStyle: AnimationStyle(
-        duration: const Duration(milliseconds: 300),
-        reverseDuration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
-      ),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(GameRadius.xxl),
-        ),
-      ),
-      builder: (ctx) => RepaintBoundary(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 32,
-                height: 3.5,
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white24 : Colors.black12,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Sanctuary Guide',
-              style: TextStyle(
-                fontFamily: GameTextStyles.displayFamily,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: tp,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              '• Completing daily rituals fills your food bowl with XP treats.\n'
-              '• Feed your companion anytime to level them up from Egg to Adult.\n'
-              '• Keep a steady daily rhythm to earn streak shields and rise on the leaderboard.',
-              style: TextStyle(
-                fontFamily: GameTextStyles.bodyFamily,
-                fontSize: 13.5,
-                height: 1.5,
-                color: ts,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Container(
-              width: double.infinity,
-              constraints: const BoxConstraints(minHeight: 48),
-              child: ElevatedButton(
-                onPressed: () => Navigator.pop(ctx),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: primaryCol,
-                  foregroundColor: onPrimaryCol,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(GameRadius.pill),
-                  ),
-                  elevation: 0,
-                ),
-                child: const Text(
-                  'Got it',
-                  style: TextStyle(
-                    fontFamily: GameTextStyles.bodyFamily,
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(profileProvider);
@@ -159,7 +66,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final ts = GameTheme.textSecondaryOf(isDark);
     final tm = GameTheme.textMutedOf(isDark);
     final primaryCol = GameTheme.primaryOf(isDark);
-    final onPrimaryCol = GameTheme.onPrimaryOf(isDark);
     final isGuest = authState.user == null || authState.user!.isGuest;
 
     final maxStreak = StreakExperimentService.computeSanctuaryStreak(
@@ -558,14 +464,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  Widget _buildJourneyMetric({
-    required IconData icon,
-    required Color iconColor,
-    required String value,
-    required String label,
-    required Color tp,
-    required Color ts,
-  }) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [

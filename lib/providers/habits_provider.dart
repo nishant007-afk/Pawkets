@@ -19,7 +19,7 @@ class HabitToggleResult {
   const HabitToggleResult({
     this.xpAwarded = 0,
     this.capReached = false,
-    this.levelUp,
+    this.completed = false,
   });
 
   /// Points actually granted (0 when the daily cap was hit).
@@ -28,7 +28,8 @@ class HabitToggleResult {
   /// True when the daily anti-spam cap blocked this completion's points.
   final bool capReached;
 
-  final LevelUpEvent? levelUp;
+  /// True when the habit ended up checked, false when it was unchecked.
+  final bool completed;
 }
 
 class HabitsNotifier extends Notifier<List<Habit>> {
@@ -119,9 +120,15 @@ class HabitsNotifier extends Notifier<List<Habit>> {
   /// app stayed in memory (A10: long sessions must still roll over).
   /// Cheap no-op once the day's marker is written.
   List<Habit> recheckRollover() {
+    final storage = ref.read(storageServiceProvider);
+    final previousMarker = storage.loadLastRolloverDate();
     final updated = _applyRollover(state);
-    if (!identical(updated, state)) {
-      state = updated;
+    final dayChanged = storage.loadLastRolloverDate() != previousMarker;
+    if (!identical(updated, state) || dayChanged) {
+      // A new calendar day must notify listeners even when the stored habit
+      // objects are unchanged, otherwise the dashboard can keep showing
+      // yesterday's completion state until some other state change happens.
+      state = dayChanged ? List<Habit>.of(updated) : updated;
       _triggerCloudBackup();
       try {
         final pet = ref.read(petProvider);
@@ -207,15 +214,28 @@ class HabitsNotifier extends Notifier<List<Habit>> {
     ref.read(storageServiceProvider).saveHabits(state);
     _triggerCloudBackup();
 
-    return HabitToggleResult(xpAwarded: granted, capReached: capReached);
+    return HabitToggleResult(
+      xpAwarded: granted,
+      capReached: capReached,
+      completed: !wasCompleted,
+    );
   }
 
   /// Toggles a habit for an arbitrary calendar date (past or present).
+  ///
+  /// Backfilled days update history only - they never award XP, treats or
+  /// currency. Otherwise a user could farm unlimited XP by ticking old
+  /// dates, and undoing such a tick would claw back points that were never
+  /// granted. Future days are rejected outright.
   HabitToggleResult toggleHabitForDate(String id, DateTime targetDate) {
     final targetStr = Habit.formatDate(targetDate);
     final todayStr = Habit.formatDate(DateTime.now());
     if (targetStr == todayStr) {
       return toggleHabit(id);
+    }
+    if (targetStr > todayStr) {
+      // A day cannot be completed before it happens.
+      return const HabitToggleResult();
     }
 
     final index = state.indexWhere((h) => h.id == id);
@@ -223,16 +243,11 @@ class HabitsNotifier extends Notifier<List<Habit>> {
     final habit = state[index];
 
     final wasCompleted = habit.completedDates.contains(targetStr);
-    int granted = 0;
     Habit updated;
 
     if (!wasCompleted) {
-      granted = habit.xpReward;
-      updated = habit.copyWith(
-        completedDates: [...habit.completedDates, targetStr],
-      );
+      updated = habit.copyWith(completedDates: [...habit.completedDates, targetStr]);
     } else {
-      granted = -habit.xpReward;
       updated = habit.copyWith(
         completedDates: habit.completedDates.where((d) => d != targetStr).toList(),
       );
@@ -244,18 +259,10 @@ class HabitsNotifier extends Notifier<List<Habit>> {
     next[index] = updated;
     state = next;
 
-    if (granted > 0) {
-      ref.read(petProvider.notifier).earnTreats(granted);
-      ref.read(profileProvider.notifier).addLifetimeXp(granted);
-    } else if (granted < 0) {
-      ref.read(petProvider.notifier).revertHabitCompletion(-granted);
-      ref.read(profileProvider.notifier).addLifetimeXp(granted);
-    }
-
     ref.read(storageServiceProvider).saveHabits(state);
     _triggerCloudBackup();
 
-    return HabitToggleResult(xpAwarded: granted, capReached: false);
+    return HabitToggleResult(completed: !wasCompleted);
   }
 
   // ── CRUD ───────────────────────────────────────────────────────────────

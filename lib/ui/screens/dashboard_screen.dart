@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../models/habit.dart';
 import '../../models/pet.dart';
@@ -23,8 +22,6 @@ import '../widgets/pawkets_mascot.dart';
 import '../widgets/pip_spotlight_tutorial.dart';
 import '../widgets/streak_playbook_sheet.dart';
 import '../dialogs/resurrection_welcome_dialog.dart';
-import '../../services/adventure_service.dart';
-import '../dialogs/adventure_discovery_dialog.dart';
 import 'create_habit_page.dart';
 import 'pet_garden_screen.dart';
 import '../../services/feedback_service.dart';

@@ -101,7 +101,6 @@ class _PawketsMascotState extends State<PawketsMascot>
             waveAngle = 0.0;
             break;
           case MascotMood.calm:
-          default:
             bob = math.sin(phase * 0.7) * (widget.size * 0.018);
             breath = math.sin(phase * 0.7) * 0.015;
             tilt = math.sin(phase * 0.7) * 0.025;

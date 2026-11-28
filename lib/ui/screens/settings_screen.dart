@@ -4,9 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/constants/game_constants.dart';
 import '../../core/theme/game_theme.dart';
-import '../../models/user_profile.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/feedback_service.dart';
@@ -29,7 +27,6 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _dailyReminders = true;
   String _reminderTime = '20:00';
-  bool _soundFx = true;
   bool _hapticFeedback = true;
 
   @override
@@ -38,7 +35,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final s = ref.read(storageServiceProvider);
     _dailyReminders = s.loadDailyReminders();
     _reminderTime = s.loadDailyReminderTime();
-    _soundFx = s.loadSoundFx();
     _hapticFeedback = s.loadHapticFeedback();
   }
 
@@ -258,7 +254,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     onChanged: (v) {
                       setState(() {
                         _hapticFeedback = v;
-                        _soundFx = v;
                       });
                       ref.read(storageServiceProvider).saveHapticFeedback(v);
                       ref.read(storageServiceProvider).saveSoundFx(v);

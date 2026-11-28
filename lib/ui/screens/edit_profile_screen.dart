@@ -6,10 +6,8 @@ import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
 import '../../services/feedback_service.dart';
 import '../widgets/pet_face_avatar.dart';
-import '../../models/shop_item.dart';
 import '../widgets/user_avatar_badge.dart';
 import 'avatar_gallery_screen.dart';
-import 'sanctuary_shop_screen.dart';
 import '../widgets/tactile_widgets.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {

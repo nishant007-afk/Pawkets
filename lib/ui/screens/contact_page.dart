@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../core/constants/game_constants.dart';
 import '../../core/security/security_utils.dart';
 import '../../core/theme/game_theme.dart';
 import '../../services/email_service.dart';
 import '../../services/feedback_service.dart';
-import '../widgets/pawkets_brand_logo.dart';
 
 class ContactPage extends StatefulWidget {
   const ContactPage({super.key});

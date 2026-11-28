@@ -8,7 +8,6 @@ import '../../providers/app_providers.dart';
 import '../../providers/pet_provider.dart';
 import '../../services/ad_service.dart';
 import '../../services/feedback_service.dart';
-import '../widgets/pawkets_icons.dart';
 import '../widgets/user_avatar_badge.dart';
 
 class SanctuaryShopScreen extends ConsumerStatefulWidget {
@@ -106,12 +105,10 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(profileProvider);
-    final pet = ref.watch(petProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = GameTheme.canvasOf(isDark);
     final tp = GameTheme.textPrimaryOf(isDark);
     final ts = GameTheme.textSecondaryOf(isDark);
-    final tm = GameTheme.textMutedOf(isDark);
     final border = GameTheme.borderOf(isDark);
     final primaryCol = GameTheme.primaryOf(isDark);
     final onPrimaryCol = GameTheme.onPrimaryOf(isDark);
