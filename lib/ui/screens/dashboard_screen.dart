@@ -1119,6 +1119,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     required bool isDark,
     required Pet pet,
   }) {
+    // Pending plus completed is exactly the set the active filter matches.
+    final filteredCount = pendingHabits.length + completedHabits.length;
     return Container(
         width: double.infinity,
         color: GameTheme.surfaceOf(isDark),
@@ -1292,7 +1294,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 ),
                 child: Center(
                   child: Text(
-                    filteredHabits.isEmpty
+                    filteredCount == 0
                         ? (_timeFilter == null
                               ? 'No daily rituals set yet.'
                               : 'No ${_timeFilter!.label.toLowerCase()} rituals set yet.')
