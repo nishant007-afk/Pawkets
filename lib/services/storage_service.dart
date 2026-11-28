@@ -331,13 +331,39 @@ class StorageService {
     }
     try {
       final decoded = jsonDecode(raw) as List<dynamic>;
-      return decoded
-          .map((item) => Habit.fromJson(item as Map<String, dynamic>))
-          .toList();
+      final habits = <Habit>[];
+      var skipped = 0;
+      for (final item in decoded) {
+        if (item is! Map<String, dynamic>) {
+          skipped++;
+          continue;
+        }
+        try {
+          habits.add(Habit.fromJson(item));
+        } catch (_) {
+          // One unreadable entry must not cost the user every other habit.
+          skipped++;
+        }
+      }
+      if (skipped > 0) {
+        debugPrint(
+          'Skipped $skipped unreadable habit entries in $_currentHabitsKey',
+        );
+      }
+      return habits;
     } catch (e) {
-      print('WARNING: Corrupted habits JSON for ${_currentHabitsKey}: $e');
-      rethrow;
+      debugPrint('Habits data unreadable for $_currentHabitsKey: $e');
+      _quarantineCorrupt(_currentHabitsKey, raw);
+      return <Habit>[];
     }
+  }
+
+  /// Keeps a copy of data that could not be parsed so it is not lost, and
+  /// lets the app continue with a safe default instead of failing to start.
+  void _quarantineCorrupt(String key, String raw) {
+    try {
+      _prefs.setString('${key}_unreadable_backup', raw);
+    } catch (_) {}
   }
 
   Future<void> saveHabits(List<Habit> habits) async {
@@ -363,8 +389,18 @@ class StorageService {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       return Pet.fromJson(decoded);
     } catch (e) {
-      print('WARNING: Corrupted pet JSON for ${_currentPetKey}: $e');
-      rethrow;
+      debugPrint('Pet data unreadable for $_currentPetKey: $e');
+      _quarantineCorrupt(_currentPetKey, raw);
+      return const Pet(
+        id: 'default_pet_1',
+        name: 'Rinzo',
+        species: PetSpecies.redPanda,
+        level: 1,
+        currentXp: 0,
+        availableFoodXp: 0,
+        happiness: 1.0,
+        stage: 1,
+      );
     }
   }
 
@@ -390,8 +426,15 @@ class StorageService {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       return UserProfile.fromJson(decoded);
     } catch (e) {
-      print('WARNING: Corrupted profile JSON for ${_currentProfileKey}: $e');
-      rethrow;
+      debugPrint('Profile data unreadable for ${_currentProfileKey}: $e');
+      _quarantineCorrupt(_currentProfileKey, raw);
+      return const UserProfile(
+        id: 'user_local_1',
+        username: 'Pathfinder',
+        countryCode: 'NP',
+        totalLifetimeXp: 0,
+        streakShields: 0,
+      );
     }
   }
 
