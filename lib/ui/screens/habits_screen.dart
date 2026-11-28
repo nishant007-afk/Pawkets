@@ -1230,8 +1230,9 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               date.month == today.month &&
               date.day == today.day;
           final dateKey = Habit.formatDate(date);
+          // A habit only counts for days that are on or after its start.
           final eligible = activeHabits
-              .where((h) => !h.createdAt.isAfter(date))
+              .where((h) => Habit.formatDate(h.createdAt).compareTo(dateKey) <= 0)
               .toList();
           final completedCount = eligible
               .where((h) => h.completedDates.contains(dateKey))
@@ -1367,8 +1368,11 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                   date.month == today.month &&
                   date.day == today.day;
               final dateKey = Habit.formatDate(date);
+              // A habit only counts for days that are on or after its start.
               final eligible = activeHabits
-                  .where((h) => !h.createdAt.isAfter(date))
+                  .where(
+                    (h) => Habit.formatDate(h.createdAt).compareTo(dateKey) <= 0,
+                  )
                   .toList();
               final completedCount = eligible
                   .where((h) => h.completedDates.contains(dateKey))
