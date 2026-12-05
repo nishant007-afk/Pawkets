@@ -935,7 +935,10 @@ class _AuthPageState extends ConsumerState<AuthPage>
             final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
             return Padding(
             padding: EdgeInsets.fromLTRB(22, 16, 22, 18 + bottomInset),
-            child: Column(
+            // Scrollable so the reset button stays reachable when the
+            // keyboard is open (content + keyboard exceeded the sheet).
+            child: SingleChildScrollView(
+              child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1057,6 +1060,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
                         },
                 ),
               ],
+            ),
             ),
           );
         },

@@ -132,7 +132,9 @@ class _MilestoneCelebrationState extends State<MilestoneCelebration>
         builder: (context, child) {
           return Container(
             margin: const EdgeInsets.all(24),
-            padding: const EdgeInsets.all(32),
+            padding: EdgeInsets.all(
+              MediaQuery.of(context).size.width < 360 ? 20 : 32,
+            ),
             decoration: BoxDecoration(
               color: GameTheme.surfaceOf(isDark),
               borderRadius: BorderRadius.circular(GameRadius.xxl),
@@ -152,7 +154,14 @@ class _MilestoneCelebrationState extends State<MilestoneCelebration>
                 ),
               ],
             ),
-            child: Column(
+            // Max-height + scroll for landscape/split-screen instead of a
+            // non-scrollable Column that overflows short screens.
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.85,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Transform.scale(
@@ -215,7 +224,12 @@ class _MilestoneCelebrationState extends State<MilestoneCelebration>
                     },
                     child: Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      constraints: const BoxConstraints(minHeight: 48),
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
                       decoration: BoxDecoration(
                         color: _accentColor,
                         borderRadius: BorderRadius.circular(GameRadius.lg),
@@ -233,6 +247,8 @@ class _MilestoneCelebrationState extends State<MilestoneCelebration>
                     ),
                   ),
                 ],
+              ),
+              ),
               ),
             );
           },

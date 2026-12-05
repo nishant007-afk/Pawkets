@@ -64,6 +64,64 @@ class PetNotifier extends Notifier<Pet> {
 
   void addAvailableFoodXp(int amount) => earnTreats(amount);
 
+  /// Treats + adventure energy from one habit completion, applied as a
+  /// single state write/save (previously two of each per tap).
+  void grantHabitRewards(int xpAmount, {required int adventureEnergyAmount}) {
+    if (xpAmount <= 0) return;
+    final newEnergy = (state.adventureEnergy + adventureEnergyAmount).clamp(
+      0,
+      AdventureService.maxEnergy,
+    );
+    var updated = state.copyWith(
+      availableFoodXp: state.availableFoodXp + xpAmount,
+      adventureEnergy: newEnergy,
+    );
+    if (newEnergy >= (AdventureService.maxEnergy * 0.75).toInt() &&
+        state.adventureStatus == AdventureStatus.idle) {
+      updated = updated.copyWith(
+        adventureStatus: AdventureStatus.exploring,
+        adventureStartedAt: DateTime.now(),
+      );
+    }
+    state = updated;
+    ref.read(storageServiceProvider).savePet(state);
+  }
+
+  /// Undo counterpart of [grantHabitRewards]: claws back treats/XP and
+  /// adventure energy in one state write/save.
+  void revertHabitRewards(int xpAmount, {required int adventureEnergyAmount}) {
+    if (xpAmount <= 0) return;
+    Pet next;
+    if (state.availableFoodXp >= xpAmount) {
+      final remaining = state.availableFoodXp - xpAmount;
+      next = state.copyWith(availableFoodXp: remaining < 0 ? 0 : remaining);
+    } else {
+      final fedDeduction = xpAmount - state.availableFoodXp;
+      int newTotalFed = state.totalXpFed - fedDeduction;
+      if (newTotalFed < 0) newTotalFed = 0;
+      int newCurrentXp = state.currentXp - fedDeduction;
+      int newLevel = state.level;
+      while (newCurrentXp < 0 && newLevel > 1) {
+        newLevel -= 1;
+        newCurrentXp += GameConstants.xpForLevel(newLevel);
+      }
+      if (newCurrentXp < 0) {
+        newCurrentXp = 0;
+        newLevel = 1;
+      }
+      next = state.copyWith(
+        currentXp: newCurrentXp,
+        level: newLevel,
+        availableFoodXp: 0,
+        totalXpFed: newTotalFed,
+        stage: PetStage.fromLevel(newLevel).stageNumber,
+      );
+    }
+    final energy = next.adventureEnergy - adventureEnergyAmount;
+    state = next.copyWith(adventureEnergy: energy < 0 ? 0 : energy);
+    ref.read(storageServiceProvider).savePet(state);
+  }
+
   void deductTreats(int amount) {
     if (amount <= 0) return;
     final next = state.availableFoodXp - amount;

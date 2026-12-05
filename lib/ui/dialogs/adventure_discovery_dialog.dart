@@ -101,7 +101,9 @@ class _AdventureDiscoveryDialogState extends State<AdventureDiscoveryDialog>
               opacity: _fadeAnimation.value,
               child: Container(
                 margin: const EdgeInsets.all(24),
-                padding: const EdgeInsets.all(28),
+                padding: EdgeInsets.all(
+                  MediaQuery.of(context).size.width < 360 ? 20 : 28,
+                ),
                 decoration: BoxDecoration(
                   color: GameTheme.surfaceOf(isDark),
                   borderRadius: BorderRadius.circular(GameRadius.xxl),
@@ -110,7 +112,14 @@ class _AdventureDiscoveryDialogState extends State<AdventureDiscoveryDialog>
                     width: 1.5,
                   ),
                 ),
-                child: Column(
+                // Max-height + scroll for landscape/split-screen instead
+                // of a non-scrollable Column that overflows short screens.
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(context).size.height * 0.85,
+                  ),
+                  child: SingleChildScrollView(
+                    child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
@@ -216,14 +225,22 @@ class _AdventureDiscoveryDialogState extends State<AdventureDiscoveryDialog>
                       ),
                     ),
                     const SizedBox(height: 20),
-                    GestureDetector(
+                    Semantics(
+                      button: true,
+                      label: 'Nice',
+                      child: GestureDetector(
                       onTap: () {
                         FeedbackService.lightTap();
                         widget.onDismiss();
                       },
                       child: Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        constraints: const BoxConstraints(minHeight: 48),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
                         decoration: BoxDecoration(
                           color: _typeColor,
                           borderRadius: BorderRadius.circular(GameRadius.lg),
@@ -240,7 +257,10 @@ class _AdventureDiscoveryDialogState extends State<AdventureDiscoveryDialog>
                         ),
                       ),
                     ),
+                    ),
                   ],
+                ),
+                ),
                 ),
               ),
             ),

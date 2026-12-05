@@ -94,6 +94,7 @@ class WidgetService {
   WidgetService._();
 
   static const String _widgetDataKey = 'hp_widget_payload_v1';
+  static const String _lastPushedWidgetKey = 'hp_widget_last_pushed_v1';
 
   /// Updates and exports home screen widget telemetry & top pending habits
   static Future<void> syncWidgetData({
@@ -162,6 +163,32 @@ class WidgetService {
       final xpProgress = (pet.requiredXpForNextLevel > 0)
           ? (pet.currentXp / pet.requiredXpForNextLevel).clamp(0.0, 1.0)
           : 0.0;
+
+      // Skip the 18 platform-channel writes entirely when nothing the
+      // widget displays has changed (this runs on every app resume and
+      // after every cloud-backup burst).
+      final pushed = <String, String>{
+        'pet_name': pet.name,
+        'pet_level': pet.level.toString(),
+        'pet_species': pet.species.name,
+        'pet_stage': pet.petStage.title,
+        'habits_completed': completedToday.toString(),
+        'habits_total': activeTodayHabits.length.toString(),
+        'remaining_today': remainingToday.toString(),
+        'current_streak': highestStreak.toString(),
+        'left_current_hour': leftInCurrentWindow.toString(),
+        'current_window_label': currentWindowLabel,
+        'xp_progress': xpProgress.toStringAsFixed(3),
+        'xp_percent': (xpProgress * 100).round().toString(),
+      };
+      for (int i = 0; i < 3; i++) {
+        final item = i < topHabits.length ? topHabits[i] : null;
+        pushed['top_habit_${i + 1}_id'] = item?.id ?? '';
+        pushed['top_habit_${i + 1}_title'] = item?.title ?? '';
+      }
+      final encodedPushed = jsonEncode(pushed);
+      if (prefs.getString(_lastPushedWidgetKey) == encodedPushed) return;
+
       await HomeWidget.saveWidgetData('pet_name', pet.name);
       await HomeWidget.saveWidgetData('pet_level', pet.level.toString());
       await HomeWidget.saveWidgetData('pet_species', pet.species.name);
@@ -206,6 +233,7 @@ class WidgetService {
           item?.title ?? '',
         );
       }
+      await prefs.setString(_lastPushedWidgetKey, encodedPushed);
       await HomeWidget.updateWidget(
         qualifiedAndroidName: 'com.habitpet.habit_pet.PetWidget',
       );

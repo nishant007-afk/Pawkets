@@ -64,6 +64,11 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     final syncStatus =
         ref.watch(syncStatusProvider).value ??
         ref.watch(syncServiceProvider).status;
+    // Rebuild only when the current user's avatar preset changes (the
+    // podium/standings builders read it below); previously they called
+    // ref.watch(profileProvider) themselves, rebuilding on any profile
+    // field change.
+    ref.watch(profileProvider.select((p) => p.avatarPreset));
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textPrimary = GameTheme.textPrimaryOf(isDark);
@@ -86,18 +91,22 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Leaderboard',
-                        style: TextStyle(
-                          fontFamily: GameTextStyles.displayFamily,
-                          fontSize: 25,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.4,
-                          color: textPrimary,
+                      Expanded(
+                        child: Text(
+                          'Leaderboard',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.displayFamily,
+                            fontSize: 25,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.4,
+                            color: textPrimary,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -163,7 +172,12 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                       )
                     : ListView(
                         physics: const ClampingScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 82),
+                        padding: EdgeInsets.fromLTRB(
+                          20,
+                          8,
+                          20,
+                          GameTheme.navBarClearance(context),
+                        ),
                         children: [
                           if (entries.isNotEmpty) ...[
                             _buildTopThreePodium(
@@ -184,8 +198,13 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                             Container(
                               decoration: BoxDecoration(
                                 color: GameTheme.surfaceOf(isDark),
-                                borderRadius: BorderRadius.circular(GameRadius.lg),
-                                border: Border.all(color: dividerColor, width: 0.8),
+                                borderRadius: BorderRadius.circular(
+                                  GameRadius.lg,
+                                ),
+                                border: Border.all(
+                                  color: dividerColor,
+                                  width: 0.8,
+                                ),
                               ),
                               clipBehavior: Clip.antiAlias,
                               child: Column(
@@ -348,7 +367,11 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
               color: GameTheme.canvasOf(isDark),
               border: Border.all(color: GameTheme.borderOf(isDark)),
             ),
-            child: Icon(Icons.person_outline_rounded, color: textSecondary, size: 22),
+            child: Icon(
+              Icons.person_outline_rounded,
+              color: textSecondary,
+              size: 22,
+            ),
           ),
           const SizedBox(height: 8),
           Text('-', style: TextStyle(color: textSecondary, fontSize: 13)),
@@ -357,7 +380,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
             height: pedestalHeight,
             decoration: BoxDecoration(
               color: GameTheme.canvasOf(isDark),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(GameRadius.md)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(GameRadius.md),
+              ),
               border: Border.all(color: GameTheme.borderOf(isDark)),
             ),
             alignment: Alignment.topCenter,
@@ -420,8 +445,11 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
               ),
               child: UserAvatarBadge(
                 presetId: isMe
-                    ? ref.watch(profileProvider).avatarPreset
-                    : UserAvatarBadge.presets[entry.username.hashCode.abs() % UserAvatarBadge.presets.length].id,
+                    ? ref.read(profileProvider).avatarPreset
+                    : UserAvatarBadge
+                          .presets[entry.username.hashCode.abs() %
+                              UserAvatarBadge.presets.length]
+                          .id,
                 size: avatarSize,
                 fallbackInitial: entry.username,
               ),
@@ -430,7 +458,10 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
               Positioned(
                 bottom: -5,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 1.5,
+                  ),
                   decoration: BoxDecoration(
                     color: primaryCol,
                     borderRadius: BorderRadius.circular(GameRadius.pill),
@@ -468,9 +499,13 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
         ),
         const SizedBox(height: 2),
 
-        // XP & Streak Pill Row
-        Row(
-          mainAxisSize: MainAxisSize.min,
+        // XP & Streak pills. Wrap (not Row): at 320dp each podium cell is
+        // ~81dp wide and the side-by-side pills (~90-104dp) overflowed;
+        // wrapping stacks them inside the cell instead.
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 4,
+          runSpacing: 4,
           children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -483,15 +518,18 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                 style: GameTextStyles.monoNumber(
                   fontSize: 10,
                   fontWeight: FontWeight.w800,
-                  color: isDark ? medalColor : Color.lerp(medalColor, Colors.black, 0.25)!,
+                  color: isDark
+                      ? medalColor
+                      : Color.lerp(medalColor, Colors.black, 0.25)!,
                 ),
               ),
             ),
-            const SizedBox(width: 4),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF2A170A) : const Color(0xFFFFF7ED),
+                color: isDark
+                    ? const Color(0xFF2A170A)
+                    : const Color(0xFFFFF7ED),
                 borderRadius: BorderRadius.circular(GameRadius.pill),
                 border: Border.all(
                   color: const Color(0xFFFF8A1F).withValues(alpha: 0.5),
@@ -501,7 +539,11 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  BurningFlame(streakDays: entry.streakDays, size: 10, animate: false),
+                  BurningFlame(
+                    streakDays: entry.streakDays,
+                    size: 10,
+                    animate: false,
+                  ),
                   const SizedBox(width: 2.5),
                   Text(
                     '${entry.streakDays}d',
@@ -509,7 +551,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                       fontFamily: GameTextStyles.monoFamily,
                       fontSize: 9.5,
                       fontWeight: FontWeight.w800,
-                      color: isDark ? const Color(0xFFFFB74D) : const Color(0xFFC2410C),
+                      color: isDark
+                          ? const Color(0xFFFFB74D)
+                          : const Color(0xFFC2410C),
                     ),
                   ),
                 ],
@@ -525,7 +569,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
           width: double.infinity,
           decoration: BoxDecoration(
             gradient: pedestalGradient,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(GameRadius.lg)),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(GameRadius.lg),
+            ),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.15),
@@ -626,8 +672,11 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
 
           UserAvatarBadge(
             presetId: isUser
-                ? ref.watch(profileProvider).avatarPreset
-                : UserAvatarBadge.presets[entry.username.hashCode.abs() % UserAvatarBadge.presets.length].id,
+                ? ref.read(profileProvider).avatarPreset
+                : UserAvatarBadge
+                      .presets[entry.username.hashCode.abs() %
+                          UserAvatarBadge.presets.length]
+                      .id,
             size: 40,
             fallbackInitial: entry.username,
           ),
@@ -703,7 +752,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                 style: TextStyle(
                   fontFamily: GameTextStyles.monoFamily,
                   fontSize: 14,
-                  fontWeight: isUser || isTop3 ? FontWeight.w700 : FontWeight.w500,
+                  fontWeight: isUser || isTop3
+                      ? FontWeight.w700
+                      : FontWeight.w500,
                   color: isUser
                       ? GameTheme.selectedCardTitle(isDark)
                       : textPrimary,
@@ -713,7 +764,11 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  BurningFlame(streakDays: entry.streakDays, size: 11, animate: false),
+                  BurningFlame(
+                    streakDays: entry.streakDays,
+                    size: 11,
+                    animate: false,
+                  ),
                   const SizedBox(width: 3),
                   Text(
                     '${entry.streakDays}d',
@@ -721,7 +776,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                       fontFamily: GameTextStyles.monoFamily,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: isDark ? const Color(0xFFFFB74D) : const Color(0xFFC2410C),
+                      color: isDark
+                          ? const Color(0xFFFFB74D)
+                          : const Color(0xFFC2410C),
                     ),
                   ),
                 ],

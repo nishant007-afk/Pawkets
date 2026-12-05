@@ -39,11 +39,13 @@ class ResurrectionWelcomeDialog extends ConsumerWidget {
     final border = GameTheme.borderOf(isDark);
     final primaryCol = GameTheme.primaryOf(isDark);
 
+    final compact = MediaQuery.of(context).size.width < 360;
+
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       child: Container(
-        padding: const EdgeInsets.all(24),
+        padding: EdgeInsets.all(compact ? 16 : 24),
         decoration: BoxDecoration(
           color: surface,
           borderRadius: BorderRadius.circular(GameRadius.xxl),
@@ -56,7 +58,14 @@ class ResurrectionWelcomeDialog extends ConsumerWidget {
             ),
           ],
         ),
-        child: Column(
+        // Max-height + scroll so the dialog fits landscape/split-screen
+        // instead of overflowing its non-scrollable Column.
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.85,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             // Cheering Mascot
@@ -110,10 +119,15 @@ class ResurrectionWelcomeDialog extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  // Wrap (not a spaceAround Row): the two gift items total
+                  // ~285dp intrinsic width and overflowed at 320-360dp.
+                  Wrap(
+                    spacing: 16,
+                    runSpacing: 10,
+                    alignment: WrapAlignment.center,
                     children: [
                       Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Container(
                             width: 32,
@@ -141,6 +155,7 @@ class ResurrectionWelcomeDialog extends ConsumerWidget {
                         ],
                       ),
                       Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Container(
                             width: 32,
@@ -197,6 +212,8 @@ class ResurrectionWelcomeDialog extends ConsumerWidget {
               ),
             ),
           ],
+            ),
+          ),
         ),
       ),
     );

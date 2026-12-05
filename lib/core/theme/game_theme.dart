@@ -11,27 +11,47 @@ class GameTheme {
   static const Color canvas = Color(0xFFF5F6F2); // Calm misty parchment
   static const Color surface = Color(0xFFFFFFFF); // Crisp cloud card surface
   static const Color surfaceRaised = Color(0xFFECEFE8); // Soft sage-stone fill
-  static const Color surfaceBorder = Color(0xFFDCE2D7); // Subtle botanical border
-  static const Color surfaceBorderBottom = Color(0xFFCBD4C4); // Tactile 3D bottom lip
+  static const Color surfaceBorder = Color(
+    0xFFDCE2D7,
+  ); // Subtle botanical border
+  static const Color surfaceBorderBottom = Color(
+    0xFFCBD4C4,
+  ); // Tactile 3D bottom lip
   static const Color surfaceBorderSubtle = Color(0xFFDCE2D7);
 
   // Dark Surfaces ("Deep Forest Obsidian & Moss Slate")
-  static const Color darkBackground = Color(0xFF101412); // Calm deep forest obsidian
+  static const Color darkBackground = Color(
+    0xFF101412,
+  ); // Calm deep forest obsidian
   static const Color darkSurface = Color(0xFF171C19); // Card / Surface Fill
   static const Color darkSurfaceCard = Color(0xFF171C19); // Card / Surface Fill
-  static const Color darkSurfaceElevated = Color(0xFF202723); // Secondary surface / input fill
+  static const Color darkSurfaceElevated = Color(
+    0xFF202723,
+  ); // Secondary surface / input fill
   static const Color darkSurfaceBorder = Color(0xFF2C3530); // Card Border
-  static const Color darkSurfaceBorderBottom = Color(0xFF0B0E0C); // Tactile bottom lip
+  static const Color darkSurfaceBorderBottom = Color(
+    0xFF0B0E0C,
+  ); // Tactile bottom lip
   static const Color darkSurfaceBorderSubtle = Color(0xFF2C3530);
 
   // Primary: Calm Botanical Sage-Pine (Light) / Soft Misty Sage (Dark)
   static const Color primary = Color(0xFF4A7C59); // Calm botanical sage-pine
-  static const Color primaryBottom = Color(0xFF355D41); // 3px bottom lip in Light Mode
-  static const Color primaryLight = Color(0xFF73A983); // Soft misty sage for dark mode
-  static const Color darkPrimaryBottom = Color(0xFF528060); // 3px bottom lip in Dark Mode
+  static const Color primaryBottom = Color(
+    0xFF355D41,
+  ); // 3px bottom lip in Light Mode
+  static const Color primaryLight = Color(
+    0xFF73A983,
+  ); // Soft misty sage for dark mode
+  static const Color darkPrimaryBottom = Color(
+    0xFF528060,
+  ); // 3px bottom lip in Dark Mode
   static const Color primaryDark = Color(0xFF355D41);
-  static const Color primaryContainer = Color(0xFFE7F1EA); // Soft mist sage tint
-  static const Color darkPrimaryContainer = Color(0xFF1B2A21); // Elevated moss tint
+  static const Color primaryContainer = Color(
+    0xFFE7F1EA,
+  ); // Soft mist sage tint
+  static const Color darkPrimaryContainer = Color(
+    0xFF1B2A21,
+  ); // Elevated moss tint
 
   // Selected Card Tokens
   static const Color selectedFillLight = Color(0xFFE7F1EA);
@@ -61,8 +81,12 @@ class GameTheme {
   static const Color accentGoldLight = Color(0xFFFBF5E4);
 
   // Semantic Accents
-  static const Color accentForest = Color(0xFF4A7C59); // Calm sage for completions
-  static const Color accentForestDark = Color(0xFF73A983); // Soft sage for dark mode
+  static const Color accentForest = Color(
+    0xFF4A7C59,
+  ); // Calm sage for completions
+  static const Color accentForestDark = Color(
+    0xFF73A983,
+  ); // Soft sage for dark mode
   static const Color accentMint = Color(0xFF4A7C59); // Calm botanical mint
   static const Color accentCyan = Color(0xFF3B8EA5); // Calm mist teal
   static const Color accentRuby = Color(0xFFC95B5B); // Soft muted rose
@@ -85,20 +109,32 @@ class GameTheme {
 
   // ─── Helpers for theme-aware colors ──────────────────────────────────
   static Color canvasOf(bool isDark) => isDark ? darkBackground : canvas;
-  static Color textPrimaryOf(bool isDark) => isDark ? darkTextPrimary : lightTextPrimary;
-  static Color textSecondaryOf(bool isDark) => isDark ? darkTextSecondary : lightTextSecondary;
-  static Color textMutedOf(bool isDark) => isDark ? darkTextMuted : lightTextMuted;
+  static Color textPrimaryOf(bool isDark) =>
+      isDark ? darkTextPrimary : lightTextPrimary;
+  static Color textSecondaryOf(bool isDark) =>
+      isDark ? darkTextSecondary : lightTextSecondary;
+  static Color textMutedOf(bool isDark) =>
+      isDark ? darkTextMuted : lightTextMuted;
   static Color surfaceOf(bool isDark) => isDark ? darkSurfaceCard : surface;
-  static Color surfaceElevatedOf(bool isDark) => isDark ? darkSurfaceElevated : surfaceRaised;
-  static Color borderOf(bool isDark) => isDark ? darkSurfaceBorder : surfaceBorder;
-  static Color borderBottomOf(bool isDark) => isDark ? darkSurfaceBorderBottom : surfaceBorderBottom;
+  static Color surfaceElevatedOf(bool isDark) =>
+      isDark ? darkSurfaceElevated : surfaceRaised;
+  static Color borderOf(bool isDark) =>
+      isDark ? darkSurfaceBorder : surfaceBorder;
+  static Color borderBottomOf(bool isDark) =>
+      isDark ? darkSurfaceBorderBottom : surfaceBorderBottom;
   static Color primaryOf(bool isDark) => isDark ? primaryLight : primary;
-  static Color onPrimaryOf(bool isDark) => isDark ? const Color(0xFF101412) : Colors.white;
-  static Color primaryBottomOf(bool isDark) => isDark ? darkPrimaryBottom : primaryBottom;
-  static Color primarySurfaceOf(bool isDark) => isDark ? darkPrimaryContainer : primaryContainer;
-  static Color forestOf(bool isDark) => isDark ? accentForestDark : accentForest;
-  static Color xpTrackOf(bool isDark) => isDark ? const Color(0xFF26302A) : const Color(0xFFDFE4DB);
-  static Color disabledFillOf(bool isDark) => isDark ? const Color(0xFF1D2420) : const Color(0xFFE3E7DF);
+  static Color onPrimaryOf(bool isDark) =>
+      isDark ? const Color(0xFF101412) : Colors.white;
+  static Color primaryBottomOf(bool isDark) =>
+      isDark ? darkPrimaryBottom : primaryBottom;
+  static Color primarySurfaceOf(bool isDark) =>
+      isDark ? darkPrimaryContainer : primaryContainer;
+  static Color forestOf(bool isDark) =>
+      isDark ? accentForestDark : accentForest;
+  static Color xpTrackOf(bool isDark) =>
+      isDark ? const Color(0xFF26302A) : const Color(0xFFDFE4DB);
+  static Color disabledFillOf(bool isDark) =>
+      isDark ? const Color(0xFF1D2420) : const Color(0xFFE3E7DF);
 
   // Completed Habit Row Tokens
   static Color completedRowFill(bool isDark) =>
@@ -106,14 +142,21 @@ class GameTheme {
   static Color completedRowBorder(bool isDark) =>
       isDark ? const Color(0xFF2B3E31) : const Color(0xFFCDE0D1);
 
-  static Color selectedCardFill(bool isDark) => isDark ? selectedFillDark : selectedFillLight;
-  static Color selectedCardBorder(bool isDark) => isDark ? selectedBorderDark : selectedBorderLight;
-  static Color selectedCardTitle(bool isDark) => isDark ? selectedTitleDark : selectedTitleLight;
-  static Color selectedCardSubtitle(bool isDark) => isDark ? selectedSubtitleDark : selectedSubtitleLight;
+  static Color selectedCardFill(bool isDark) =>
+      isDark ? selectedFillDark : selectedFillLight;
+  static Color selectedCardBorder(bool isDark) =>
+      isDark ? selectedBorderDark : selectedBorderLight;
+  static Color selectedCardTitle(bool isDark) =>
+      isDark ? selectedTitleDark : selectedTitleLight;
+  static Color selectedCardSubtitle(bool isDark) =>
+      isDark ? selectedSubtitleDark : selectedSubtitleLight;
 
-  static Color amberFill(bool isDark) => isDark ? accentAmberFillDark : accentAmberFillLight;
-  static Color amberBorder(bool isDark) => isDark ? accentAmberBorderDark : accentAmberBorderLight;
-  static Color amberText(bool isDark) => isDark ? accentAmberTextDark : accentAmberTextLight;
+  static Color amberFill(bool isDark) =>
+      isDark ? accentAmberFillDark : accentAmberFillLight;
+  static Color amberBorder(bool isDark) =>
+      isDark ? accentAmberBorderDark : accentAmberBorderLight;
+  static Color amberText(bool isDark) =>
+      isDark ? accentAmberTextDark : accentAmberTextLight;
 
   /// Unified smooth page route with subtle slide + synchronized fade.
   /// Wrapped in RepaintBoundary for 60/120 FPS high-refresh rate fluidity.
@@ -242,7 +285,7 @@ class GameTheme {
           disabledBackgroundColor: const Color(0xFFE3E7DF),
           disabledForegroundColor: lightTextMuted,
           elevation: 0,
-          minimumSize: const Size(44, 48),
+          minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(GameRadius.pill)),
@@ -258,6 +301,10 @@ class GameTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: primary,
+          // 48dp floor for every plain TextButton in the app; call sites
+          // that genuinely need a compact inline link opt out explicitly.
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           textStyle: const TextStyle(
             fontFamily: GameTextStyles.bodyFamily,
             fontSize: 14,
@@ -269,7 +316,7 @@ class GameTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: primary,
           side: const BorderSide(color: primary, width: 1.5),
-          minimumSize: const Size(44, 44),
+          minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(GameRadius.pill),
@@ -304,7 +351,10 @@ class GameTheme {
         ),
         filled: true,
         fillColor: surface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         labelStyle: GameTextStyles.labelMd.copyWith(color: lightTextSecondary),
         hintStyle: GameTextStyles.pMd.copyWith(color: lightTextMuted),
       ),
@@ -390,7 +440,7 @@ class GameTheme {
           disabledBackgroundColor: darkSurfaceElevated,
           disabledForegroundColor: darkTextMuted,
           elevation: 0,
-          minimumSize: const Size(44, 48),
+          minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(GameRadius.pill)),
@@ -406,6 +456,8 @@ class GameTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: primaryLight,
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           textStyle: const TextStyle(
             fontFamily: GameTextStyles.bodyFamily,
             fontSize: 14,
@@ -417,7 +469,7 @@ class GameTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: primaryLight,
           side: const BorderSide(color: primaryLight, width: 1.5),
-          minimumSize: const Size(44, 44),
+          minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(GameRadius.pill),
@@ -452,7 +504,10 @@ class GameTheme {
         ),
         filled: true,
         fillColor: darkSurfaceElevated,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         labelStyle: GameTextStyles.labelMd.copyWith(color: darkTextSecondary),
         hintStyle: GameTextStyles.pMd.copyWith(color: darkTextMuted),
       ),
@@ -491,6 +546,13 @@ class GameTheme {
       useMaterial3: true,
     );
   }
+
+  /// Bottom clearance needed so scroll content isn't hidden behind the
+  /// floating dock (58dp bar + 6dp margin + safe-area inset), instead of
+  /// every screen hardcoding its own guess (44–84dp) that breaks on
+  /// 3-button-nav phones where the inset alone is ~48dp.
+  static double navBarClearance(BuildContext context) =>
+      MediaQuery.paddingOf(context).bottom + 70;
 }
 
 /// Calm Botanical Sage type scale.
@@ -505,14 +567,13 @@ class GameTextStyles {
     double fontSize = 13,
     FontWeight fontWeight = FontWeight.w700,
     Color? color,
-  }) =>
-      TextStyle(
-        fontFamily: monoFamily,
-        fontSize: fontSize,
-        fontWeight: fontWeight,
-        color: color,
-        fontFeatures: const [FontFeature.tabularFigures()],
-      );
+  }) => TextStyle(
+    fontFamily: monoFamily,
+    fontSize: fontSize,
+    fontWeight: fontWeight,
+    color: color,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
 
   static const TextStyle h0 = TextStyle(
     fontFamily: displayFamily,

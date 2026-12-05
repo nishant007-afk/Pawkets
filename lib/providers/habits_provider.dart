@@ -189,21 +189,28 @@ class HabitsNotifier extends Notifier<List<Habit>> {
     next[index] = updated;
     state = next;
 
-    // Side effects, applied after the state is consistent.
+    // Side effects, applied after the state is consistent. Each notifier
+    // applies its part as one state write + one save, not two.
     if (granted > 0) {
-      ref.read(petProvider.notifier).earnTreats(granted);
       ref
           .read(petProvider.notifier)
-          .addAdventureEnergy(AdventureService.energyPerHabit);
-      ref.read(profileProvider.notifier).addLifetimeXp(granted);
-      ref.read(profileProvider.notifier).addDewdrops(5);
+          .grantHabitRewards(
+            granted,
+            adventureEnergyAmount: AdventureService.energyPerHabit,
+          );
+      ref
+          .read(profileProvider.notifier)
+          .applyHabitCompletion(xpDelta: granted, dewdropsDelta: 5);
     } else if (granted < 0) {
-      ref.read(petProvider.notifier).revertHabitCompletion(-granted);
       ref
           .read(petProvider.notifier)
-          .deductAdventureEnergy(AdventureService.energyPerHabit);
-      ref.read(profileProvider.notifier).addLifetimeXp(granted);
-      ref.read(profileProvider.notifier).addDewdrops(-5);
+          .revertHabitRewards(
+            -granted,
+            adventureEnergyAmount: AdventureService.energyPerHabit,
+          );
+      ref
+          .read(profileProvider.notifier)
+          .applyHabitCompletion(xpDelta: granted, dewdropsDelta: -5);
     }
 
     // Reminders are daily repeats tied to the habit, not to today's
@@ -245,10 +252,14 @@ class HabitsNotifier extends Notifier<List<Habit>> {
     Habit updated;
 
     if (!wasCompleted) {
-      updated = habit.copyWith(completedDates: [...habit.completedDates, targetStr]);
+      updated = habit.copyWith(
+        completedDates: [...habit.completedDates, targetStr],
+      );
     } else {
       updated = habit.copyWith(
-        completedDates: habit.completedDates.where((d) => d != targetStr).toList(),
+        completedDates: habit.completedDates
+            .where((d) => d != targetStr)
+            .toList(),
       );
     }
 

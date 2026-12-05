@@ -28,7 +28,9 @@ class HabitToggleFeedback {
     DateTime? targetDate,
   }) {
     final messenger = ScaffoldMessenger.of(context);
-    const bottomMargin = 8.0;
+    // Above the floating dock: these fire from tab screens whose bodies
+    // extend behind it, so an 8dp margin hid the toast behind the nav bar.
+    final bottomMargin = GameTheme.navBarClearance(context) + 8;
 
     if (isToday && result.xpAwarded >= 0) {
       // A milestone belongs to the streak, not to the points it paid out -

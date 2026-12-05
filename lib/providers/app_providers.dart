@@ -32,41 +32,63 @@ final syncStatusProvider = StreamProvider<SyncStatus>((ref) {
   return syncService.statusStream;
 });
 
+/// Sanctuary streak shared by every screen. Riverpod computes it once per
+/// habits change instead of each watching screen recomputing it per build.
+final sanctuaryStreakProvider = Provider<int>((ref) {
+  return StreakExperimentService.computeSanctuaryStreak(
+    ref.watch(habitsProvider),
+    DateTime.now(),
+  );
+});
+
 final liveLeaderboardProvider = FutureProvider<List<LeaderboardEntry>>((
   ref,
 ) async {
   final syncService = ref.watch(syncServiceProvider);
-  final userProfile = ref.watch(profileProvider);
-  final pet = ref.watch(petProvider);
+  // Only refetch when a field the board actually displays changes.
+  // Watching the full profile/pet objects refetched (or at least rebuilt
+  // the future) on every dewdrop/pet-food change.
+  ref.watch(
+    profileProvider.select(
+      (p) => (
+        p.id,
+        p.effectiveDisplayName,
+        p.countryCode,
+        p.weekXp,
+        p.weekStartKey,
+        p.rankTier,
+      ),
+    ),
+  );
+  ref.watch(petProvider.select((p) => (p.name, p.species, p.level)));
 
   // Read-only: fetching the board never mutates cloud state. Upstream
   // pushes happen only from explicit local mutations (see habits_provider).
   return syncService.fetchLiveLeaderboard(
-    currentUserProfile: userProfile,
-    currentPet: pet,
+    currentUserProfile: ref.read(profileProvider),
+    currentPet: ref.read(petProvider),
   );
 });
 
 final leaderboardProvider = Provider<List<LeaderboardEntry>>((ref) {
   final asyncValue = ref.watch(liveLeaderboardProvider);
-  return asyncValue.value ??
-      [
-        LeaderboardEntry(
-          id: ref.watch(profileProvider).id,
-          username: ref.watch(profileProvider).username,
-          country: ref.watch(profileProvider).countryCode,
-          petName: ref.watch(petProvider).name,
-          petSpecies: ref.watch(petProvider).species,
-          petLevel: ref.watch(petProvider).level,
-          weeklyXp: ref.watch(profileProvider).weekXpAsOf(DateTime.now()),
-          rankTier: ref.watch(profileProvider).rankTier,
-          streakDays: StreakExperimentService.computeSanctuaryStreak(
-            ref.watch(habitsProvider),
-            DateTime.now(),
-          ),
-          isCurrentUser: true,
-        ),
-      ];
+  if (asyncValue.value != null) return asyncValue.value!;
+  final profile = ref.watch(profileProvider);
+  final pet = ref.watch(petProvider);
+  return [
+    LeaderboardEntry(
+      id: profile.id,
+      username: profile.username,
+      country: profile.countryCode,
+      petName: pet.name,
+      petSpecies: pet.species,
+      petLevel: pet.level,
+      weeklyXp: profile.weekXpAsOf(DateTime.now()),
+      rankTier: profile.rankTier,
+      streakDays: ref.watch(sanctuaryStreakProvider),
+      isCurrentUser: true,
+    ),
+  ];
 });
 
 class ThemeModeNotifier extends Notifier<ThemeMode> {

@@ -85,7 +85,8 @@ class _TactileButtonState extends State<TactileButton> {
     } else if (widget.outlined) {
       fill = Colors.transparent;
       borderColor = widget.color ?? GameTheme.primaryOf(isDark);
-      bottomLip = widget.bottomLipColor ??
+      bottomLip =
+          widget.bottomLipColor ??
           (isDark
               ? GameTheme.darkPrimaryBottom.withValues(alpha: 0.45)
               : GameTheme.primaryBottom.withValues(alpha: 0.35));
@@ -96,7 +97,8 @@ class _TactileButtonState extends State<TactileButton> {
       borderColor = fill;
       // Ensure high contrast whether default primaryOf(isDark) or custom color is used
       final defaultFillLum = fill.computeLuminance();
-      textCol = widget.textColor ??
+      textCol =
+          widget.textColor ??
           (defaultFillLum > 0.32 ? const Color(0xFF141110) : Colors.white);
     } else {
       fill = widget.color ?? GameTheme.surfaceOf(isDark);
@@ -143,42 +145,58 @@ class _TactileButtonState extends State<TactileButton> {
             ],
           );
 
+    // minHeight (not a fixed height) so the button can grow with large
+    // accessibility text instead of clipping, with a 48dp tap floor even
+    // when a call site asks for a shorter button.
     return SizedBox(
-      height: widget.height,
       width: widget.width,
-      child: GestureDetector(
-        onTapDown: enabled ? _onTapDown : null,
-        onTapUp: enabled ? _onTapUp : null,
-        onTapCancel: enabled ? _onTapCancel : null,
-        onTap: enabled ? widget.onPressed : null,
-        child: AnimatedScale(
-          scale: _isPressed ? 0.985 : 1.0,
-          duration: const Duration(milliseconds: 70),
-          curve: Curves.easeOutCubic,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 70),
-            curve: Curves.easeOut,
-            transform: Matrix4.translationValues(0.0, translateY, 0.0),
-            padding: widget.padding ?? const EdgeInsets.symmetric(horizontal: 20),
-            decoration: BoxDecoration(
-              color: fill,
-              borderRadius: BorderRadius.circular(GameRadius.pill),
-              border: Border.all(
-                color: borderColor,
-                width: widget.outlined ? 1.5 : 1.0,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: widget.height < 48 ? 48 : widget.height,
+        ),
+        child: Semantics(
+          button: true,
+          enabled: enabled,
+          label: widget.text,
+          child: ExcludeSemantics(
+            child: GestureDetector(
+              onTapDown: enabled ? _onTapDown : null,
+              onTapUp: enabled ? _onTapUp : null,
+              onTapCancel: enabled ? _onTapCancel : null,
+              onTap: enabled ? widget.onPressed : null,
+              child: AnimatedScale(
+                scale: _isPressed ? 0.985 : 1.0,
+                duration: const Duration(milliseconds: 70),
+                curve: Curves.easeOutCubic,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 70),
+                  curve: Curves.easeOut,
+                  transform: Matrix4.translationValues(0.0, translateY, 0.0),
+                  padding:
+                      widget.padding ??
+                      const EdgeInsets.symmetric(horizontal: 20),
+                  decoration: BoxDecoration(
+                    color: fill,
+                    borderRadius: BorderRadius.circular(GameRadius.pill),
+                    border: Border.all(
+                      color: borderColor,
+                      width: widget.outlined ? 1.5 : 1.0,
+                    ),
+                    boxShadow: lipDepth > 0
+                        ? [
+                            BoxShadow(
+                              color: bottomLip,
+                              offset: Offset(0, lipDepth),
+                              blurRadius: 0,
+                            ),
+                          ]
+                        : const [],
+                  ),
+                  alignment: Alignment.center,
+                  child: content,
+                ),
               ),
-              boxShadow: lipDepth > 0
-                  ? [
-                      BoxShadow(
-                        color: bottomLip,
-                        offset: Offset(0, lipDepth),
-                        blurRadius: 0,
-                      ),
-                    ]
-                  : const [],
             ),
-            alignment: Alignment.center,
-            child: content,
           ),
         ),
       ),
@@ -244,17 +262,31 @@ class _TactileCardState extends State<TactileCard> {
 
     if (widget.isSelected) {
       fill = isDark ? GameTheme.selectedFillDark : GameTheme.selectedFillLight;
-      border = isDark ? GameTheme.selectedBorderDark : GameTheme.selectedBorderLight;
-      bottomLip = isDark ? GameTheme.darkPrimaryBottom : GameTheme.primaryBottom;
+      border = isDark
+          ? GameTheme.selectedBorderDark
+          : GameTheme.selectedBorderLight;
+      bottomLip = isDark
+          ? GameTheme.darkPrimaryBottom
+          : GameTheme.primaryBottom;
       topSideBorderWidth = 1.8;
     } else {
-      fill = widget.fillColor ?? (isDark ? GameTheme.darkSurfaceCard : Colors.white);
-      border = widget.borderColor ?? (isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder);
-      bottomLip = widget.bottomLipColor ?? (isDark ? GameTheme.darkSurfaceBorderBottom : GameTheme.surfaceBorderBottom);
+      fill =
+          widget.fillColor ??
+          (isDark ? GameTheme.darkSurfaceCard : Colors.white);
+      border =
+          widget.borderColor ??
+          (isDark ? GameTheme.darkSurfaceBorder : GameTheme.surfaceBorder);
+      bottomLip =
+          widget.bottomLipColor ??
+          (isDark
+              ? GameTheme.darkSurfaceBorderBottom
+              : GameTheme.surfaceBorderBottom);
     }
 
     final double translateY = _isPressed ? 2.0 : 0.0;
-    final double currentBottomWidth = _isPressed ? 0.8 : (widget.isSelected ? 3.2 : 2.5);
+    final double currentBottomWidth = _isPressed
+        ? 0.8
+        : (widget.isSelected ? 3.2 : 2.5);
 
     return Padding(
       padding: widget.margin,
@@ -291,7 +323,6 @@ class _TactileCardState extends State<TactileCard> {
     );
   }
 }
-
 
 /// Lightweight spring press-scale micro-animation wrapper for cards, tiles, and badges.
 class TactilePress extends StatefulWidget {
