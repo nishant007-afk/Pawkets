@@ -213,7 +213,14 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                       final displayName = isCurrentlyActive
                           ? '${currentPet.name} · ${species.name}'
                           : species.name;
-                      return Column(
+                      // Size the pet to the slot actually available: a
+                      // fixed 205dp canvas overflowed this flexible stage
+                      // on short/landscape screens.
+                      return LayoutBuilder(
+                        builder: (context, constraints) {
+                          final petSize = (constraints.maxHeight - 64)
+                              .clamp(80.0, 205.0);
+                          return Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           AnimatedSwitcher(
@@ -241,7 +248,7 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                                   level: displayStage.minLevel,
                                   stage: displayStage.stageNumber,
                                 ),
-                                size: 205,
+                                size: petSize,
                                 showAmbientGlow: false,
                               ),
                             ),
@@ -249,6 +256,9 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                           const SizedBox(height: 10),
                           Text(
                             displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
                             style: TextStyle(
                               fontFamily: GameTextStyles.displayFamily,
                               fontSize: 22,
@@ -259,6 +269,9 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                           const SizedBox(height: 3),
                           Text(
                             '${species.temperament} · ${species.origin}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
                             style: TextStyle(
                               fontFamily: GameTextStyles.bodyFamily,
                               fontSize: 13,
@@ -267,6 +280,8 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                             ),
                           ),
                         ],
+                          );
+                        },
                       );
                     },
                   ),

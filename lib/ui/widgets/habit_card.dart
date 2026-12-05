@@ -51,13 +51,17 @@ class _HabitCardState extends State<HabitCard>
     );
     _scaleAnimation = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween<double>(begin: 0.8, end: 1.25)
-            .chain(CurveTween(curve: Curves.easeOut)),
+        tween: Tween<double>(
+          begin: 0.8,
+          end: 1.25,
+        ).chain(CurveTween(curve: Curves.easeOut)),
         weight: 45,
       ),
       TweenSequenceItem(
-        tween: Tween<double>(begin: 1.25, end: 1.0)
-            .chain(CurveTween(curve: Curves.elasticOut)),
+        tween: Tween<double>(
+          begin: 1.25,
+          end: 1.0,
+        ).chain(CurveTween(curve: Curves.elasticOut)),
         weight: 55,
       ),
     ]).animate(_bounceController);
@@ -137,59 +141,67 @@ class _HabitCardState extends State<HabitCard>
               decoration: BoxDecoration(
                 color: cardBg,
                 borderRadius: BorderRadius.circular(GameRadius.lg),
-                border: Border.all(
-                  color: cardBorder,
-                  width: 1.0,
-                ),
+                border: Border.all(color: cardBorder, width: 1.0),
               ),
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(vertical: 13, horizontal: 15),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 13,
+                  horizontal: 15,
+                ),
                 child: Row(
                   children: [
-                    // Spring scale animated checkbox
+                    // Spring scale animated checkbox. The visual circle
+                    // stays 28dp, but the hit area is a full 48dp square
+                    // centered on it (the gap after it shrinks to keep
+                    // the title column from losing width).
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: _handleToggle,
-                      child: AnimatedBuilder(
-                        animation: _bounceController,
-                        builder: (context, child) {
-                          final scale = _bounceController.isAnimating
-                              ? _scaleAnimation.value
-                              : (isEffectiveDone ? 1.0 : 0.88);
-                          return Transform.scale(
-                            scale: scale,
-                            child: child,
-                          );
-                        },
-                        child: Container(
-                          width: 28,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: isEffectiveDone
-                                ? checkColor
-                                : Colors.transparent,
-                            border: Border.all(
-                              color: isEffectiveDone
-                                  ? checkColor
-                                  : textMuted.withValues(alpha: 0.55),
-                              width: 2.0,
+                      child: SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: Center(
+                          child: AnimatedBuilder(
+                            animation: _bounceController,
+                            builder: (context, child) {
+                              final scale = _bounceController.isAnimating
+                                  ? _scaleAnimation.value
+                                  : (isEffectiveDone ? 1.0 : 0.88);
+                              return Transform.scale(
+                                scale: scale,
+                                child: child,
+                              );
+                            },
+                            child: Container(
+                              width: 28,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: isEffectiveDone
+                                    ? checkColor
+                                    : Colors.transparent,
+                                border: Border.all(
+                                  color: isEffectiveDone
+                                      ? checkColor
+                                      : textMuted.withValues(alpha: 0.55),
+                                  width: 2.0,
+                                ),
+                              ),
+                              child: Center(
+                                child: isEffectiveDone
+                                    ? const Icon(
+                                        Icons.check_rounded,
+                                        size: 18,
+                                        color: Colors.white,
+                                      )
+                                    : null,
+                              ),
                             ),
-                          ),
-                          child: Center(
-                            child: isEffectiveDone
-                                ? const Icon(
-                                    Icons.check_rounded,
-                                    size: 18,
-                                    color: Colors.white,
-                                  )
-                                : null,
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 13),
+                    const SizedBox(width: 4),
 
                     // Middle: Habit title & metadata subtitle
                     Expanded(
@@ -210,8 +222,9 @@ class _HabitCardState extends State<HabitCard>
                               decoration: isEffectiveDone
                                   ? TextDecoration.lineThrough
                                   : null,
-                              decorationColor:
-                                  titleColor.withValues(alpha: 0.65),
+                              decorationColor: titleColor.withValues(
+                                alpha: 0.65,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 3),
@@ -263,8 +276,9 @@ class _HabitCardState extends State<HabitCard>
                                 ),
                                 decoration: BoxDecoration(
                                   color: GameTheme.amberFill(isDark),
-                                  borderRadius:
-                                      BorderRadius.circular(GameRadius.pill),
+                                  borderRadius: BorderRadius.circular(
+                                    GameRadius.pill,
+                                  ),
                                   border: Border.all(
                                     color: GameTheme.amberBorder(isDark)
                                         .withValues(alpha: 0.5),
@@ -328,11 +342,17 @@ class _HabitCardState extends State<HabitCard>
                     if (widget.onQuickAction != null) ...[
                       const SizedBox(width: 4),
                       IconButton(
-                        icon: PawketsIcon(type: PawketsIconType.edit, size: 18, color: textSecondary.withValues(alpha: 0.65)),
+                        icon: PawketsIcon(
+                          type: PawketsIconType.edit,
+                          size: 18,
+                          color: textSecondary.withValues(alpha: 0.65),
+                        ),
                         color: textSecondary.withValues(alpha: 0.65),
                         padding: const EdgeInsets.all(10),
-                        constraints:
-                            const BoxConstraints(minWidth: 44, minHeight: 44),
+                        constraints: const BoxConstraints(
+                          minWidth: 44,
+                          minHeight: 44,
+                        ),
                         tooltip: 'Quick adjust',
                         onPressed: () {
                           FeedbackService.lightTap();

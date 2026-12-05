@@ -53,12 +53,8 @@ Future<void> main() async {
     storageService = StorageService(prefs);
   }
 
-  // Hydrate the SharedPreferences cache from encrypted storage
-  try {
-    await storageService.syncUsersDatabaseFromSecure();
-  } catch (e, st) {
-    debugPrint('Sync from secure storage failed: $e\n$st');
-  }
+  // Note: StorageService.initialize() already hydrates from encrypted
+  // storage; awaiting it a second time here only delayed first frame.
 
   // Only seed demo data when launched with a ?page= preview parameter (e.g., screenshot runner)
   final launchUri = Uri.base;

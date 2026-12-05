@@ -31,7 +31,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   void initState() {
     super.initState();
     _animCtl = AnimationController(
-      duration: const Duration(milliseconds: 2700),
+      // Was 2700ms of forced waiting before the app was usable; the
+      // interval curves below scale with this duration.
+      duration: const Duration(milliseconds: 1200),
       vsync: this,
     );
 
@@ -70,7 +72,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   void _scheduleNavigation() {
     if (!widget.autoNavigate) return;
-    _navigationTimer = Timer(const Duration(milliseconds: 2800), () {
+    _navigationTimer = Timer(const Duration(milliseconds: 1250), () {
       if (!mounted) return;
 
       final storage = ref.read(storageServiceProvider);
@@ -150,10 +152,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                         height: 128,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: (isDark
-                                  ? const Color(0xFF171C19)
-                                  : Colors.white)
-                              .withValues(alpha: 0.90),
+                          color:
+                              (isDark ? const Color(0xFF171C19) : Colors.white)
+                                  .withValues(alpha: 0.90),
                           border: Border.all(
                             color: primaryCol.withValues(alpha: 0.28),
                             width: 1.5,
@@ -191,10 +192,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     final slide = reduceMotion ? 0.0 : _textSlideAnim.value;
                     return Transform.translate(
                       offset: Offset(0, slide),
-                      child: Opacity(
-                        opacity: opacity,
-                        child: child,
-                      ),
+                      child: Opacity(opacity: opacity, child: child),
                     );
                   },
                   child: Column(
@@ -233,8 +231,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                             height: 5,
                             decoration: BoxDecoration(
                               color: GameTheme.xpTrackOf(isDark),
-                              borderRadius:
-                                  BorderRadius.circular(GameRadius.pill),
+                              borderRadius: BorderRadius.circular(
+                                GameRadius.pill,
+                              ),
                             ),
                             alignment: Alignment.centerLeft,
                             child: Container(
@@ -242,8 +241,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                               height: 5,
                               decoration: BoxDecoration(
                                 color: primaryCol,
-                                borderRadius:
-                                    BorderRadius.circular(GameRadius.pill),
+                                borderRadius: BorderRadius.circular(
+                                  GameRadius.pill,
+                                ),
                               ),
                             ),
                           );
@@ -289,4 +289,3 @@ class _SanctuarySplashLandscapePainter extends CustomPainter {
   bool shouldRepaint(covariant _SanctuarySplashLandscapePainter old) =>
       old.isDark != isDark || old.progress != progress;
 }
-

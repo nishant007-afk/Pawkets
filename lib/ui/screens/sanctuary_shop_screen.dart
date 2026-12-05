@@ -16,7 +16,8 @@ class SanctuaryShopScreen extends ConsumerStatefulWidget {
   const SanctuaryShopScreen({super.key, this.isTab = false});
 
   @override
-  ConsumerState<SanctuaryShopScreen> createState() => _SanctuaryShopScreenState();
+  ConsumerState<SanctuaryShopScreen> createState() =>
+      _SanctuaryShopScreenState();
 }
 
 class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
@@ -86,7 +87,9 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
       );
       return;
     }
-    final ok = ref.read(profileProvider.notifier).purchaseWithDewdrops(
+    final ok = ref
+        .read(profileProvider.notifier)
+        .purchaseWithDewdrops(
           item.id,
           item.dewdropCost,
           isConsumable: item.isConsumable,
@@ -138,7 +141,11 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
         automaticallyImplyLeading: false,
         leading: canPop
             ? IconButton(
-                icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: tp),
+                icon: Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  size: 20,
+                  color: tp,
+                ),
                 tooltip: 'Back',
                 onPressed: () {
                   FeedbackService.lightTap();
@@ -192,7 +199,12 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
         bottom: false,
         child: SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 82),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            4,
+            20,
+            GameTheme.navBarClearance(context),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -201,11 +213,35 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
               // ── CATEGORY FILTER CHIPS ──────────────────────────────────
               Row(
                 children: [
-                  _buildFilterChip('All (${allItems.length})', 0, isDark, primaryCol, onPrimaryCol, border, ts),
+                  _buildFilterChip(
+                    'All (${allItems.length})',
+                    0,
+                    isDark,
+                    primaryCol,
+                    onPrimaryCol,
+                    border,
+                    ts,
+                  ),
                   const SizedBox(width: 8),
-                  _buildFilterChip('Perks & Supplies', 1, isDark, primaryCol, onPrimaryCol, border, ts),
+                  _buildFilterChip(
+                    'Perks & Supplies',
+                    1,
+                    isDark,
+                    primaryCol,
+                    onPrimaryCol,
+                    border,
+                    ts,
+                  ),
                   const SizedBox(width: 8),
-                  _buildFilterChip('Avatars', 2, isDark, primaryCol, onPrimaryCol, border, ts),
+                  _buildFilterChip(
+                    'Avatars',
+                    2,
+                    isDark,
+                    primaryCol,
+                    onPrimaryCol,
+                    border,
+                    ts,
+                  ),
                 ],
               ),
 
@@ -215,7 +251,10 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
               for (int i = 0; i < filteredItems.length; i++) ...[
                 Container(
                   margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: GameTheme.surfaceOf(isDark),
                     borderRadius: BorderRadius.circular(GameRadius.lg),
@@ -260,9 +299,7 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
           padding: const EdgeInsets.symmetric(vertical: 8),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected
-                ? primaryCol
-                : (GameTheme.surfaceOf(isDark)),
+            color: selected ? primaryCol : (GameTheme.surfaceOf(isDark)),
             borderRadius: BorderRadius.circular(GameRadius.pill),
             border: Border.all(
               color: selected ? primaryCol : border,
@@ -298,7 +335,8 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
     final isUnlocked =
         !item.isConsumable && profile.isShopItemUnlocked(item.id);
     final isEquipped =
-        item.avatarPresetId != null && profile.avatarPreset == item.avatarPresetId;
+        item.avatarPresetId != null &&
+        profile.avatarPreset == item.avatarPresetId;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -366,9 +404,9 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
             OutlinedButton(
               onPressed: () {
                 FeedbackService.lightTap();
-                ref.read(profileProvider.notifier).updateProfileDetails(
-                      avatarPreset: item.avatarPresetId,
-                    );
+                ref
+                    .read(profileProvider.notifier)
+                    .updateProfileDetails(avatarPreset: item.avatarPresetId);
                 _showMsg(context, '${item.title} equipped!');
               },
               style: OutlinedButton.styleFrom(
@@ -377,7 +415,10 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(GameRadius.pill),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
               ),
               child: const Text(
                 'Equip',
@@ -387,7 +428,11 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
           else if (item.adLocked)
             TextButton.icon(
               onPressed: () => _handleAdUnlock(item),
-              icon: Icon(Icons.play_circle_outline_rounded, size: 15, color: GameTheme.amberText(isDark)),
+              icon: Icon(
+                Icons.play_circle_outline_rounded,
+                size: 15,
+                color: GameTheme.amberText(isDark),
+              ),
               label: Text(
                 'Watch Ad',
                 style: TextStyle(
@@ -400,9 +445,15 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
                 backgroundColor: GameTheme.amberFill(isDark),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(GameRadius.pill),
-                  side: BorderSide(color: GameTheme.amberBorder(isDark).withValues(alpha: 0.45)),
+                  side: BorderSide(
+                    color: GameTheme.amberBorder(isDark)
+                        .withValues(alpha: 0.45),
+                  ),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
               ),
             )
           else
@@ -434,7 +485,10 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
                         : GameTheme.borderOf(isDark),
                   ),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
               ),
             ),
         ],

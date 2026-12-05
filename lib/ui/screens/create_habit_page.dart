@@ -1169,18 +1169,34 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 ),
 
                 // Specific Days Day-Picker Circles (M T W T F S S)
+                // Expanded cells (not 7 fixed 38dp circles in a
+                // spaceBetween Row, which overflowed at 320dp): each
+                // circle sizes to its cell, capped at 48dp on wide screens.
                 if (_chosenFrequency == HabitFrequency.weekly) ...[
                   const SizedBox(height: 12),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _buildDayPickerCircle(1, 'M', isDark),
-                      _buildDayPickerCircle(2, 'T', isDark),
-                      _buildDayPickerCircle(3, 'W', isDark),
-                      _buildDayPickerCircle(4, 'T', isDark),
-                      _buildDayPickerCircle(5, 'F', isDark),
-                      _buildDayPickerCircle(6, 'S', isDark),
-                      _buildDayPickerCircle(7, 'S', isDark),
+                      for (var day = 1; day <= 7; day++)
+                        Expanded(
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                maxWidth: 48,
+                                maxHeight: 48,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                ),
+                                child: _buildDayPickerCircle(
+                                  day,
+                                  const ['M', 'T', 'W', 'T', 'F', 'S', 'S'][day - 1],
+                                  isDark,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ],
@@ -1512,21 +1528,22 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     final primaryCol = GameTheme.primaryOf(isDark);
     final onPrimaryCol = GameTheme.onPrimaryOf(isDark);
 
-    return GestureDetector(
-      onTap: () {
-        FeedbackService.lightTap();
-        setState(() {
-          if (isSelected) {
-            if (_selectedDays.length > 1) _selectedDays.remove(dayIndex);
-          } else {
-            _selectedDays.add(dayIndex);
-          }
-        });
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        width: 38,
-        height: 38,
+    return AspectRatio(
+      aspectRatio: 1,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          FeedbackService.lightTap();
+          setState(() {
+            if (isSelected) {
+              if (_selectedDays.length > 1) _selectedDays.remove(dayIndex);
+            } else {
+              _selectedDays.add(dayIndex);
+            }
+          });
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: isSelected ? primaryCol : GameTheme.surfaceOf(isDark),
@@ -1544,6 +1561,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
             fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
             color: isSelected ? onPrimaryCol : GameTheme.textPrimaryOf(isDark),
           ),
+        ),
         ),
       ),
     );

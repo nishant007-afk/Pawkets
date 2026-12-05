@@ -30,6 +30,26 @@ class ProfileNotifier extends Notifier<UserProfile> {
     ref.read(storageServiceProvider).saveProfile(state);
   }
 
+  /// Lifetime/weekly XP and dewdrops from one habit toggle, applied as a
+  /// single state write/save (previously two of each per tap).
+  void applyHabitCompletion({
+    required int xpDelta,
+    required int dewdropsDelta,
+  }) {
+    final now = DateTime.now();
+    final thisWeek = Habit.formatDate(Habit.weekStart(now));
+    var weekXp = state.weekStartKey == thisWeek ? state.weekXp : 0;
+    weekXp = (weekXp + xpDelta).clamp(0, 99999999);
+    final nextTotal = state.totalLifetimeXp + xpDelta;
+    state = state.copyWith(
+      totalLifetimeXp: nextTotal < 0 ? 0 : nextTotal,
+      weekXp: weekXp,
+      weekStartKey: thisWeek,
+      dewdrops: (state.dewdrops + dewdropsDelta).clamp(0, 999999),
+    );
+    ref.read(storageServiceProvider).saveProfile(state);
+  }
+
   void activateDoubleXp(Duration duration) {
     state = state.copyWith(doubleXpUntil: DateTime.now().add(duration));
     ref.read(storageServiceProvider).saveProfile(state);
@@ -44,10 +64,7 @@ class ProfileNotifier extends Notifier<UserProfile> {
 
   void updateUsername(String name) {
     if (name.trim().isEmpty) return;
-    state = state.copyWith(
-      username: name.trim(),
-      displayName: name.trim(),
-    );
+    state = state.copyWith(username: name.trim(), displayName: name.trim());
     ref.read(storageServiceProvider).saveProfile(state);
   }
 
@@ -62,9 +79,13 @@ class ProfileNotifier extends Notifier<UserProfile> {
   }) {
     state = state.copyWith(
       username: username?.trim().isNotEmpty == true ? username!.trim() : null,
-      displayName: displayName?.trim().isNotEmpty == true ? displayName!.trim() : null,
+      displayName: displayName?.trim().isNotEmpty == true
+          ? displayName!.trim()
+          : null,
       handle: handle?.trim().isNotEmpty == true ? handle!.trim() : null,
-      woodlandTitle: woodlandTitle?.trim().isNotEmpty == true ? woodlandTitle!.trim() : null,
+      woodlandTitle: woodlandTitle?.trim().isNotEmpty == true
+          ? woodlandTitle!.trim()
+          : null,
       avatarPreset: avatarPreset,
       avatarUrl: avatarUrl,
       dailyRitualGoal: dailyRitualGoal,
@@ -86,7 +107,8 @@ class ProfileNotifier extends Notifier<UserProfile> {
   }) {
     if (cost <= 0 || state.dewdrops < cost) return false;
     if (!isConsumable && state.unlockedShopIds.contains(itemId)) return false;
-    if (itemId == 'perk_streak_shield' && state.streakShields >= 5) return false;
+    if (itemId == 'perk_streak_shield' && state.streakShields >= 5)
+      return false;
 
     final nextIds = isConsumable
         ? state.unlockedShopIds
@@ -110,9 +132,7 @@ class ProfileNotifier extends Notifier<UserProfile> {
       return;
     }
     if (state.unlockedShopIds.contains(itemId)) return;
-    state = state.copyWith(
-      unlockedShopIds: [...state.unlockedShopIds, itemId],
-    );
+    state = state.copyWith(unlockedShopIds: [...state.unlockedShopIds, itemId]);
     ref.read(storageServiceProvider).saveProfile(state);
   }
 

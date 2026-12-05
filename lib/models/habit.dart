@@ -206,11 +206,52 @@ class Habit {
     }
   }
 
+  /// Period index for a stored `yyyy-MM-dd` key without allocating a
+  /// [DateTime] per key per check. Streak math used to `DateTime.tryParse`
+  /// every key for every period walked, which got expensive on long
+  /// histories; parsing the padded fields directly is allocation-light.
+  int? _periodIndexForKey(String key) {
+    if (key.length < 10 || key[4] != '-' || key[7] != '-') {
+      final date = DateTime.tryParse(key);
+      return date == null ? null : periodIndex(date);
+    }
+    final year = int.tryParse(key.substring(0, 4));
+    final month = int.tryParse(key.substring(5, 7));
+    final day = int.tryParse(key.substring(8, 10));
+    if (year == null || month == null || day == null) return null;
+    switch (frequency) {
+      case HabitFrequency.daily:
+        return DateTime.utc(year, month, day).millisecondsSinceEpoch ~/
+            Duration.millisecondsPerDay;
+      case HabitFrequency.weekly:
+        final utc = DateTime.utc(year, month, day);
+        final monday = utc.subtract(Duration(days: utc.weekday - 1));
+        return monday.millisecondsSinceEpoch ~/
+            Duration.millisecondsPerDay ~/
+            7;
+      case HabitFrequency.monthly:
+        return year * 12 + month;
+    }
+  }
+
+  /// All covered period indexes, built once so streak walks are O(1)
+  /// lookups instead of O(history) scans per step.
+  Set<int> _coveredPeriods() {
+    final covered = <int>{};
+    for (final key in completedDates) {
+      final index = _periodIndexForKey(key);
+      if (index != null) covered.add(index);
+    }
+    for (final key in shieldedDates) {
+      final index = _periodIndexForKey(key);
+      if (index != null) covered.add(index);
+    }
+    return covered;
+  }
+
   bool _anyKeyInPeriod(List<String> keys, int targetIndex) {
     for (final key in keys) {
-      final date = DateTime.tryParse(key);
-      if (date == null) continue;
-      if (periodIndex(date) == targetIndex) return true;
+      if (_periodIndexForKey(key) == targetIndex) return true;
     }
     return false;
   }
@@ -234,10 +275,11 @@ class Habit {
 
   /// Length of the covered run ending at (and including) [periodIndex].
   int streakEndingAt(int periodIndex) {
-    if (!isPeriodCovered(periodIndex)) return 0;
+    final covered = _coveredPeriods();
+    if (!covered.contains(periodIndex)) return 0;
     int cursor = periodIndex;
     int streak = 0;
-    while (isPeriodCovered(cursor)) {
+    while (covered.contains(cursor)) {
       streak++;
       cursor = shiftPeriodIndex(cursor, -1);
     }
@@ -274,13 +316,14 @@ class Habit {
     if (completedDates.isEmpty && shieldedDates.isEmpty) return this;
     var keepFrom = formatDate(today.subtract(Duration(days: retentionDays)));
 
+    final covered = _coveredPeriods();
     var cursor = periodIndex(today);
-    if (!isPeriodCovered(cursor)) {
+    if (!covered.contains(cursor)) {
       cursor = shiftPeriodIndex(cursor, -1);
     }
-    if (isPeriodCovered(cursor)) {
+    if (covered.contains(cursor)) {
       var runStart = cursor;
-      while (isPeriodCovered(shiftPeriodIndex(runStart, -1))) {
+      while (covered.contains(shiftPeriodIndex(runStart, -1))) {
         runStart = shiftPeriodIndex(runStart, -1);
       }
       final runKey = formatDate(dateInPeriod(runStart));

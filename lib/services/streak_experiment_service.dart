@@ -22,29 +22,25 @@ class StreakExperimentService {
 
   /// Rule 1: One small habit completed or shielded on a day counts as showing up.
   static int computeSanctuaryStreak(List<Habit> habits, DateTime now) {
-    final active = habits.where((h) => !h.isArchived).toList();
-    if (active.isEmpty) return 0;
-
-    bool showedUpOn(DateTime day) {
-      final key = Habit.formatDate(day);
-      for (final h in active) {
-        if (h.completedDates.contains(key) || h.shieldedDates.contains(key)) {
-          return true;
-        }
-      }
-      return false;
+    // Build the union of covered days once: previously every day walked
+    // backwards linearly scanned every habit's full history.
+    final coveredDays = <String>{};
+    for (final h in habits) {
+      if (h.isArchived) continue;
+      coveredDays.addAll(h.completedDates);
+      coveredDays.addAll(h.shieldedDates);
     }
+    if (coveredDays.isEmpty) return 0;
 
     var cursor = DateTime(now.year, now.month, now.day);
-    final doneToday = showedUpOn(cursor);
-    if (!doneToday) {
+    if (!coveredDays.contains(Habit.formatDate(cursor))) {
       // If today isn't done yet, streak stays alive from yesterday until midnight.
       cursor = cursor.subtract(const Duration(days: 1));
-      if (!showedUpOn(cursor)) return 0;
+      if (!coveredDays.contains(Habit.formatDate(cursor))) return 0;
     }
 
     var streak = 0;
-    while (showedUpOn(cursor)) {
+    while (coveredDays.contains(Habit.formatDate(cursor))) {
       streak++;
       cursor = cursor.subtract(const Duration(days: 1));
       if (streak > 3650) break;

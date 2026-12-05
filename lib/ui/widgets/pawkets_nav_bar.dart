@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../../core/theme/game_theme.dart';
@@ -118,7 +116,9 @@ class PawketsNavBar extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 4),
                             decoration: BoxDecoration(
                               color: GameTheme.accentRuby,
-                              borderRadius: BorderRadius.circular(GameRadius.sm),
+                              borderRadius: BorderRadius.circular(
+                                GameRadius.sm,
+                              ),
                               border: Border.all(color: navBg, width: 1.5),
                             ),
                             child: Center(
@@ -175,24 +175,25 @@ class PawketsNavBar extends StatelessWidget {
               ),
             ],
           ),
+          // No BackdropFilter: a sigma-18 blur over scrolling content
+          // re-blurs everything beneath the dock on every frame. The
+          // near-solid fill keeps the same frosted look at a fraction
+          // of the cost on low-end devices.
           child: ClipRRect(
             borderRadius: BorderRadius.circular(28),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                decoration: BoxDecoration(
-                  color: navBg.withValues(alpha: isDark ? 0.68 : 0.72),
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: navBorder.withValues(alpha: isDark ? 0.85 : 0.9),
-                    width: 1.0,
-                  ),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              decoration: BoxDecoration(
+                color: navBg.withValues(alpha: isDark ? 0.92 : 0.97),
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(
+                  color: navBorder.withValues(alpha: isDark ? 0.85 : 0.9),
+                  width: 1.0,
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: List.generate(items.length, destination),
-                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: List.generate(items.length, destination),
               ),
             ),
           ),

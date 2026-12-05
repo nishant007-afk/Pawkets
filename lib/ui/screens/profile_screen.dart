@@ -7,7 +7,6 @@ import '../../models/user_profile.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/feedback_service.dart';
-import '../../services/streak_experiment_service.dart';
 import '../widgets/pet_face_avatar.dart';
 import '../widgets/pawkets_icons.dart';
 import '../widgets/streak_badge.dart';
@@ -68,10 +67,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final primaryCol = GameTheme.primaryOf(isDark);
     final isGuest = authState.user == null || authState.user!.isGuest;
 
-    final maxStreak = StreakExperimentService.computeSanctuaryStreak(
-      habits,
-      DateTime.now(),
-    );
+    final maxStreak = ref.watch(sanctuaryStreakProvider);
 
     final today = DateTime.now();
     final activeHabits = habits.where((h) => !h.isArchived).toList();
@@ -87,10 +83,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       body: Stack(
         children: [
           SafeArea(
-        bottom: false,
+            bottom: false,
             child: SingleChildScrollView(
               physics: const ClampingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                16,
+                20,
+                GameTheme.navBarClearance(context),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -121,7 +122,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               width: 0.8,
                             ),
                           ),
-                          child: Center(child: Icon(Icons.settings_rounded, size: 20, color: ts)),
+                          child: Center(
+                            child: Icon(
+                              Icons.settings_rounded,
+                              size: 20,
+                              color: ts,
+                            ),
+                          ),
                         ),
                         tooltip: 'Settings',
                         onPressed: () {
@@ -174,7 +181,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             height: 36,
                             decoration: BoxDecoration(
                               color: primaryCol.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(GameRadius.md),
+                              borderRadius: BorderRadius.circular(
+                                GameRadius.md,
+                              ),
                             ),
                             child: Center(
                               child: Icon(
@@ -222,7 +231,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               );
                             },
                             style: TextButton.styleFrom(
-                              backgroundColor: primaryCol.withValues(alpha: 0.12),
+                              backgroundColor: primaryCol.withValues(
+                                alpha: 0.12,
+                              ),
                               foregroundColor: primaryCol,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 14,
@@ -275,14 +286,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 children: [
                                   Row(
                                     children: [
-                                      Text(
-                                        pet.name,
-                                        style: TextStyle(
-                                          fontFamily:
-                                              GameTextStyles.displayFamily,
-                                          fontSize: 16.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: tp,
+                                      Flexible(
+                                        child: Text(
+                                          pet.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontFamily:
+                                                GameTextStyles.displayFamily,
+                                            fontSize: 16.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: tp,
+                                          ),
                                         ),
                                       ),
                                       const SizedBox(width: 8),
@@ -324,7 +339,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 ],
                               ),
                             ),
-
                           ],
                         ),
                         const SizedBox(height: 14),
@@ -347,7 +361,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                     ),
                                   );
                                 },
-                                icon: PawketsIcon(type: PawketsIconType.garden, size: 16, color: tp),
+                                icon: PawketsIcon(
+                                  type: PawketsIconType.garden,
+                                  size: 16,
+                                  color: tp,
+                                ),
                                 label: const Text('Garden'),
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: tp,
@@ -393,7 +411,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   ),
                                 ),
                                 style: OutlinedButton.styleFrom(
-                                  backgroundColor: primaryCol.withValues(alpha: 0.08),
+                                  backgroundColor: primaryCol.withValues(
+                                    alpha: 0.08,
+                                  ),
                                   side: BorderSide(
                                     color: primaryCol.withValues(alpha: 0.25),
                                     width: 0.8,
@@ -415,7 +435,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 28),
+                  // Bottom breathing room comes from the scroll padding's
+                  // nav clearance above, not a fixed spacer that classed
+                  // with the old 44dp total.
                 ],
               ),
             ),
@@ -685,10 +707,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Widget _buildStatDivider(bool isDark) {
-    return Container(
-      height: 24,
-      width: 0.8,
-      color: GameTheme.borderOf(isDark),
-    );
+    return Container(height: 24, width: 0.8, color: GameTheme.borderOf(isDark));
   }
 }

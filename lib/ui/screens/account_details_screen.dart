@@ -198,7 +198,10 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                 border: Border.all(color: _border(ctx)),
               ),
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-              child: Column(
+              // Scrollable: with the keyboard open on short screens the
+              // non-scrollable Column overflowed and hid the buttons.
+              child: SingleChildScrollView(
+                child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -277,6 +280,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                   ),
                 ],
               ),
+              ),
             ),
           );
         },
@@ -327,7 +331,8 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                 border: Border.all(color: _border(ctx)),
               ),
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-              child: Column(
+              child: SingleChildScrollView(
+                child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -401,6 +406,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                     ],
                   ),
                 ],
+              ),
               ),
             ),
           );

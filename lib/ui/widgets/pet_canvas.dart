@@ -59,6 +59,23 @@ class _PetCanvasState extends State<PetCanvas> with TickerProviderStateMixin {
     )..addListener(_updateParticles);
   }
 
+  bool _reduceMotion = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduce = MediaQuery.of(context).disableAnimations;
+    if (reduce == _reduceMotion) return;
+    _reduceMotion = reduce;
+    // Reduced-motion previously only zeroed the animation *values* while
+    // the controller kept rebuilding the whole Stack at 60fps.
+    if (reduce) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+  }
+
   @override
   void didUpdateWidget(PetCanvas oldWidget) {
     super.didUpdateWidget(oldWidget);

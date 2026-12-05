@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -17,11 +18,7 @@ class SmouiShake extends StatefulWidget {
   final Widget child;
   final SmouiShakeController? controller;
 
-  const SmouiShake({
-    super.key,
-    required this.child,
-    this.controller,
-  });
+  const SmouiShake({super.key, required this.child, this.controller});
 
   @override
   State<SmouiShake> createState() => _SmouiShakeState();
@@ -34,10 +31,7 @@ class _SmouiShakeState extends State<SmouiShake>
   @override
   void initState() {
     super.initState();
-    _ctl = AnimationController(
-      vsync: this,
-      duration: SmouiTheme.shakeDuration,
-    );
+    _ctl = AnimationController(vsync: this, duration: SmouiTheme.shakeDuration);
     widget.controller?.addListener(_onShakeRequest);
   }
 
@@ -78,10 +72,7 @@ class _SmouiShakeState extends State<SmouiShake>
         final offset = t == 0.0 || t == 1.0
             ? 0.0
             : math.sin(t * math.pi * 6.0) * 20.0 * (1.0 - t);
-        return Transform.translate(
-          offset: Offset(offset, 0),
-          child: child,
-        );
+        return Transform.translate(offset: Offset(offset, 0), child: child);
       },
       child: widget.child,
     );
@@ -179,7 +170,9 @@ class _SmouiInputState extends State<SmouiInput> {
   void didUpdateWidget(covariant SmouiInput oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.focusNode != widget.focusNode) {
-      (oldWidget.focusNode ?? _internalFocusNode)?.removeListener(_handleFocusChange);
+      (oldWidget.focusNode ?? _internalFocusNode)?.removeListener(
+        _handleFocusChange,
+      );
       _effectiveFocusNode.addListener(_handleFocusChange);
     }
   }
@@ -226,8 +219,8 @@ class _SmouiInputState extends State<SmouiInput> {
               color: hasError
                   ? GameTheme.accentRuby
                   : (_isFocused
-                      ? SmouiTheme.accentOf(isDark)
-                      : SmouiTheme.textSecondaryOf(isDark)),
+                        ? SmouiTheme.accentOf(isDark)
+                        : SmouiTheme.textSecondaryOf(isDark)),
             ),
           ),
           const SizedBox(height: 6),
@@ -242,8 +235,8 @@ class _SmouiInputState extends State<SmouiInput> {
               color: hasError
                   ? GameTheme.accentRuby
                   : (_isFocused
-                      ? SmouiTheme.accentOf(isDark)
-                      : SmouiTheme.borderSubtleOf(isDark)),
+                        ? SmouiTheme.accentOf(isDark)
+                        : SmouiTheme.borderSubtleOf(isDark)),
               width: _isFocused || hasError ? 1.5 : 1.0,
             ),
           ),
@@ -342,64 +335,80 @@ class _SmouiButtonState extends State<SmouiButton> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final enabled = widget.onTap != null && !widget.loading;
 
-    final baseColor = widget.color ??
+    final baseColor =
+        widget.color ??
         (widget.isSecondary
             ? SmouiTheme.surfaceElevatedOf(isDark)
             : SmouiTheme.accentOf(isDark));
 
-    final textColor = widget.textColor ??
+    final textColor =
+        widget.textColor ??
         (widget.isSecondary
             ? SmouiTheme.textPrimaryOf(isDark)
             : SmouiTheme.onAccentOf(isDark));
 
-    final effectiveColor = enabled ? baseColor : baseColor.withValues(alpha: 0.45);
+    final effectiveColor = enabled
+        ? baseColor
+        : baseColor.withValues(alpha: 0.45);
 
     return AnimatedScale(
       scale: _pressed ? 0.98 : 1.0,
       duration: const Duration(milliseconds: 100),
       curve: Curves.easeOutCubic,
+      // minHeight so the button grows with large text instead of clipping,
+      // with a 48dp tap floor for short call sites.
       child: SizedBox(
-        height: widget.height,
         width: widget.width,
-        child: Material(
-          color: effectiveColor,
-          borderRadius: BorderRadius.circular(SmouiTheme.radiusButton),
-          child: InkWell(
-            onTap: enabled ? widget.onTap : null,
-            onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
-            onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
-            onTapCancel: () => setState(() => _pressed = false),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: widget.height < 48 ? 48 : widget.height,
+          ),
+          child: Material(
+            color: effectiveColor,
             borderRadius: BorderRadius.circular(SmouiTheme.radiusButton),
-            child: Center(
-              child: widget.loading
-                  ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        valueColor: AlwaysStoppedAnimation<Color>(textColor),
-                      ),
-                    )
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          widget.text,
-                          style: TextStyle(
-                            fontFamily: GameTextStyles.bodyFamily,
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.2,
-                            color: textColor,
-                          ),
+            child: InkWell(
+              onTap: enabled ? widget.onTap : null,
+              onTapDown: enabled
+                  ? (_) => setState(() => _pressed = true)
+                  : null,
+              onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
+              onTapCancel: () => setState(() => _pressed = false),
+              borderRadius: BorderRadius.circular(SmouiTheme.radiusButton),
+              child: Center(
+                child: widget.loading
+                    ? SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          valueColor: AlwaysStoppedAnimation<Color>(textColor),
                         ),
-                        if (widget.icon != null) ...[
-                          const SizedBox(width: 8),
-                          widget.icon!,
+                      )
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              widget.text,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.2,
+                                color: textColor,
+                              ),
+                            ),
+                          ),
+                          if (widget.icon != null) ...[
+                            const SizedBox(width: 8),
+                            widget.icon!,
+                          ],
                         ],
-                      ],
-                    ),
+                      ),
+              ),
             ),
           ),
         ),
@@ -412,10 +421,7 @@ class _SmouiButtonState extends State<SmouiButton> {
 class SmouiPasswordMeter extends StatelessWidget {
   final String password;
 
-  const SmouiPasswordMeter({
-    super.key,
-    required this.password,
-  });
+  const SmouiPasswordMeter({super.key, required this.password});
 
   @override
   Widget build(BuildContext context) {
@@ -517,7 +523,9 @@ class SmouiPasswordMeter extends StatelessWidget {
   }
 
   Widget _buildCriteriaTag(String label, bool met, bool isDark) {
-    final activeCol = met ? SmouiTheme.accentOf(isDark) : SmouiTheme.textMutedOf(isDark);
+    final activeCol = met
+        ? SmouiTheme.accentOf(isDark)
+        : SmouiTheme.textMutedOf(isDark);
     final bgCol = met
         ? activeCol.withValues(alpha: 0.12)
         : SmouiTheme.surfaceElevatedOf(isDark);

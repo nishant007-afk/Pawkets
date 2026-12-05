@@ -58,10 +58,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       vsync: this,
       duration: const Duration(milliseconds: 650),
     );
+    // Static scenery: previously this repeated forever, repainting the
+    // full-width gradient/tree painter at 60fps (including while
+    // scrolling and while the tab was hidden). The pet itself still
+    // animates - that's the focal point; the backdrop doesn't need to.
     _ambientStageCtl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 5600),
-    )..repeat(reverse: true);
+    )..value = 0.5;
     _entranceCtl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 550),
@@ -70,15 +74,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       parent: _entranceCtl,
       curve: Curves.easeOutCubic,
     );
-    _entranceSlide = Tween<Offset>(
-      begin: const Offset(0, 0.03),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _entranceCtl,
-        curve: Curves.easeOutCubic,
-      ),
-    );
+    _entranceSlide =
+        Tween<Offset>(begin: const Offset(0, 0.03), end: Offset.zero).animate(
+          CurvedAnimation(parent: _entranceCtl, curve: Curves.easeOutCubic),
+        );
     if (ref.read(tutorialTriggerProvider)) {
       _entranceCtl.value = 1.0;
     } else {
@@ -86,13 +85,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     }
     _jumpAnim = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween<double>(begin: 0.0, end: -16.0)
-            .chain(CurveTween(curve: Curves.easeOutQuad)),
+        tween: Tween<double>(
+          begin: 0.0,
+          end: -16.0,
+        ).chain(CurveTween(curve: Curves.easeOutQuad)),
         weight: 40,
       ),
       TweenSequenceItem(
-        tween: Tween<double>(begin: -16.0, end: 0.0)
-            .chain(CurveTween(curve: Curves.bounceOut)),
+        tween: Tween<double>(
+          begin: -16.0,
+          end: 0.0,
+        ).chain(CurveTween(curve: Curves.bounceOut)),
         weight: 60,
       ),
     ]).animate(_feedAnimCtl);
@@ -115,13 +118,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final storage = ref.read(storageServiceProvider);
 
     // Priority 1: Starter Pet Selection (for fresh installs / unselected starter)
-    if (!storage.loadHasSelectedStarterPet() && !storage.loadHasSeenTutorial()) {
+    if (!storage.loadHasSelectedStarterPet() &&
+        !storage.loadHasSeenTutorial()) {
       _isModalQueueBusy = true;
       await Navigator.push(
         context,
-        GameTheme.smoothRoute(
-          const PetGardenScreen(isStarterSelection: true),
-        ),
+        GameTheme.smoothRoute(const PetGardenScreen(isStarterSelection: true)),
       );
       _isModalQueueBusy = false;
       if (!mounted) return;
@@ -156,9 +158,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     }
 
     // Priority 3: Tutorial Spotlight (deferred so it never collides with modals)
-    if (ref.read(tutorialTriggerProvider) && _tutorialOverlay == null && !_isModalQueueBusy) {
+    if (ref.read(tutorialTriggerProvider) &&
+        _tutorialOverlay == null &&
+        !_isModalQueueBusy) {
       await Future.delayed(const Duration(milliseconds: 350));
-      if (mounted && ModalRoute.of(context)?.isCurrent == true && !_isModalQueueBusy) {
+      if (mounted &&
+          ModalRoute.of(context)?.isCurrent == true &&
+          !_isModalQueueBusy) {
         final pet = ref.read(petProvider);
         _maybeShowTutorialOverlay(pet.name);
       }
@@ -166,7 +172,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   }
 
   void _maybeShowTutorialOverlay(String petName) {
-    if (_tutorialOverlay != null || _isModalQueueBusy || ModalRoute.of(context)?.isCurrent != true) return;
+    if (_tutorialOverlay != null ||
+        _isModalQueueBusy ||
+        ModalRoute.of(context)?.isCurrent != true)
+      return;
     final overlay = Overlay.of(context, rootOverlay: true);
     _tutorialOverlay = OverlayEntry(
       builder: (_) => PipSpotlightTutorial(
@@ -174,7 +183,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           SpotlightStep(
             targetKey: _tutPetKey,
             title: "Greetings, Wanderer!",
-            message: "I am Pip, your sanctuary guide. That cozy nest holds $petName. Daily rituals provide the warmth and care they need to hatch.",
+            message:
+                "I am Pip, your sanctuary guide. That cozy nest holds $petName. Daily rituals provide the warmth and care they need to hatch.",
             mood: MascotMood.waving,
             borderRadius: 100,
             inflate: 4,
@@ -182,7 +192,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           SpotlightStep(
             targetKey: _tutFeedKey,
             title: 'Nectar & Feasts',
-            message: 'Each completed routine fills this feeding bowl with XP delights. Tap here to nourish $petName and watch their level rise!',
+            message:
+                'Each completed routine fills this feeding bowl with XP delights. Tap here to nourish $petName and watch their level rise!',
             mood: MascotMood.happy,
             borderRadius: 28,
             inflate: 4,
@@ -287,7 +298,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             _recoveryMessage = shields > 0
                 ? 'Yesterday slipped. A shield can bring ${h.title}\'s streak back.'
                 : 'Yesterday slipped. ${h.title} starts fresh today - no pressure.';
-            if (shields <= 0) StreakExperimentService.recordStreakLost(storage.prefs, yesterdayKey);
+            if (shields <= 0)
+              StreakExperimentService.recordStreakLost(
+                storage.prefs,
+                yesterdayKey,
+              );
           });
         }
         return;
@@ -309,7 +324,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         .useShieldOn(habitId, yesterdayKey);
     if (applied) {
       ref.read(profileProvider.notifier).useStreakShield();
-      StreakExperimentService.recordStreakSaved(ref.read(storageServiceProvider).prefs);
+      StreakExperimentService.recordStreakSaved(
+        ref.read(storageServiceProvider).prefs,
+      );
       FeedbackService.lightTap();
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -348,14 +365,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         .useShieldOn(habitId, yesterdayKey);
     if (applied) {
       ref.read(profileProvider.notifier).addDewdrops(-25);
-      StreakExperimentService.recordStreakSaved(ref.read(storageServiceProvider).prefs);
+      StreakExperimentService.recordStreakSaved(
+        ref.read(storageServiceProvider).prefs,
+      );
       FeedbackService.levelUp();
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           const SnackBar(
             behavior: SnackBarBehavior.floating,
-            content: Text('Streak repaired with 25 Dewdrops! Forgiveness applied.'),
+            content: Text(
+              'Streak repaired with 25 Dewdrops! Forgiveness applied.',
+            ),
             duration: Duration(seconds: 3),
           ),
         );
@@ -455,8 +476,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       return;
     }
 
-    final actualAmount =
-        amount > pet.availableFoodXp ? pet.availableFoodXp : amount;
+    final actualAmount = amount > pet.availableFoodXp
+        ? pet.availableFoodXp
+        : amount;
     FeedbackService.feedPet();
     setState(() {
       _lastFedAmount = actualAmount;
@@ -503,7 +525,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     FeedbackService.levelUp();
     _feedAnimCtl.forward(from: 0.0);
     setState(() {
-      _customPetSpeech = _companionQuotes[_quoteIndex % _companionQuotes.length];
+      _customPetSpeech =
+          _companionQuotes[_quoteIndex % _companionQuotes.length];
       _quoteIndex++;
     });
     _speechResetTimer?.cancel();
@@ -565,10 +588,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final surfaceRaised = GameTheme.surfaceElevatedOf(isDark);
     final borderSubtle = GameTheme.borderOf(isDark);
 
-    final maxStreak = StreakExperimentService.computeSanctuaryStreak(
-      allHabits,
-      DateTime.now(),
-    );
+    final maxStreak = ref.watch(sanctuaryStreakProvider);
 
     if (ref.watch(tutorialTriggerProvider) &&
         !_isLoading &&
@@ -594,6 +614,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               }
             }
           }
+
           routeAnim.addStatusListener(onDone);
         } else {
           _maybeShowTutorialOverlay(pet.name);
@@ -620,41 +641,41 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                           : _entranceSlide,
                       child: CustomScrollView(
                         controller: _scrollController,
-                    physics: const ClampingScrollPhysics(),
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: _buildWoodlandStageHeader(
-                          context: context,
-                          pet: pet,
-                          profile: profile,
-                          maxStreak: maxStreak,
-                          completedCount: completedCount,
-                          totalCount: totalCount,
-                          textPrimary: textPrimary,
-                          textSecondary: textSecondary,
-                          textMuted: textMuted,
-                          isDark: isDark,
-                        ),
+                        physics: const ClampingScrollPhysics(),
+                        slivers: [
+                          SliverToBoxAdapter(
+                            child: _buildWoodlandStageHeader(
+                              context: context,
+                              pet: pet,
+                              profile: profile,
+                              maxStreak: maxStreak,
+                              completedCount: completedCount,
+                              totalCount: totalCount,
+                              textPrimary: textPrimary,
+                              textSecondary: textSecondary,
+                              textMuted: textMuted,
+                              isDark: isDark,
+                            ),
+                          ),
+                          SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: _buildOverlappingHabitsSheet(
+                              context: context,
+                              pendingHabits: pendingHabits,
+                              completedHabits: completedHabits,
+                              completedCount: completedCount,
+                              totalCount: totalCount,
+                              textPrimary: textPrimary,
+                              textSecondary: textSecondary,
+                              textMuted: textMuted,
+                              surfaceRaised: surfaceRaised,
+                              borderSubtle: borderSubtle,
+                              isDark: isDark,
+                              pet: pet,
+                            ),
+                          ),
+                        ],
                       ),
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: _buildOverlappingHabitsSheet(
-                          context: context,
-                          pendingHabits: pendingHabits,
-                          completedHabits: completedHabits,
-                          completedCount: completedCount,
-                          totalCount: totalCount,
-                          textPrimary: textPrimary,
-                          textSecondary: textSecondary,
-                          textMuted: textMuted,
-                          surfaceRaised: surfaceRaised,
-                          borderSubtle: borderSubtle,
-                          isDark: isDark,
-                          pet: pet,
-                        ),
-                      ),
-                    ],
-                  ),
                     ),
                   ),
           ),
@@ -731,7 +752,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           SafeArea(
             bottom: false,
             child: Padding(
-              padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top > 0 ? 8 : 16, 20, 36),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                MediaQuery.paddingOf(context).top > 0 ? 8 : 16,
+                20,
+                36,
+              ),
               child: Column(
                 children: [
                   // Top Bar: Compact Streak / Shield Pill on Right (keeps scenery open)
@@ -764,84 +790,86 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       width: 175,
                       height: 175,
                       child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        // Single Clean Circular XP Progress Halo
-                        RepaintBoundary(
-                          child: CustomPaint(
-                            size: const Size(175, 175),
-                            painter: _XpHaloPainter(
-                              progress: pet.progressToNextLevel,
-                              isDark: isDark,
+                        alignment: Alignment.center,
+                        children: [
+                          // Single Clean Circular XP Progress Halo
+                          RepaintBoundary(
+                            child: CustomPaint(
+                              size: const Size(175, 175),
+                              painter: _XpHaloPainter(
+                                progress: pet.progressToNextLevel,
+                                isDark: isDark,
+                              ),
                             ),
                           ),
-                        ),
 
-                        // Companion with Happy Jump Animation
-                        AnimatedBuilder(
-                          animation: _jumpAnim,
-                          builder: (context, child) => Transform.translate(
-                            offset: Offset(0, _jumpAnim.value),
-                            child: PetCanvas(
-                              pet: pet,
-                              size: 155,
-                              isFeeding: _isFeeding,
-                              showAmbientGlow: false,
-                              dailyCompletionRate: totalCount > 0
-                                  ? completedCount / totalCount
-                                  : 1.0,
-                            ),
-                          ),
-                        ),
-
-                        // Floating +XP Pill during feeding
-                        if (_feedAnimCtl.isAnimating)
+                          // Companion with Happy Jump Animation
                           AnimatedBuilder(
-                            animation: _feedAnimCtl,
-                            builder: (context, child) {
-                              final progress = _feedAnimCtl.value;
-                              final opacity =
-                                  (1.0 - (progress * 1.5)).clamp(0.0, 1.0);
-                              final floatY = -25.0 - (progress * 35.0);
-                              return Transform.translate(
-                                offset: Offset(0, floatY),
-                                child: Opacity(
-                                  opacity: opacity,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFF59E0B),
-                                      borderRadius: BorderRadius.circular(
-                                        GameRadius.pill,
+                            animation: _jumpAnim,
+                            builder: (context, child) => Transform.translate(
+                              offset: Offset(0, _jumpAnim.value),
+                              child: PetCanvas(
+                                pet: pet,
+                                size: 155,
+                                isFeeding: _isFeeding,
+                                showAmbientGlow: false,
+                                dailyCompletionRate: totalCount > 0
+                                    ? completedCount / totalCount
+                                    : 1.0,
+                              ),
+                            ),
+                          ),
+
+                          // Floating +XP Pill during feeding
+                          if (_feedAnimCtl.isAnimating)
+                            AnimatedBuilder(
+                              animation: _feedAnimCtl,
+                              builder: (context, child) {
+                                final progress = _feedAnimCtl.value;
+                                final opacity = (1.0 - (progress * 1.5)).clamp(
+                                  0.0,
+                                  1.0,
+                                );
+                                final floatY = -25.0 - (progress * 35.0);
+                                return Transform.translate(
+                                  offset: Offset(0, floatY),
+                                  child: Opacity(
+                                    opacity: opacity,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 4,
                                       ),
-                                      boxShadow: const [
-                                        BoxShadow(
-                                          color: Colors.black26,
-                                          blurRadius: 8,
-                                          offset: Offset(0, 2),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF59E0B),
+                                        borderRadius: BorderRadius.circular(
+                                          GameRadius.pill,
                                         ),
-                                      ],
-                                    ),
-                                    child: Text(
-                                      '+${_lastFedAmount > 0 ? _lastFedAmount : (pet.availableFoodXp > 0 ? pet.availableFoodXp : 30)} XP',
-                                      style: const TextStyle(
-                                        fontFamily: GameTextStyles.monoFamily,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
-                                        color: Colors.white,
+                                        boxShadow: const [
+                                          BoxShadow(
+                                            color: Colors.black26,
+                                            blurRadius: 8,
+                                            offset: Offset(0, 2),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Text(
+                                        '+${_lastFedAmount > 0 ? _lastFedAmount : (pet.availableFoodXp > 0 ? pet.availableFoodXp : 30)} XP',
+                                        style: const TextStyle(
+                                          fontFamily: GameTextStyles.monoFamily,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                          color: Colors.white,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              );
-                            },
-                          ),
-                      ],
+                                );
+                              },
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
                   ),
 
                   const SizedBox(height: 6),
@@ -850,9 +878,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 250),
                     child: Container(
-                      key: ValueKey(_customPetSpeech ?? _getPetSpeech(pet, completedCount, totalCount)),
+                      key: ValueKey(
+                        _customPetSpeech ??
+                            _getPetSpeech(pet, completedCount, totalCount),
+                      ),
                       margin: const EdgeInsets.only(bottom: 6),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6.5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6.5,
+                      ),
                       decoration: BoxDecoration(
                         color: GameTheme.surfaceOf(isDark),
                         borderRadius: BorderRadius.circular(GameRadius.pill),
@@ -871,11 +905,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.chat_bubble_outline_rounded, size: 13, color: primaryCol),
+                          Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            size: 13,
+                            color: primaryCol,
+                          ),
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              _customPetSpeech ?? _getPetSpeech(pet, completedCount, totalCount),
+                              _customPetSpeech ??
+                                  _getPetSpeech(
+                                    pet,
+                                    completedCount,
+                                    totalCount,
+                                  ),
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontFamily: GameTextStyles.bodyFamily,
@@ -906,13 +949,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       mainAxisAlignment: MainAxisAlignment.center,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          pet.name,
-                          style: TextStyle(
-                            fontFamily: GameTextStyles.displayFamily,
-                            fontSize: 19,
-                            fontWeight: FontWeight.w700,
-                            color: textPrimary,
+                        Flexible(
+                          child: Text(
+                            pet.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.displayFamily,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w700,
+                              color: textPrimary,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -923,8 +970,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                           ),
                           decoration: BoxDecoration(
                             color: primaryCol.withValues(alpha: 0.18),
-                            borderRadius:
-                                BorderRadius.circular(GameRadius.pill),
+                            borderRadius: BorderRadius.circular(
+                              GameRadius.pill,
+                            ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -955,17 +1003,21 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
                   // Full-Width Smooth XP Progress Bar
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        '${pet.petStage.title} · Stage ${pet.petStage.stageNumber}',
-                        style: TextStyle(
-                          fontFamily: GameTextStyles.bodyFamily,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: textSecondary,
+                      Expanded(
+                        child: Text(
+                          '${pet.petStage.title} · Stage ${pet.petStage.stageNumber}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.bodyFamily,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: textSecondary,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Text(
                         '${pet.currentXp} / ${pet.requiredXpForNextLevel} XP',
                         style: TextStyle(
@@ -989,7 +1041,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       ),
                       child: LayoutBuilder(
                         builder: (context, constraints) {
-                          final fillWidth = constraints.maxWidth *
+                          final fillWidth =
+                              constraints.maxWidth *
                               pet.progressToNextLevel.clamp(0.0, 1.0);
                           return Stack(
                             children: [
@@ -1000,8 +1053,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                 height: 7,
                                 decoration: BoxDecoration(
                                   color: primaryCol,
-                                  borderRadius:
-                                      BorderRadius.circular(GameRadius.pill),
+                                  borderRadius: BorderRadius.circular(
+                                    GameRadius.pill,
+                                  ),
                                 ),
                               ),
                             ],
@@ -1017,62 +1071,63 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   KeyedSubtree(
                     key: _tutFeedKey,
                     child: pet.availableFoodXp > 0
-                    ? TactileButton(
-                      text: 'Feed ${pet.name} (+${pet.availableFoodXp} XP)',
-                      icon: PawketsIcon(
-                        type: PawketsIconType.treats,
-                        size: 18,
-                        filled: true,
-                        color: GameTheme.onPrimaryOf(isDark),
-                      ),
-                      height: 48,
-                      color: primaryCol,
-                      textColor: GameTheme.onPrimaryOf(isDark),
-                      bottomLipColor: GameTheme.primaryBottomOf(isDark),
-                      onPressed: () => _feedPet(pet.availableFoodXp),
-                    )
-                  : Container(
-                      width: double.infinity,
-                      height: 48,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? Colors.black.withValues(alpha: 0.28)
-                            : Colors.white.withValues(alpha: 0.68),
-                        borderRadius: BorderRadius.circular(GameRadius.pill),
-                        border: Border.all(
-                          color: isDark
-                              ? Colors.white.withValues(alpha: 0.08)
-                              : Colors.white.withValues(alpha: 0.7),
-                        ),
-                      ),
-                      child: Center(
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            PawketsIcon(
+                        ? TactileButton(
+                            text:
+                                'Feed ${pet.name} (+${pet.availableFoodXp} XP)',
+                            icon: PawketsIcon(
                               type: PawketsIconType.treats,
-                              size: 16,
-                              color: textMuted,
+                              size: 18,
+                              filled: true,
+                              color: GameTheme.onPrimaryOf(isDark),
                             ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'No treats stored · Complete a habit',
-                              style: TextStyle(
-                                fontFamily: GameTextStyles.bodyFamily,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                                color: textMuted,
+                            height: 48,
+                            color: primaryCol,
+                            textColor: GameTheme.onPrimaryOf(isDark),
+                            bottomLipColor: GameTheme.primaryBottomOf(isDark),
+                            onPressed: () => _feedPet(pet.availableFoodXp),
+                          )
+                        : Container(
+                            width: double.infinity,
+                            height: 48,
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? Colors.black.withValues(alpha: 0.28)
+                                  : Colors.white.withValues(alpha: 0.68),
+                              borderRadius: BorderRadius.circular(
+                                GameRadius.pill,
+                              ),
+                              border: Border.all(
+                                color: isDark
+                                    ? Colors.white.withValues(alpha: 0.08)
+                                    : Colors.white.withValues(alpha: 0.7),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    ),
+                            child: Center(
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  PawketsIcon(
+                                    type: PawketsIconType.treats,
+                                    size: 16,
+                                    color: textMuted,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'No treats stored · Complete a habit',
+                                    style: TextStyle(
+                                      fontFamily: GameTextStyles.bodyFamily,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: textMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                   ),
-
-
                 ],
               ),
             ),
@@ -1122,349 +1177,363 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     // Pending plus completed is exactly the set the active filter matches.
     final filteredCount = pendingHabits.length + completedHabits.length;
     return Container(
-        width: double.infinity,
-        color: GameTheme.surfaceOf(isDark),
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 4),
+      width: double.infinity,
+      color: GameTheme.surfaceOf(isDark),
+      // Bottom clearance for the floating dock (extendBody) so the last
+      // habit row isn't hidden behind it on 3-button-nav phones.
+      padding: EdgeInsets.fromLTRB(
+        20,
+        4,
+        20,
+        GameTheme.navBarClearance(context),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 4),
 
-            // Section Header
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    FeedbackService.lightTap();
-                    widget.onNavigateToHabits();
-                  },
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            "Home Habits",
-                            style: TextStyle(
-                              fontFamily: GameTextStyles.displayFamily,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              color: textPrimary,
-                            ),
+          // Section Header
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  FeedbackService.lightTap();
+                  widget.onNavigateToHabits();
+                },
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          "Home Habits",
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.displayFamily,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: textPrimary,
                           ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            size: 13,
-                            color: textSecondary,
-                          ),
-                        ],
-                      ),
-                      Text(
-                        '$completedCount of $totalCount completed',
-                        style: TextStyle(
-                          fontFamily: GameTextStyles.bodyFamily,
-                          fontSize: 12,
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          size: 13,
                           color: textSecondary,
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  icon: Icon(
-                    Icons.add_circle_outline_rounded,
-                    color: GameTheme.primaryOf(isDark),
-                    size: 22,
-                  ),
-                  tooltip: 'New Habit',
-                  onPressed: () {
-                    FeedbackService.lightTap();
-                    Navigator.push(
-                      context,
-                      GameTheme.smoothRoute(const CreateHabitPage()),
-                    );
-                  },
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 12),
-
-            if (_recoveryMessage != null) ...[
-              _buildRecoveryBanner(
-                textPrimary: textPrimary,
-                textSecondary: textSecondary,
-                surfaceRaised: surfaceRaised,
-                borderSubtle: borderSubtle,
-              ),
-              const SizedBox(height: 12),
-            ],
-
-            // Habits segment filters
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              physics: const ClampingScrollPhysics(),
-              child: Row(
-                children: [
-                  _buildSegmentPill(
-                    label: 'All',
-                    timeOfDay: null,
-                    isDark: isDark,
-                    surfaceRaised: surfaceRaised,
-                    textPrimary: textPrimary,
-                    textMuted: textMuted,
-                  ),
-                  const SizedBox(width: 8),
-                  _buildSegmentPill(
-                    label: 'Morning',
-                    timeOfDay: HabitTimeOfDay.morning,
-                    isDark: isDark,
-                    surfaceRaised: surfaceRaised,
-                    textPrimary: textPrimary,
-                    textMuted: textMuted,
-                  ),
-                  const SizedBox(width: 8),
-                  _buildSegmentPill(
-                    label: 'Noon',
-                    timeOfDay: HabitTimeOfDay.afternoon,
-                    isDark: isDark,
-                    surfaceRaised: surfaceRaised,
-                    textPrimary: textPrimary,
-                    textMuted: textMuted,
-                  ),
-                  const SizedBox(width: 8),
-                  _buildSegmentPill(
-                    label: 'Evening',
-                    timeOfDay: HabitTimeOfDay.evening,
-                    isDark: isDark,
-                    surfaceRaised: surfaceRaised,
-                    textPrimary: textPrimary,
-                    textMuted: textMuted,
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 14),
-
-            // Habits List (minHeight prevents page from shrinking when switching to empty time filter)
-            KeyedSubtree(
-              key: _tutHabitsKey,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 220),
-                child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-            if (pendingHabits.isNotEmpty) ...[
-              for (int i = 0; i < pendingHabits.length; i++) ...[
-                _buildDashboardHabitItem(
-                  key: ValueKey(pendingHabits[i].id),
-                  habit: pendingHabits[i],
-                  onToggle: () {
-                    final habit = pendingHabits[i];
-                    if (!habit.isCompletedToday) {
-                      FeedbackService.habitCompleted();
-                    }
-                    final result = ref
-                        .read(habitsProvider.notifier)
-                        .toggleHabit(habit.id);
-                    HabitToggleFeedback.afterToggle(
-                      context,
-                      ref,
-                      habitId: habit.id,
-                      result: result,
-                    );
-                  },
-                  textPrimary: textPrimary,
-                  textSecondary: textSecondary,
-                  borderSubtle: borderSubtle,
-                  isDark: isDark,
-                ),
-                if (i < pendingHabits.length - 1) const SizedBox(height: 8),
-              ],
-            ] else if (totalCount > 0 && pendingHabits.isEmpty) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 20,
-                  horizontal: 8,
-                ),
-                child: Center(
-                  child: Text(
-                    filteredCount == 0
-                        ? (_timeFilter == null
-                              ? 'No daily rituals set yet.'
-                              : 'No ${_timeFilter!.label.toLowerCase()} rituals set yet.')
-                        : (_timeFilter == null
-                              ? 'All daily rituals complete for today.'
-                              : 'All ${_timeFilter!.label.toLowerCase()} rituals completed.'),
-                    style: TextStyle(
-                      fontFamily: GameTextStyles.bodyFamily,
-                      fontSize: 13,
-                      fontStyle: FontStyle.italic,
-                      color: textSecondary,
+                      ],
                     ),
-                  ),
-                ),
-              ),
-            ] else if (totalCount == 0) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 24,
-                  horizontal: 16,
-                ),
-                child: Column(
-                  children: [
-                    const PawketsMascot(
-                      size: 68,
-                      mood: MascotMood.waving,
-                    ),
-                    const SizedBox(height: 12),
                     Text(
-                      'No Habits Yet',
-                      style: TextStyle(
-                        fontFamily: GameTextStyles.displayFamily,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        color: textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Create your first daily routine to begin growing together.',
-                      textAlign: TextAlign.center,
+                      '$completedCount of $totalCount completed',
                       style: TextStyle(
                         fontFamily: GameTextStyles.bodyFamily,
-                        fontSize: 13,
+                        fontSize: 12,
                         color: textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    ElevatedButton(
-                      onPressed: () {
-                        FeedbackService.lightTap();
-                        Navigator.push(
-                          context,
-                          GameTheme.smoothRoute(const CreateHabitPage()),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: GameTheme.primaryOf(isDark),
-                        foregroundColor: GameTheme.onPrimaryOf(isDark),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(
-                            GameRadius.pill,
-                          ),
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 10,
-                        ),
-                      ),
-                      child: const Text(
-                        'Add Habit',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-            ],
-
-            // ── Completed Today (Animated Collapsible Accordion) ──
-            if (completedHabits.isNotEmpty) ...[
-              const SizedBox(height: 18),
-              GestureDetector(
-                onTap: () {
+              IconButton(
+                icon: Icon(
+                  Icons.add_circle_outline_rounded,
+                  color: GameTheme.primaryOf(isDark),
+                  size: 22,
+                ),
+                tooltip: 'New Habit',
+                onPressed: () {
                   FeedbackService.lightTap();
-                  setState(() => _isCompletedExpanded = !_isCompletedExpanded);
+                  Navigator.push(
+                    context,
+                    GameTheme.smoothRoute(const CreateHabitPage()),
+                  );
                 },
-                behavior: HitTestBehavior.opaque,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Completed today (${completedHabits.length})',
-                        style: TextStyle(
-                          fontFamily: GameTextStyles.displayFamily,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: textPrimary,
-                        ),
-                      ),
-                      AnimatedRotation(
-                        turns: _isCompletedExpanded ? 0.5 : 0.0,
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOutCubic,
-                        child: Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          color: textSecondary,
-                          size: 22,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 6),
-              AnimatedSize(
-                duration: const Duration(milliseconds: 240),
-                curve: Curves.easeOutCubic,
-                alignment: Alignment.topCenter,
-                child: AnimatedOpacity(
-                  opacity: _isCompletedExpanded ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 180),
-                  child: _isCompletedExpanded
-                      ? Column(
-                          children: [
-                            for (int i = 0; i < completedHabits.length; i++) ...[
-                              _buildDashboardHabitItem(
-                                key: ValueKey(completedHabits[i].id),
-                                habit: completedHabits[i],
-                                onToggle: () {
-                                  final habit = completedHabits[i];
-                                  if (!habit.isCompletedToday) {
-                                    FeedbackService.habitCompleted();
-                                  }
-                                  final result = ref
-                                      .read(habitsProvider.notifier)
-                                      .toggleHabit(habit.id);
-                                  HabitToggleFeedback.afterToggle(
-                                    context,
-                                    ref,
-                                    habitId: habit.id,
-                                    result: result,
-                                  );
-                                },
-                                textPrimary: textPrimary,
-                                textSecondary: textSecondary,
-                                borderSubtle: borderSubtle,
-                                isDark: isDark,
-                              ),
-                              if (i < completedHabits.length - 1)
-                                const SizedBox(height: 8),
-                            ],
-                          ],
-                        )
-                      : const SizedBox.shrink(),
-                ),
               ),
             ],
+          ),
+
+          const SizedBox(height: 12),
+
+          if (_recoveryMessage != null) ...[
+            _buildRecoveryBanner(
+              textPrimary: textPrimary,
+              textSecondary: textSecondary,
+              surfaceRaised: surfaceRaised,
+              borderSubtle: borderSubtle,
+            ),
+            const SizedBox(height: 12),
+          ],
+
+          // Habits segment filters
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            physics: const ClampingScrollPhysics(),
+            child: Row(
+              children: [
+                _buildSegmentPill(
+                  label: 'All',
+                  timeOfDay: null,
+                  isDark: isDark,
+                  surfaceRaised: surfaceRaised,
+                  textPrimary: textPrimary,
+                  textMuted: textMuted,
+                ),
+                const SizedBox(width: 8),
+                _buildSegmentPill(
+                  label: 'Morning',
+                  timeOfDay: HabitTimeOfDay.morning,
+                  isDark: isDark,
+                  surfaceRaised: surfaceRaised,
+                  textPrimary: textPrimary,
+                  textMuted: textMuted,
+                ),
+                const SizedBox(width: 8),
+                _buildSegmentPill(
+                  label: 'Noon',
+                  timeOfDay: HabitTimeOfDay.afternoon,
+                  isDark: isDark,
+                  surfaceRaised: surfaceRaised,
+                  textPrimary: textPrimary,
+                  textMuted: textMuted,
+                ),
+                const SizedBox(width: 8),
+                _buildSegmentPill(
+                  label: 'Evening',
+                  timeOfDay: HabitTimeOfDay.evening,
+                  isDark: isDark,
+                  surfaceRaised: surfaceRaised,
+                  textPrimary: textPrimary,
+                  textMuted: textMuted,
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          // Habits List (minHeight prevents page from shrinking when switching to empty time filter)
+          KeyedSubtree(
+            key: _tutHabitsKey,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 220),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (pendingHabits.isNotEmpty) ...[
+                    for (int i = 0; i < pendingHabits.length; i++) ...[
+                      _buildDashboardHabitItem(
+                        key: ValueKey(pendingHabits[i].id),
+                        habit: pendingHabits[i],
+                        onToggle: () {
+                          final habit = pendingHabits[i];
+                          if (!habit.isCompletedToday) {
+                            FeedbackService.habitCompleted();
+                          }
+                          final result = ref
+                              .read(habitsProvider.notifier)
+                              .toggleHabit(habit.id);
+                          HabitToggleFeedback.afterToggle(
+                            context,
+                            ref,
+                            habitId: habit.id,
+                            result: result,
+                          );
+                        },
+                        textPrimary: textPrimary,
+                        textSecondary: textSecondary,
+                        borderSubtle: borderSubtle,
+                        isDark: isDark,
+                      ),
+                      if (i < pendingHabits.length - 1)
+                        const SizedBox(height: 8),
+                    ],
+                  ] else if (totalCount > 0 && pendingHabits.isEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 20,
+                        horizontal: 8,
+                      ),
+                      child: Center(
+                        child: Text(
+                          filteredCount == 0
+                              ? (_timeFilter == null
+                                    ? 'No daily rituals set yet.'
+                                    : 'No ${_timeFilter!.label.toLowerCase()} rituals set yet.')
+                              : (_timeFilter == null
+                                    ? 'All daily rituals complete for today.'
+                                    : 'All ${_timeFilter!.label.toLowerCase()} rituals completed.'),
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.bodyFamily,
+                            fontSize: 13,
+                            fontStyle: FontStyle.italic,
+                            color: textSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ] else if (totalCount == 0) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 24,
+                        horizontal: 16,
+                      ),
+                      child: Column(
+                        children: [
+                          const PawketsMascot(
+                            size: 68,
+                            mood: MascotMood.waving,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'No Habits Yet',
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.displayFamily,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                              color: textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Create your first daily routine to begin growing together.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.bodyFamily,
+                              fontSize: 13,
+                              color: textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          ElevatedButton(
+                            onPressed: () {
+                              FeedbackService.lightTap();
+                              Navigator.push(
+                                context,
+                                GameTheme.smoothRoute(const CreateHabitPage()),
+                              );
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: GameTheme.primaryOf(isDark),
+                              foregroundColor: GameTheme.onPrimaryOf(isDark),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  GameRadius.pill,
+                                ),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 10,
+                              ),
+                            ),
+                            child: const Text(
+                              'Add Habit',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+
+                  // ── Completed Today (Animated Collapsible Accordion) ──
+                  if (completedHabits.isNotEmpty) ...[
+                    const SizedBox(height: 18),
+                    GestureDetector(
+                      onTap: () {
+                        FeedbackService.lightTap();
+                        setState(
+                          () => _isCompletedExpanded = !_isCompletedExpanded,
+                        );
+                      },
+                      behavior: HitTestBehavior.opaque,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Completed today (${completedHabits.length})',
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.displayFamily,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: textPrimary,
+                              ),
+                            ),
+                            AnimatedRotation(
+                              turns: _isCompletedExpanded ? 0.5 : 0.0,
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOutCubic,
+                              child: Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                color: textSecondary,
+                                size: 22,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topCenter,
+                      child: AnimatedOpacity(
+                        opacity: _isCompletedExpanded ? 1.0 : 0.0,
+                        duration: const Duration(milliseconds: 180),
+                        child: _isCompletedExpanded
+                            ? Column(
+                                children: [
+                                  for (
+                                    int i = 0;
+                                    i < completedHabits.length;
+                                    i++
+                                  ) ...[
+                                    _buildDashboardHabitItem(
+                                      key: ValueKey(completedHabits[i].id),
+                                      habit: completedHabits[i],
+                                      onToggle: () {
+                                        final habit = completedHabits[i];
+                                        if (!habit.isCompletedToday) {
+                                          FeedbackService.habitCompleted();
+                                        }
+                                        final result = ref
+                                            .read(habitsProvider.notifier)
+                                            .toggleHabit(habit.id);
+                                        HabitToggleFeedback.afterToggle(
+                                          context,
+                                          ref,
+                                          habitId: habit.id,
+                                          result: result,
+                                        );
+                                      },
+                                      textPrimary: textPrimary,
+                                      textSecondary: textSecondary,
+                                      borderSubtle: borderSubtle,
+                                      isDark: isDark,
+                                    ),
+                                    if (i < completedHabits.length - 1)
+                                      const SizedBox(height: 8),
+                                  ],
+                                ],
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
           ),
-            const SizedBox(height: 68),
-          ],
-        ),
+          const SizedBox(height: 68),
+        ],
+      ),
     );
   }
 
@@ -1571,13 +1640,17 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
     );
     _scaleAnimation = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween<double>(begin: 0.8, end: 1.25)
-            .chain(CurveTween(curve: Curves.easeOut)),
+        tween: Tween<double>(
+          begin: 0.8,
+          end: 1.25,
+        ).chain(CurveTween(curve: Curves.easeOut)),
         weight: 45,
       ),
       TweenSequenceItem(
-        tween: Tween<double>(begin: 1.25, end: 1.0)
-            .chain(CurveTween(curve: Curves.elasticOut)),
+        tween: Tween<double>(
+          begin: 1.25,
+          end: 1.0,
+        ).chain(CurveTween(curve: Curves.elasticOut)),
         weight: 55,
       ),
     ]).animate(_bounceController);
@@ -1641,10 +1714,7 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
             decoration: BoxDecoration(
               color: cardBg,
               borderRadius: BorderRadius.circular(GameRadius.lg),
-              border: Border.all(
-                color: cardBorder,
-                width: 1.0,
-              ),
+              border: Border.all(color: cardBorder, width: 1.0),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
@@ -1657,10 +1727,7 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
                       final scale = _bounceController.isAnimating
                           ? _scaleAnimation.value
                           : (isDone ? 1.0 : 0.88);
-                      return Transform.scale(
-                        scale: scale,
-                        child: child,
-                      );
+                      return Transform.scale(scale: scale, child: child);
                     },
                     child: Container(
                       width: 28,
@@ -1672,7 +1739,7 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
                           color: isDone
                               ? checkColor
                               : GameTheme.textMutedOf(isDark)
-                                  .withValues(alpha: 0.55),
+                                    .withValues(alpha: 0.55),
                           width: 2.0,
                         ),
                       ),
@@ -1702,8 +1769,9 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
                             color: isDone
                                 ? titleColor.withValues(alpha: 0.65)
                                 : titleColor,
-                            decoration:
-                                isDone ? TextDecoration.lineThrough : null,
+                            decoration: isDone
+                                ? TextDecoration.lineThrough
+                                : null,
                             decorationColor: titleColor.withValues(alpha: 0.65),
                           ),
                         ),
@@ -1750,8 +1818,9 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
                               ),
                               decoration: BoxDecoration(
                                 color: GameTheme.amberFill(isDark),
-                                borderRadius:
-                                    BorderRadius.circular(GameRadius.pill),
+                                borderRadius: BorderRadius.circular(
+                                  GameRadius.pill,
+                                ),
                                 border: Border.all(
                                   color: GameTheme.amberBorder(isDark)
                                       .withValues(alpha: 0.5),
@@ -1813,11 +1882,17 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
                     ),
                   const SizedBox(width: 4),
                   IconButton(
-                    icon: PawketsIcon(type: PawketsIconType.edit, size: 18, color: widget.textSecondary.withValues(alpha: 0.65)),
+                    icon: PawketsIcon(
+                      type: PawketsIconType.edit,
+                      size: 18,
+                      color: widget.textSecondary.withValues(alpha: 0.65),
+                    ),
                     color: widget.textSecondary.withValues(alpha: 0.6),
                     padding: const EdgeInsets.all(10),
-                    constraints:
-                        const BoxConstraints(minWidth: 44, minHeight: 44),
+                    constraints: const BoxConstraints(
+                      minWidth: 44,
+                      minHeight: 44,
+                    ),
                     tooltip: 'Quick adjust',
                     onPressed: () {
                       FeedbackService.lightTap();
@@ -1835,10 +1910,6 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
 }
 
 // ── Adventure Status Widgets ────────────────────────────────────
-
-
-
-
 
 class _WoodlandStagePainter extends CustomPainter {
   final bool isDark;

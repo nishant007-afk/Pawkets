@@ -108,12 +108,18 @@ class _PetEvolutionDialogState extends State<PetEvolutionDialog>
         : GameTheme.surfaceBorder;
     final accentColor = isEvolution ? GameTheme.accentGold : GameTheme.primary;
 
+    final shortScreen = MediaQuery.of(context).size.height < 500;
+    final stageSize = shortScreen ? 120.0 : 180.0;
+
     return Center(
       child: Material(
         color: Colors.transparent,
         child: Container(
-          width: 324,
-          margin: const EdgeInsets.symmetric(horizontal: 24),
+          // maxWidth (not fixed 324) + tighter margin on narrow phones.
+          constraints: const BoxConstraints(maxWidth: 324),
+          margin: EdgeInsets.symmetric(
+            horizontal: MediaQuery.of(context).size.width < 360 ? 16 : 24,
+          ),
           padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
           decoration: BoxDecoration(
             color: surfaceColor,
@@ -130,7 +136,14 @@ class _PetEvolutionDialogState extends State<PetEvolutionDialog>
               ),
             ],
           ),
-          child: Column(
+          // Max-height + scroll so ~500dp of content doesn't overflow in
+          // landscape or split-screen.
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.85,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               // Badge Header
@@ -188,8 +201,8 @@ class _PetEvolutionDialogState extends State<PetEvolutionDialog>
 
               // Growth Circle - Clean & Simple
               SizedBox(
-                width: 180,
-                height: 180,
+                width: stageSize,
+                height: stageSize,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
@@ -201,8 +214,8 @@ class _PetEvolutionDialogState extends State<PetEvolutionDialog>
                           final t = _sparkleController.value;
                           final opacity = t < 0.5 ? t * 2 : (1 - t) * 2;
                           return Container(
-                            width: 170,
-                            height: 170,
+                            width: stageSize - 10,
+                            height: stageSize - 10,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
@@ -290,8 +303,9 @@ class _PetEvolutionDialogState extends State<PetEvolutionDialog>
               // Action Button
               SizedBox(
                 width: double.infinity,
-                height: 46,
-                child: ElevatedButton(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: GameTheme.primary,
                     foregroundColor: Colors.white,
@@ -313,8 +327,11 @@ class _PetEvolutionDialogState extends State<PetEvolutionDialog>
                     ),
                   ),
                 ),
+                ),
               ),
             ],
+          ),
+          ),
           ),
         ),
       ),
