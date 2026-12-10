@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_provider.dart';
-import '../../providers/pet_provider.dart';
 import '../../services/feedback_service.dart';
 import '../widgets/otp_digit_input.dart';
 import '../widgets/pawkets_icons.dart';

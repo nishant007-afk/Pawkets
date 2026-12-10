@@ -426,7 +426,7 @@ class StorageService {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       return UserProfile.fromJson(decoded);
     } catch (e) {
-      debugPrint('Profile data unreadable for ${_currentProfileKey}: $e');
+      debugPrint('Profile data unreadable for $_currentProfileKey: $e');
       _quarantineCorrupt(_currentProfileKey, raw);
       return const UserProfile(
         id: 'user_local_1',

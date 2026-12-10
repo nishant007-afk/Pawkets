@@ -97,6 +97,15 @@ class Pet {
   final DateTime? adventureStartedAt;
   final List<String> ownedCosmetics;
 
+  /// Player-chosen worn accessory (an adventure cosmetic id such as
+  /// `moss_hat`), picked during onboarding. Null = none worn.
+  final String? equippedAccessoryId;
+
+  /// Player-chosen accessory tint as an ARGB int. Null = the accessory's
+  /// natural color. Both fields are additive: saves written before this
+  /// feature simply lack the keys and load as null (today's look).
+  final int? accentColorValue;
+
   const Pet({
     required this.id,
     required this.name,
@@ -112,6 +121,8 @@ class Pet {
     this.lastDiscovery,
     this.adventureStartedAt,
     this.ownedCosmetics = const [],
+    this.equippedAccessoryId,
+    this.accentColorValue,
   });
 
   int get requiredXpForNextLevel => GameConstants.xpForLevel(level);
@@ -158,6 +169,10 @@ class Pet {
     DateTime? adventureStartedAt,
     bool clearAdventureStartedAt = false,
     List<String>? ownedCosmetics,
+    String? equippedAccessoryId,
+    bool clearEquippedAccessory = false,
+    int? accentColorValue,
+    bool clearAccentColor = false,
   }) {
     return Pet(
       id: id ?? this.id,
@@ -178,6 +193,12 @@ class Pet {
           ? null
           : (adventureStartedAt ?? this.adventureStartedAt),
       ownedCosmetics: ownedCosmetics ?? this.ownedCosmetics,
+      equippedAccessoryId: clearEquippedAccessory
+          ? null
+          : (equippedAccessoryId ?? this.equippedAccessoryId),
+      accentColorValue: clearAccentColor
+          ? null
+          : (accentColorValue ?? this.accentColorValue),
     );
   }
 
@@ -197,6 +218,8 @@ class Pet {
       'lastDiscovery': lastDiscovery?.id,
       'adventureStartedAt': adventureStartedAt?.toIso8601String(),
       'ownedCosmetics': ownedCosmetics,
+      'equippedAccessoryId': equippedAccessoryId,
+      'accentColorValue': accentColorValue,
     };
   }
 
@@ -229,11 +252,16 @@ class Pet {
       adventureStartedAt: json['adventureStartedAt'] != null
           ? DateTime.tryParse(json['adventureStartedAt'] as String)
           : null,
+      // toSet() dedupes repeat adventure finds recorded by older saves
+      // (first occurrence wins, order preserved).
       ownedCosmetics:
           (json['ownedCosmetics'] as List<dynamic>?)
               ?.map((e) => e.toString())
+              .toSet()
               .toList() ??
           [],
+      equippedAccessoryId: json['equippedAccessoryId'] as String?,
+      accentColorValue: (json['accentColorValue'] as num?)?.toInt(),
     );
   }
 }

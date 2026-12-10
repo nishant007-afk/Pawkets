@@ -444,6 +444,10 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
     });
     _notesController = TextEditingController();
     _chosenFrequency = widget.initialFrequency;
+    // A non-default seed (e.g. Monthly from the Habits tab) counts as a
+    // deliberate choice: the title parser must not override it.
+    _manuallySelectedFrequency =
+        widget.initialFrequency != HabitFrequency.daily;
   }
 
   @override
@@ -1137,7 +1141,10 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                                     behavior: HitTestBehavior.opaque,
                                     onTap: () {
                                       FeedbackService.lightTap();
-                                      setState(() => _chosenFrequency = entry.$1);
+                                      setState(() {
+                                        _chosenFrequency = entry.$1;
+                                        _manuallySelectedFrequency = true;
+                                      });
                                     },
                                     child: Container(
                                       height: 36,
@@ -1319,7 +1326,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                     ),
                     Switch.adaptive(
                       value: _hasReminder,
-                      activeColor: primaryCol,
+                      activeThumbColor: primaryCol,
                       onChanged: (val) {
                         FeedbackService.lightTap();
                         setState(() => _hasReminder = val);

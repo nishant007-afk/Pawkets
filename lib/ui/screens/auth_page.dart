@@ -808,7 +808,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
                                 Stack(
                               alignment: Alignment.topCenter,
                               children: [
-                                if (currentChild != null) currentChild,
+                                ?currentChild,
                               ],
                             ),
                             transitionBuilder: (child, animation) =>
