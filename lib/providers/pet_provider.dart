@@ -276,6 +276,40 @@ class PetNotifier extends Notifier<Pet> {
     ref.read(storageServiceProvider).savePet(state);
   }
 
+  /// Cosmetic ids the painter can actually draw. Adventure finds with
+  /// these ids are worn immediately on claim (see [claimDiscovery]).
+  static const drawableAccessories = {
+    'moss_hat',
+    'starry_scarf',
+    'flower_crown',
+    'feather_badge',
+  };
+
+  /// Equips an owned accessory, or unequips with null. Unowned ids are
+  /// ignored so the wardrobe can never conjure items not yet found.
+  void equipAccessory(String? accessoryId) {
+    if (accessoryId != null &&
+        !state.ownedCosmetics.contains(accessoryId)) {
+      return;
+    }
+    if (state.equippedAccessoryId == accessoryId) return;
+    state = state.copyWith(
+      equippedAccessoryId: accessoryId,
+      clearEquippedAccessory: accessoryId == null,
+    );
+    ref.read(storageServiceProvider).savePet(state);
+  }
+
+  /// Sets (or clears, with null) the accessory tint.
+  void setAccentColor(int? accentColorValue) {
+    if (state.accentColorValue == accentColorValue) return;
+    state = state.copyWith(
+      accentColorValue: accentColorValue,
+      clearAccentColor: accentColorValue == null,
+    );
+    ref.read(storageServiceProvider).savePet(state);
+  }
+
   AdventureDiscovery? claimDiscovery() {
     if (state.adventureStatus != AdventureStatus.exploring) return null;
     if (state.adventureStartedAt == null) return null;
@@ -286,8 +320,11 @@ class PetNotifier extends Notifier<Pet> {
     }
 
     final discovery = AdventureService.getDiscovery();
-    final updatedCosmetics = discovery.type == AdventureDiscoveryType.cosmetic
-        ? [...state.ownedCosmetics, discovery.id]
+    final isCosmetic = discovery.type == AdventureDiscoveryType.cosmetic;
+    final updatedCosmetics = isCosmetic
+        ? (state.ownedCosmetics.contains(discovery.id)
+              ? state.ownedCosmetics
+              : [...state.ownedCosmetics, discovery.id])
         : state.ownedCosmetics;
 
     state = state.copyWith(
@@ -295,6 +332,12 @@ class PetNotifier extends Notifier<Pet> {
       lastDiscovery: discovery,
       adventureEnergy: 0,
       ownedCosmetics: updatedCosmetics,
+      // A drawable find is worn right away so the homecoming shows it;
+      // the wardrobe can swap it later.
+      equippedAccessoryId: isCosmetic &&
+              drawableAccessories.contains(discovery.id)
+          ? discovery.id
+          : state.equippedAccessoryId,
     );
     ref.read(storageServiceProvider).savePet(state);
     return discovery;

@@ -8,7 +8,20 @@ class PetFaceAvatar extends StatelessWidget {
   final PetSpecies species;
   final double size;
 
-  const PetFaceAvatar({super.key, required this.species, this.size = 44});
+  /// Worn accessory forwarded to the painter so small avatars (profile,
+  /// species picker) show the same style as the full pet. Null = none.
+  final String? accessoryId;
+
+  /// Accessory tint as ARGB int. Null uses the accessory's natural color.
+  final int? accentColorValue;
+
+  const PetFaceAvatar({
+    super.key,
+    required this.species,
+    this.size = 44,
+    this.accessoryId,
+    this.accentColorValue,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +48,8 @@ class PetFaceAvatar extends StatelessWidget {
               isBlinking: false,
               isFeeding: false,
               isEvolving: false,
+              accessoryId: accessoryId,
+              accentColorValue: accentColorValue,
             ),
           ),
         ),

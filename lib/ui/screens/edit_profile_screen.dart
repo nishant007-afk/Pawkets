@@ -27,6 +27,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   late PetSpecies _selectedSpecies;
   late int _selectedGoal;
 
+  /// The pet's current style, shown on the species-picker previews so a
+  /// species switch previews the look that will carry over.
+  late final String? _petAccessoryId;
+  late final int? _petAccentColorValue;
+
   static const _companionOptions = [
     _CompanionSpeciesOption('Red Panda', PetSpecies.redPanda),
     _CompanionSpeciesOption('Forest Fox', PetSpecies.forestFox),
@@ -63,6 +68,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         UserAvatarBadge.presets.first.id;
     _selectedSpecies = pet.species;
     _selectedGoal = profile.dailyRitualGoal;
+    _petAccessoryId = pet.equippedAccessoryId;
+    _petAccentColorValue = pet.accentColorValue;
   }
 
   @override
@@ -388,6 +395,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                   PetFaceAvatar(
                                     species: comp.species,
                                     size: 38,
+                                    accessoryId: _petAccessoryId,
+                                    accentColorValue: _petAccentColorValue,
                                   ),
                                   const SizedBox(height: 6),
                                   Text(

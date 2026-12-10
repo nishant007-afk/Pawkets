@@ -5,7 +5,6 @@ import '../../core/theme/game_theme.dart';
 import '../../models/shop_item.dart';
 import '../../models/user_profile.dart';
 import '../../providers/app_providers.dart';
-import '../../providers/pet_provider.dart';
 import '../../services/ad_service.dart';
 import '../../services/feedback_service.dart';
 import '../widgets/user_avatar_badge.dart';
@@ -44,7 +43,7 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
     _isProcessingAction = true;
     FeedbackService.lightTap();
     AdService.showRewardedAd(
-      onRewardEarned: (_, __) {
+      onRewardEarned: (_, _) {
         _isProcessingAction = false;
         if (!mounted) return;
         if (item.id == 'reward_treat_box') {

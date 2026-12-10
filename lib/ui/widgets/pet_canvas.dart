@@ -206,6 +206,8 @@ class _PetCanvasState extends State<PetCanvas> with TickerProviderStateMixin {
                             isFeeding: widget.isFeeding,
                             isEvolving: widget.isEvolving,
                             mood: widget.dailyCompletionRate,
+                            accessoryId: widget.pet.equippedAccessoryId,
+                            accentColorValue: widget.pet.accentColorValue,
                           ),
                         ),
                       ),

@@ -36,7 +36,7 @@ class AvatarGalleryScreen extends ConsumerWidget {
     final profile = ref.read(profileProvider);
     if (item.adLocked) {
       AdService.showRewardedAd(
-        onRewardEarned: (_, __) {
+        onRewardEarned: (_, _) {
           if (!context.mounted) return;
           ref.read(profileProvider.notifier).unlockWithAd(item.id);
           FeedbackService.levelUp();

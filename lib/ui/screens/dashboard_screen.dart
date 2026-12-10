@@ -174,8 +174,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   void _maybeShowTutorialOverlay(String petName) {
     if (_tutorialOverlay != null ||
         _isModalQueueBusy ||
-        ModalRoute.of(context)?.isCurrent != true)
+        ModalRoute.of(context)?.isCurrent != true) {
       return;
+    }
     final overlay = Overlay.of(context, rootOverlay: true);
     _tutorialOverlay = OverlayEntry(
       builder: (_) => PipSpotlightTutorial(
@@ -298,11 +299,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             _recoveryMessage = shields > 0
                 ? 'Yesterday slipped. A shield can bring ${h.title}\'s streak back.'
                 : 'Yesterday slipped. ${h.title} starts fresh today - no pressure.';
-            if (shields <= 0)
+            if (shields <= 0) {
               StreakExperimentService.recordStreakLost(
                 storage.prefs,
                 yesterdayKey,
               );
+            }
           });
         }
         return;
@@ -1114,13 +1116,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                     color: textMuted,
                                   ),
                                   const SizedBox(width: 8),
-                                  Text(
-                                    'No treats stored · Complete a habit',
-                                    style: TextStyle(
-                                      fontFamily: GameTextStyles.bodyFamily,
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: textMuted,
+                                  Flexible(
+                                    child: Text(
+                                      'No treats stored · Complete a habit',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontFamily: GameTextStyles.bodyFamily,
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: textMuted,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -1778,13 +1784,17 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
                         const SizedBox(height: 2),
                         Row(
                           children: [
-                            Text(
-                              habit.category.name,
-                              style: TextStyle(
-                                fontFamily: GameTextStyles.bodyFamily,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: widget.textSecondary,
+                            Flexible(
+                              child: Text(
+                                habit.category.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: GameTextStyles.bodyFamily,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                  color: widget.textSecondary,
+                                ),
                               ),
                             ),
                             Text(

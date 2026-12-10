@@ -107,8 +107,9 @@ class ProfileNotifier extends Notifier<UserProfile> {
   }) {
     if (cost <= 0 || state.dewdrops < cost) return false;
     if (!isConsumable && state.unlockedShopIds.contains(itemId)) return false;
-    if (itemId == 'perk_streak_shield' && state.streakShields >= 5)
+    if (itemId == 'perk_streak_shield' && state.streakShields >= 5) {
       return false;
+    }
 
     final nextIds = isConsumable
         ? state.unlockedShopIds

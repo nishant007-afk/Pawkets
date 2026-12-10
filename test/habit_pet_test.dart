@@ -770,6 +770,95 @@ void main() {
     );
 
     testWidgets(
+      'CreateHabitPage keeps a manually picked frequency when the title '
+      'text parses to a different one',
+      (tester) async {
+        tester.view.physicalSize = const Size(400, 1100);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final storageService = StorageService(prefs);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              storageServiceProvider.overrideWithValue(storageService),
+            ],
+            child: const MaterialApp(home: CreateHabitPage()),
+          ),
+        );
+        await tester.pump();
+
+        // Pick Monthly by hand first.
+        await tester.ensureVisible(find.text('Monthly'));
+        await tester.tap(find.text('Monthly'));
+        await tester.pump();
+
+        // A title the parser reads as daily must not override the
+        // manual Monthly choice.
+        await tester.enterText(
+          find.byType(TextField).first,
+          'Read every day',
+        );
+        await tester.pump();
+
+        final saveBtn = find.text('Create Habit');
+        await tester.ensureVisible(saveBtn);
+        await tester.tap(saveBtn);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        final habits = storageService.loadHabits();
+        expect(habits, hasLength(1));
+        expect(habits.single.frequency, HabitFrequency.monthly);
+      },
+    );
+
+    testWidgets(
+      'CreateHabitPage keeps a seeded non-daily frequency when the title '
+      'text parses to daily',
+      (tester) async {
+        tester.view.physicalSize = const Size(400, 1100);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final storageService = StorageService(prefs);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              storageServiceProvider.overrideWithValue(storageService),
+            ],
+            child: MaterialApp(
+              home: CreateHabitPage(initialFrequency: HabitFrequency.monthly),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        await tester.enterText(
+          find.byType(TextField).first,
+          'Read every day',
+        );
+        await tester.pump();
+
+        final saveBtn = find.text('Create Habit');
+        await tester.ensureVisible(saveBtn);
+        await tester.tap(saveBtn);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        final habits = storageService.loadHabits();
+        expect(habits, hasLength(1));
+        expect(habits.single.frequency, HabitFrequency.monthly);
+      },
+    );
+
+    testWidgets(
       'AuthPage renders Log In and Create Account buttons without spinning loader blocking',
       skip: true,
       (tester) async {

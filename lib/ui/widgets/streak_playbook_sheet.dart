@@ -111,7 +111,7 @@ class _StreakPlaybookSheetState extends ConsumerState<StreakPlaybookSheet> {
 
     setState(() => _isProcessingAction = true);
     AdService.showRewardedAd(
-      onRewardEarned: (_, __) async {
+      onRewardEarned: (_, _) async {
         if (!mounted) return;
         await storage.incrementDailyAdShieldCount(todayKey);
         ref.read(profileProvider.notifier).addStreakShield(1);

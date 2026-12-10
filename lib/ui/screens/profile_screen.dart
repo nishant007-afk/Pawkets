@@ -278,7 +278,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       children: [
                         Row(
                           children: [
-                            PetFaceAvatar(species: pet.species, size: 48),
+                            PetFaceAvatar(
+                              species: pet.species,
+                              size: 48,
+                              accessoryId: pet.equippedAccessoryId,
+                              accentColorValue: pet.accentColorValue,
+                            ),
                             const SizedBox(width: 14),
                             Expanded(
                               child: Column(

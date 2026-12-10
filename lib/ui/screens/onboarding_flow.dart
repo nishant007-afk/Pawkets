@@ -8,7 +8,7 @@ import '../../models/pet.dart';
 import '../../providers/app_providers.dart';
 import '../../services/feedback_service.dart';
 import '../widgets/pawkets_mascot.dart';
-import '../widgets/pet_face_avatar.dart';
+import '../widgets/pet_canvas.dart'; // also exports PetFaceAvatar
 import '../widgets/tactile_widgets.dart';
 import 'auth_page.dart';
 import 'main_navigation_screen.dart';
@@ -27,6 +27,26 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   PetSpecies _selectedSpecies = PetSpecies.redPanda;
   late final TextEditingController _petNameCtl;
 
+  // Style choices made on the naming step. Null accessory = none worn;
+  // null accent = the accessory's natural color.
+  String? _selectedAccessoryId;
+  int? _selectedAccentValue;
+
+  static const List<(String?, String)> _accessoryOptions = [
+    (null, 'None'),
+    ('moss_hat', 'Moss Hat'),
+    ('starry_scarf', 'Starry Scarf'),
+    ('flower_crown', 'Flower Crown'),
+  ];
+
+  static const List<(String, int?)> _accentOptions = [
+    ('Natural', null),
+    ('Sage', 0xFF5D926C),
+    ('Berry', 0xFFC95B8F),
+    ('Amber', 0xFFD97706),
+    ('Sky', 0xFF3B8EA5),
+    ('Terracotta', 0xFFC45D3E),
+  ];
 
   final Set<String> _selectedHabits = {
     'Hydration',
@@ -150,6 +170,26 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     }
   }
 
+  /// Hatchling-stage preview so the style choices are visible during
+  /// setup (the real companion starts as a level-1 egg).
+  Pet _previewPet() {
+    final companion = _companionList.firstWhere(
+      (c) => c.species == _selectedSpecies,
+    );
+    final displayName = _petNameCtl.text.trim().isNotEmpty
+        ? _petNameCtl.text.trim()
+        : companion.defaultName;
+    return Pet(
+      id: 'onboarding_preview',
+      name: displayName,
+      species: _selectedSpecies,
+      level: 2,
+      stage: 2,
+      equippedAccessoryId: _selectedAccessoryId,
+      accentColorValue: _selectedAccentValue,
+    );
+  }
+
   void _finishOnboarding() {
     FeedbackService.levelUp();
     final storage = ref.read(storageServiceProvider);
@@ -158,7 +198,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         ? _petNameCtl.text.trim()
         : 'Luna';
 
-    // 1. Initialize newly created companion at Level 1 (Egg stage, 0 XP)
+    // 1. Initialize newly created companion at Level 1 (Egg stage, 0 XP),
+    // wearing the style choices made during setup.
     final freshPet = Pet(
       id: 'pet_user',
       name: petDisplayName,
@@ -168,6 +209,15 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       availableFoodXp: 0,
       happiness: 1.0,
       stage: 1,
+      equippedAccessoryId: _selectedAccessoryId,
+      // A tint chosen without an accessory would be invisible and could
+      // not be cleared later, so never persist an orphan accent.
+      accentColorValue: _selectedAccessoryId == null
+          ? null
+          : _selectedAccentValue,
+      ownedCosmetics: _selectedAccessoryId == null
+          ? const []
+          : [_selectedAccessoryId!],
     );
     storage.savePet(freshPet);
     ref.read(petProvider.notifier).reload(freshPet);
@@ -221,8 +271,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     Navigator.of(context).pushAndRemoveUntil(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 220),
-        pageBuilder: (_, __, ___) => const MainNavigationScreen(initialIndex: 0),
-        transitionsBuilder: (_, anim, __, child) =>
+        pageBuilder: (_, _, _) => const MainNavigationScreen(initialIndex: 0),
+        transitionsBuilder: (_, anim, _, child) =>
             FadeTransition(opacity: anim, child: child),
       ),
       (route) => false,
@@ -345,7 +395,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                         alignment: Alignment.topCenter,
                         children: [
                           ...previousChildren,
-                          if (currentChild != null) currentChild,
+                          ?currentChild,
                         ],
                       ),
                       transitionBuilder: (child, anim) {
@@ -539,7 +589,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           child: ListView.separated(
             physics: const ClampingScrollPhysics(),
             itemCount: _companionList.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
             itemBuilder: (context, i) {
               final comp = _companionList[i];
               final isSelected = _selectedSpecies == comp.species;
@@ -597,7 +647,12 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                           ),
                         ),
                         child: Center(
-                          child: PetFaceAvatar(species: comp.species, size: 44),
+                          child: PetFaceAvatar(
+                            species: comp.species,
+                            size: 44,
+                            accessoryId: _selectedAccessoryId,
+                            accentColorValue: _selectedAccentValue,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 13),
@@ -675,24 +730,17 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           Center(
             child: Column(
               children: [
-                Container(
-                  width: 92,
-                  height: 92,
-                  decoration: BoxDecoration(
-                    color: GameTheme.surfaceElevatedOf(_isDark),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: primaryCol.withValues(alpha: 0.4),
-                      width: 1.4,
+                // Live hatchling preview: every choice below updates this
+                // pet immediately, and PetCanvas is tappable, so saying
+                // hello is the first bit of care they receive.
+                PetCanvas(
+                  pet: _previewPet(),
+                  size: 168,
+                  showAmbientGlow: false,
                     ),
-                  ),
-                  child: Center(
-                    child: PetFaceAvatar(species: _selectedSpecies, size: 74),
-                  ),
-                ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
                 Text(
-                  'Starts as a Level 1 Egg',
+                  'Starts as a Level 1 Egg · Tap to say hello',
                   style: TextStyle(
                     fontFamily: GameTextStyles.bodyFamily,
                     fontSize: 12,
@@ -817,6 +865,150 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
               );
             }).toList(),
           ),
+
+          const SizedBox(height: 22),
+
+          // Accessory: the free starter style piece (the rest of the
+          // cosmetic catalog stays adventure loot, as before).
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Accessory',
+              style: TextStyle(
+                fontFamily: GameTextStyles.bodyFamily,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: textPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (accessoryId, label) in _accessoryOptions)
+                GestureDetector(
+                  onTap: () {
+                    FeedbackService.lightTap();
+                    setState(() => _selectedAccessoryId = accessoryId);
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    constraints: const BoxConstraints(minHeight: 48),
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _selectedAccessoryId == accessoryId
+                          ? primaryCol
+                          : GameTheme.surfaceElevatedOf(_isDark),
+                      borderRadius: BorderRadius.circular(GameRadius.pill),
+                      border: Border.all(
+                        color: _selectedAccessoryId == accessoryId
+                            ? primaryCol
+                            : borderSubtle,
+                        width: 1.0,
+                      ),
+                    ),
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        fontFamily: GameTextStyles.bodyFamily,
+                        fontSize: 12.5,
+                        fontWeight: _selectedAccessoryId == accessoryId
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                        color: _selectedAccessoryId == accessoryId
+                            ? GameTheme.onPrimaryOf(_isDark)
+                            : textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+
+          const SizedBox(height: 18),
+
+          // Accessory accent color. "Natural" keeps the piece's own
+          // color; anything else tints it (stored only if chosen).
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Accessory Color',
+              style: TextStyle(
+                fontFamily: GameTextStyles.bodyFamily,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: textPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (final (label, value) in _accentOptions)
+                GestureDetector(
+                  onTap: () {
+                    FeedbackService.lightTap();
+                    setState(() => _selectedAccentValue = value);
+                  },
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AnimatedScale(
+                        scale: _selectedAccentValue == value ? 1.08 : 1.0,
+                        duration: const Duration(milliseconds: 180),
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: value != null
+                                ? Color(value)
+                                : GameTheme.surfaceElevatedOf(_isDark),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: _selectedAccentValue == value
+                                  ? primaryCol
+                                  : borderSubtle,
+                              width: _selectedAccentValue == value ? 2.5 : 1.0,
+                            ),
+                          ),
+                          child: _selectedAccentValue == value
+                              ? Icon(
+                                  Icons.check_rounded,
+                                  size: 19,
+                                  color: value == null
+                                      ? primaryCol
+                                      : Colors.white,
+                                )
+                              : null,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.bodyFamily,
+                          fontSize: 10.5,
+                          fontWeight: _selectedAccentValue == value
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: _selectedAccentValue == value
+                              ? textPrimary
+                              : textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -869,7 +1061,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
             physics: const ClampingScrollPhysics(),
             padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
             itemCount: _starterHabitList.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
             itemBuilder: (context, i) {
               final habit = _starterHabitList[i];
               final isChecked = _selectedHabits.contains(habit.id);
