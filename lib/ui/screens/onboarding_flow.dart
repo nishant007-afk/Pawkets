@@ -10,6 +10,7 @@ import '../../services/feedback_service.dart';
 import '../widgets/pawkets_mascot.dart';
 import '../widgets/pet_canvas.dart'; // also exports PetFaceAvatar
 import '../widgets/tactile_widgets.dart';
+import '../widgets/typewriter_text.dart';
 import 'auth_page.dart';
 import 'main_navigation_screen.dart';
 
@@ -514,19 +515,16 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           ),
         ),
         const SizedBox(height: 22),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          child: Text(
-            heading,
-            key: ValueKey(heading),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: GameTextStyles.displayFamily,
-              fontSize: 28,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.5,
-              color: textPrimary,
-            ),
+        TypewriterText(
+          heading,
+          key: ValueKey(heading),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: GameTextStyles.displayFamily,
+            fontSize: 28,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+            color: textPrimary,
           ),
         ),
         const SizedBox(height: 10),

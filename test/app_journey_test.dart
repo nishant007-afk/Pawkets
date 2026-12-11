@@ -11,6 +11,7 @@ import 'package:habit_pet/ui/screens/onboarding_flow.dart';
 import 'package:habit_pet/ui/screens/pet_garden_screen.dart';
 import 'package:habit_pet/ui/widgets/pet_canvas.dart';
 import 'package:habit_pet/ui/widgets/tactile_widgets.dart';
+import 'package:habit_pet/ui/widgets/typewriter_text.dart';
 
 /// End-to-end journey through the real screens, in-process (no emulator):
 /// onboarding with pet styling -> dashboard -> Pet Garden wardrobe ->
@@ -208,5 +209,53 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(tester.getSize(find.byType(TactileButton)).width, 300);
+  });
+
+  group('TypewriterText', () {
+    testWidgets('reveals progressively, then renders the full plain text', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: TypewriterText('Hello Pip!'))),
+      );
+      await tester.pump();
+      // Still typing: the plain full text is not there yet.
+      expect(find.text('Hello Pip!'), findsNothing);
+
+      // 10 chars x 32ms = 320ms to complete.
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Hello Pip!'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('tapping while typing completes the text', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: TypewriterText('Alright, ready when you are!')),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Alright, ready when you are!'), findsNothing);
+
+      await tester.tap(find.byType(TypewriterText));
+      await tester.pump();
+      expect(find.text('Alright, ready when you are!'), findsOneWidget);
+    });
+
+    testWidgets('reduced motion shows the full text immediately', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: child!,
+          ),
+          home: const Scaffold(body: TypewriterText('Hey, I\'m Pip!')),
+        ),
+      );
+      await tester.pump();
+      expect(find.text("Hey, I'm Pip!"), findsOneWidget);
+    });
   });
 }

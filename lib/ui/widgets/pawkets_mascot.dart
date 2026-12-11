@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/theme/game_theme.dart';
+import 'typewriter_text.dart';
 
 enum MascotMood { calm, waving, curious, happy, cheering, sleepy }
 
@@ -180,21 +181,15 @@ class MascotGuideBanner extends StatelessWidget {
                 ),
               ],
             ),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 160),
-              switchInCurve: Curves.easeOutCubic,
-              layoutBuilder: (currentChild, _) =>
-                  currentChild ?? const SizedBox.shrink(),
-              child: Text(
-                message,
-                key: ValueKey(message),
-                style: TextStyle(
-                  fontFamily: GameTextStyles.bodyFamily,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  height: 1.38,
-                  color: tp,
-                ),
+            child: TypewriterText(
+              message,
+              key: ValueKey(message),
+              style: TextStyle(
+                fontFamily: GameTextStyles.bodyFamily,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                height: 1.38,
+                color: tp,
               ),
             ),
           ),
