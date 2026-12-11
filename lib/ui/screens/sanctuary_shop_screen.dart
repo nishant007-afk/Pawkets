@@ -333,6 +333,10 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
   }) {
     final isUnlocked =
         !item.isConsumable && profile.isShopItemUnlocked(item.id);
+    // Shorten the ad button label at large text scales so the row's
+    // minimum width stays within narrow screens (icon keeps it clear).
+    final shortAdLabel =
+        MediaQuery.textScalerOf(context).scale(16) / 16 >= 1.4;
     final isEquipped =
         item.avatarPresetId != null &&
         profile.avatarPreset == item.avatarPresetId;
@@ -360,6 +364,8 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
               children: [
                 Text(
                   item.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: GameTextStyles.bodyFamily,
                     fontSize: 15,
@@ -433,7 +439,7 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
                 color: GameTheme.amberText(isDark),
               ),
               label: Text(
-                'Watch Ad',
+                shortAdLabel ? 'Ad' : 'Watch Ad',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,

@@ -4,7 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'dart:convert';
+
 import 'package:habit_pet/core/constants/game_constants.dart';
+import 'package:habit_pet/models/user_profile.dart';
+import 'package:habit_pet/services/adventure_service.dart';
+import 'package:habit_pet/services/backup_codec.dart';
+import 'package:habit_pet/ui/dialogs/adventure_discovery_dialog.dart';
+import 'package:habit_pet/ui/screens/auth_page.dart';
+import 'package:habit_pet/ui/screens/edit_profile_screen.dart';
+import 'package:habit_pet/ui/screens/habits_screen.dart';
+import 'package:habit_pet/ui/screens/profile_screen.dart';
+import 'package:habit_pet/ui/screens/sanctuary_shop_screen.dart';
+import 'package:habit_pet/ui/screens/settings_screen.dart';
 import 'package:habit_pet/core/theme/game_theme.dart';
 import 'package:habit_pet/models/habit.dart';
 import 'package:habit_pet/models/pet.dart';
@@ -43,26 +55,36 @@ void main() {
     );
   }
 
-  Pet seedPet() => const Pet(
+  Pet seedPet({
+    AdventureStatus? adventureStatus,
+    DateTime? adventureStartedAt,
+  }) => Pet(
     id: 'pet_user',
     name: 'Pippa',
     species: PetSpecies.redPanda,
     level: 3,
     stage: 2,
-    ownedCosmetics: ['starry_scarf'],
+    adventureStatus: adventureStatus ?? AdventureStatus.idle,
+    adventureStartedAt: adventureStartedAt,
+    ownedCosmetics: const ['starry_scarf'],
     equippedAccessoryId: 'starry_scarf',
     accentColorValue: 0xFFC95B8F,
   );
 
-  Future<StorageService> seedStorage(List<Habit> habits) async {
+  Future<StorageService> seedStorage(
+    List<Habit> habits, {
+    Pet? pet,
+    UserProfile? profile,
+  }) async {
     SharedPreferences.setMockInitialValues({
       'hp_seen_tutorial_v1': true,
       'hp_selected_starter_pet_guest_v5': true,
     });
     final prefs = await SharedPreferences.getInstance();
     final storage = StorageService(prefs);
-    await storage.savePet(seedPet());
+    await storage.savePet(pet ?? seedPet());
     await storage.saveHabits(habits);
+    if (profile != null) await storage.saveProfile(profile);
     return storage;
   }
 
@@ -316,6 +338,367 @@ void main() {
       await tester.tap(egg);
       await pumpSteps(tester, 3);
       expectNoErrors(tester, 'egg stage preview');
+    }
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('user claims a returned pet\'s adventure discovery', (
+    tester,
+  ) async {
+    final storage = await seedStorage(
+      [habit('h1', 'Mindful Hydration')],
+      pet: seedPet(
+        adventureStatus: AdventureStatus.exploring,
+        adventureStartedAt: DateTime.now().subtract(
+          const Duration(hours: 7),
+        ),
+      ),
+    );
+    await pumpDashboard(tester, storage);
+    expectNoErrors(tester, 'dashboard with returned pet');
+
+    final claim = find.textContaining('Claim discovery');
+    expect(claim, findsOneWidget);
+    await tester.ensureVisible(claim);
+    await tester.tap(claim);
+    await pumpSteps(tester, 5);
+    expect(find.byType(AdventureDiscoveryDialog), findsOneWidget);
+    expectNoErrors(tester, 'discovery dialog');
+
+    await tester.tap(find.text('Nice!'));
+    await pumpSteps(tester, 3);
+    expect(storage.loadPet().adventureStatus, AdventureStatus.idle);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('user sees exploring status while the pet is away', (
+    tester,
+  ) async {
+    final storage = await seedStorage(
+      [habit('h1', 'Mindful Hydration')],
+      pet: seedPet(
+        adventureStatus: AdventureStatus.exploring,
+        adventureStartedAt: DateTime.now().subtract(
+          const Duration(hours: 2),
+        ),
+      ),
+    );
+    await pumpDashboard(tester, storage);
+    expect(find.textContaining('is exploring'), findsOneWidget);
+    expect(find.textContaining('Claim discovery'), findsNothing);
+    expectNoErrors(tester, 'exploring status');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('user buys a streak shield with dewdrops in the shop', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final storage = await seedStorage(
+      [habit('h1', 'Mindful Hydration')],
+      profile: const UserProfile(
+        id: 'user_local_1',
+        username: 'Pathfinder',
+        dewdrops: 200,
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+        child: MaterialApp(
+          theme: GameTheme.lightTheme,
+          home: SanctuaryShopScreen(isTab: true),
+        ),
+      ),
+    );
+    await pumpSteps(tester, 4);
+    expectNoErrors(tester, 'shop open');
+
+    final buy = find.widgetWithText(TextButton, '50').first;
+    await tester.ensureVisible(buy);
+    await tester.tap(buy);
+    await pumpSteps(tester, 3);
+    await tester.pump(const Duration(milliseconds: 500));
+    expectNoErrors(tester, 'shield purchase');
+    expect(storage.loadProfile().dewdrops, 150);
+    expect(storage.loadProfile().streakShields, 2);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('user without enough dewdrops gets the cannot-afford message', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final storage = await seedStorage(
+      [habit('h1', 'Mindful Hydration')],
+      profile: const UserProfile(
+        id: 'user_local_1',
+        username: 'Pathfinder',
+        dewdrops: 10,
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+        child: MaterialApp(
+          theme: GameTheme.lightTheme,
+          home: SanctuaryShopScreen(isTab: true),
+        ),
+      ),
+    );
+    await pumpSteps(tester, 4);
+
+    final buy = find.widgetWithText(TextButton, '50').first;
+    await tester.ensureVisible(buy);
+    await tester.tap(buy);
+    await pumpSteps(tester, 3);
+    expect(find.textContaining('more Dewdrops'), findsOneWidget);
+    expect(storage.loadProfile().dewdrops, 10);
+    expectNoErrors(tester, 'insufficient dewdrops');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('user gets inline validation errors on invalid login', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final storage = StorageService(prefs);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+        child: MaterialApp(
+          theme: GameTheme.lightTheme,
+          home: AuthPage(),
+        ),
+      ),
+    );
+    await pumpSteps(tester, 3);
+    expectNoErrors(tester, 'auth open');
+
+    await tester.enterText(find.byType(TextField).first, 'notanemail');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.enterText(find.byType(TextField).at(1), 'x');
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final loginBtn = find.text('Sign In', skipOffstage: false).first;
+    await tester.ensureVisible(loginBtn);
+    await tester.tap(loginBtn);
+    await pumpSteps(tester, 3);
+    expect(find.text('Please enter a valid email address'), findsOneWidget);
+    expectNoErrors(tester, 'invalid login validation');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('user archives a habit from the habits screen', (tester) async {
+    final storage = await seedStorage([habit('h1', 'Mindful Hydration')]);
+    tester.view.physicalSize = const Size(400, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+        child: MaterialApp(
+          theme: GameTheme.lightTheme,
+          home: HabitsScreen(),
+        ),
+      ),
+    );
+    await pumpSteps(tester, 4);
+    expectNoErrors(tester, 'habits screen open');
+
+    // Long-press is the discoverable gesture that opens the quick
+    // action sheet (the more_horiz icon lives in the swipe background).
+    await tester.longPress(find.text('Mindful Hydration'));
+    await pumpSteps(tester, 4);
+    expectNoErrors(tester, 'quick action sheet');
+
+    await tester.ensureVisible(find.text('Archive'));
+    await tester.tap(find.text('Archive'));
+    await pumpSteps(tester, 3);
+    expect(storage.loadHabits().single.isArchived, isTrue);
+    expectNoErrors(tester, 'habit archived');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('user toggles dark mode and reminders in settings', (
+    tester,
+  ) async {
+    final storage = await seedStorage(
+      [habit('h1', 'Mindful Hydration')],
+      profile: const UserProfile(id: 'user_local_1', username: 'Pathfinder'),
+    );
+    tester.view.physicalSize = const Size(400, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+        child: MaterialApp(
+          theme: GameTheme.lightTheme,
+          home: SettingsScreen(),
+        ),
+      ),
+    );
+    await pumpSteps(tester, 4);
+    expectNoErrors(tester, 'settings open');
+
+    final switches = find.byType(Switch);
+    await tester.ensureVisible(switches.first);
+    await tester.tap(switches.first);
+    await pumpSteps(tester, 3);
+    expectNoErrors(tester, 'dark mode toggle');
+
+    // Daily reminders default ON, so toggle relative to the initial value.
+    final remindersBefore = tester.widget<Switch>(switches.at(1)).value;
+    await tester.ensureVisible(switches.at(1));
+    await tester.tap(switches.at(1));
+    await pumpSteps(tester, 3);
+    await tester.pump(const Duration(milliseconds: 500));
+    expectNoErrors(tester, 'reminder toggle');
+    expect(tester.widget<Switch>(switches.at(1)).value, isNot(remindersBefore));
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('user switches companion species in edit profile', (
+    tester,
+  ) async {
+    final storage = await seedStorage(
+      [habit('h1', 'Mindful Hydration')],
+      profile: const UserProfile(id: 'user_local_1', username: 'Pathfinder'),
+    );
+    tester.view.physicalSize = const Size(400, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+        child: MaterialApp(
+          theme: GameTheme.lightTheme,
+          home: EditProfileScreen(),
+        ),
+      ),
+    );
+    await pumpSteps(tester, 4);
+    expectNoErrors(tester, 'edit profile open');
+
+    // Species options are labelled by their first word only.
+    await tester.ensureVisible(find.text('Forest'));
+    await tester.tap(find.text('Forest'));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.ensureVisible(find.text('Save'));
+    await tester.tap(find.text('Save'));
+    await pumpSteps(tester, 4);
+    await tester.pump(const Duration(milliseconds: 500));
+    expectNoErrors(tester, 'profile saved');
+
+    final savedPet = storage.loadPet();
+    expect(savedPet.species, PetSpecies.forestFox);
+    expect(savedPet.equippedAccessoryId, 'starry_scarf');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 1));
+    expect(tester.takeException(), isNull);
+  });
+
+  test('backup export round-trips pet style, habits, and profile', () {
+    final pet = seedPet();
+    final h = habit('h1', 'Mindful Hydration');
+    const profile = UserProfile(
+      id: 'user_local_1',
+      username: 'Pathfinder',
+      dewdrops: 42,
+    );
+    final raw = jsonEncode({
+      'pet': pet.toJson(),
+      'habits': [h.toJson()],
+      'profile': profile.toJson(),
+    });
+
+    final result = BackupCodec.parse(raw);
+
+    expect(result.isValid, isTrue);
+    expect(result.pet!.equippedAccessoryId, 'starry_scarf');
+    expect(result.pet!.accentColorValue, 0xFFC95B8F);
+    expect(result.pet!.ownedCosmetics, ['starry_scarf']);
+    expect(result.habits, hasLength(1));
+    expect(result.profile!.dewdrops, 42);
+  });
+
+  testWidgets('remaining screens hold up at 2x accessibility text', (
+    tester,
+  ) async {
+    final storage = await seedStorage(
+      [habit('h1', 'Mindful Hydration')],
+      profile: const UserProfile(
+        id: 'user_local_1',
+        username: 'Pathfinder',
+        dewdrops: 200,
+      ),
+    );
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    Widget screen(Widget home) {
+      return ProviderScope(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+        child: MaterialApp(
+          theme: GameTheme.lightTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: home,
+        ),
+      );
+    }
+
+    final screens = <String, Widget>{
+      'habits': const HabitsScreen(),
+      'garden': const PetGardenScreen(),
+      'profile': const ProfileScreen(),
+      'shop': const SanctuaryShopScreen(isTab: true),
+    };
+    for (final entry in screens.entries) {
+      await tester.pumpWidget(screen(entry.value));
+      await pumpSteps(tester, 3);
+      expectNoErrors(tester, '${entry.key} at 2x text');
     }
 
     await tester.pumpWidget(const SizedBox.shrink());

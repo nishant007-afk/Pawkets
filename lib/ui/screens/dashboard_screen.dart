@@ -24,7 +24,9 @@ import '../widgets/streak_playbook_sheet.dart';
 import '../dialogs/resurrection_welcome_dialog.dart';
 import 'create_habit_page.dart';
 import 'pet_garden_screen.dart';
+import '../../services/adventure_service.dart';
 import '../../services/feedback_service.dart';
+import '../dialogs/adventure_discovery_dialog.dart';
 import '../../services/streak_experiment_service.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
@@ -506,6 +508,27 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             .commitPendingPet(levelUpEvent.resultingPet);
       }
     }
+  }
+
+  void _claimAdventureDiscovery(Pet pet) {
+    final notifier = ref.read(petProvider.notifier);
+    // Claim a fresh discovery while exploring; after an interrupted
+    // claim (status already ready) reuse the stored discovery.
+    final discovery = notifier.claimDiscovery() ?? pet.lastDiscovery;
+    if (discovery == null) return;
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AdventureDiscoveryDialog(
+        discovery: discovery,
+        petName: pet.name,
+        flavorText:
+            '${pet.name} returns with eyes sparkling and a new story to tell!',
+        onDismiss: () {
+          notifier.dismissDiscovery();
+          Navigator.of(dialogContext).pop();
+        },
+      ),
+    );
   }
 
   int _quoteIndex = 0;
@@ -1068,6 +1091,35 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   ),
 
                   const SizedBox(height: 12),
+
+                  // Adventure return: claim the discovery the pet brought
+                  // back (without this, adventures could never be claimed
+                  // from the UI and their cosmetics stayed unobtainable).
+                  if (pet.pendingDiscoveryId != null) ...[
+                    const SizedBox(height: 10),
+                    TactileButton(
+                      text: '${pet.name} returned! Claim discovery',
+                      icon: Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 18,
+                        color: GameTheme.onPrimaryOf(isDark),
+                      ),
+                      height: 48,
+                      onPressed: () => _claimAdventureDiscovery(pet),
+                    ),
+                  ] else if (pet.isExploring) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      '${pet.name} is exploring · back in ~${pet.adventureStartedAt == null ? AdventureService.explorationDurationHours : (AdventureService.explorationDurationHours - DateTime.now().difference(pet.adventureStartedAt!).inHours).clamp(1, AdventureService.explorationDurationHours)}h',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: GameTextStyles.bodyFamily,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: textSecondary,
+                      ),
+                    ),
+                  ],
 
                   // Feed Button (Warm Terracotta & Oat Tokens)
                   KeyedSubtree(
