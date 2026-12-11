@@ -220,8 +220,14 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                       // on short/landscape screens.
                       return LayoutBuilder(
                         builder: (context, constraints) {
-                          final petSize = (constraints.maxHeight - 64)
-                              .clamp(80.0, 205.0);
+                          // Shrink the canvas at large text scales so the
+                          // name/temperament lines below it still fit the
+                          // fixed-height stage slot.
+                          final textScaleFactor =
+                              MediaQuery.textScalerOf(context).scale(16) / 16;
+                          final petSize =
+                              ((constraints.maxHeight - 64) / textScaleFactor)
+                                  .clamp(48.0, 205.0);
                           return Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -686,6 +692,11 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
 
     final unreachedColor = GameTheme.borderOf(isDark);
     final primaryCol = GameTheme.primaryOf(isDark);
+    // At large accessibility text scales the four stage labels alone
+    // exceed the timeline width; hide them there (the preview pill
+    // below still names the selected stage).
+    final showLabels =
+        MediaQuery.textScalerOf(context).scale(16) / 16 < 1.4;
 
     return Row(
       children: List.generate(stages.length * 2 - 1, (index) {
@@ -744,6 +755,7 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                   ),
                 ),
                 const SizedBox(height: 6),
+                if (showLabels)
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

@@ -1142,7 +1142,8 @@ class _AuthPageState extends ConsumerState<AuthPage>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            GestureDetector(
+            Expanded(
+              child: GestureDetector(
               onTap: () => setState(() => _keepSignedIn = !_keepSignedIn),
               behavior: HitTestBehavior.opaque,
               child: Row(
@@ -1156,16 +1157,21 @@ class _AuthPageState extends ConsumerState<AuthPage>
                     color: _keepSignedIn ? _primaryCol : _textMut,
                   ),
                   const SizedBox(width: 6),
-                  Text(
+                  Flexible(
+                    child: Text(
                     'Keep me signed in',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,
                       fontFamily: GameTextStyles.bodyFamily,
                       fontWeight: FontWeight.w500,
                       color: _textSec,
                     ),
+                    ),
                   ),
                 ],
+              ),
               ),
             ),
             TextButton(

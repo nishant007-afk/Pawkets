@@ -100,14 +100,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Text(
+                      Expanded(
+                        child: Text(
                         'Profile',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: GameTextStyles.displayFamily,
                           fontSize: 24,
                           fontWeight: FontWeight.w700,
                           letterSpacing: -0.3,
                           color: tp,
+                        ),
                         ),
                       ),
                       IconButton(
@@ -683,7 +687,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           children: [
             iconWidget ?? Icon(icon, size: 14, color: iconColor),
             const SizedBox(width: 4),
-            Text(
+            Flexible(
+              child: Text(
               value,
               style: TextStyle(
                 fontFamily: GameTextStyles.monoFamily,
@@ -693,6 +698,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),

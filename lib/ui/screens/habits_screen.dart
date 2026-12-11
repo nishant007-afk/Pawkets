@@ -947,14 +947,18 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
+            Expanded(
+              child: Text(
               title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontFamily: GameTextStyles.bodyFamily,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.2,
                 color: textPrimary,
+              ),
               ),
             ),
             Text(
@@ -1004,7 +1008,8 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              GestureDetector(
+              Expanded(
+                child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () {
                   FeedbackService.lightTap();
@@ -1022,16 +1027,20 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    Flexible(
+                      child: Text(
                       DateFormat('MMMM yyyy').format(
                         _isCalendarExpanded ? _calendarMonth : _selectedDate,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: GameTextStyles.displayFamily,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: textPrimary,
                       ),
+                    ),
                     ),
                     const SizedBox(width: 4),
                     AnimatedRotation(
@@ -1045,6 +1054,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                       ),
                     ),
                   ],
+                ),
                 ),
               ),
               Row(

@@ -243,13 +243,17 @@ class _HabitCardState extends State<HabitCard>
                                   ),
                                 ),
                               ),
-                              Text(
+                              Flexible(
+                                child: Text(
                                 ' · +${habit.xpReward} XP',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontFamily: GameTextStyles.bodyFamily,
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
                                   color: GameTheme.amberText(isDark),
+                                ),
                                 ),
                               ),
                             ],
