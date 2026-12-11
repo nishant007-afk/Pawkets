@@ -10,6 +10,7 @@ import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
 import '../../services/feedback_service.dart';
 import '../../services/habit_parser.dart';
+import '../../services/cloud_messaging_service.dart';
 import '../../services/notification_service.dart';
 import '../widgets/pawkets_button.dart';
 import '../widgets/pawkets_sheet.dart';
@@ -702,6 +703,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
       await storage.saveDailyReminders(true);
       await storage.saveDailyReminderTime(timeStr);
       await NotificationService.requestPermission();
+      await CloudMessagingService.requestNotificationPermission();
     }
 
     NotificationService.refreshDailyReminder(
@@ -909,14 +911,18 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
+                    Expanded(
+                      child: Text(
                       'SUGGESTIONS',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: GameTextStyles.bodyFamily,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.8,
                         color: textSecondary,
+                      ),
                       ),
                     ),
                     Row(
@@ -1005,13 +1011,17 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                                   color: primaryCol,
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
+                                Flexible(
+                                  child: Text(
                                   starter['title'] as String,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontFamily: GameTextStyles.bodyFamily,
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
                                     color: textPrimary,
+                                  ),
                                   ),
                                 ),
                               ],
@@ -1314,14 +1324,18 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
+                    Expanded(
+                      child: Text(
                       'DAILY REMINDER',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: GameTextStyles.bodyFamily,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.04,
                         color: textSecondary,
+                      ),
                       ),
                     ),
                     Switch.adaptive(

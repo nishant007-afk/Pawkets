@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -65,8 +66,9 @@ class CloudMessagingService {
     }
   }
 
-  /// Initializes Firebase and Firebase Cloud Messaging, requesting notification
-  /// permissions and subscribing the device to the global broadcast topic.
+  /// Initializes Firebase and Firebase Cloud Messaging and subscribes the
+  /// device to the global broadcast topic. Does not ask for the OS
+  /// notification permission (see [requestNotificationPermission]).
   static Future<void> initialize() async {
     if (_initialized) return;
 
@@ -76,13 +78,10 @@ class CloudMessagingService {
 
       final messaging = FirebaseMessaging.instance;
 
-      // Android 13+ & iOS notification permission prompt
-      await messaging.requestPermission(
-        alert: true,
-        badge: true,
-        sound: true,
-        provisional: false,
-      );
+      // NOTE: no permission prompt here. Cold-start prompts opt in poorly;
+      // the OS permission is requested contextually instead via
+      // requestNotificationPermission() (onboarding finish, enabling
+      // reminders). Topic subscription still works without it.
 
       // Automatically subscribe all users to the global broadcast topic
       await messaging.subscribeToTopic(allUsersTopic);
@@ -104,6 +103,25 @@ class CloudMessagingService {
       _initialized = true;
     } catch (e) {
       debugPrint('CloudMessagingService: initialization skipped or failed: $e');
+    }
+  }
+
+  /// Asks for the OS notification permission (Android 13+ / iOS).
+  ///
+  /// Call from contextual moments (onboarding finish, enabling reminders),
+  /// never from [initialize]. No-op on web and in tests.
+  static Future<void> requestNotificationPermission() async {
+    if (kIsWeb || Platform.environment.containsKey('FLUTTER_TEST')) return;
+    try {
+      if (!_initialized) await initialize();
+      await FirebaseMessaging.instance.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+        provisional: false,
+      );
+    } catch (e) {
+      debugPrint('Notification permission request skipped or failed: $e');
     }
   }
 

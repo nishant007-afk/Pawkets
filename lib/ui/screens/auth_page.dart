@@ -1139,42 +1139,9 @@ class _AuthPageState extends ConsumerState<AuthPage>
 
         const SizedBox(height: 10),
 
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: GestureDetector(
-              onTap: () => setState(() => _keepSignedIn = !_keepSignedIn),
-              behavior: HitTestBehavior.opaque,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    _keepSignedIn
-                        ? Icons.check_circle_rounded
-                        : Icons.radio_button_unchecked_rounded,
-                    size: 18,
-                    color: _keepSignedIn ? _primaryCol : _textMut,
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                    'Keep me signed in',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontFamily: GameTextStyles.bodyFamily,
-                      fontWeight: FontWeight.w500,
-                      color: _textSec,
-                    ),
-                    ),
-                  ),
-                ],
-              ),
-              ),
-            ),
-            TextButton(
+        Builder(
+          builder: (context) {
+            final forgotButton = TextButton(
               onPressed: () => _showForgotPasswordSheet(context),
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
@@ -1183,6 +1150,8 @@ class _AuthPageState extends ConsumerState<AuthPage>
               ),
               child: Text(
                 'Forgot Password?',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 12,
                   fontFamily: GameTextStyles.bodyFamily,
@@ -1190,8 +1159,61 @@ class _AuthPageState extends ConsumerState<AuthPage>
                   color: _primaryCol,
                 ),
               ),
-            ),
-          ],
+            );
+            final keepToggle = Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => _keepSignedIn = !_keepSignedIn),
+                behavior: HitTestBehavior.opaque,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _keepSignedIn
+                          ? Icons.check_circle_rounded
+                          : Icons.radio_button_unchecked_rounded,
+                      size: 18,
+                      color: _keepSignedIn ? _primaryCol : _textMut,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        'Keep me signed in',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontFamily: GameTextStyles.bodyFamily,
+                          fontWeight: FontWeight.w500,
+                          color: _textSec,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+            // Stack on narrow screens / large text: neither label should
+            // have to truncate for the other to survive.
+            final compact =
+                MediaQuery.sizeOf(context).width < 400 ||
+                MediaQuery.textScalerOf(context).scale(16) / 16 >= 1.4;
+            if (!compact) {
+              return Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [keepToggle, forgotButton],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(children: [keepToggle]),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: forgotButton,
+                ),
+              ],
+            );
+          },
         ),
 
         const SizedBox(height: 16),
@@ -1468,16 +1490,20 @@ class _AuthPageState extends ConsumerState<AuthPage>
             height: 1,
           ),
         ),
-        Padding(
+        Flexible(
+          child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
             'Or continue with',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontFamily: GameTextStyles.bodyFamily,
               fontSize: 11.5,
               fontWeight: FontWeight.w500,
               color: _textMut,
             ),
+          ),
           ),
         ),
         Expanded(
@@ -1530,13 +1556,17 @@ class _AuthPageState extends ConsumerState<AuthPage>
                   children: [
                     const GoogleLogo(size: 17),
                     const SizedBox(width: 9),
-                    Text(
+                    Flexible(
+                      child: Text(
                       'Continue with Google',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
                         fontFamily: GameTextStyles.bodyFamily,
                         color: _textPri,
+                      ),
                       ),
                     ),
                   ],
