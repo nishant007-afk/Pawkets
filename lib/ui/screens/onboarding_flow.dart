@@ -329,11 +329,15 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                     ),
                   ),
                   const Spacer(),
-                  Column(
+                  Flexible(
+                    flex: 2,
+                    child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         'Step ${_currentStep + 1} of 4',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: GameTextStyles.bodyFamily,
                           fontSize: 12.5,
@@ -367,6 +371,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                         }),
                       ),
                     ],
+                    ),
                   ),
                   const Spacer(),
                   const SizedBox(width: 38),
@@ -498,7 +503,13 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     final heading = quips[_pipTapCount % quips.length];
     final mood = _pipTapCount % 2 == 0 ? MascotMood.waving : MascotMood.cheering;
 
-    return Column(
+    // Scrollable at large accessibility text scales (the intro column
+    // is taller than the screen there), centered when it fits.
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Column(
       key: const ValueKey('step_0_intro'),
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -542,6 +553,9 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           ),
         ),
       ],
+          ),
+        ),
+      ),
     );
   }
 

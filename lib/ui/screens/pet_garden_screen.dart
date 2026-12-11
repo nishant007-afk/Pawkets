@@ -364,10 +364,13 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                                   : GameTheme.forestOf(isDark),
                             ),
                             const SizedBox(width: 5),
-                            Text(
+                            Flexible(
+                              child: Text(
                               isLocked
                                   ? 'Previewing ${displayStage.title} Stage · Unlocks at Lv. ${displayStage.minLevel}'
                                   : 'Previewing ${displayStage.title} Stage (Unlocked)',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontFamily: GameTextStyles.bodyFamily,
                                 fontSize: 12,
@@ -375,6 +378,7 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                                 color: isLocked
                                     ? GameTheme.amberText(isDark)
                                     : GameTheme.forestOf(isDark),
+                              ),
                               ),
                             ),
                           ],

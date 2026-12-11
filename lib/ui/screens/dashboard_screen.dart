@@ -1803,13 +1803,17 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
                                 ),
                               ),
                             ),
-                            Text(
+                            Flexible(
+                              child: Text(
                               ' · +${habit.xpReward} XP',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontFamily: GameTextStyles.bodyFamily,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: GameTheme.amberText(isDark),
+                              ),
                               ),
                             ),
                           ],
