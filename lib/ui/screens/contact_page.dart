@@ -110,11 +110,15 @@ class _ContactPageState extends State<ContactPage> {
                   size: 24,
                 ),
                 const SizedBox(width: 8),
-                Text(
+                Flexible(
+                  child: Text(
                   success ? 'Message Dispatched' : 'Message Received',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 16,
+                  ),
                   ),
                 ),
               ],

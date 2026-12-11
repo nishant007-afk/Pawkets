@@ -1161,14 +1161,18 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              Text(
+                              Flexible(
+                                child: Text(
                                 isGuest
                                     ? 'Local storage only'
                                     : 'Cloud sync active',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontFamily: GameTextStyles.bodyFamily,
                                   fontSize: 11.5,
                                   color: ts,
+                                ),
                                 ),
                               ),
                             ],
@@ -1548,6 +1552,8 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                 children: [
                   Text(
                     title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontFamily: GameTextStyles.bodyFamily,
                       fontSize: 14.5,
@@ -1559,6 +1565,8 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: GameTextStyles.bodyFamily,
                         fontSize: 12,
@@ -1571,7 +1579,12 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
             ),
             if (trailing != null) ...[
               const SizedBox(width: 8),
-              trailing,
+              // At large text scales, let long trailing labels ellipsize
+              // instead of forcing the row past the screen width.
+              if (MediaQuery.textScalerOf(context).scale(16) / 16 >= 1.4)
+                Flexible(child: trailing)
+              else
+                trailing,
             ] else
               Icon(
                 Icons.chevron_right_rounded,
