@@ -409,6 +409,53 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     required Color surfaceRaised,
     required Color borderSubtle,
   }) {
+    final mascot = PawketsMascot(
+      size: 36,
+      mood: _recoveryCanShield ? MascotMood.curious : MascotMood.happy,
+    );
+    final message = Text(
+      _recoveryMessage ?? '',
+      style: TextStyle(
+        fontFamily: GameTextStyles.bodyFamily,
+        fontSize: 13,
+        height: 1.4,
+        color: textPrimary,
+      ),
+    );
+    final actionButton = _recoveryCanShield
+        ? TextButton(
+            onPressed: _useShieldFromBanner,
+            child: const Text(
+              'Use shield',
+              style: TextStyle(
+                fontFamily: GameTextStyles.bodyFamily,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: GameTheme.primary,
+              ),
+            ),
+          )
+        : TextButton(
+            onPressed: _repairStreakWithDewdrops,
+            child: const Text(
+              'Repair (25 Dewdrops)',
+              style: TextStyle(
+                fontFamily: GameTextStyles.bodyFamily,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFFD97706),
+              ),
+            ),
+          );
+    final closeButton = IconButton(
+      onPressed: _dismissRecoveryBanner,
+      icon: Icon(Icons.close_rounded, size: 16, color: textSecondary),
+      tooltip: 'Dismiss',
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+    );
+
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
       decoration: BoxDecoration(
@@ -416,61 +463,37 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: borderSubtle),
       ),
-      child: Row(
-        children: [
-          PawketsMascot(
-            size: 36,
-            mood: _recoveryCanShield ? MascotMood.curious : MascotMood.happy,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              _recoveryMessage ?? '',
-              style: TextStyle(
-                fontFamily: GameTextStyles.bodyFamily,
-                fontSize: 13,
-                height: 1.4,
-                color: textPrimary,
-              ),
-            ),
-          ),
-          if (_recoveryCanShield)
-            TextButton(
-              onPressed: _useShieldFromBanner,
-              child: const Text(
-                'Use shield',
-                style: TextStyle(
-                  fontFamily: GameTextStyles.bodyFamily,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: GameTheme.primary,
+      // Narrow effective widths (small phones, large text) cannot fit
+      // mascot + message + action + close on one row: stack the action
+      // below. (Screen width x text scale as the effective-width proxy;
+      // a LayoutBuilder here would break intrinsic-height layout above.)
+      child: MediaQuery.sizeOf(context).width *
+                  (MediaQuery.textScalerOf(context).scale(16) / 16) <
+              440
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    mascot,
+                    const SizedBox(width: 10),
+                    Expanded(child: message),
+                    closeButton,
+                  ],
                 ),
-              ),
+                Align(alignment: Alignment.centerRight, child: actionButton),
+              ],
             )
-          else ...[
-            TextButton(
-              onPressed: _repairStreakWithDewdrops,
-              child: const Text(
-                'Repair (25 Dewdrops)',
-                style: TextStyle(
-                  fontFamily: GameTextStyles.bodyFamily,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFFD97706),
-                ),
-              ),
+          : Row(
+              children: [
+                mascot,
+                const SizedBox(width: 10),
+                Expanded(child: message),
+                actionButton,
+                closeButton,
+              ],
             ),
-          ],
-          IconButton(
-            onPressed: _dismissRecoveryBanner,
-            icon: Icon(Icons.close_rounded, size: 16, color: textSecondary),
-            tooltip: 'Dismiss',
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-          ),
-        ],
-      ),
     );
   }
 
@@ -1520,13 +1543,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
+                            Expanded(
+                              child: Text(
                               'Completed today (${completedHabits.length})',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontFamily: GameTextStyles.displayFamily,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
                                 color: textPrimary,
+                              ),
                               ),
                             ),
                             AnimatedRotation(

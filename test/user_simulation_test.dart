@@ -27,6 +27,7 @@ import 'package:habit_pet/ui/screens/dashboard_screen.dart';
 import 'package:habit_pet/ui/screens/onboarding_flow.dart';
 import 'package:habit_pet/ui/screens/pet_garden_screen.dart';
 import 'package:habit_pet/ui/widgets/pawkets_mascot.dart';
+import 'package:habit_pet/ui/widgets/streak_badge.dart';
 
 /// Simulated-user journeys against the real screens, in-process.
 /// Seeds a returning guest user (tutorial seen, starter pet selected)
@@ -700,6 +701,121 @@ void main() {
       await pumpSteps(tester, 3);
       expectNoErrors(tester, '${entry.key} at 2x text');
     }
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('user repairs a slipped streak with a shield', (tester) async {
+    final dayBefore = Habit.formatDate(
+      DateTime.now().subtract(const Duration(days: 2)),
+    );
+    final slipped = Habit(
+      id: 'h1',
+      title: 'Mindful Hydration',
+      category: HabitCategory.health.toCategoryItem(),
+      frequency: HabitFrequency.daily,
+      xpReward: 15,
+      completedDates: [dayBefore],
+      createdAt: DateTime.now().subtract(const Duration(days: 5)),
+    );
+    // No shields held: the rollover cannot auto-apply one, so the manual
+    // dewdrop repair path is what the banner offers.
+    final storage = await seedStorage(
+      [slipped],
+      profile: const UserProfile(
+        id: 'user_local_1',
+        username: 'Pathfinder',
+        streakShields: 0,
+        dewdrops: 100,
+      ),
+    );
+    await pumpDashboard(tester, storage);
+    expectNoErrors(tester, 'dashboard with recovery banner');
+
+    final banner = find.textContaining('Yesterday slipped');
+    await tester.ensureVisible(banner);
+    await tester.pump(const Duration(milliseconds: 300));
+    final repair = find.text('Repair (25 Dewdrops)');
+    await tester.ensureVisible(repair);
+    await tester.tap(repair);
+    await pumpSteps(tester, 4);
+    await tester.pump(const Duration(milliseconds: 500));
+    expectNoErrors(tester, 'streak repaired with dewdrops');
+
+    final yesterday = Habit.formatDate(
+      DateTime.now().subtract(const Duration(days: 1)),
+    );
+    expect(storage.loadHabits().single.shieldedDates, contains(yesterday));
+    expect(storage.loadProfile().dewdrops, 75);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('sheets and forms hold up at 2x accessibility text', (
+    tester,
+  ) async {
+    final storage = await seedStorage([habit('h1', 'Mindful Hydration')]);
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    Widget screen(Widget home) {
+      return ProviderScope(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+        child: MaterialApp(
+          theme: GameTheme.lightTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: home,
+        ),
+      );
+    }
+
+    // Quick-action sheet from the habits list.
+    await tester.pumpWidget(screen(const HabitsScreen()));
+    await pumpSteps(tester, 3);
+    await tester.longPress(find.text('Mindful Hydration'));
+    await pumpSteps(tester, 4);
+    expectNoErrors(tester, 'quick action sheet at 2x');
+    await tester.tapAt(const Offset(10, 10));
+    await pumpSteps(tester, 3);
+
+    // Streak playbook from the dashboard flame badge.
+    await tester.pumpWidget(
+      screen(DashboardScreen(onNavigateToHabits: () {})),
+    );
+    await pumpSteps(tester, 4);
+    expectNoErrors(tester, 'dashboard at 2x for playbook');
+    final badge = find.byType(DuoStreakFlameBadge);
+    await tester.ensureVisible(badge);
+    await tester.tap(badge);
+    await pumpSteps(tester, 4);
+    expectNoErrors(tester, 'streak playbook at 2x');
+    await tester.tapAt(const Offset(10, 10));
+    await pumpSteps(tester, 3);
+
+    // Create-habit form with a long title.
+    await tester.pumpWidget(screen(const CreateHabitPage()));
+    await pumpSteps(tester, 3);
+    await tester.enterText(
+      find.byType(TextField).first,
+      'A very long habit title that keeps going and going to test wrapping behaviour in the form fields at large text sizes',
+    );
+    await pumpSteps(tester, 3);
+    expectNoErrors(tester, 'create habit form at 2x');
+
+    // Auth form.
+    await tester.pumpWidget(screen(const AuthPage()));
+    await pumpSteps(tester, 3);
+    expectNoErrors(tester, 'auth form at 2x');
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(minutes: 2));

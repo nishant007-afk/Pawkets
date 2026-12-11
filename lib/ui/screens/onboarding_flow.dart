@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +8,7 @@ import '../../core/theme/game_theme.dart';
 import '../../models/habit.dart';
 import '../../models/pet.dart';
 import '../../providers/app_providers.dart';
+import '../../services/cloud_messaging_service.dart';
 import '../../services/feedback_service.dart';
 import '../widgets/pawkets_mascot.dart';
 import '../widgets/pet_canvas.dart'; // also exports PetFaceAvatar
@@ -222,6 +225,11 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     );
     storage.savePet(freshPet);
     ref.read(petProvider.notifier).reload(freshPet);
+
+    // Contextual permission moment: the user just set up habits and a
+    // companion, so reminders now have an obvious purpose. Fire-and-forget
+    // so the celebration/navigation is not blocked on the OS dialog.
+    unawaited(CloudMessagingService.requestNotificationPermission());
 
     // 2. Create the selected starter habits
     final allCats = ref.read(categoriesProvider);

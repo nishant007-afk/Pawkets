@@ -255,7 +255,8 @@ class _StreakPlaybookSheetState extends ConsumerState<StreakPlaybookSheet> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
+                  Expanded(
+                    child: Row(
                     children: [
                       const Icon(
                         Icons.local_fire_department_rounded,
@@ -263,8 +264,11 @@ class _StreakPlaybookSheetState extends ConsumerState<StreakPlaybookSheet> {
                         size: 20,
                       ),
                       const SizedBox(width: 6),
-                      Text(
+                      Flexible(
+                        child: Text(
                         'STREAK PLAYBOOK',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: GameTextStyles.bodyFamily,
                           fontSize: 12.5,
@@ -272,8 +276,10 @@ class _StreakPlaybookSheetState extends ConsumerState<StreakPlaybookSheet> {
                           letterSpacing: 1.0,
                           color: textSecondary,
                         ),
+                        ),
                       ),
                     ],
+                    ),
                   ),
                   IconButton(
                     icon: Icon(Icons.close_rounded, size: 22, color: textSecondary),

@@ -8,6 +8,7 @@ import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/feedback_service.dart';
+import '../../services/cloud_messaging_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/streak_experiment_service.dart';
 import '../widgets/pawkets_icons.dart';
@@ -234,7 +235,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         st.prefs,
                         !v,
                       );
-                      if (v) await NotificationService.requestPermission();
+                      if (v) {
+                        await NotificationService.requestPermission();
+                        await CloudMessagingService.requestNotificationPermission();
+                      }
                       _refreshReminder();
                       FeedbackService.lightTap();
                     },
