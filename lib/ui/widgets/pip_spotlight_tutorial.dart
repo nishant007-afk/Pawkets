@@ -271,8 +271,15 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
                     ],
                   ),
                   const SizedBox(height: 14),
-                  Row(
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      // On narrow cards the dots plus Skip/Next exceed the
+                      // available width; drop the dots there (the step
+                      // position is still obvious from the card content).
+                      final showDots = constraints.maxWidth >= 300;
+                      return Row(
                     children: [
+                      if (showDots)
                       Row(
                         children: List.generate(widget.steps.length, (i) {
                           final active = i == _index;
@@ -346,6 +353,8 @@ class _PipSpotlightTutorialState extends State<PipSpotlightTutorial>
                         ),
                       ),
                     ],
+                      );
+                    },
                   ),
                 ],
               ),

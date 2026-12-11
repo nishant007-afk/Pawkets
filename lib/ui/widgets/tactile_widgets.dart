@@ -148,9 +148,17 @@ class _TactileButtonState extends State<TactileButton> {
     // minHeight (not a fixed height) so the button can grow with large
     // accessibility text instead of clipping, with a 48dp tap floor even
     // when a call site asks for a shorter button.
-    return SizedBox(
-      width: widget.width,
-      child: ConstrainedBox(
+    // double.infinity width means "as wide as offered", but unbounded
+    // parents (e.g. a Row) cannot offer a width: shrink-wrap there
+    // instead of forcing infinite constraints onto the child.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final effectiveWidth = widget.width == double.infinity
+            ? (constraints.maxWidth.isFinite ? constraints.maxWidth : null)
+            : widget.width;
+        return SizedBox(
+          width: effectiveWidth,
+          child: ConstrainedBox(
         constraints: BoxConstraints(
           minHeight: widget.height < 48 ? 48 : widget.height,
         ),
@@ -199,7 +207,9 @@ class _TactileButtonState extends State<TactileButton> {
             ),
           ),
         ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
