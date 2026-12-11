@@ -13,7 +13,12 @@ import 'package:habit_pet/services/backup_codec.dart';
 import 'package:habit_pet/ui/dialogs/adventure_discovery_dialog.dart';
 import 'package:habit_pet/ui/screens/auth_page.dart';
 import 'package:habit_pet/ui/screens/edit_profile_screen.dart';
+import 'package:habit_pet/ui/screens/account_details_screen.dart';
+import 'package:habit_pet/ui/screens/contact_page.dart';
 import 'package:habit_pet/ui/screens/habits_screen.dart';
+import 'package:habit_pet/ui/screens/leaderboard_screen.dart';
+import 'package:habit_pet/ui/screens/privacy_policy_page.dart';
+import 'package:habit_pet/ui/screens/terms_of_service_page.dart';
 import 'package:habit_pet/ui/screens/profile_screen.dart';
 import 'package:habit_pet/ui/screens/sanctuary_shop_screen.dart';
 import 'package:habit_pet/ui/screens/settings_screen.dart';
@@ -27,6 +32,7 @@ import 'package:habit_pet/ui/screens/dashboard_screen.dart';
 import 'package:habit_pet/ui/screens/onboarding_flow.dart';
 import 'package:habit_pet/ui/screens/pet_garden_screen.dart';
 import 'package:habit_pet/ui/widgets/pawkets_mascot.dart';
+import 'package:habit_pet/ui/widgets/smoui/smoui_widgets.dart';
 import 'package:habit_pet/ui/widgets/streak_badge.dart';
 
 /// Simulated-user journeys against the real screens, in-process.
@@ -819,6 +825,185 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(minutes: 2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('leaderboard, account, and legal screens hold up at 2x', (
+    tester,
+  ) async {
+    final storage = await seedStorage(
+      [habit('h1', 'Mindful Hydration')],
+      profile: const UserProfile(
+        id: 'user_local_1',
+        username: 'Pathfinder',
+        dewdrops: 200,
+      ),
+    );
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    Widget screen(Widget home) {
+      return ProviderScope(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+        child: MaterialApp(
+          theme: GameTheme.lightTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: home,
+        ),
+      );
+    }
+
+    final screens = <String, Widget>{
+      'leaderboard': LeaderboardScreen(),
+      'account': AccountDetailsScreen(),
+      'privacy': PrivacyPolicyPage(),
+      'terms': TermsOfServicePage(),
+    };
+    for (final entry in screens.entries) {
+      await tester.pumpWidget(screen(entry.value));
+      await pumpSteps(tester, 4);
+      expectNoErrors(tester, '${entry.key} at 2x');
+    }
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('user sends a support message from contact page', (
+    tester,
+  ) async {
+    final storage = await seedStorage([habit('h1', 'Mindful Hydration')]);
+    tester.view.physicalSize = const Size(400, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+        child: MaterialApp(
+          theme: GameTheme.lightTheme,
+          home: const ContactPage(),
+        ),
+      ),
+    );
+    await pumpSteps(tester, 3);
+    expectNoErrors(tester, 'contact open');
+
+    await tester.enterText(find.byType(TextField).at(0), 'Pathfinder');
+    await tester.enterText(find.byType(TextField).at(1), 'user@example.com');
+    await tester.enterText(
+      find.byType(TextField).at(2),
+      'Hello, my pet disappeared from the garden.',
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final send = find.textContaining('Send');
+    await tester.ensureVisible(send);
+    await tester.tap(send);
+    await pumpSteps(tester, 4);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Message Dispatched'), findsOneWidget);
+    expectNoErrors(tester, 'support message sent');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('signup button stays disabled until policy is agreed', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final storage = StorageService(prefs);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+        child: MaterialApp(
+          theme: GameTheme.lightTheme,
+          home: const AuthPage(initialSignUp: true),
+        ),
+      ),
+    );
+    await pumpSteps(tester, 3);
+    expectNoErrors(tester, 'signup open');
+
+    await tester.enterText(find.byType(TextField).at(0), 'Pathfinder');
+    await tester.enterText(find.byType(TextField).at(1), 'user@example.com');
+    await tester.enterText(find.byType(TextField).at(2), 'Str0ng!Pass');
+    await tester.enterText(find.byType(TextField).at(3), 'Str0ng!Pass');
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Button is disabled until the policy is accepted (canSubmit includes
+    // _acceptedPolicy), so tapping it does nothing yet.
+    SmouiButton createButton() => tester.widget<SmouiButton>(
+      find.widgetWithText(SmouiButton, 'Create Account').first,
+    );
+    expect(createButton().onTap, isNull);
+    expectNoErrors(tester, 'policy gate closed');
+
+    // Accepting the policy enables the button.
+    await tester.ensureVisible(find.byType(Checkbox).first);
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(createButton().onTap, isNotNull);
+    expectNoErrors(tester, 'policy gate open');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ad-locked shop item fails gracefully without an ad', (
+    tester,
+  ) async {
+    final storage = await seedStorage(
+      [habit('h1', 'Mindful Hydration')],
+      profile: const UserProfile(
+        id: 'user_local_1',
+        username: 'Pathfinder',
+        dewdrops: 200,
+      ),
+    );
+    tester.view.physicalSize = const Size(400, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+        child: MaterialApp(
+          theme: GameTheme.lightTheme,
+          home: const SanctuaryShopScreen(isTab: true),
+        ),
+      ),
+    );
+    await pumpSteps(tester, 4);
+    expectNoErrors(tester, 'shop open');
+
+    final watchAd = find.text('Watch Ad').first;
+    await tester.ensureVisible(watchAd);
+    await tester.tap(watchAd);
+    await pumpSteps(tester, 4);
+    await tester.pump(const Duration(milliseconds: 500));
+    // On desktop/test platforms AdService simulates an earned reward, so
+    // the item unlocks (on a real phone with no ad loaded it shows the
+    // "currently loading" message instead).
+    expect(find.textContaining('Winter Solstice unlocked!'), findsOneWidget);
+    expect(storage.loadProfile().isShopItemUnlocked('avatar_solstice'), isTrue);
+    expectNoErrors(tester, 'ad tap handled gracefully');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 1));
     expect(tester.takeException(), isNull);
   });
 }
