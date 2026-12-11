@@ -1202,7 +1202,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              GestureDetector(
+              Expanded(
+                child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () {
                   FeedbackService.lightTap();
@@ -1214,13 +1215,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          "Home Habits",
-                          style: TextStyle(
-                            fontFamily: GameTextStyles.displayFamily,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: textPrimary,
+                        Flexible(
+                          child: Text(
+                            "Home Habits",
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.displayFamily,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              color: textPrimary,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 4),
@@ -1240,6 +1245,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       ),
                     ),
                   ],
+                ),
                 ),
               ),
               IconButton(
