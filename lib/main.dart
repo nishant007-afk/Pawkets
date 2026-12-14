@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -56,11 +57,13 @@ Future<void> main() async {
   // Note: StorageService.initialize() already hydrates from encrypted
   // storage; awaiting it a second time here only delayed first frame.
 
-  // Only seed demo data when launched with a ?page= preview parameter (e.g., screenshot runner)
+  // Only seed demo data for the screenshot runner in debug builds when
+  // launched with a ?page= preview parameter.
   final launchUri = Uri.base;
   final hasPreviewPage =
-      (launchUri.queryParameters['page']?.isNotEmpty ?? false) ||
-      launchUri.fragment.replaceFirst('/', '').isNotEmpty;
+      kDebugMode &&
+      ((launchUri.queryParameters['page']?.isNotEmpty ?? false) ||
+          launchUri.fragment.replaceFirst('/', '').isNotEmpty);
   if (hasPreviewPage) {
     await _seedDemoData(storageService);
   }
@@ -271,6 +274,9 @@ class PawketsApp extends ConsumerWidget {
   const PawketsApp({super.key, this.navigatorKey});
 
   static Widget resolvePage(String? pageParam) {
+    // Preview/screenshot routes exist only in debug builds; release
+    // builds always enter through the normal splash flow.
+    if (!kDebugMode) return const SplashScreen();
     switch (pageParam) {
       case 'onboarding':
         return const OnboardingFlow();

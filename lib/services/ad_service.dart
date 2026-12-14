@@ -89,9 +89,14 @@ class AdService {
     void Function(String message)? onAdFailed,
   }) {
     if (!isSupportedPlatform) {
-      // In simulator / test desktop environments, simulate reward immediately
-      onRewardEarned(50, 'bonus');
-      onAdClosed?.call();
+      // Debug/simulator convenience only: never grant rewards for free
+      // in release builds on unsupported platforms.
+      if (kDebugMode) {
+        onRewardEarned(50, 'bonus');
+        onAdClosed?.call();
+      } else {
+        onAdFailed?.call('Reward ads are not available on this platform.');
+      }
       return;
     }
 

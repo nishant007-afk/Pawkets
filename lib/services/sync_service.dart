@@ -262,8 +262,9 @@ class SyncService {
                       _storage.loadHabits(),
                       DateTime.now(),
                     )
-                  : ((map['streak_days'] as num?)?.toInt() ??
-                      (((map['username'] ?? '').toString().hashCode.abs() % 14) + 1)),
+                  // Honest zero when the server row has no streak yet;
+                  // never fabricate another user's streak.
+                  : ((map['streak_days'] as num?)?.toInt() ?? 0),
               isCurrentUser: isCurrent,
             );
           }).toList();
