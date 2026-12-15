@@ -1,6 +1,6 @@
 # Pawkets
 
-Pawkets is a Flutter habit tracker with a pet companion. You complete habits, earn XP, feed your pet, and keep streaks going.
+Pawkets is my habit tracker with a little pet that grows as you keep up your habits. Finish habits to earn XP, feed your pet, and try not to break your streak.
 
 ## What's in the app
 
