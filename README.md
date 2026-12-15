@@ -1,6 +1,6 @@
 # Pawkets
 
-Pawkets is my habit tracker with a little pet that grows as you keep up your habits. Finish habits to earn XP, feed your pet, and try not to break your streak.
+Pawkets is a habit tracker with a little pet that grows as habits are completed. Completing habits earns XP to feed and level up the pet, with streaks to protect.
 
 ## What's in the app
 

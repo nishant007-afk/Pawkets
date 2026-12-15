@@ -12927,8 +12927,8 @@ void main() {
     return Object.entries(fmColors).map(([key, value]) => {
       const m = meta[key] || {};
       return {
-        role: m.role || humanizeKey(key),
-        name: m.displayName || humanizeKey(key),
+        role: m.role || prettifyKey(key),
+        name: m.displayName || prettifyKey(key),
         value: normalizeCssColor(m.canonical || value),
         canonical: m.canonical || null,
         description: m.description || findProseDescription(proseColors, key, m.displayName),
@@ -12945,7 +12945,7 @@ void main() {
       const { family, fallback } = splitFontFamily(spec?.fontFamily);
       return {
         role: key,
-        name: m.displayName || humanizeKey(key),
+        name: m.displayName || prettifyKey(key),
         family,
         fallback,
         weight: spec?.fontWeight ?? 400,
@@ -12971,7 +12971,7 @@ void main() {
     return { family: parts[0] || '', fallback: parts.slice(1).join(', ') };
   }
 
-  function humanizeKey(k) {
+  function prettifyKey(k) {
     return String(k || '').replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   }
 
