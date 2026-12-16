@@ -25,6 +25,25 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      - name: Restore upload keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.PAWKETS_KEYSTORE_BASE64 }}
+          KEYSTORE_STORE_PASSWORD: ${{ secrets.PAWKETS_STORE_PASSWORD }}
+          KEYSTORE_KEY_PASSWORD: ${{ secrets.PAWKETS_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > android/upload-keystore.jks
+            cat > android/key.properties <<EOF
+          storePassword=$KEYSTORE_STORE_PASSWORD
+          keyPassword=$KEYSTORE_KEY_PASSWORD
+          keyAlias=upload
+          storeFile=../upload-keystore.jks
+          EOF
+            echo "Upload keystore restored; release build will be upload-signed."
+          else
+            echo "No upload keystore secret configured; falling back to debug signing."
+          fi
+
       - name: Build release APK
         run: flutter build apk --release
 
