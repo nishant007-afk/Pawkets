@@ -708,17 +708,60 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final maxCount = counts.fold<int>(1, (m, c) => c > m ? c : m);
     final primaryCol = GameTheme.primaryOf(isDark);
 
+    // Week-over-week delta (analytics pattern from banking dashboards).
+    final thisWeek = counts.fold<int>(0, (s, c) => s + c);
+    final prevWeek = List.generate(7, (i) {
+      final d = today.subtract(Duration(days: 13 - i));
+      final key = Habit.formatDate(d);
+      return habits.where((h) => h.completedDates.contains(key)).length;
+    }).fold<int>(0, (s, c) => s + c);
+    final delta = thisWeek - prevWeek;
+    final deltaLabel = delta == 0
+        ? 'Same as last week'
+        : '${delta > 0 ? '▲' : '▼'} ${delta.abs()} vs last week';
+    final deltaColor = delta == 0
+        ? ts
+        : (delta > 0 ? primaryCol : GameTheme.accentRuby);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'This week',
-          style: TextStyle(
-            fontFamily: GameTextStyles.displayFamily,
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: tp,
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(
+              child: Text(
+                'This week',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: GameTextStyles.displayFamily,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: tp,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: deltaColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(GameRadius.pill),
+              ),
+              child: Text(
+                deltaLabel,
+                style: TextStyle(
+                  fontFamily: GameTextStyles.bodyFamily,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  color: deltaColor,
+                ),
+              ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 2),
         Text(

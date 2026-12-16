@@ -194,6 +194,119 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
     );
   }
 
+  /// Last 10 weeks as a GitHub-style grid: columns are weeks (oldest
+  /// first), rows are weekdays. Completed days fill, shielded days ring.
+  Widget _buildHistoryHeatmap(bool isDark) {
+    const weeks = 10;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    // Start on a Monday so grid rows line up with weekdays.
+    final base = today.subtract(Duration(days: weeks * 7 - 1));
+    final gridStart = base.subtract(Duration(days: base.weekday - 1));
+    final completed = widget.habit.completedDates.toSet();
+    final shielded = widget.habit.shieldedDates.toSet();
+    final primaryCol = GameTheme.primaryOf(isDark);
+    final emptyCol = GameTheme.surfaceElevatedOf(isDark);
+    final border = GameTheme.borderOf(isDark);
+    final textSecondary = GameTheme.textSecondaryOf(isDark);
+
+    var completedCount = 0;
+    final cells = List.generate(weeks * 7, (i) {
+      final day = gridStart.add(Duration(days: i));
+      final key = Habit.formatDate(day);
+      final isDone = completed.contains(key);
+      final isShielded = !isDone && shielded.contains(key);
+      if (isDone) completedCount++;
+      final isFuture = day.isAfter(today);
+      final col = i ~/ 7;
+      final row = i % 7;
+      final color = isDone
+          ? primaryCol
+          : isShielded
+          ? primaryCol.withValues(alpha: 0.35)
+          : emptyCol;
+      return Positioned(
+        left: 22.0 + col * 15,
+        top: row * 15.0,
+        child: Semantics(
+          label: isFuture
+              ? ''
+              : '${Habit.formatDate(day)}: ${isDone ? 'completed' : isShielded ? 'shielded' : 'missed'}',
+          child: Container(
+            width: 11,
+            height: 11,
+            decoration: BoxDecoration(
+              color: isFuture ? Colors.transparent : color,
+              borderRadius: BorderRadius.circular(2.5),
+              border: isFuture ? null : Border.all(color: border, width: 0.4),
+            ),
+          ),
+        ),
+      );
+    });
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'HISTORY',
+              style: TextStyle(
+                fontFamily: GameTextStyles.bodyFamily,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.8,
+                color: textSecondary,
+              ),
+            ),
+            Flexible(
+              child: Text(
+                '$completedCount days in the last $weeks weeks',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  fontFamily: GameTextStyles.bodyFamily,
+                  fontSize: 11,
+                  color: textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 7 * 15.0,
+          child: Stack(
+            children: [
+              // Weekday guides (Mon / Wed / Fri rows).
+              for (final (row, label) in const [
+                (0, 'M'),
+                (2, 'W'),
+                (4, 'F'),
+              ])
+                Positioned(
+                  left: 0,
+                  top: row * 15.0,
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontFamily: GameTextStyles.bodyFamily,
+                      fontSize: 9,
+                      color: textSecondary,
+                    ),
+                  ),
+                ),
+              ...cells,
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -219,71 +332,55 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
             border: Border.all(color: border, width: 0.8),
           ),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.local_fire_department_rounded,
-                    size: 16,
-                    color: GameTheme.accentAmber,
+              // Each stat gets an equal share so 2x text ellipsizes
+              // instead of overflowing the pill.
+              for (final (icon, label, iconColor) in [
+                (
+                  Icons.local_fire_department_rounded,
+                  '${widget.habit.currentStreak}d Streak',
+                  GameTheme.accentAmber,
+                ),
+                (
+                  Icons.check_circle_outline_rounded,
+                  '${widget.habit.completedDates.length} Done',
+                  primaryCol,
+                ),
+                (
+                  Icons.bolt_rounded,
+                  '+${widget.habit.xpReward} XP',
+                  GameTheme.accentGold,
+                ),
+              ])
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(icon, size: 16, color: iconColor),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.monoFamily,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${widget.habit.currentStreak}d Streak',
-                    style: TextStyle(
-                      fontFamily: GameTextStyles.monoFamily,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.check_circle_outline_rounded,
-                    size: 15,
-                    color: primaryCol,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${widget.habit.completedDates.length} Done',
-                    style: TextStyle(
-                      fontFamily: GameTextStyles.monoFamily,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.bolt_rounded,
-                    size: 16,
-                    color: GameTheme.accentGold,
-                  ),
-                  const SizedBox(width: 3),
-                  Text(
-                    '+${widget.habit.xpReward} XP',
-                    style: TextStyle(
-                      fontFamily: GameTextStyles.monoFamily,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: textSecondary,
-                    ),
-                  ),
-                ],
-              ),
+                ),
             ],
           ),
         ),
+
+        // History heatmap (contribution-graph pattern)
+        _buildHistoryHeatmap(isDark),
+        const SizedBox(height: 12),
 
         // Title Input
         PawketsTextField(
@@ -401,7 +498,8 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            TextButton.icon(
+            Flexible(
+              child: TextButton.icon(
               onPressed: _toggleArchive,
               icon: Icon(
                 widget.habit.isArchived
@@ -419,9 +517,11 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
                   color: textSecondary,
                 ),
               ),
+              ),
             ),
             const SizedBox(width: 12),
-            TextButton.icon(
+            Flexible(
+              child: TextButton.icon(
               onPressed: _confirmDelete,
               icon: const Icon(
                 Icons.delete_outline_rounded,
@@ -436,6 +536,7 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
                   fontWeight: FontWeight.w600,
                   color: GameTheme.accentRuby,
                 ),
+              ),
               ),
             ),
           ],

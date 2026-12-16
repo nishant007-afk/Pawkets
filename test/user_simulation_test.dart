@@ -805,8 +805,11 @@ void main() {
     // Quick-action sheet from the habits list.
     await tester.pumpWidget(screen(const HabitsScreen()));
     await pumpSteps(tester, 3);
+    await tester.ensureVisible(find.text('Mindful Hydration'));
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.longPress(find.text('Mindful Hydration'));
     await pumpSteps(tester, 4);
+    expect(find.text('HISTORY', skipOffstage: false), findsOneWidget);
     expectNoErrors(tester, 'quick action sheet at 2x');
     await tester.tapAt(const Offset(10, 10));
     await pumpSteps(tester, 3);
@@ -1125,6 +1128,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('This week'), findsOneWidget);
+    expect(find.text('▲ 3 vs last week'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(minutes: 2));
