@@ -355,25 +355,27 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                         ),
                       ),
                       const SizedBox(height: 6),
+                      // Segmented wizard progress: equal segments that
+                      // fill as steps complete (per DailyFlutterUI flow).
                       Row(
-                        mainAxisSize: MainAxisSize.min,
                         children: List.generate(4, (i) {
                           final isActive = i == _currentStep;
                           final isPast = i < _currentStep;
-                          return AnimatedContainer(
-                            duration: const Duration(milliseconds: 240),
-                            curve: Curves.easeOutCubic,
-                            margin: const EdgeInsets.symmetric(horizontal: 3),
-                            width: isActive ? 24 : 8,
-                            height: 4.5,
-                            decoration: BoxDecoration(
-                              color: (isActive || isPast)
-                                  ? primaryCol
-                                  : (_isDark
-                                      ? Colors.white24
-                                      : const Color(0xFFE2DDD5)),
-                              borderRadius:
-                                  BorderRadius.circular(GameRadius.pill),
+                          return Expanded(
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 240),
+                              curve: Curves.easeOutCubic,
+                              margin: const EdgeInsets.symmetric(horizontal: 3),
+                              height: 4.5,
+                              decoration: BoxDecoration(
+                                color: (isActive || isPast)
+                                    ? primaryCol
+                                    : (_isDark
+                                        ? Colors.white24
+                                        : const Color(0xFFE2DDD5)),
+                                borderRadius:
+                                    BorderRadius.circular(GameRadius.pill),
+                              ),
                             ),
                           );
                         }),

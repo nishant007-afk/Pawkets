@@ -554,6 +554,73 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     );
   }
 
+  /// Last-7-days completion strip (adapted from daily check-in patterns):
+  /// a filled check for days with any habit completed (shielded days
+  /// count), day numbers otherwise, today ringed.
+  Widget _buildWeeklyCheckInRow(List<Habit> habits, {required bool isDark}) {
+    const weekdayNames = [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ];
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: List.generate(7, (i) {
+        final day = today.subtract(Duration(days: 6 - i));
+        final key = Habit.formatDate(day);
+        final done = habits.any(
+          (h) =>
+              h.completedDates.contains(key) ||
+              h.shieldedDates.contains(key),
+        );
+        final isToday = i == 6;
+        return Semantics(
+          label:
+              '${weekdayNames[day.weekday - 1]} ${done ? 'completed' : 'no habits completed'}${isToday ? ', today' : ''}',
+          child: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: done
+                  ? GameTheme.primaryOf(isDark)
+                  : GameTheme.surfaceElevatedOf(isDark),
+              border: isToday
+                  ? Border.all(color: GameTheme.primaryOf(isDark), width: 2)
+                  : null,
+            ),
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: done
+                    ? const Icon(
+                        Icons.check_rounded,
+                        size: 16,
+                        color: Colors.white,
+                      )
+                    : Text(
+                        '${day.day}',
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.bodyFamily,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: GameTheme.textSecondaryOf(isDark),
+                        ),
+                      ),
+              ),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
   int _quoteIndex = 0;
   String? _customPetSpeech;
   Timer? _speechResetTimer;
@@ -1143,6 +1210,22 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       ),
                     ),
                   ],
+
+                  Builder(
+                    builder: (context) {
+                      final habits = ref
+                          .watch(habitsProvider)
+                          .where((h) => !h.isArchived)
+                          .toList();
+                      if (habits.isEmpty) return const SizedBox.shrink();
+                      return Column(
+                        children: [
+                          const SizedBox(height: 14),
+                          _buildWeeklyCheckInRow(habits, isDark: isDark),
+                        ],
+                      );
+                    },
+                  ),
 
                   // Feed Button (Warm Terracotta & Oat Tokens)
                   KeyedSubtree(
