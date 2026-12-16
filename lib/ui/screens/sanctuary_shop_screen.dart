@@ -68,7 +68,126 @@ class _SanctuaryShopScreenState extends ConsumerState<SanctuaryShopScreen> {
     );
   }
 
+  /// Review-before-buy sheet (checkout pattern): item, cost, and the
+  /// balance afterwards, with the confirm disabled when unaffordable.
   void _handleDewdropBuy(UserProfile profile, SanctuaryShopItem item) {
+    if (_isProcessingAction) return;
+    FeedbackService.lightTap();
+    final insufficient = profile.dewdrops < item.dewdropCost;
+    final balanceAfter = profile.dewdrops - item.dewdropCost;
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) {
+        final sheetIsDark =
+            Theme.of(sheetContext).brightness == Brightness.dark;
+        Widget summaryRow(String label, String value, {Color? valueColor}) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontSize: 13,
+                    color: GameTheme.textSecondaryOf(sheetIsDark),
+                  ),
+                ),
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.monoFamily,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: valueColor ?? GameTheme.textPrimaryOf(sheetIsDark),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 4.5,
+                  decoration: BoxDecoration(
+                    color: Theme.of(sheetContext).dividerColor,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Confirm purchase',
+                style: TextStyle(
+                  fontFamily: GameTextStyles.displayFamily,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                  color: GameTheme.textPrimaryOf(sheetIsDark),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                item.title,
+                style: TextStyle(
+                  fontFamily: GameTextStyles.bodyFamily,
+                  fontSize: 13.5,
+                  color: GameTheme.textSecondaryOf(sheetIsDark),
+                ),
+              ),
+              const SizedBox(height: 12),
+              summaryRow('Cost', '${item.dewdropCost} Dewdrops'),
+              summaryRow(
+                'Balance after',
+                '$balanceAfter Dewdrops',
+                valueColor: insufficient
+                    ? GameTheme.accentRuby
+                    : null,
+              ),
+              if (insufficient) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Need ${item.dewdropCost - profile.dewdrops} more Dewdrops. Complete daily habits or claim a Dewdrop Pouch!',
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: GameTheme.accentRuby,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 18),
+              ElevatedButton(
+                onPressed: insufficient
+                    ? null
+                    : () {
+                        Navigator.pop(sheetContext);
+                        _executePurchase(profile, item);
+                      },
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(50),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(GameRadius.lg),
+                  ),
+                ),
+                child: const Text('Confirm purchase'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _executePurchase(UserProfile profile, SanctuaryShopItem item) {
     if (_isProcessingAction) return;
     _isProcessingAction = true;
     Future.delayed(const Duration(milliseconds: 350), () {

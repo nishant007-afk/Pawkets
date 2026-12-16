@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/game_theme.dart';
+import '../../models/habit.dart';
 import '../../models/pet.dart';
 import '../../models/user_profile.dart';
 import '../../providers/app_providers.dart';
@@ -157,6 +158,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     completionRate: completionRate,
                     isGuest: isGuest,
                     email: authState.user?.email,
+                    habits: activeHabits,
                     tp: tp,
                     ts: ts,
                     tm: tm,
@@ -503,6 +505,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     required int completionRate,
     required bool isGuest,
     required String? email,
+    required List<Habit> habits,
     required Color tp,
     required Color ts,
     required Color tm,
@@ -665,8 +668,111 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ],
             ),
           ),
+          Divider(height: 1, thickness: 0.6, color: GameTheme.borderOf(isDark)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+            child: _buildWeeklyChart(habits, tp: tp, ts: ts, isDark: isDark),
+          ),
         ],
       ),
+    );
+  }
+
+  /// Last-7-days completion bar chart (analytics pattern from banking/
+  /// EV dashboards), computed from existing completedDates.
+  Widget _buildWeeklyChart(
+    List<Habit> habits, {
+    required Color tp,
+    required Color ts,
+    required bool isDark,
+  }) {
+    const weekdayNames = [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ];
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final days = List.generate(
+      7,
+      (i) => today.subtract(Duration(days: 6 - i)),
+    );
+    final counts = days.map((d) {
+      final key = Habit.formatDate(d);
+      return habits.where((h) => h.completedDates.contains(key)).length;
+    }).toList();
+    final maxCount = counts.fold<int>(1, (m, c) => c > m ? c : m);
+    final primaryCol = GameTheme.primaryOf(isDark);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'This week',
+          style: TextStyle(
+            fontFamily: GameTextStyles.displayFamily,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: tp,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'Habits completed per day',
+          style: TextStyle(
+            fontFamily: GameTextStyles.bodyFamily,
+            fontSize: 12,
+            color: ts,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: List.generate(7, (i) {
+            final count = counts[i];
+            final isToday = i == 6;
+            return Semantics(
+              label: '${weekdayNames[days[i].weekday - 1]}: $count completed',
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeOutCubic,
+                    width: 26,
+                    height: 10 + 44 * (count / maxCount),
+                    decoration: BoxDecoration(
+                      color: count == 0
+                          ? GameTheme.surfaceElevatedOf(isDark)
+                          : (isToday
+                                ? primaryCol
+                                : primaryCol.withValues(alpha: 0.45)),
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(6),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    weekdayNames[days[i].weekday - 1][0],
+                    style: TextStyle(
+                      fontFamily: GameTextStyles.bodyFamily,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: ts,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ),
+      ],
     );
   }
 

@@ -554,6 +554,108 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     );
   }
 
+  /// Adventure journey stepper: Exploring (active) -> Returning ->
+  /// Treasure, mirroring the tracking timelines in delivery/EV apps.
+  Widget _buildAdventureStepper(Pet pet, {required bool isDark}) {
+    final remaining = pet.adventureStartedAt == null
+        ? AdventureService.explorationDurationHours
+        : (AdventureService.explorationDurationHours -
+                  DateTime.now()
+                      .difference(pet.adventureStartedAt!)
+                      .inHours)
+              .clamp(1, AdventureService.explorationDurationHours);
+    final primaryCol = GameTheme.primaryOf(isDark);
+    final mutedCol = GameTheme.surfaceElevatedOf(isDark);
+
+    Widget step(int index, String label) {
+      final isActive = index == 0;
+      return SizedBox(
+        width: 72,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: isActive ? primaryCol : mutedCol,
+                border: isActive
+                    ? Border.all(color: primaryCol, width: 2)
+                    : null,
+              ),
+              child: Center(
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isActive ? Colors.white : mutedCol,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: GameTextStyles.bodyFamily,
+                fontSize: 11,
+                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                color: isActive
+                    ? GameTheme.textPrimaryOf(isDark)
+                    : GameTheme.textMutedOf(isDark),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    Widget connector() {
+      return Expanded(
+        child: Container(
+          height: 2,
+          margin: const EdgeInsets.only(bottom: 29),
+          color: mutedCol,
+        ),
+      );
+    }
+
+    return Semantics(
+      label: '${pet.name} is exploring, back in ~${remaining}h',
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '${pet.name} is exploring · back in ~${remaining}h',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: GameTextStyles.bodyFamily,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: GameTheme.textSecondaryOf(isDark),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              step(0, 'Exploring'),
+              connector(),
+              step(1, 'Returning'),
+              connector(),
+              step(2, 'Treasure'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Last-7-days completion strip (adapted from daily check-in patterns):
   /// a filled check for days with any habit completed (shielded days
   /// count), day numbers otherwise, today ringed.
@@ -1199,16 +1301,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     ),
                   ] else if (pet.isExploring) ...[
                     const SizedBox(height: 10),
-                    Text(
-                      '${pet.name} is exploring · back in ~${pet.adventureStartedAt == null ? AdventureService.explorationDurationHours : (AdventureService.explorationDurationHours - DateTime.now().difference(pet.adventureStartedAt!).inHours).clamp(1, AdventureService.explorationDurationHours)}h',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: GameTextStyles.bodyFamily,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: textSecondary,
-                      ),
-                    ),
+                    _buildAdventureStepper(pet, isDark: isDark),
                   ],
 
                   Builder(

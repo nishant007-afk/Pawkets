@@ -398,6 +398,7 @@ void main() {
     );
     await pumpDashboard(tester, storage);
     expect(find.textContaining('is exploring'), findsOneWidget);
+    expect(find.text('Returning'), findsOneWidget);
     expect(find.textContaining('Claim discovery'), findsNothing);
     expectNoErrors(tester, 'exploring status');
 
@@ -435,6 +436,14 @@ void main() {
     final buy = find.widgetWithText(TextButton, '50').first;
     await tester.ensureVisible(buy);
     await tester.tap(buy);
+    await pumpSteps(tester, 3);
+    // Review sheet: cost and balance-after before confirming.
+    expect(find.text('Confirm purchase'), findsWidgets);
+    expect(find.text('150 Dewdrops'), findsOneWidget);
+    await tester.ensureVisible(
+      find.widgetWithText(ElevatedButton, 'Confirm purchase'),
+    );
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Confirm purchase'));
     await pumpSteps(tester, 3);
     await tester.pump(const Duration(milliseconds: 500));
     expectNoErrors(tester, 'shield purchase');
@@ -476,6 +485,14 @@ void main() {
     await tester.tap(buy);
     await pumpSteps(tester, 3);
     expect(find.textContaining('more Dewdrops'), findsOneWidget);
+    expect(
+      tester
+          .widget<ElevatedButton>(
+            find.widgetWithText(ElevatedButton, 'Confirm purchase'),
+          )
+          .onPressed,
+      isNull,
+    );
     expect(storage.loadProfile().dewdrops, 10);
     expectNoErrors(tester, 'insufficient dewdrops');
 
@@ -1047,6 +1064,67 @@ void main() {
     expect(find.bySemanticsLabel('$yesterdayName completed'), findsOneWidget);
     // The other five days exist as not-completed semantics.
     expect(find.bySemanticsLabel(RegExp('no habits completed')), findsNWidgets(5));
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('profile weekly chart reflects seeded completion days', (
+    tester,
+  ) async {
+    const weekdayNames = [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ];
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    Habit seeded(String id, List<DateTime> days) => Habit(
+      id: id,
+      title: 'Habit $id',
+      category: HabitCategory.health.toCategoryItem(),
+      frequency: HabitFrequency.daily,
+      xpReward: 15,
+      completedDates: days.map(Habit.formatDate).toList(),
+      createdAt: DateTime.now().subtract(const Duration(days: 10)),
+    );
+
+    final storage = await seedStorage([
+      seeded('h1', [today, yesterday]),
+      seeded('h2', [today]),
+    ]);
+    tester.view.physicalSize = const Size(400, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+        child: MaterialApp(
+          theme: GameTheme.lightTheme,
+          home: const ProfileScreen(),
+        ),
+      ),
+    );
+    await pumpSteps(tester, 4);
+    expectNoErrors(tester, 'profile with weekly chart');
+
+    final todayName = weekdayNames[today.weekday - 1];
+    final yesterdayName = weekdayNames[yesterday.weekday - 1];
+    expect(
+      find.bySemanticsLabel(RegExp('$todayName: 2 completed')),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(RegExp('$yesterdayName: 1 completed')),
+      findsOneWidget,
+    );
+    expect(find.text('This week'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(minutes: 2));
