@@ -94,7 +94,10 @@ class ArchivedHabitsScreen extends ConsumerWidget {
       ),
       body: habits.isEmpty
           ? Center(
-              child: Container(
+              // Scrollable so the empty-state card still fits at large
+              // accessibility text scales.
+              child: SingleChildScrollView(
+                child: Container(
                 margin: const EdgeInsets.all(24),
                 padding: const EdgeInsets.all(26),
                 decoration: BoxDecoration(
@@ -151,6 +154,7 @@ class ArchivedHabitsScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
+              ),
               ),
             )
           : ListView.separated(

@@ -227,7 +227,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _buildSectionLabel('PROFILE AVATAR', textSecondary),
+                  Flexible(
+                    child: _buildSectionLabel('PROFILE AVATAR', textSecondary),
+                  ),
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () async {
@@ -247,13 +249,17 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
+                        Flexible(
+                          child: Text(
                           'Show more',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontFamily: GameTextStyles.bodyFamily,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
                             color: primaryCol,
+                          ),
                           ),
                         ),
                         const SizedBox(width: 2),
@@ -300,7 +306,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                           children: visible.map((preset) {
                             final isSelected =
                                 _selectedAvatarPreset == preset.id;
-                            return GestureDetector(
+                            return Expanded(
+                              child: GestureDetector(
                               onTap: () {
                                 FeedbackService.lightTap();
                                 setState(() {
@@ -330,6 +337,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                   const SizedBox(height: 4),
                                   Text(
                                     preset.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
                                     style: TextStyle(
                                       fontFamily: GameTextStyles.bodyFamily,
                                       fontSize: 10.5,
@@ -342,6 +352,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                     ),
                                   ),
                                 ],
+                              ),
                               ),
                             );
                           }).toList(),
