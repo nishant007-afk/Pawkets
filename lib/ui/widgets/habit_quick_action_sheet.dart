@@ -245,6 +245,34 @@ class _HabitQuickActionSheetState extends ConsumerState<HabitQuickActionSheet> {
       );
     });
 
+    if (completedCount == 0 && shielded.isEmpty) {
+      // Nothing to plot yet: a full empty grid reads as a broken chart.
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'HISTORY',
+            style: TextStyle(
+              fontFamily: GameTextStyles.bodyFamily,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.8,
+              color: textSecondary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'No history yet · Complete this habit to start your trail.',
+            style: TextStyle(
+              fontFamily: GameTextStyles.bodyFamily,
+              fontSize: 11.5,
+              color: textSecondary,
+            ),
+          ),
+        ],
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
