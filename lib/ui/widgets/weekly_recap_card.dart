@@ -19,6 +19,21 @@ class WeeklyRecapCard extends StatelessWidget {
   /// Injectable clock for deterministic tests; defaults to now.
   final DateTime? now;
 
+  String _streakSemantics(WeeklyRecap recap) {
+    final delta = recap.streakDelta;
+    if (delta > 0) {
+      return 'Streak up $delta ${delta == 1 ? 'day' : 'days'} '
+          'versus last week';
+    }
+    if (delta < 0) {
+      return 'Streak down ${-delta} ${delta == -1 ? 'day' : 'days'} '
+          'versus last week';
+    }
+    return recap.streak == 0
+        ? 'No active streak'
+        : 'Streak held at ${recap.streak}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final recap = WeeklyRecapService.compute(habits, now ?? DateTime.now());
@@ -61,13 +76,16 @@ class WeeklyRecapCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  'Weekly recap',
-                  style: TextStyle(
-                    fontFamily: GameTextStyles.displayFamily,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: textPrimary,
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    'Weekly recap',
+                    style: TextStyle(
+                      fontFamily: GameTextStyles.displayFamily,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: textPrimary,
+                    ),
                   ),
                 ),
               ),
@@ -88,49 +106,55 @@ class WeeklyRecapCard extends StatelessWidget {
                 TextSpan(
                   text: recap.bestDayLabel,
                   style: TextStyle(
-                    fontFamily: GameTextStyles.bodyFamily,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
+                    fontFamily: GameTextStyles.displayFamily,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
                     color: textPrimary,
-                  ),
-                ),
-                TextSpan(
-                  text: ' · ${recap.bestDayCountLabel}',
-                  style: TextStyle(
-                    fontFamily: GameTextStyles.bodyFamily,
-                    fontSize: 12,
-                    color: textSecondary,
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(height: 1),
+          Text(
+            '${recap.bestDayCountLabel} completed',
+            style: TextStyle(
+              fontFamily: GameTextStyles.bodyFamily,
+              fontSize: 11.5,
+              color: textSecondary,
+            ),
+          ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              PawketsChip(
-                label: recap.streakDeltaLabel,
-                dotColor: recap.streakDelta > 0
-                    ? primary
-                    : (recap.streakDelta < 0 ? GameTheme.accentRuby : null),
-                fontSize: 11.5,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-              ),
-              Text(
-                'streak vs last week',
-                style: TextStyle(
-                  fontFamily: GameTextStyles.bodyFamily,
+          Semantics(
+            label: _streakSemantics(recap),
+            excludeSemantics: true,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                PawketsChip(
+                  label: recap.streakDeltaLabel,
+                  // Growth is highlighted; a dip stays quiet and calm.
+                  tone: recap.streakDelta > 0
+                      ? PawketsChipTone.soft
+                      : PawketsChipTone.neutral,
                   fontSize: 11.5,
-                  color: textMuted,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
                 ),
-              ),
-            ],
+                Text(
+                  'streak vs last week',
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontSize: 11.5,
+                    color: textMuted,
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 10),
           Container(
@@ -139,10 +163,6 @@ class WeeklyRecapCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: primary.withValues(alpha: isDark ? 0.14 : 0.08),
               borderRadius: BorderRadius.circular(GameRadius.md),
-              border: Border.all(
-                color: primary.withValues(alpha: 0.16),
-                width: 0.8,
-              ),
             ),
             child: Semantics(
               label: 'Suggestion: ${recap.suggestion}',

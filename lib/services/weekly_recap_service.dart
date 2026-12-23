@@ -49,7 +49,7 @@ class WeeklyRecap {
   String get bestDayLabel => weekdayNames[bestDay.weekday - 1];
 
   String get bestDayCountLabel =>
-      '$bestDayCount ${bestDayCount == 1 ? 'habit' : 'habits'}';
+      '$bestDayCount\u00A0${bestDayCount == 1 ? 'habit' : 'habits'}';
 
   /// Short chip copy for the streak comparison, e.g. `▲ 2 days`.
   String get streakDeltaLabel {
@@ -136,7 +136,8 @@ class WeeklyRecapService {
   }
 
   /// One sentence, picked by what is most useful right now. Order matters:
-  /// keeping a live streak beats celebrating, and a dip beats praise.
+  /// keeping a live streak beats celebrating, and a dip beats praise. Each
+  /// stays short so it holds to a few lines at 2x text.
   static String _suggest({
     required int todayCompletions,
     required int completionDelta,
@@ -145,16 +146,16 @@ class WeeklyRecapService {
     required int streak,
   }) {
     if (todayCompletions == 0 && streak > 0) {
-      return 'One habit today keeps your $streak-day streak alive.';
+      return 'One habit today keeps your $streak-day streak.';
     }
     if (completionDelta < 0) {
-      return 'Pick one habit to repeat tomorrow and rebuild momentum.';
+      return 'Repeat one habit tomorrow to rebuild.';
     }
     if (bestCount >= 3) {
-      return 'Your $bestDayLabel rhythm works - borrow it tomorrow.';
+      return 'Borrow your $bestDayLabel rhythm tomorrow.';
     }
     if (completionDelta > 0) {
-      return 'You beat last week; keep the same gentle pace.';
+      return 'You beat last week - hold the pace.';
     }
     return 'Choose one small habit for tomorrow.';
   }

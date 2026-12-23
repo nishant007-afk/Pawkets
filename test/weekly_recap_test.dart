@@ -57,7 +57,7 @@ void main() {
       expect(recap.bestDay, daysAgo(1));
       expect(recap.bestDayLabel, WeeklyRecap.weekdayNames[daysAgo(1).weekday - 1]);
       expect(recap.bestDayCount, 2);
-      expect(recap.bestDayCountLabel, '2 habits');
+      expect(recap.bestDayCountLabel, '2\u00A0habits');
       expect(recap.todayCompletions, 0);
     });
 
@@ -119,7 +119,30 @@ void main() {
         habit('h1', [daysAgo(1), daysAgo(2)]),
       ], now)!;
       expect(recap.streak, 2);
-      expect(recap.suggestion, contains('keeps your 2-day streak alive'));
+      expect(recap.suggestion, contains('keeps your 2-day streak'));
+    });
+
+    test('keeps every suggestion short enough for 2x text', () {
+      // Each scenario targets one branch: live streak, a dip, a strong best
+      // day, growth, flat.
+      final scenarios = [
+        [habit('h1', [daysAgo(1), daysAgo(2)])],
+        [
+          habit('h1', [daysAgo(4)]),
+          habit('h2', [daysAgo(8), daysAgo(9)]),
+        ],
+        [habit('h1', [today]), habit('h2', [today]), habit('h3', [today])],
+        [habit('h1', [today])],
+        [habit('h1', [daysAgo(3)])],
+      ];
+      for (final habits in scenarios) {
+        final recap = WeeklyRecapService.compute(habits, now)!;
+        expect(
+          recap.suggestion.length,
+          lessThanOrEqualTo(46),
+          reason: recap.suggestion,
+        );
+      }
     });
   });
 
@@ -176,9 +199,19 @@ void main() {
       expect(find.text('Weekly recap'), findsOneWidget);
       expect(find.textContaining('Best day'), findsOneWidget);
       expect(find.textContaining('Tuesday'), findsOneWidget);
+      // Count and noun stay glued so "habits" never orphans at 2x.
+      expect(find.textContaining('2\u00A0habits'), findsOneWidget);
       expect(find.textContaining('▲ 2 days'), findsOneWidget);
       expect(find.text('streak vs last week'), findsOneWidget);
       expect(find.byType(PawketsChip), findsOneWidget);
+      expect(
+        tester.widget<PawketsChip>(find.byType(PawketsChip)).tone,
+        PawketsChipTone.soft,
+      );
+      expect(
+        find.bySemanticsLabel('Streak up 2 days versus last week'),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     });
 
