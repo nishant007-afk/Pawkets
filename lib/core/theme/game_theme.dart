@@ -559,7 +559,9 @@ class GameTheme {
 class GameTextStyles {
   GameTextStyles._();
 
-  static const String displayFamily = 'DMSans';
+  // Fraunces is the bundled display serif; body copy stays on DMSans so
+  // headings and text have real typographic contrast.
+  static const String displayFamily = 'Fraunces';
   static const String bodyFamily = 'DMSans';
   static const String monoFamily = 'JetBrains Mono';
 
