@@ -101,10 +101,9 @@ class WeeklyRecapCard extends StatelessWidget {
                 recap.bestDayLabel,
                 style: TextStyle(
                   fontFamily: GameTextStyles.displayFamily,
-                  fontSize: 20,
+                  fontSize: 17,
                   fontWeight: FontWeight.w600,
-                  height: 1.1,
-                  letterSpacing: -0.2,
+                  height: 1.2,
                   color: textPrimary,
                 ),
               ),
@@ -114,7 +113,7 @@ class WeeklyRecapCard extends StatelessWidget {
                   'best\u00A0day',
                   style: TextStyle(
                     fontFamily: GameTextStyles.bodyFamily,
-                    fontSize: 11.5,
+                    fontSize: 11,
                     color: textMuted,
                   ),
                 ),
@@ -145,17 +144,17 @@ class WeeklyRecapCard extends StatelessWidget {
                   tone: recap.streakDelta > 0
                       ? PawketsChipTone.soft
                       : PawketsChipTone.neutral,
-                  fontSize: 11.5,
+                  fontSize: 10.5,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
+                    horizontal: 8,
+                    vertical: 3,
                   ),
                 ),
                 Text(
                   'streak vs last week',
                   style: TextStyle(
                     fontFamily: GameTextStyles.bodyFamily,
-                    fontSize: 11.5,
+                    fontSize: 11,
                     color: textMuted,
                   ),
                 ),
