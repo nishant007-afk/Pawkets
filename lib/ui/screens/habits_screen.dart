@@ -184,9 +184,6 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
 
     final selectedDateKey = Habit.formatDate(_selectedDate);
     final isSelectedToday = selectedDateKey == Habit.formatDate(DateTime.now());
-    final completedForDateCount = activeHabits
-        .where((h) => h.completedDates.contains(selectedDateKey))
-        .length;
 
     final isKeyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
     final hideCalendar = _isSearchOpen || isKeyboardOpen;
@@ -224,17 +221,6 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: -0.5,
                                     color: textPrimary,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  isSelectedToday
-                                      ? '$completedForDateCount of ${activeHabits.length} habits completed today'
-                                      : '$completedForDateCount of ${activeHabits.length} completed on ${DateFormat('EEE, MMM d').format(_selectedDate)}',
-                                  style: TextStyle(
-                                    fontFamily: GameTextStyles.bodyFamily,
-                                    fontSize: 12.5,
-                                    color: textSecondary,
                                   ),
                                 ),
                                 AnimatedSize(

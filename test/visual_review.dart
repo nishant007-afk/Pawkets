@@ -15,6 +15,14 @@ import 'package:habit_pet/models/user_profile.dart';
 import 'package:habit_pet/providers/app_providers.dart';
 import 'package:habit_pet/services/storage_service.dart';
 import 'package:habit_pet/ui/screens/auth_page.dart';
+import 'package:habit_pet/ui/screens/account_details_screen.dart';
+import 'package:habit_pet/ui/screens/archived_habits_screen.dart';
+import 'package:habit_pet/ui/screens/avatar_gallery_screen.dart';
+import 'package:habit_pet/ui/screens/contact_page.dart';
+import 'package:habit_pet/ui/screens/edit_profile_screen.dart';
+import 'package:habit_pet/ui/screens/privacy_policy_page.dart';
+import 'package:habit_pet/ui/screens/terms_of_service_page.dart';
+
 import 'package:habit_pet/ui/widgets/pet_canvas.dart';
 import 'package:habit_pet/ui/screens/create_habit_page.dart';
 import 'package:habit_pet/ui/screens/dashboard_screen.dart';
@@ -117,7 +125,7 @@ void main() {
     bool dark = false,
     double scale = 1,
   }) async {
-    tester.view.physicalSize = const Size(400, 900);
+    tester.view.physicalSize = const Size(393, 852);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -358,6 +366,129 @@ void main() {
       Duration(milliseconds: 520),
       Duration(milliseconds: 650),
     ]);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 2));
+  });
+
+  testWidgets('account details light', (tester) async {
+    final storage = await seed();
+    await golden(tester, storage, 'account_details_light', const AccountDetailsScreen());
+  });
+
+  testWidgets('contact light', (tester) async {
+    final storage = await seed();
+    await golden(tester, storage, 'contact_light', const ContactPage());
+  });
+
+  testWidgets('privacy light', (tester) async {
+    final storage = await seed();
+    await golden(tester, storage, 'privacy_light', const PrivacyPolicyPage());
+  });
+
+  testWidgets('terms light', (tester) async {
+    final storage = await seed();
+    await golden(tester, storage, 'terms_light', const TermsOfServicePage());
+  });
+
+  testWidgets('archived light', (tester) async {
+    final storage = await seed();
+    await golden(tester, storage, 'archived_light', const ArchivedHabitsScreen());
+  });
+
+  testWidgets('avatar gallery light', (tester) async {
+    final storage = await seed();
+    await golden(
+      tester,
+      storage,
+      'avatar_gallery_light',
+      const AvatarGalleryScreen(selectedPresetId: 'leaf'),
+    );
+  });
+
+  testWidgets('edit profile light', (tester) async {
+    final storage = await seed();
+    await golden(tester, storage, 'edit_profile_light', const EditProfileScreen());
+  });
+
+  testWidgets('auth signup light', (tester) async {
+    final storage = await seed();
+    await golden(tester, storage, 'auth_signup_light', const AuthPage(initialSignUp: true));
+  });
+
+  testWidgets('onboarding steps', (tester) async {
+    final storage = await seed();
+    await pumpScreen(tester, storage, const OnboardingFlow());
+    await captureFrame(tester, 'onboarding_step0');
+    await tester.tap(find.text('Get Started'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await captureFrame(tester, 'onboarding_step1');
+    await tester.tap(find.text('Continue'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await captureFrame(tester, 'onboarding_step2');
+    await tester.tap(find.text('Continue'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await captureFrame(tester, 'onboarding_step3');
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 2));
+  });
+
+  testWidgets('dark tabs', (tester) async {
+    final storage = await seed();
+    for (final (name, screen) in <(String, Widget)>[
+      ('habits_dark', const HabitsScreen()),
+      ('profile_dark', const ProfileScreen()),
+      ('shop_dark', const SanctuaryShopScreen(isTab: true)),
+      ('leaderboard_dark', const LeaderboardScreen()),
+      ('settings_dark', const SettingsScreen()),
+    ]) {
+      await pumpScreen(tester, storage, screen, dark: true);
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/$name.png'),
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(minutes: 2));
+    }
+  });
+
+  testWidgets('habit quick action sheet', (tester) async {
+    final storage = await seed();
+    await pumpScreen(
+      tester,
+      storage,
+      DashboardScreen(onNavigateToHabits: () {}),
+    );
+    await tester.longPress(find.text('Mindful Hydration'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/habit_sheet_light.png'),
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 2));
+  });
+
+  testWidgets('shop purchase sheet', (tester) async {
+    final storage = await seed();
+    await pumpScreen(tester, storage, const SanctuaryShopScreen(isTab: true));
+    final buy = find.widgetWithText(TextButton, '50').first;
+    await tester.ensureVisible(buy);
+    await tester.tap(buy);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/shop_purchase_sheet.png'),
+    );
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(minutes: 2));
   });

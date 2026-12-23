@@ -183,6 +183,9 @@ void main() {
 
     await tester.enterText(find.byType(TextField).first, 'Stretch every day');
     await tester.pump(const Duration(milliseconds: 300));
+    await tester.ensureVisible(find.text('More options'));
+    await tester.tap(find.text('More options'));
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.ensureVisible(find.text('Monthly'));
     await tester.tap(find.text('Monthly'));
     await tester.pump(const Duration(milliseconds: 300));

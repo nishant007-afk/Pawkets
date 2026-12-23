@@ -259,6 +259,7 @@ class _ContactPageState extends State<ContactPage> {
                     isExpanded: true,
                     dropdownColor: surfaceColor,
                     style: TextStyle(
+                      fontFamily: GameTextStyles.bodyFamily,
                       color: textPrimary,
                       fontSize: 14,
                       fontWeight: FontWeight.w600,

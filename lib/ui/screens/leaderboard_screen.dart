@@ -225,6 +225,11 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                               ),
                             ),
                             const SizedBox(height: 16),
+                            _buildEmptyStandingsCard(
+                              isDark: isDark,
+                              textPrimary: textPrimary,
+                              textSecondary: textSecondary,
+                            ),
                           ] else ...[
                             _buildEmptyStandingsCard(
                               isDark: isDark,
@@ -264,21 +269,6 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                                     ),
                                   ],
                                 ],
-                              ),
-                            ),
-                          if (entries.length <= 2)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 20),
-                              child: Center(
-                                child: Text(
-                                  'Complete daily habits to earn XP for this week\'s standings.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontFamily: GameTextStyles.bodyFamily,
-                                    fontSize: 12.5,
-                                    color: textSecondary,
-                                  ),
-                                ),
                               ),
                             ),
                         ],

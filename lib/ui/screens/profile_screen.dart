@@ -630,7 +630,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       showOuterGlow: false,
                     ),
                     value: '${maxStreak}d',
-                    label: 'Best streak',
+                    label: 'Streak',
                     tp: tp,
                     ts: ts,
                   ),

@@ -791,6 +791,11 @@ void main() {
         );
         await tester.pump();
 
+        // Frequency lives under More options.
+        await tester.ensureVisible(find.text('More options'));
+        await tester.tap(find.text('More options'));
+        await tester.pump();
+
         // Pick Monthly by hand first.
         await tester.ensureVisible(find.text('Monthly'));
         await tester.tap(find.text('Monthly'));

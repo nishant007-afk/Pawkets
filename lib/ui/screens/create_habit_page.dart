@@ -88,6 +88,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   TimeOfDay _reminderTime = const TimeOfDay(hour: 8, minute: 0);
   int _suggestionsPage = 0;
   String? _titleError;
+  bool _showAdvanced = false;
   bool _isSubmitting = false;
 
   bool get _hasUnsavedInput => _titleController.text.trim().isNotEmpty;
@@ -1093,6 +1094,53 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                   ],
                 ),
 
+                const SizedBox(height: 16),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    FeedbackService.lightTap();
+                    setState(() => _showAdvanced = !_showAdvanced);
+                  },
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'More options',
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.bodyFamily,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: GameTheme.primaryOf(isDark),
+                          ),
+                        ),
+                      ),
+                      Flexible(
+                        child: Text(
+                          '${_chosenTimeOfDay.label} ? +$_chosenXp XP',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.bodyFamily,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: textSecondary,
+                          ),
+                        ),
+                      ),
+                      AnimatedRotation(
+                        turns: _showAdvanced ? 0.5 : 0.0,
+                        duration: const Duration(milliseconds: 200),
+                        curve: Curves.easeOutCubic,
+                        child: Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 20,
+                          color: textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_showAdvanced) ...[
                 const SizedBox(height: 18),
 
                 // ── Frequency Segmented Control ─────────────────────────
@@ -1312,6 +1360,7 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
                     ),
                   ],
                 ),
+                ],
 
                 const SizedBox(height: 18),
 
