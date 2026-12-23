@@ -91,40 +91,46 @@ class WeeklyRecapCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: 'Best day ',
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 6,
+            runSpacing: 2,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            children: [
+              Text(
+                recap.bestDayLabel,
+                style: TextStyle(
+                  fontFamily: GameTextStyles.displayFamily,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  height: 1.1,
+                  letterSpacing: -0.2,
+                  color: textPrimary,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(
+                  'best\u00A0day',
                   style: TextStyle(
                     fontFamily: GameTextStyles.bodyFamily,
-                    fontSize: 12,
+                    fontSize: 11.5,
                     color: textMuted,
                   ),
                 ),
-                TextSpan(
-                  text: recap.bestDayLabel,
-                  style: TextStyle(
-                    fontFamily: GameTextStyles.displayFamily,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: textPrimary,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(height: 1),
+          const SizedBox(height: 2),
           Text(
             '${recap.bestDayCountLabel} completed',
             style: TextStyle(
               fontFamily: GameTextStyles.bodyFamily,
-              fontSize: 11.5,
+              fontSize: 12,
               color: textSecondary,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Semantics(
             label: _streakSemantics(recap),
             excludeSemantics: true,
@@ -181,8 +187,8 @@ class WeeklyRecapCard extends StatelessWidget {
                       recap.suggestion,
                       style: TextStyle(
                         fontFamily: GameTextStyles.bodyFamily,
-                        fontSize: 12.5,
-                        height: 1.45,
+                        fontSize: 12,
+                        height: 1.5,
                         color: textSecondary,
                       ),
                     ),

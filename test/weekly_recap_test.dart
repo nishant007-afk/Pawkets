@@ -197,8 +197,8 @@ void main() {
       ]);
 
       expect(find.text('Weekly recap'), findsOneWidget);
-      expect(find.textContaining('Best day'), findsOneWidget);
       expect(find.textContaining('Tuesday'), findsOneWidget);
+      expect(find.textContaining('best\u00A0day'), findsOneWidget);
       // Count and noun stay glued so "habits" never orphans at 2x.
       expect(find.textContaining('2\u00A0habits'), findsOneWidget);
       expect(find.textContaining('▲ 2 days'), findsOneWidget);
