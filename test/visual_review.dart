@@ -320,50 +320,68 @@ void main() {
     );
   });
 
-  testWidgets('weekly recap small 2x', (tester) async {
-    final now = DateTime(2026, 12, 23); // Wednesday
-    Habit seeded(String id, List<DateTime> days) => Habit(
-      id: id,
-      title: 'Habit $id',
-      category: HabitCategory.health.toCategoryItem(),
-      frequency: HabitFrequency.daily,
-      xpReward: 15,
-      completedDates: days.map(Habit.formatDate).toList(),
-      createdAt: DateTime(2026, 1, 1),
-    );
-    tester.view.physicalSize = const Size(320, 560);
+  // Shared harness for the recap-only renders (chip states, 2x stress,
+  // entrance film strip). The card takes an injectable clock, so these are
+  // deterministic.
+  final recapNow = DateTime(2026, 12, 23); // Wednesday
+  Habit recapHabit(String id, List<DateTime> days) => Habit(
+    id: id,
+    title: 'Habit $id',
+    category: HabitCategory.health.toCategoryItem(),
+    frequency: HabitFrequency.daily,
+    xpReward: 15,
+    completedDates: days.map(Habit.formatDate).toList(),
+    createdAt: DateTime(2026, 1, 1),
+  );
+
+  Future<void> pumpRecap(
+    WidgetTester tester,
+    Widget child, {
+    bool dark = false,
+    double scale = 1,
+    Size size = const Size(320, 560),
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: GameTheme.lightTheme,
+        theme: dark ? GameTheme.darkTheme : GameTheme.lightTheme,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(
             context,
-          ).copyWith(textScaler: const TextScaler.linear(2)),
+          ).copyWith(textScaler: TextScaler.linear(scale)),
           child: child!,
         ),
         home: Scaffold(
-          backgroundColor: GameTheme.canvas,
+          backgroundColor: GameTheme.canvasOf(dark),
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
-            child: WeeklyRecapCard(
-              now: now,
-              habits: [
-                seeded('h1', [
-                  for (var i = 0; i < 4; i++) now.subtract(Duration(days: i)),
-                ]),
-                seeded('h2', [now.subtract(const Duration(days: 2))]),
-                seeded('h3', [
-                  now.subtract(const Duration(days: 4)),
-                  now.subtract(const Duration(days: 8)),
-                ]),
-              ],
-            ),
+            child: child,
           ),
         ),
       ),
+    );
+  }
+
+  testWidgets('weekly recap small 2x', (tester) async {
+    await pumpRecap(
+      tester,
+      WeeklyRecapCard(
+        now: recapNow,
+        habits: [
+          recapHabit('h1', [
+            for (var i = 0; i < 4; i++) recapNow.subtract(Duration(days: i)),
+          ]),
+          recapHabit('h2', [recapNow.subtract(const Duration(days: 2))]),
+          recapHabit('h3', [
+            recapNow.subtract(const Duration(days: 4)),
+            recapNow.subtract(const Duration(days: 8)),
+          ]),
+        ],
+      ),
+      scale: 2,
     );
     for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 250));
@@ -371,6 +389,58 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/weekly_recap_small_2x.png'),
+    );
+  });
+
+  testWidgets('weekly recap states', (tester) async {
+    DateTime daysAgo(int days) =>
+        DateTime(recapNow.year, recapNow.month, recapNow.day - days);
+    await pumpRecap(
+      tester,
+      Column(
+        children: [
+          // Streak grew: soft sage chip.
+          WeeklyRecapCard(
+            now: recapNow,
+            habits: [recapHabit('up', [daysAgo(1)])],
+          ),
+          // Streak dipped: neutral, quiet chip.
+          WeeklyRecapCard(
+            now: recapNow,
+            habits: [
+              recapHabit('down', [
+                daysAgo(1),
+                for (var i = 8; i <= 12; i++) daysAgo(i),
+              ]),
+            ],
+          ),
+          // Streak unchanged: neutral chip.
+          WeeklyRecapCard(
+            now: recapNow,
+            habits: [
+              recapHabit('held', [
+                daysAgo(1),
+                daysAgo(2),
+                daysAgo(8),
+                daysAgo(9),
+              ]),
+            ],
+          ),
+          // No streak either week: neutral chip.
+          WeeklyRecapCard(
+            now: recapNow,
+            habits: [recapHabit('none', [daysAgo(4)])],
+          ),
+        ],
+      ),
+      size: const Size(393, 900),
+    );
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/weekly_recap_states.png'),
     );
   });
 
@@ -465,6 +535,26 @@ void main() {
       Duration(milliseconds: 420),
       Duration(milliseconds: 520),
       Duration(milliseconds: 650),
+    ]);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 2));
+  });
+
+  testWidgets('anim weekly recap', (tester) async {
+    await pumpRecap(
+      tester,
+      WeeklyRecapCard(
+        now: recapNow,
+        habits: [recapHabit('h1', [recapNow.subtract(const Duration(days: 1))])],
+      ),
+    );
+    await captureTimeline(tester, 'recap_entrance', const [
+      Duration.zero,
+      Duration(milliseconds: 100),
+      Duration(milliseconds: 200),
+      Duration(milliseconds: 300),
+      Duration(milliseconds: 400),
+      Duration(milliseconds: 500),
     ]);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(minutes: 2));

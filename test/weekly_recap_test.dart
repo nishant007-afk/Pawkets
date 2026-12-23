@@ -159,6 +159,8 @@ void main() {
       List<Habit> habits, {
       double scale = 1,
       bool reduceMotion = false,
+      bool dark = false,
+      bool settle = true,
       Size size = const Size(320, 640),
     }) async {
       tester.view.physicalSize = size;
@@ -167,7 +169,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           debugShowCheckedModeBanner: false,
-          theme: GameTheme.lightTheme,
+          theme: dark ? GameTheme.darkTheme : GameTheme.lightTheme,
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(
               textScaler: TextScaler.linear(scale),
@@ -176,7 +178,7 @@ void main() {
             child: child!,
           ),
           home: Scaffold(
-            backgroundColor: GameTheme.canvas,
+            backgroundColor: GameTheme.canvasOf(dark),
             body: SingleChildScrollView(
               padding: const EdgeInsets.all(20),
               child: WeeklyRecapCard(habits: habits, now: now),
@@ -184,7 +186,9 @@ void main() {
           ),
         ),
       );
-      await tester.pump(const Duration(milliseconds: 600));
+      if (settle) {
+        await tester.pump(const Duration(milliseconds: 600));
+      }
     }
 
     testWidgets('hides itself when there is nothing to recap', (tester) async {
@@ -257,6 +261,86 @@ void main() {
         find.byType(TweenAnimationBuilder<double>),
       );
       expect(tween.duration, GameMotion.deliberate);
+    });
+
+    testWidgets('animates opacity and lift from hidden to settled', (
+      tester,
+    ) async {
+      await pumpCard(tester, [
+        habit('h1', [today]),
+      ], settle: false);
+
+      Opacity opacity() => tester.widget<Opacity>(
+        find.descendant(
+          of: find.byType(WeeklyRecapCard),
+          matching: find.byType(Opacity),
+        ),
+      );
+      Transform lift() => tester.widget<Transform>(
+        find.descendant(
+          of: find.byType(WeeklyRecapCard),
+          matching: find.byType(Transform),
+        ),
+      );
+
+      expect(opacity().opacity, 0);
+      expect(lift().transform.getTranslation().y, 8);
+
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(opacity().opacity, inExclusiveRange(0, 1));
+
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(opacity().opacity, 1);
+      expect(lift().transform.getTranslation().y, 0);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('quiets a streak dip instead of highlighting it', (
+      tester,
+    ) async {
+      await pumpCard(tester, [
+        habit('h1', [daysAgo(1), for (var i = 8; i <= 12; i++) daysAgo(i)]),
+      ]);
+
+      final chip = tester.widget<PawketsChip>(find.byType(PawketsChip));
+      expect(chip.tone, PawketsChipTone.neutral);
+      expect(find.textContaining('▼ 4 days'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Streak down 4 days versus last week'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('keeps a held streak neutral and labelled', (tester) async {
+      await pumpCard(tester, [
+        habit('h1', [daysAgo(1), daysAgo(2), daysAgo(8), daysAgo(9)]),
+      ]);
+
+      final chip = tester.widget<PawketsChip>(find.byType(PawketsChip));
+      expect(chip.tone, PawketsChipTone.neutral);
+      expect(find.text('Held at 2'), findsOneWidget);
+      expect(find.bySemanticsLabel('Streak held at 2'), findsOneWidget);
+    });
+
+    testWidgets('renders in dark mode without errors', (tester) async {
+      await pumpCard(tester, [
+        habit('h1', [today, daysAgo(1)]),
+      ], dark: true);
+
+      expect(find.text('Weekly recap'), findsOneWidget);
+      expect(find.byType(PawketsChip), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('exposes the suggestion to screen readers', (tester) async {
+      await pumpCard(tester, [
+        habit('h1', [today]),
+      ]);
+
+      expect(
+        find.bySemanticsLabel(RegExp(r'^Suggestion: ')),
+        findsOneWidget,
+      );
     });
   });
 }
