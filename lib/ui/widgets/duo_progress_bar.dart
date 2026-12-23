@@ -29,6 +29,7 @@ class DuoProgressBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final clampedValue = value.clamp(0.0, 1.0);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     final bgTrack = trackColor ??
         (isDark ? const Color(0xFF202B25) : const Color(0xFFEFECE6));
@@ -54,7 +55,7 @@ class DuoProgressBar extends StatelessWidget {
           // Animated Fill Bar
           TweenAnimationBuilder<double>(
             tween: Tween<double>(begin: 0.0, end: clampedValue),
-            duration: duration,
+            duration: reduceMotion ? Duration.zero : duration,
             curve: Curves.easeOutCubic,
             builder: (context, val, _) {
               if (val <= 0.0) return const SizedBox.shrink();

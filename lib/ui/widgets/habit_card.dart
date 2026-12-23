@@ -79,7 +79,9 @@ class _HabitCardState extends State<HabitCard>
         ? habit.isCompletedToday
         : habit.completedDates.contains(Habit.formatDate(widget.targetDate!));
     if (!isDone) {
-      _bounceController.forward(from: 0.0);
+      if (!MediaQuery.disableAnimationsOf(context)) {
+        _bounceController.forward(from: 0.0);
+      }
       setState(() => _showFloatingXp = true);
       Future.delayed(const Duration(milliseconds: 900), () {
         if (mounted) setState(() => _showFloatingXp = false);

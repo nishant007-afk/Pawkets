@@ -1913,7 +1913,9 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
   void _handleToggle() {
     final wasDone = widget.habit.isCompletedToday;
     if (!wasDone) {
-      _bounceController.forward(from: 0.0);
+      if (!MediaQuery.disableAnimationsOf(context)) {
+        _bounceController.forward(from: 0.0);
+      }
       setState(() => _showFloatingXp = true);
       Future.delayed(const Duration(milliseconds: 900), () {
         if (mounted) setState(() => _showFloatingXp = false);

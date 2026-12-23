@@ -50,6 +50,7 @@ class PawketsNavBar extends StatelessWidget {
     final pillBg = isDark
         ? GameTheme.primaryLight.withValues(alpha: 0.18)
         : GameTheme.primary.withValues(alpha: 0.12);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     Widget destination(int i) {
       final item = items[i];
@@ -86,10 +87,14 @@ class PawketsNavBar extends StatelessWidget {
             child: Center(
               child: AnimatedScale(
                 scale: selected ? 1.05 : 1.0,
-                duration: const Duration(milliseconds: 180),
+                duration: reduceMotion
+                    ? Duration.zero
+                    : const Duration(milliseconds: 180),
                 curve: Curves.easeOutBack,
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 220),
                   curve: Curves.easeOutCubic,
                   padding: EdgeInsets.symmetric(
                     horizontal: selected ? 14 : 12,

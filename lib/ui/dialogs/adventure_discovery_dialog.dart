@@ -54,6 +54,16 @@ class _AdventureDiscoveryDialogState extends State<AdventureDiscoveryDialog>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reduced motion: show the finished dialog instead of the 600ms
+    // scale-and-fade entrance.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1;
+    }
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();

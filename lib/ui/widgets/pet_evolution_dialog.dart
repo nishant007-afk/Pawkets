@@ -89,6 +89,19 @@ class _PetEvolutionDialogState extends State<PetEvolutionDialog>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reduced motion: skip the build-up delay and the reveal/sparkle
+    // sweep, landing directly on the new form.
+    if (widget.event.isStageEvolution &&
+        MediaQuery.disableAnimationsOf(context)) {
+      _hasFlashed = true;
+      _revealController.value = 1;
+      _sparkleController.value = 1;
+    }
+  }
+
+  @override
   void dispose() {
     _revealController.dispose();
     _sparkleController.dispose();
