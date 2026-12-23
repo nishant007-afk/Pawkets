@@ -60,7 +60,11 @@ class PawketsChip extends StatelessWidget {
       ),
     };
 
-    return GestureDetector(
+    return Semantics(
+      button: onTap != null,
+      selected: tone != PawketsChipTone.neutral,
+      label: label,
+      child: GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
@@ -95,6 +99,7 @@ class PawketsChip extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }
