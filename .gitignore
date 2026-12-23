@@ -99,3 +99,5 @@ node_modules/
 # Widget Preview related
 .widget_preview/
 artifact_*.zip
+
+test/goldens/

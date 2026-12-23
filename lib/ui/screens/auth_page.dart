@@ -107,6 +107,19 @@ class _AuthPageState extends ConsumerState<AuthPage>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The ambient scenery is painted static under reduced motion; stop
+    // ticking it too instead of burning frames for nothing.
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion && _ambientCtl.isAnimating) {
+      _ambientCtl.stop();
+    } else if (!reduceMotion && !_ambientCtl.isAnimating) {
+      _ambientCtl.repeat(reverse: true);
+    }
+  }
+
+  @override
   void dispose() {
     _smouiShake.dispose();
     _ambientCtl.dispose();

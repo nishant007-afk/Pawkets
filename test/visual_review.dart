@@ -1,0 +1,364 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:habit_pet/core/constants/game_constants.dart';
+import 'package:habit_pet/core/theme/game_theme.dart';
+import 'package:habit_pet/models/habit.dart';
+import 'package:habit_pet/models/pet.dart';
+import 'package:habit_pet/models/user_profile.dart';
+import 'package:habit_pet/providers/app_providers.dart';
+import 'package:habit_pet/services/storage_service.dart';
+import 'package:habit_pet/ui/screens/auth_page.dart';
+import 'package:habit_pet/ui/widgets/pet_canvas.dart';
+import 'package:habit_pet/ui/screens/create_habit_page.dart';
+import 'package:habit_pet/ui/screens/dashboard_screen.dart';
+import 'package:habit_pet/ui/screens/leaderboard_screen.dart';
+import 'package:habit_pet/ui/screens/onboarding_flow.dart';
+import 'package:habit_pet/ui/screens/pet_garden_screen.dart';
+import 'package:habit_pet/ui/screens/settings_screen.dart';
+import 'package:habit_pet/ui/screens/habits_screen.dart';
+import 'package:habit_pet/ui/screens/profile_screen.dart';
+import 'package:habit_pet/ui/screens/sanctuary_shop_screen.dart';
+
+/// Manual visual-review harness - NOT part of the test suite (the file is
+/// not named *_test.dart, so `flutter test` ignores it).
+///
+/// Renders key screens into PNGs under test/goldens/ so the design can be
+/// inspected without an emulator:
+///
+///   flutter test test/visual_review.dart --update-goldens
+///
+/// The bundled variable fonts don't rasterize in the test engine, so this
+/// substitutes Windows system fonts under the app's family names purely to
+/// judge layout and hierarchy - not typography. Goldens are gitignored.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('home_widget'), (
+      MethodCall methodCall,
+    ) async {
+      return true;
+    });
+    // The bundled variable fonts don't rasterize in the test engine, so
+    // substitute real system fonts under the app's family names purely for
+    // visual layout review.
+    for (final (family, path) in [
+      ('Fraunces', r'C:\Windows\Fonts\segoeuib.ttf'),
+      ('DMSans', r'C:\Windows\Fonts\segoeui.ttf'),
+      ('JetBrains Mono', r'C:\Windows\Fonts\consola.ttf'),
+      ('MaterialIcons', r'C:\flutter\bin\cache\artifacts\material_fonts\materialicons-regular.otf'),
+      ('CupertinoIcons', r'C:\flutter\bin\cache\artifacts\material_fonts\materialicons-regular.otf'),
+    ]) {
+      final bytes = File(path).readAsBytesSync();
+      final loader = FontLoader(family)
+        ..addFont(Future.value(ByteData.view(bytes.buffer)));
+      await loader.load();
+    }
+  });
+
+  Habit habit(String id, String title, {bool doneToday = false, int streak = 0}) =>
+      Habit(
+        id: id,
+        title: title,
+        category: HabitCategory.health.toCategoryItem(),
+        frequency: HabitFrequency.daily,
+        xpReward: 15,
+        currentStreak: streak,
+        completedDates: doneToday
+            ? [Habit.formatDate(DateTime.now())]
+            : const [],
+        createdAt: DateTime.now().subtract(const Duration(days: 5)),
+      );
+
+  Future<StorageService> seed() async {
+    SharedPreferences.setMockInitialValues({
+      'hp_seen_tutorial_v1': true,
+      'hp_selected_starter_pet_guest_v5': true,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final storage = StorageService(prefs);
+    await storage.savePet(
+      const Pet(
+        id: 'pet_user',
+        name: 'Pippa',
+        species: PetSpecies.redPanda,
+        level: 3,
+        stage: 2,
+        ownedCosmetics: ['starry_scarf'],
+        equippedAccessoryId: 'starry_scarf',
+      ),
+    );
+    await storage.saveHabits([
+      habit('h1', 'Mindful Hydration', streak: 4),
+      habit('h2', 'Gentle Walk', doneToday: true, streak: 7),
+    ]);
+    await storage.saveProfile(
+      const UserProfile(
+        id: 'user_local_1',
+        username: 'Pathfinder',
+        dewdrops: 200,
+      ),
+    );
+    return storage;
+  }
+
+  Future<void> pumpScreen(
+    WidgetTester tester,
+    StorageService storage,
+    Widget home, {
+    bool dark = false,
+    double scale = 1,
+  }) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [storageServiceProvider.overrideWithValue(storage)],
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: dark ? GameTheme.darkTheme : GameTheme.lightTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
+          home: home,
+        ),
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+  }
+
+  Future<void> golden(
+    WidgetTester tester,
+    StorageService storage,
+    String name,
+    Widget home, {
+    bool dark = false,
+    double scale = 1,
+  }) async {
+    await pumpScreen(tester, storage, home, dark: dark, scale: scale);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/$name.png'),
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 2));
+  }
+
+  testWidgets('dashboard light', (tester) async {
+    final storage = await seed();
+    await golden(
+      tester,
+      storage,
+      'dashboard_light',
+      DashboardScreen(onNavigateToHabits: () {}),
+    );
+  });
+
+  testWidgets('dashboard dark', (tester) async {
+    final storage = await seed();
+    await golden(
+      tester,
+      storage,
+      'dashboard_dark',
+      DashboardScreen(onNavigateToHabits: () {}),
+      dark: true,
+    );
+  });
+
+  testWidgets('dashboard scrolled', (tester) async {
+    final storage = await seed();
+    await storage.saveHabits([
+      ...storage.loadHabits(),
+      habit('h3', 'Stretch for five minutes', streak: 2),
+      habit('h4', 'Read ten pages', streak: 1),
+      habit('h5', 'Drink water', streak: 6),
+      habit('h6', 'Morning sunlight', streak: 3),
+      habit('h7', 'Journal one line', streak: 9),
+      habit('h8', 'Tidy the desk', streak: 2),
+    ]);
+    await pumpScreen(
+      tester,
+      storage,
+      DashboardScreen(onNavigateToHabits: () {}),
+    );
+    final scrollable = tester.state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    scrollable.position.jumpTo(320);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/dashboard_scrolled.png'),
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 2));
+  });
+
+  testWidgets('onboarding light', (tester) async {
+    final storage = await seed();
+    await golden(tester, storage, 'onboarding_light', const OnboardingFlow());
+  });
+
+  testWidgets('create habit light', (tester) async {
+    final storage = await seed();
+    await golden(tester, storage, 'create_habit_light', const CreateHabitPage());
+  });
+
+  testWidgets('garden light', (tester) async {
+    final storage = await seed();
+    await golden(tester, storage, 'garden_light', const PetGardenScreen());
+  });
+
+  testWidgets('leaderboard light', (tester) async {
+    final storage = await seed();
+    await golden(tester, storage, 'leaderboard_light', const LeaderboardScreen());
+  });
+
+  testWidgets('settings light', (tester) async {
+    final storage = await seed();
+    await golden(tester, storage, 'settings_light', const SettingsScreen());
+  });
+
+  testWidgets('auth light', (tester) async {
+    final storage = await seed();
+    await golden(tester, storage, 'auth_light', const AuthPage());
+  });
+
+  testWidgets('leaderboard 2x', (tester) async {
+    final storage = await seed();
+    await golden(
+      tester,
+      storage,
+      'leaderboard_2x',
+      const LeaderboardScreen(),
+      scale: 2,
+    );
+  });
+
+  testWidgets('habits light', (tester) async {
+    final storage = await seed();
+    await golden(tester, storage, 'habits_light', const HabitsScreen());
+  });
+
+  testWidgets('profile light', (tester) async {
+    final storage = await seed();
+    await golden(tester, storage, 'profile_light', const ProfileScreen());
+  });
+
+  testWidgets('shop light', (tester) async {
+    final storage = await seed();
+    await golden(
+      tester,
+      storage,
+      'shop_light',
+      const SanctuaryShopScreen(isTab: true),
+    );
+  });
+
+  Future<void> captureFrame(WidgetTester tester, String name) async {
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/frames/$name.png'),
+    );
+  }
+
+  /// Pumps to each timestamp and captures a frame, so a whole animation can
+  /// be reviewed as a film strip.
+  Future<void> captureTimeline(
+    WidgetTester tester,
+    String name,
+    List<Duration> steps,
+  ) async {
+    var elapsed = Duration.zero;
+    for (var i = 0; i < steps.length; i++) {
+      final delta = steps[i] - elapsed;
+      if (delta > Duration.zero) await tester.pump(delta);
+      elapsed = steps[i];
+      await captureFrame(tester, '${name}_f$i');
+    }
+  }
+
+  testWidgets('anim habit toggle', (tester) async {
+    final storage = await seed();
+    await pumpScreen(
+      tester,
+      storage,
+      DashboardScreen(onNavigateToHabits: () {}),
+    );
+    await tester.tap(find.text('Mindful Hydration'));
+    await captureTimeline(tester, 'habit_toggle', const [
+      Duration.zero,
+      Duration(milliseconds: 75),
+      Duration(milliseconds: 150),
+      Duration(milliseconds: 225),
+      Duration(milliseconds: 300),
+      Duration(milliseconds: 450),
+      Duration(milliseconds: 700),
+    ]);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 2));
+  });
+
+  testWidgets('anim completed accordion', (tester) async {
+    final storage = await seed();
+    await pumpScreen(
+      tester,
+      storage,
+      DashboardScreen(onNavigateToHabits: () {}),
+    );
+    await tester.tap(find.text('Completed today (1)'));
+    await captureTimeline(tester, 'accordion', const [
+      Duration.zero,
+      Duration(milliseconds: 55),
+      Duration(milliseconds: 110),
+      Duration(milliseconds: 165),
+      Duration(milliseconds: 220),
+      Duration(milliseconds: 330),
+    ]);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 2));
+  });
+
+  testWidgets('anim pet tap', (tester) async {
+    final storage = await seed();
+    await pumpScreen(
+      tester,
+      storage,
+      DashboardScreen(onNavigateToHabits: () {}),
+    );
+    await tester.tap(find.byType(PetCanvas).first);
+    await captureTimeline(tester, 'pet_tap', const [
+      Duration.zero,
+      Duration(milliseconds: 80),
+      Duration(milliseconds: 160),
+      Duration(milliseconds: 240),
+      Duration(milliseconds: 320),
+      Duration(milliseconds: 420),
+      Duration(milliseconds: 520),
+      Duration(milliseconds: 650),
+    ]);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 2));
+  });
+}

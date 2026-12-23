@@ -34,15 +34,25 @@ class _BurningFlameState extends State<BurningFlame>
       vsync: this,
       duration: const Duration(milliseconds: 1600),
     );
-    if (widget.streakDays > 0 && widget.animate) {
-      _controller.repeat();
-    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncMotion();
   }
 
   @override
   void didUpdateWidget(BurningFlame oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final shouldAnim = widget.streakDays > 0 && widget.animate;
+    _syncMotion();
+  }
+
+  void _syncMotion() {
+    final shouldAnim =
+        widget.streakDays > 0 &&
+        widget.animate &&
+        !MediaQuery.disableAnimationsOf(context);
     if (shouldAnim && !_controller.isAnimating) {
       _controller.repeat();
     } else if (!shouldAnim && _controller.isAnimating) {

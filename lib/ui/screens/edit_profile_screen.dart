@@ -227,9 +227,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Flexible(
+                  Expanded(
                     child: _buildSectionLabel('PROFILE AVATAR', textSecondary),
                   ),
+                  const SizedBox(width: 8),
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () async {
@@ -249,8 +250,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Flexible(
-                          child: Text(
+                        Text(
                           'Show more',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -259,7 +259,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
                             color: primaryCol,
-                          ),
                           ),
                         ),
                         const SizedBox(width: 2),

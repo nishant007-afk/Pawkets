@@ -739,7 +739,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   ];
 
   void _onPetTapped() {
-    FeedbackService.levelUp();
+    FeedbackService.petTapped();
     _feedAnimCtl.forward(from: 0.0);
     setState(() {
       _customPetSpeech =
@@ -874,8 +874,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                               isDark: isDark,
                             ),
                           ),
-                          SliverFillRemaining(
-                            hasScrollBody: false,
+                          SliverToBoxAdapter(
                             child: _buildOverlappingHabitsSheet(
                               context: context,
                               pendingHabits: pendingHabits,
@@ -917,6 +916,116 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 ),
               ),
             ),
+          ),
+
+          // Compact companion summary that fades in as the woodland stage
+          // scrolls away, so the pet never just disappears mid-scroll.
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _scrollController,
+                builder: (context, _) {
+                  final offset = _scrollController.hasClients
+                      ? _scrollController.offset
+                      : 0.0;
+                  final t = ((offset - 140) / 120).clamp(0.0, 1.0);
+                  if (t == 0) return const SizedBox.shrink();
+                  final reduceMotion =
+                      MediaQuery.of(context).disableAnimations;
+                  return SafeArea(
+                    bottom: false,
+                    child: Opacity(
+                      opacity: t,
+                      child: Transform.translate(
+                        offset: Offset(0, reduceMotion ? 0 : (1 - t) * -10),
+                        child: _buildCompactCompanionBar(
+                          pet: pet,
+                          profile: profile,
+                          maxStreak: maxStreak,
+                          isDark: isDark,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Slim pinned summary shown once the stage header scrolls away.
+  Widget _buildCompactCompanionBar({
+    required Pet pet,
+    required UserProfile profile,
+    required int maxStreak,
+    required bool isDark,
+  }) {
+    final primaryCol = GameTheme.primaryOf(isDark);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: GameTheme.surfaceOf(isDark).withValues(alpha: 0.96),
+        borderRadius: BorderRadius.circular(GameRadius.pill),
+        border: Border.all(color: GameTheme.borderOf(isDark), width: 0.8),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          ClipOval(
+            child: SizedBox(
+              width: 28,
+              height: 28,
+              child: PetCanvas(pet: pet, size: 28, showAmbientGlow: false),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              pet.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: GameTextStyles.displayFamily,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: GameTheme.textPrimaryOf(isDark),
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+            decoration: BoxDecoration(
+              color: primaryCol.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(GameRadius.pill),
+            ),
+            child: Text(
+              'Lv. ${pet.level}',
+              style: TextStyle(
+                fontFamily: GameTextStyles.monoFamily,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: primaryCol,
+              ),
+            ),
+          ),
+          const Spacer(),
+          DuoStreakFlameBadge(
+            streakDays: maxStreak,
+            shields: profile.streakShields,
           ),
         ],
       ),
@@ -973,7 +1082,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 20,
                 MediaQuery.paddingOf(context).top > 0 ? 8 : 16,
                 20,
-                36,
+                20,
               ),
               child: Column(
                 children: [
@@ -1004,15 +1113,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       );
                     },
                     child: SizedBox(
-                      width: 175,
-                      height: 175,
+                      width: 150,
+                      height: 150,
                       child: Stack(
                         alignment: Alignment.center,
                         children: [
                           // Single Clean Circular XP Progress Halo
                           RepaintBoundary(
                             child: CustomPaint(
-                              size: const Size(175, 175),
+                              size: const Size(150, 150),
                               painter: _XpHaloPainter(
                                 progress: pet.progressToNextLevel,
                                 isDark: isDark,
@@ -1027,7 +1136,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                               offset: Offset(0, _jumpAnim.value),
                               child: PetCanvas(
                                 pet: pet,
-                                size: 155,
+                                size: 132,
                                 isFeeding: _isFeeding,
                                 showAmbientGlow: false,
                                 dailyCompletionRate: totalCount > 0
@@ -1468,7 +1577,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       children: [
                         Flexible(
                           child: Text(
-                            "Home Habits",
+                            "Today's rituals",
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -1576,12 +1685,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
           const SizedBox(height: 14),
 
-          // Habits List (minHeight prevents page from shrinking when switching to empty time filter)
+          // Habits List
           KeyedSubtree(
             key: _tutHabitsKey,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 220),
-              child: Column(
+            child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (pendingHabits.isNotEmpty) ...[
@@ -1797,8 +1904,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 68),
         ],
       ),
     );

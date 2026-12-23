@@ -71,7 +71,18 @@ class _MilestoneCelebrationState extends State<MilestoneCelebration>
     );
 
     _scaleController.forward();
-    _glowController.repeat(reverse: true);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion) {
+      _glowController.stop();
+      _glowController.value = 0.5;
+    } else if (!_glowController.isAnimating) {
+      _glowController.repeat(reverse: true);
+    }
   }
 
   @override

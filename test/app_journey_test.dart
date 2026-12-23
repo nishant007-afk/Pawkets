@@ -97,7 +97,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expectNoErrors('dashboard');
 
-    expect(find.text('Home Habits'), findsWidgets);
+    expect(find.text("Today's rituals"), findsWidgets);
     expect(find.text('Pippa'), findsWidgets);
     final saved = storage.loadPet();
     expect(saved.name, 'Pippa');

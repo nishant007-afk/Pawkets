@@ -36,18 +36,28 @@ class _PawketsMascotState extends State<PawketsMascot>
       vsync: this,
       duration: const Duration(milliseconds: 3400),
     );
-    if (widget.animate) {
-      _ctrl.repeat();
-    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncMotion();
   }
 
   @override
   void didUpdateWidget(PawketsMascot oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.animate && !_ctrl.isAnimating) {
+    _syncMotion();
+  }
+
+  void _syncMotion() {
+    final shouldAnimate =
+        widget.animate && !MediaQuery.disableAnimationsOf(context);
+    if (shouldAnimate && !_ctrl.isAnimating) {
       _ctrl.repeat();
-    } else if (!widget.animate && _ctrl.isAnimating) {
+    } else if (!shouldAnimate && _ctrl.isAnimating) {
       _ctrl.stop();
+      _ctrl.reset();
     }
   }
 

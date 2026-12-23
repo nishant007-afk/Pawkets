@@ -641,6 +641,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           physics: const ClampingScrollPhysics(),
+                          padding: const EdgeInsets.only(right: 20),
                           child: Row(
                             children: [
                               _buildCategoryChip(

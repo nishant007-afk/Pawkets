@@ -179,12 +179,50 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                           GameTheme.navBarClearance(context),
                         ),
                         children: [
-                          if (entries.isNotEmpty) ...[
+                          if (entries.length >= 3) ...[
                             _buildTopThreePodium(
                               entries.take(3).toList(),
                               isDark: isDark,
                               textPrimary: textPrimary,
                               textSecondary: textSecondary,
+                            ),
+                            const SizedBox(height: 16),
+                          ] else if (entries.isNotEmpty) ...[
+                            // Fewer than three ranks: a podium of
+                            // placeholders looks broken, so show the
+                            // standings rows we actually have.
+                            Container(
+                              decoration: BoxDecoration(
+                                color: GameTheme.surfaceOf(isDark),
+                                borderRadius: BorderRadius.circular(
+                                  GameRadius.lg,
+                                ),
+                                border: Border.all(
+                                  color: dividerColor,
+                                  width: 0.8,
+                                ),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: Column(
+                                children: [
+                                  for (int i = 0; i < entries.length; i++) ...[
+                                    if (i > 0)
+                                      Divider(
+                                        height: 1,
+                                        thickness: 0.5,
+                                        color: dividerColor,
+                                        indent: 56,
+                                      ),
+                                    _buildStandingsRow(
+                                      rank: i + 1,
+                                      entry: entries[i],
+                                      isDark: isDark,
+                                      textPrimary: textPrimary,
+                                      textSecondary: textSecondary,
+                                    ),
+                                  ],
+                                ],
+                              ),
                             ),
                             const SizedBox(height: 16),
                           ] else ...[
@@ -659,6 +697,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     final rankColor = isUser
         ? primaryCol
         : (isTop3 ? GameTheme.amberText(isDark) : textSecondary);
+    // At accessibility text scales the trailing XP/streak column squeezes
+    // the name to a couple of letters, so it moves under the subtitle.
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.4;
 
     final rowContent = Padding(
       padding: EdgeInsets.symmetric(
@@ -732,6 +773,8 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                 const SizedBox(height: 2),
                 Text(
                   '${entry.petName} · Level ${entry.petLevel}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: GameTextStyles.bodyFamily,
                     fontSize: 12.5,
@@ -740,15 +783,61 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                         : textSecondary,
                   ),
                 ),
+                if (largeText) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          '${entry.weeklyXp} XP',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.monoFamily,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: isUser
+                                ? GameTheme.selectedCardTitle(isDark)
+                                : textPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      BurningFlame(
+                        streakDays: entry.streakDays,
+                        size: 11,
+                        animate: false,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        '${entry.streakDays}d',
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.monoFamily,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: isDark
+                              ? const Color(0xFFFFB74D)
+                              : const Color(0xFFC2410C),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
 
-          Column(
+          if (!largeText)
+            Flexible(
+            fit: FlexFit.loose,
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
                 '${entry.weeklyXp} XP',
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontFamily: GameTextStyles.monoFamily,
                   fontSize: 14,
@@ -784,6 +873,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                 ],
               ),
             ],
+          ),
           ),
         ],
       ),

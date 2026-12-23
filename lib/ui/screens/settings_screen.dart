@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants/app_info.dart';
 import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/auth_provider.dart';
@@ -79,7 +80,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final pet = ref.read(petProvider);
     final habits = ref.read(habitsProvider);
     final exportMap = {
-      'pawkets_version': '1.2.0',
+      'pawkets_version': AppInfo.version,
       'exported_at': DateTime.now().toUtc().toIso8601String(),
       'profile': profile.toJson(),
       'pet': pet.toJson(),
@@ -390,7 +391,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   tp: tp,
                   ts: ts,
                   trailing: Text(
-                    '1.2.0',
+                    AppInfo.version,
                     style: TextStyle(
                       fontFamily: GameTextStyles.monoFamily,
                       fontSize: 12.5,
