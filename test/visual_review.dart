@@ -521,4 +521,60 @@ void main() {
       await tester.pump(const Duration(minutes: 2));
     }
   });
+  testWidgets('pet art sheet', (tester) async {
+    tester.view.physicalSize = const Size(720, 760);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    Widget row(int stage) => Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: [
+        for (final species in const [
+          PetSpecies.redPanda,
+          PetSpecies.forestFox,
+          PetSpecies.snowLeopard,
+          PetSpecies.ironBear,
+        ])
+          SizedBox(
+            width: 160,
+            height: 160,
+            child: PetCanvas(
+              pet: Pet(
+                id: 'p_${species.name}',
+                name: species.name,
+                species: species,
+                level: stage == 2 ? 3 : 8,
+                stage: stage,
+              ),
+              size: 160,
+              showAmbientGlow: false,
+            ),
+          ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Scaffold(
+          backgroundColor: const Color(0xFFF6F3EC),
+          body: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              row(2),
+              const SizedBox(height: 20),
+              row(3),
+            ],
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/pet_art_sheet.png'),
+    );
+  });
 }

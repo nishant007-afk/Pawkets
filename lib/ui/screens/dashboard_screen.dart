@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -152,7 +152,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     super.dispose();
   }
 
-  // ── Inline recovery messaging ──────────────────────────────────────────
+  // ΓöÇΓöÇ Inline recovery messaging ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
   String? _recoveryMessage;
   String? _recoveryHabitId;
@@ -539,7 +539,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            '${pet.name} is exploring · back in ~${remaining}h',
+            '${pet.name} is exploring ┬╖ back in ~${remaining}h',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: GameTextStyles.bodyFamily,
@@ -567,69 +567,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   /// Last-7-days completion strip (adapted from daily check-in patterns):
   /// a filled check for days with any habit completed (shielded days
   /// count), day numbers otherwise, today ringed.
-  Widget _buildWeeklyCheckInRow(List<Habit> habits, {required bool isDark}) {
-    const weekdayNames = [
-      'Monday',
-      'Tuesday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-      'Sunday',
-    ];
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: List.generate(7, (i) {
-        final day = today.subtract(Duration(days: 6 - i));
-        final key = Habit.formatDate(day);
-        final done = habits.any(
-          (h) =>
-              h.completedDates.contains(key) ||
-              h.shieldedDates.contains(key),
-        );
-        final isToday = i == 6;
-        return Semantics(
-          label:
-              '${weekdayNames[day.weekday - 1]} ${done ? 'completed' : 'no habits completed'}${isToday ? ', today' : ''}',
-          child: Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: done
-                  ? GameTheme.primaryOf(isDark)
-                  : GameTheme.surfaceElevatedOf(isDark),
-              border: isToday
-                  ? Border.all(color: GameTheme.primaryOf(isDark), width: 1.6)
-                  : null,
-            ),
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: done
-                    ? const Icon(
-                        Icons.check_rounded,
-                        size: 14,
-                        color: Colors.white,
-                      )
-                    : Text(
-                        '${day.day}',
-                        style: TextStyle(
-                          fontFamily: GameTextStyles.bodyFamily,
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                          color: GameTheme.textSecondaryOf(isDark),
-                        ),
-                      ),
-              ),
-            ),
-          ),
-        );
-      }),
-    );
-  }
 
   int _quoteIndex = 0;
   String? _customPetSpeech;
@@ -660,27 +597,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     });
   }
 
-  String _getPetSpeech(Pet pet, int completedToday, int totalToday) {
-    if (totalToday > 0 && completedToday == totalToday) {
-      return "All done for today! We're unstoppable together.";
-    }
-    if (pet.availableFoodXp >= 30) {
-      return "I smell treats ready! Feed me to help me grow.";
-    }
-    if (completedToday > 0) {
-      return "Nice work! One small ritual makes the next one easier.";
-    }
-    final hour = DateTime.now().hour;
-    if (hour >= 5 && hour < 12) {
-      return "Good morning! Ready for our first ritual?";
-    } else if (hour >= 12 && hour < 17) {
-      return "A mindful step now keeps today moving.";
-    } else if (hour >= 17 && hour < 21) {
-      return "Evening reflection. How did today go?";
-    } else {
-      return "Winding down. Rest well tonight.";
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -958,7 +874,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 20,
                 MediaQuery.paddingOf(context).top > 0 ? 8 : 16,
                 20,
-                20,
+                34,
               ),
               child: Column(
                 children: [
@@ -1074,51 +990,32 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
                   const SizedBox(height: 6),
 
-                  // Companion Speech Bubble (Duolingo-style)
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 250),
-                    child: Container(
-                      key: ValueKey(
-                        _customPetSpeech ??
-                            _getPetSpeech(pet, completedCount, totalCount),
-                      ),
-                      margin: const EdgeInsets.only(bottom: 6),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 6.5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: GameTheme.surfaceOf(isDark),
-                        borderRadius: BorderRadius.circular(GameRadius.pill),
-                        border: Border.all(
-                          color: primaryCol.withValues(alpha: 0.35),
-                          width: 1.2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.04),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.chat_bubble_outline_rounded,
-                            size: 13,
-                            color: primaryCol,
-                          ),
-                          const SizedBox(width: 6),
-                          Flexible(
+                  // Speech only after tapping the companion, so the
+                  // stage stays quiet the rest of the time.
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    child: _customPetSpeech == null
+                        ? const SizedBox(width: double.infinity)
+                        : Container(
+                            key: ValueKey(_customPetSpeech),
+                            margin: const EdgeInsets.only(bottom: 6),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 6.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: GameTheme.surfaceOf(isDark),
+                              borderRadius: BorderRadius.circular(
+                                GameRadius.pill,
+                              ),
+                              border: Border.all(
+                                color: primaryCol.withValues(alpha: 0.35),
+                                width: 1.2,
+                              ),
+                            ),
                             child: Text(
-                              _customPetSpeech ??
-                                  _getPetSpeech(
-                                    pet,
-                                    completedCount,
-                                    totalCount,
-                                  ),
+                              _customPetSpeech!,
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontFamily: GameTextStyles.bodyFamily,
@@ -1128,9 +1025,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                               ),
                             ),
                           ),
-                        ],
-                      ),
-                    ),
                   ),
 
                   const SizedBox(height: 6),
@@ -1201,12 +1095,34 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
                   const SizedBox(height: 8),
 
+                  Builder(
+                    builder: (context) {
+                      final current = PetStage.fromLevel(pet.level);
+                      final next = current.index + 1 < PetStage.values.length
+                          ? PetStage.values[current.index + 1]
+                          : null;
+                      if (next == null) return const SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          'Next form: ${next.title} at Lv. ${next.minLevel}',
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.bodyFamily,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: textSecondary,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+
                   // Full-Width Smooth XP Progress Bar
                   Row(
                     children: [
                       Expanded(
                         child: Text(
-                          '${pet.petStage.title} · Stage ${pet.petStage.stageNumber}',
+                          pet.petStage.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -1277,43 +1193,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     _buildAdventureStepper(pet, isDark: isDark),
                   ],
 
-                  Builder(
-                    builder: (context) {
-                      final current = PetStage.fromLevel(pet.level);
-                      final next = current.index + 1 < PetStage.values.length
-                          ? PetStage.values[current.index + 1]
-                          : null;
-                      if (next == null) return const SizedBox.shrink();
-                      return Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          'Next form: ${next.title} at Lv. ${next.minLevel}',
-                          style: TextStyle(
-                            fontFamily: GameTextStyles.bodyFamily,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: textSecondary,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-
-                  Builder(
-                    builder: (context) {
-                      final habits = ref
-                          .watch(habitsProvider)
-                          .where((h) => !h.isArchived)
-                          .toList();
-                      if (habits.isEmpty) return const SizedBox.shrink();
-                      return Column(
-                        children: [
-                          const SizedBox(height: 14),
-                          _buildWeeklyCheckInRow(habits, isDark: isDark),
-                        ],
-                      );
-                    },
-                  ),
 
                   // Feed Button (Warm Terracotta & Oat Tokens)
                   KeyedSubtree(
@@ -1656,7 +1535,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     ),
                   ],
 
-                  // ── Completed Today (Animated Collapsible Accordion) ──
+                  // ΓöÇΓöÇ Completed Today (Animated Collapsible Accordion) ΓöÇΓöÇ
                   if (completedHabits.isNotEmpty) ...[
                     const SizedBox(height: 18),
                     GestureDetector(
@@ -2159,7 +2038,7 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
                             ),
                             Flexible(
                               child: Text(
-                              ' · +${habit.xpReward} XP',
+                              ' ┬╖ +${habit.xpReward} XP',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -2283,7 +2162,7 @@ class _DashboardHabitRowState extends State<_DashboardHabitRow>
   }
 }
 
-// ── Adventure Status Widgets ────────────────────────────────────
+// ΓöÇΓöÇ Adventure Status Widgets ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
 class _WoodlandStagePainter extends CustomPainter {
   final bool isDark;

@@ -1044,9 +1044,9 @@ class PetPainter extends CustomPainter {
     canvas.drawPath(
       bodyPath,
       Paint()
-        ..color = const Color(0xFF1E2B22).withValues(alpha: 0.28)
+        ..color = const Color(0xFF1E2B22).withValues(alpha: 0.16)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.7,
+        ..strokeWidth = 1.2,
     );
 
     canvas.drawOval(
@@ -1188,7 +1188,7 @@ class PetPainter extends CustomPainter {
     final cream = const Color(0xFFF8F7F2);
     if (species == PetSpecies.redPanda || species == PetSpecies.forestFox) {
       canvas.drawOval(
-        Rect.fromCenter(center: Offset(c.dx, c.dy + r * 0.28), width: r * 1.72, height: r * 1.05),
+        Rect.fromCenter(center: Offset(c.dx, c.dy + r * 0.26), width: r * 1.52, height: r * 0.92),
         Paint()..color = cream,
       );
       if (species == PetSpecies.redPanda) {
@@ -1203,7 +1203,7 @@ class PetPainter extends CustomPainter {
       }
     } else if (species == PetSpecies.snowLeopard) {
       canvas.drawOval(
-        Rect.fromCenter(center: Offset(c.dx, c.dy + r * 0.30), width: r * 1.25, height: r * 0.82),
+        Rect.fromCenter(center: Offset(c.dx, c.dy + r * 0.28), width: r * 1.16, height: r * 0.76),
         Paint()..color = cream,
       );
       final spotColor = species.secondaryColor.withValues(alpha: 0.38);
@@ -1212,7 +1212,7 @@ class PetPainter extends CustomPainter {
       canvas.drawCircle(Offset(c.dx, c.dy - r * 0.58), r * 0.10, Paint()..color = spotColor);
     } else {
       canvas.drawOval(
-        Rect.fromCenter(center: Offset(c.dx, c.dy + r * 0.26), width: r * 1.15, height: r * 0.78),
+        Rect.fromCenter(center: Offset(c.dx, c.dy + r * 0.24), width: r * 1.06, height: r * 0.72),
         Paint()..color = cream.withValues(alpha: 0.92),
       );
     }

@@ -1030,52 +1030,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('weekly check-in strip reflects completion days', (
-    tester,
-  ) async {
-    const weekdayNames = [
-      'Monday',
-      'Tuesday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-      'Sunday',
-    ];
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final yesterday = today.subtract(const Duration(days: 1));
-    final seeded = Habit(
-      id: 'h1',
-      title: 'Mindful Hydration',
-      category: HabitCategory.health.toCategoryItem(),
-      frequency: HabitFrequency.daily,
-      xpReward: 15,
-      completedDates: [
-        Habit.formatDate(today),
-        Habit.formatDate(yesterday),
-      ],
-      createdAt: DateTime.now().subtract(const Duration(days: 10)),
-    );
-    final storage = await seedStorage([seeded]);
-    await pumpDashboard(tester, storage);
-    expectNoErrors(tester, 'dashboard with weekly strip');
-
-    final todayName = weekdayNames[today.weekday - 1];
-    final yesterdayName = weekdayNames[yesterday.weekday - 1];
-    expect(
-      find.bySemanticsLabel('$todayName completed, today'),
-      findsOneWidget,
-    );
-    expect(find.bySemanticsLabel('$yesterdayName completed'), findsOneWidget);
-    // The other five days exist as not-completed semantics.
-    expect(find.bySemanticsLabel(RegExp('no habits completed')), findsNWidgets(5));
-
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(minutes: 2));
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('profile weekly chart reflects seeded completion days', (
     tester,
   ) async {
