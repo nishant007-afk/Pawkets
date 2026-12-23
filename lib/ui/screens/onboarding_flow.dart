@@ -10,6 +10,7 @@ import '../../models/pet.dart';
 import '../../providers/app_providers.dart';
 import '../../services/cloud_messaging_service.dart';
 import '../../services/feedback_service.dart';
+import '../widgets/pawkets_chip.dart';
 import '../widgets/pawkets_mascot.dart';
 import '../widgets/pet_canvas.dart'; // also exports PetFaceAvatar
 import '../widgets/tactile_widgets.dart';
@@ -28,6 +29,16 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   int _currentStep = 0;
   int _swipeDirection = 1;
   int _pipTapCount = 0;
+  String? _selectedGoal;
+
+  /// Goal presets shape the starter rituals and are remembered so later
+  /// personalization (recaps, suggestions) can use them.
+  static const List<(String, List<String>)> _goalPresets = [
+    ('Calm', ['Mindful Pause', 'Evening Reading']),
+    ('Energy', ['Movement', 'Hydration']),
+    ('Focus', ['Evening Reading', 'Mindful Pause']),
+    ('Balance', ['Hydration', 'Mindful Pause', 'Movement']),
+  ];
   PetSpecies _selectedSpecies = PetSpecies.redPanda;
   late final TextEditingController _petNameCtl;
 
@@ -864,6 +875,44 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
               : 'Nice picks! Tap one again to drop it.',
         ),
         const SizedBox(height: 12),
+        Text(
+          'WHAT ARE YOU BUILDING?',
+          style: TextStyle(
+            fontFamily: GameTextStyles.bodyFamily,
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.8,
+            color: textSecondary,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (label, habits) in _goalPresets)
+              PawketsChip(
+                label: label,
+                tone: _selectedGoal == label
+                    ? PawketsChipTone.solid
+                    : PawketsChipTone.neutral,
+                onTap: () {
+                  FeedbackService.lightTap();
+                  setState(() {
+                    _selectedGoal = label;
+                    _selectedHabits
+                      ..clear()
+                      ..addAll(habits);
+                  });
+                  ref
+                      .read(storageServiceProvider)
+                      .prefs
+                      .setString('hp_goal', label);
+                },
+              ),
+          ],
+        ),
+        const SizedBox(height: 14),
         Text(
           'Starter Habits',
           style: TextStyle(
