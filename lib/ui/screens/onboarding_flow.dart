@@ -43,14 +43,6 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     ('flower_crown', 'Flower Crown'),
   ];
 
-  static const List<(String, int?)> _accentOptions = [
-    ('Natural', null),
-    ('Sage', 0xFF5D926C),
-    ('Berry', 0xFFC95B8F),
-    ('Amber', 0xFFD97706),
-    ('Sky', 0xFF3B8EA5),
-    ('Terracotta', 0xFFC45D3E),
-  ];
 
   final Set<String> _selectedHabits = {
     'Hydration',
@@ -270,13 +262,12 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     storage.saveProfile(freshProfile);
     ref.read(profileProvider.notifier).reload(freshProfile);
 
-    // 4. Mark onboarding complete & disable tutorial overlay
+    // 4. Mark onboarding complete
     storage.saveHasSelectedStarterPet(true);
     storage.saveHasCompletedAuthGate(true);
-    storage.saveHasSeenTutorial(false);
-    ref.read(tutorialTriggerProvider.notifier).state = true;
+    storage.saveHasSeenTutorial(true);
 
-    // Peaceful fade landing on Home Sanctuary (avoids SlideTransition offset during spotlight measurement)
+    // Peaceful fade landing on Home Sanctuary
     Navigator.of(context).pushAndRemoveUntil(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 220),
@@ -339,25 +330,9 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                   const Spacer(),
                   Flexible(
                     flex: 2,
-                    child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Step ${_currentStep + 1} of 4',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: GameTextStyles.bodyFamily,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: textSecondary,
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      // Segmented wizard progress: equal segments that
-                      // fill as steps complete (per DailyFlutterUI flow).
-                      Row(
+                    child: Semantics(
+                    label: 'Step ${_currentStep + 1} of 4',
+                    child: Row(
                         children: List.generate(4, (i) {
                           final isActive = i == _currentStep;
                           final isPast = i < _currentStep;
@@ -380,7 +355,6 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                           );
                         }),
                       ),
-                    ],
                     ),
                   ),
                   const Spacer(),
@@ -583,17 +557,6 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 4),
-        MascotGuideBanner(
-          mascotSize: 56,
-          mood: MascotMood.curious,
-          message: _selectedSpecies == PetSpecies.redPanda
-              ? 'Select a pet of your choice! Red Pandas love cozy mornings.'
-              : _selectedSpecies == PetSpecies.forestFox
-                  ? 'Select a pet of your choice! Forest Foxes are curious and quick.'
-                  : _selectedSpecies == PetSpecies.snowLeopard
-                      ? 'Select a pet of your choice! Snow Leopards are calm and focused.'
-                      : 'Select a pet of your choice! Iron Bears are steady and loyal.',
-        ),
         const SizedBox(height: 14),
         Text(
           'Choose your companion',
@@ -728,15 +691,6 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 4),
-          MascotGuideBanner(
-            mascotSize: 56,
-            mood: _petNameCtl.text.trim().isEmpty
-                ? MascotMood.curious
-                : MascotMood.happy,
-            message: _petNameCtl.text.trim().isEmpty
-                ? 'Give your ${_companionList.firstWhere((c) => c.species == _selectedSpecies).name} a name of your choice!'
-                : 'Give your companion a name of your choice. ${_petNameCtl.text.trim()} fits really well!',
-          ),
           const SizedBox(height: 14),
           Text(
             'Name Your Companion',
@@ -918,7 +872,6 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 160),
                     constraints: const BoxConstraints(minHeight: 48),
-                    alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 10,
@@ -955,82 +908,6 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
 
           const SizedBox(height: 18),
 
-          // Accessory accent color. "Natural" keeps the piece's own
-          // color; anything else tints it (stored only if chosen).
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              'Accessory Color',
-              style: TextStyle(
-                fontFamily: GameTextStyles.bodyFamily,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: textPrimary,
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (final (label, value) in _accentOptions)
-                GestureDetector(
-                  onTap: () {
-                    FeedbackService.lightTap();
-                    setState(() => _selectedAccentValue = value);
-                  },
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AnimatedScale(
-                        scale: _selectedAccentValue == value ? 1.08 : 1.0,
-                        duration: const Duration(milliseconds: 180),
-                        child: Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: value != null
-                                ? Color(value)
-                                : GameTheme.surfaceElevatedOf(_isDark),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: _selectedAccentValue == value
-                                  ? primaryCol
-                                  : borderSubtle,
-                              width: _selectedAccentValue == value ? 2.5 : 1.0,
-                            ),
-                          ),
-                          child: _selectedAccentValue == value
-                              ? Icon(
-                                  Icons.check_rounded,
-                                  size: 19,
-                                  color: value == null
-                                      ? primaryCol
-                                      : Colors.white,
-                                )
-                              : null,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        label,
-                        style: TextStyle(
-                          fontFamily: GameTextStyles.bodyFamily,
-                          fontSize: 10.5,
-                          fontWeight: _selectedAccentValue == value
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          color: _selectedAccentValue == value
-                              ? textPrimary
-                              : textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
         ],
       ),
     );
@@ -1050,21 +927,6 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 4),
-        MascotGuideBanner(
-          mascotSize: 56,
-          mood: _selectedHabits.isNotEmpty
-              ? MascotMood.happy
-              : MascotMood.calm,
-          message: _selectedHabits.isEmpty
-              ? 'Pick any starting habit below. You can always change these later.'
-              : _selectedHabits.length == 1
-                  ? 'Starting with 1 habit keeps things simple and easy to stick with.'
-                  : _selectedHabits.length == 3
-                      ? "Let's select some starting habits to build your daily rhythm!"
-                      : _selectedHabits.length == 4
-                          ? 'All 4 starting habits picked! Take them one step at a time.'
-                          : '2 starting habits picked. Nice and steady!',
-        ),
         const SizedBox(height: 14),
         Text(
           'Starter Habits',

@@ -19,7 +19,6 @@ import '../widgets/habit_toggle_toast.dart';
 import '../widgets/habit_quick_action_sheet.dart';
 import '../widgets/tactile_widgets.dart';
 import '../widgets/pawkets_mascot.dart';
-import '../widgets/pip_spotlight_tutorial.dart';
 import '../widgets/streak_playbook_sheet.dart';
 import '../dialogs/resurrection_welcome_dialog.dart';
 import 'create_habit_page.dart';
@@ -80,11 +79,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         Tween<Offset>(begin: const Offset(0, 0.03), end: Offset.zero).animate(
           CurvedAnimation(parent: _entranceCtl, curve: Curves.easeOutCubic),
         );
-    if (ref.read(tutorialTriggerProvider)) {
-      _entranceCtl.value = 1.0;
-    } else {
-      _entranceCtl.forward();
-    }
+    _entranceCtl.forward();
     _jumpAnim = TweenSequence<double>([
       TweenSequenceItem(
         tween: Tween<double>(
@@ -108,8 +103,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     });
   }
 
-  bool _isModalQueueBusy = false;
-
   Future<void> _runStartupSequence() async {
     if (!mounted) return;
     ref.read(habitsProvider.notifier).recheckRollover();
@@ -122,21 +115,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     // Priority 1: Starter Pet Selection (for fresh installs / unselected starter)
     if (!storage.loadHasSelectedStarterPet() &&
         !storage.loadHasSeenTutorial()) {
-      _isModalQueueBusy = true;
       await Navigator.push(
         context,
         GameTheme.smoothRoute(const PetGardenScreen(isStarterSelection: true)),
       );
-      _isModalQueueBusy = false;
-      if (!mounted) return;
-
-      if (ref.read(tutorialTriggerProvider)) {
-        await Future.delayed(const Duration(milliseconds: 350));
-        if (mounted && ModalRoute.of(context)?.isCurrent == true) {
-          final pet = ref.read(petProvider);
-          _maybeShowTutorialOverlay(pet.name);
-        }
-      }
       return;
     }
 
@@ -151,91 +133,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       if (lastDate != null) {
         final daysAway = now.difference(lastDate).inDays;
         if (daysAway >= 7) {
-          _isModalQueueBusy = true;
           await ResurrectionWelcomeDialog.show(context, daysAway: daysAway);
-          _isModalQueueBusy = false;
           if (!mounted) return;
         }
       }
     }
 
-    // Priority 3: Tutorial Spotlight (deferred so it never collides with modals)
-    if (ref.read(tutorialTriggerProvider) &&
-        _tutorialOverlay == null &&
-        !_isModalQueueBusy) {
-      await Future.delayed(const Duration(milliseconds: 350));
-      if (mounted &&
-          ModalRoute.of(context)?.isCurrent == true &&
-          !_isModalQueueBusy) {
-        final pet = ref.read(petProvider);
-        _maybeShowTutorialOverlay(pet.name);
-      }
-    }
-  }
-
-  void _maybeShowTutorialOverlay(String petName) {
-    if (_tutorialOverlay != null ||
-        _isModalQueueBusy ||
-        ModalRoute.of(context)?.isCurrent != true) {
-      return;
-    }
-    final overlay = Overlay.of(context, rootOverlay: true);
-    _tutorialOverlay = OverlayEntry(
-      builder: (_) => PipSpotlightTutorial(
-        steps: [
-          SpotlightStep(
-            targetKey: _tutPetKey,
-            title: "Greetings, Wanderer!",
-            message:
-                "I am Pip, your sanctuary guide. That cozy nest holds $petName. Daily rituals provide the warmth and care they need to hatch.",
-            mood: MascotMood.waving,
-            borderRadius: 100,
-            inflate: 4,
-          ),
-          SpotlightStep(
-            targetKey: _tutFeedKey,
-            title: 'Nectar & Feasts',
-            message:
-                'Each completed routine fills this feeding bowl with XP delights. Tap here to nourish $petName and watch their level rise!',
-            mood: MascotMood.happy,
-            borderRadius: 28,
-            inflate: 4,
-          ),
-          SpotlightStep(
-            targetKey: _tutHabitsKey,
-            title: 'Sacred Rituals',
-            message: "Your daily compass lives here. Tap the ring when a ritual is finished to claim Dewdrops and fuel our sanctuary journey.",
-            mood: MascotMood.curious,
-            borderRadius: 18,
-            inflate: 6,
-          ),
-          SpotlightStep(
-            targetKey: _tutStreakKey,
-            title: 'The Eternal Flame',
-            message: 'This flame measures your continuous dedication. Keep the spark alive every day, guarded by your protective shields.',
-            mood: MascotMood.cheering,
-            borderRadius: 20,
-            inflate: 6,
-          ),
-        ],
-        onComplete: () {
-          _tutorialOverlay?.remove();
-          _tutorialOverlay = null;
-          if (mounted) {
-            ref.read(storageServiceProvider).saveHasSeenTutorial(true);
-            ref.read(tutorialTriggerProvider.notifier).state = false;
-          }
-        },
-      ),
-    );
-    overlay.insert(_tutorialOverlay!);
   }
 
   @override
   void dispose() {
     _speechResetTimer?.cancel();
-    _tutorialOverlay?.remove();
-    _tutorialOverlay = null;
     _feedAnimCtl.dispose();
     _ambientStageCtl.dispose();
     _entranceCtl.dispose();
@@ -244,13 +152,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   }
 
   // ── Inline recovery messaging ──────────────────────────────────────────
-
-  final GlobalKey _tutPetKey = GlobalKey();
-  final GlobalKey _tutFeedKey = GlobalKey();
-  final GlobalKey _tutHabitsKey = GlobalKey();
-  final GlobalKey _tutStreakKey = GlobalKey();
-
-  OverlayEntry? _tutorialOverlay;
 
   String? _recoveryMessage;
   String? _recoveryHabitId;
@@ -686,15 +587,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           label:
               '${weekdayNames[day.weekday - 1]} ${done ? 'completed' : 'no habits completed'}${isToday ? ', today' : ''}',
           child: Container(
-            width: 36,
-            height: 36,
+            width: 30,
+            height: 30,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: done
                   ? GameTheme.primaryOf(isDark)
                   : GameTheme.surfaceElevatedOf(isDark),
               border: isToday
-                  ? Border.all(color: GameTheme.primaryOf(isDark), width: 2)
+                  ? Border.all(color: GameTheme.primaryOf(isDark), width: 1.6)
                   : null,
             ),
             child: Center(
@@ -703,14 +604,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 child: done
                     ? const Icon(
                         Icons.check_rounded,
-                        size: 16,
+                        size: 14,
                         color: Colors.white,
                       )
                     : Text(
                         '${day.day}',
                         style: TextStyle(
                           fontFamily: GameTextStyles.bodyFamily,
-                          fontSize: 12,
+                          fontSize: 10.5,
                           fontWeight: FontWeight.w600,
                           color: GameTheme.textSecondaryOf(isDark),
                         ),
@@ -806,38 +707,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final borderSubtle = GameTheme.borderOf(isDark);
 
     final maxStreak = ref.watch(sanctuaryStreakProvider);
-
-    if (ref.watch(tutorialTriggerProvider) &&
-        !_isLoading &&
-        _tutorialOverlay == null &&
-        !_isModalQueueBusy) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted ||
-            !ref.read(tutorialTriggerProvider) ||
-            _isModalQueueBusy ||
-            ModalRoute.of(context)?.isCurrent != true) {
-          return;
-        }
-        final routeAnim = ModalRoute.of(context)?.animation;
-        if (routeAnim != null && !routeAnim.isCompleted) {
-          void onDone(AnimationStatus status) {
-            if (status == AnimationStatus.completed) {
-              routeAnim.removeStatusListener(onDone);
-              if (mounted &&
-                  ref.read(tutorialTriggerProvider) &&
-                  !_isModalQueueBusy &&
-                  ModalRoute.of(context)?.isCurrent == true) {
-                _maybeShowTutorialOverlay(pet.name);
-              }
-            }
-          }
-
-          routeAnim.addStatusListener(onDone);
-        } else {
-          _maybeShowTutorialOverlay(pet.name);
-        }
-      });
-    }
 
     return Scaffold(
       backgroundColor: GameTheme.surfaceOf(isDark),
@@ -971,7 +840,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       margin: const EdgeInsets.fromLTRB(16, 6, 16, 0),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: GameTheme.surfaceOf(isDark).withValues(alpha: 0.96),
+        color: GameTheme.surfaceOf(isDark),
         borderRadius: BorderRadius.circular(GameRadius.pill),
         border: Border.all(color: GameTheme.borderOf(isDark), width: 0.8),
         boxShadow: [
@@ -1091,7 +960,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       DuoStreakFlameBadge(
-                        key: _tutStreakKey,
                         streakDays: maxStreak,
                         shields: profile.streakShields,
                       ),
@@ -1102,7 +970,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
                   // Center Stage: Circular XP Halo & Companion
                   GestureDetector(
-                    key: _tutPetKey,
                     behavior: HitTestBehavior.opaque,
                     onTap: _onPetTapped,
                     onLongPress: () {
@@ -1343,16 +1210,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${pet.currentXp} / ${pet.requiredXpForNextLevel} XP',
-                        style: TextStyle(
-                          fontFamily: GameTextStyles.monoFamily,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: textSecondary,
-                        ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -1431,7 +1288,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
                   // Feed Button (Warm Terracotta & Oat Tokens)
                   KeyedSubtree(
-                    key: _tutFeedKey,
                     child: pet.availableFoodXp > 0
                         ? TactileButton(
                             text:
@@ -1448,51 +1304,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                             bottomLipColor: GameTheme.primaryBottomOf(isDark),
                             onPressed: () => _feedPet(pet.availableFoodXp),
                           )
-                        : Container(
-                            width: double.infinity,
-                            height: 48,
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? Colors.black.withValues(alpha: 0.28)
-                                  : Colors.white.withValues(alpha: 0.68),
-                              borderRadius: BorderRadius.circular(
-                                GameRadius.pill,
-                              ),
-                              border: Border.all(
-                                color: isDark
-                                    ? Colors.white.withValues(alpha: 0.08)
-                                    : Colors.white.withValues(alpha: 0.7),
-                              ),
-                            ),
-                            child: Center(
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  PawketsIcon(
-                                    type: PawketsIconType.treats,
-                                    size: 16,
-                                    color: textMuted,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Flexible(
-                                    child: Text(
-                                      'No treats stored · Complete a habit',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontFamily: GameTextStyles.bodyFamily,
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: textMuted,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+: const SizedBox.shrink(),
                   ),
                 ],
               ),
@@ -1687,7 +1499,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
           // Habits List
           KeyedSubtree(
-            key: _tutHabitsKey,
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

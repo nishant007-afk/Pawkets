@@ -119,5 +119,3 @@ final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
 final telemetryServiceProvider = Provider<TelemetryService>((ref) {
   return TelemetryService.instance;
 });
-
-final tutorialTriggerProvider = StateProvider<bool>((ref) => false);

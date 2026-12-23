@@ -69,19 +69,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expectNoErrors('name step');
 
-    // Style the pet: Starry Scarf, Berry tint, name Pippa.
+    // Style the pet: Starry Scarf, name Pippa.
     await tester.ensureVisible(find.text('Starry Scarf'));
     await tester.tap(find.text('Starry Scarf'));
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.ensureVisible(find.text('Berry'));
-    await tester.tap(find.text('Berry'));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.enterText(find.byType(TextField), 'Pippa');
     await tester.pump(const Duration(milliseconds: 300));
 
     final preview = tester.widget<PetCanvas>(find.byType(PetCanvas));
     expect(preview.pet.equippedAccessoryId, 'starry_scarf');
-    expect(preview.pet.accentColorValue, 0xFFC95B8F);
+    expect(preview.pet.accentColorValue, isNull);
 
     // Tapping the preview pet says hello (bounce + particles).
     await tester.tap(find.byType(PetCanvas));
@@ -102,7 +99,7 @@ void main() {
     final saved = storage.loadPet();
     expect(saved.name, 'Pippa');
     expect(saved.equippedAccessoryId, 'starry_scarf');
-    expect(saved.accentColorValue, 0xFFC95B8F);
+    expect(saved.accentColorValue, isNull);
 
     // Small-phone-size dashboard pass: no overflow exceptions.
     tester.view.physicalSize = const Size(320, 640);
@@ -110,17 +107,6 @@ void main() {
     expectNoErrors('dashboard at 320x640');
     tester.view.physicalSize = const Size(400, 1000);
     await tester.pump(const Duration(milliseconds: 300));
-
-    // Dismiss the first-run tutorial spotlight, which covers the
-    // dashboard pet name, before tapping through to the garden.
-    final skip = find.text('Skip');
-    if (skip.evaluate().isNotEmpty) {
-      await tester.ensureVisible(skip);
-      await tester.tap(skip);
-      await tester.pump(const Duration(milliseconds: 600));
-      await tester.pump(const Duration(milliseconds: 400));
-      expectNoErrors('tutorial skipped');
-    }
 
     // Pet name on the dashboard opens the Pet Garden.
     await tester.ensureVisible(find.text('Pippa').first);
@@ -175,8 +161,7 @@ void main() {
     tester,
   ) async {
     // Inside a Row the button is measured with unbounded width: it must
-    // shrink-wrap its content instead of forcing infinite constraints
-    // (the tutorial overlay's Next button layout).
+    // shrink-wrap its content instead of forcing infinite constraints.
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
