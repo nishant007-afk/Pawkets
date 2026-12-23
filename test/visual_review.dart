@@ -27,6 +27,7 @@ import 'package:habit_pet/ui/widgets/weekly_recap_card.dart';
 import 'package:habit_pet/ui/screens/create_habit_page.dart';
 import 'package:habit_pet/ui/screens/dashboard_screen.dart';
 import 'package:habit_pet/ui/screens/leaderboard_screen.dart';
+import 'package:habit_pet/ui/screens/main_navigation_screen.dart';
 import 'package:habit_pet/ui/screens/onboarding_flow.dart';
 import 'package:habit_pet/ui/screens/pet_garden_screen.dart';
 import 'package:habit_pet/ui/screens/settings_screen.dart';
@@ -304,6 +305,18 @@ void main() {
       const ProfileScreen(),
       scale: 2,
       size: const Size(320, 640),
+    );
+  });
+
+  testWidgets('main navigation with dock', (tester) async {
+    final storage = await seed();
+    // The tab goldens above render screens bare; this one includes the
+    // floating dock that MainNavigationScreen owns at runtime.
+    await golden(
+      tester,
+      storage,
+      'main_navigation_profile',
+      const MainNavigationScreen(initialIndex: 4),
     );
   });
 
