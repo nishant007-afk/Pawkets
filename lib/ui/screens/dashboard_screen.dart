@@ -1419,7 +1419,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 children: [
                   if (pendingHabits.isNotEmpty) ...[
                     for (int i = 0; i < pendingHabits.length; i++) ...[
-                      _buildDashboardHabitItem(
+                      _staggerIn(
+                        i,
+                        _buildDashboardHabitItem(
                         key: ValueKey(pendingHabits[i].id),
                         habit: pendingHabits[i],
                         onToggle: () {
@@ -1441,6 +1443,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         textSecondary: textSecondary,
                         borderSubtle: borderSubtle,
                         isDark: isDark,
+                      ),
                       ),
                       if (i < pendingHabits.length - 1)
                         const SizedBox(height: 8),
@@ -1779,6 +1782,28 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  /// Staggered entrance for list rows: each row fades and lifts in a
+  /// little after the one above it, driven by the page entrance controller.
+  Widget _staggerIn(int index, Widget child) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    final start = (0.20 + index * 0.08).clamp(0.0, 0.75);
+    final end = (start + 0.35).clamp(0.0, 1.0);
+    final animation = CurvedAnimation(
+      parent: _entranceCtl,
+      curve: Interval(start, end, curve: Curves.easeOutCubic),
+    );
+    return FadeTransition(
+      opacity: animation,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.05),
+          end: Offset.zero,
+        ).animate(animation),
+        child: child,
       ),
     );
   }
