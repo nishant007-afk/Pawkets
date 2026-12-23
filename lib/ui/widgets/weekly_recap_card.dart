@@ -1,0 +1,200 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/game_theme.dart';
+import '../../models/habit.dart';
+import '../../services/weekly_recap_service.dart';
+import 'pawkets_chip.dart';
+import 'pawkets_icons.dart';
+
+/// Calm weekly summary for Profile, shown under the weekly chart.
+///
+/// Hides itself when there is nothing to recap (no completions in the last
+/// seven days). Text wraps instead of ellipsizing so it survives 320dp-wide
+/// screens and 2x accessibility text.
+class WeeklyRecapCard extends StatelessWidget {
+  const WeeklyRecapCard({super.key, required this.habits, this.now});
+
+  final List<Habit> habits;
+
+  /// Injectable clock for deterministic tests; defaults to now.
+  final DateTime? now;
+
+  @override
+  Widget build(BuildContext context) {
+    final recap = WeeklyRecapService.compute(habits, now ?? DateTime.now());
+    if (recap == null) return const SizedBox.shrink();
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final textPrimary = GameTheme.textPrimaryOf(isDark);
+    final textSecondary = GameTheme.textSecondaryOf(isDark);
+    final textMuted = GameTheme.textMutedOf(isDark);
+    final primary = GameTheme.primaryOf(isDark);
+
+    final card = Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: GameTheme.surfaceOf(isDark),
+        borderRadius: BorderRadius.circular(GameRadius.lg),
+        border: Border.all(color: GameTheme.borderOf(isDark), width: 0.8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: isDark ? 0.18 : 0.10),
+                  borderRadius: BorderRadius.circular(GameRadius.sm),
+                ),
+                child: Center(
+                  child: PawketsIcon(
+                    type: PawketsIconType.garden,
+                    size: 15,
+                    color: primary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Weekly recap',
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.displayFamily,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: 'Best day ',
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontSize: 12,
+                    color: textMuted,
+                  ),
+                ),
+                TextSpan(
+                  text: recap.bestDayLabel,
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: textPrimary,
+                  ),
+                ),
+                TextSpan(
+                  text: ' · ${recap.bestDayCountLabel}',
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontSize: 12,
+                    color: textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              PawketsChip(
+                label: recap.streakDeltaLabel,
+                dotColor: recap.streakDelta > 0
+                    ? primary
+                    : (recap.streakDelta < 0 ? GameTheme.accentRuby : null),
+                fontSize: 11.5,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+              ),
+              Text(
+                'streak vs last week',
+                style: TextStyle(
+                  fontFamily: GameTextStyles.bodyFamily,
+                  fontSize: 11.5,
+                  color: textMuted,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            decoration: BoxDecoration(
+              color: primary.withValues(alpha: isDark ? 0.14 : 0.08),
+              borderRadius: BorderRadius.circular(GameRadius.md),
+              border: Border.all(
+                color: primary.withValues(alpha: 0.16),
+                width: 0.8,
+              ),
+            ),
+            child: Semantics(
+              label: 'Suggestion: ${recap.suggestion}',
+              excludeSemantics: true,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.lightbulb_outline_rounded,
+                    size: 14,
+                    color: primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      recap.suggestion,
+                      style: TextStyle(
+                        fontFamily: GameTextStyles.bodyFamily,
+                        fontSize: 12.5,
+                        height: 1.45,
+                        color: textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final spaced = Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: card,
+    );
+
+    // One soft fade + lift on first appearance. Reduced motion gets the
+    // final state immediately instead of a shortened animation.
+    if (reduceMotion) return spaced;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: GameMotion.deliberate,
+      curve: GameMotion.standard,
+      builder: (context, value, child) => Opacity(
+        opacity: value,
+        child: Transform.translate(
+          offset: Offset(0, (1 - value) * 8),
+          child: child,
+        ),
+      ),
+      child: spaced,
+    );
+  }
+}

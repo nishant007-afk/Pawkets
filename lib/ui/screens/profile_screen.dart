@@ -12,6 +12,7 @@ import '../widgets/pet_face_avatar.dart';
 import '../widgets/pawkets_icons.dart';
 import '../widgets/streak_badge.dart';
 import '../widgets/user_avatar_badge.dart';
+import '../widgets/weekly_recap_card.dart';
 import 'auth_page.dart';
 import 'edit_profile_screen.dart';
 import 'pet_garden_screen.dart';
@@ -164,6 +165,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     tm: tm,
                     isDark: isDark,
                   ),
+
+                  // Calm recap of the same rolling week the chart shows;
+                  // hides itself when nothing was completed this week.
+                  WeeklyRecapCard(habits: activeHabits),
 
                   if (isGuest) ...[
                     const SizedBox(height: 14),

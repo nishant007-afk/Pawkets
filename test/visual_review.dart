@@ -23,6 +23,7 @@ import 'package:habit_pet/ui/screens/privacy_policy_page.dart';
 import 'package:habit_pet/ui/screens/terms_of_service_page.dart';
 
 import 'package:habit_pet/ui/widgets/pet_canvas.dart';
+import 'package:habit_pet/ui/widgets/weekly_recap_card.dart';
 import 'package:habit_pet/ui/screens/create_habit_page.dart';
 import 'package:habit_pet/ui/screens/dashboard_screen.dart';
 import 'package:habit_pet/ui/screens/leaderboard_screen.dart';
@@ -156,8 +157,9 @@ void main() {
     Widget home, {
     bool dark = false,
     double scale = 1,
+    Size size = const Size(393, 852),
   }) async {
-    await pumpScreen(tester, storage, home, dark: dark, scale: scale);
+    await pumpScreen(tester, storage, home, dark: dark, scale: scale, size: size);
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/$name.png'),
@@ -272,6 +274,83 @@ void main() {
   testWidgets('profile light', (tester) async {
     final storage = await seed();
     await golden(tester, storage, 'profile_light', const ProfileScreen());
+  });
+
+  testWidgets('profile 2x', (tester) async {
+    final storage = await seed();
+    await golden(
+      tester,
+      storage,
+      'profile_2x',
+      const ProfileScreen(),
+      scale: 2,
+    );
+  });
+
+  testWidgets('profile small 2x', (tester) async {
+    final storage = await seed();
+    await golden(
+      tester,
+      storage,
+      'profile_small_2x',
+      const ProfileScreen(),
+      scale: 2,
+      size: const Size(320, 640),
+    );
+  });
+
+  testWidgets('weekly recap small 2x', (tester) async {
+    final now = DateTime(2026, 12, 23); // Wednesday
+    Habit seeded(String id, List<DateTime> days) => Habit(
+      id: id,
+      title: 'Habit $id',
+      category: HabitCategory.health.toCategoryItem(),
+      frequency: HabitFrequency.daily,
+      xpReward: 15,
+      completedDates: days.map(Habit.formatDate).toList(),
+      createdAt: DateTime(2026, 1, 1),
+    );
+    tester.view.physicalSize = const Size(320, 560);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: GameTheme.lightTheme,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: Scaffold(
+          backgroundColor: GameTheme.canvas,
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: WeeklyRecapCard(
+              now: now,
+              habits: [
+                seeded('h1', [
+                  for (var i = 0; i < 4; i++) now.subtract(Duration(days: i)),
+                ]),
+                seeded('h2', [now.subtract(const Duration(days: 2))]),
+                seeded('h3', [
+                  now.subtract(const Duration(days: 4)),
+                  now.subtract(const Duration(days: 8)),
+                ]),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/weekly_recap_small_2x.png'),
+    );
   });
 
   testWidgets('shop light', (tester) async {
