@@ -7,7 +7,6 @@ import '../widgets/sanctuary_scenery_painter.dart';
 import '../../models/pet.dart';
 import '../../providers/app_providers.dart';
 import '../widgets/pet_canvas.dart';
-import '../widgets/pet_painter.dart';
 import '../../services/feedback_service.dart';
 
 class PetGardenScreen extends ConsumerStatefulWidget {
@@ -255,14 +254,8 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                                   species: species,
                                   level: displayStage.minLevel,
                                   stage: displayStage.stageNumber,
-                                  // Preview the wearer's actual style,
-                                  // not the bare species mannequin.
-                                  equippedAccessoryId: isOwnSpecies
-                                      ? currentPet.equippedAccessoryId
-                                      : null,
-                                  accentColorValue: isOwnSpecies
-                                      ? currentPet.accentColorValue
-                                      : null,
+                                  equippedAccessoryId: null,
+                                  accentColorValue: null,
                                 ),
                                 size: petSize,
                                 showAmbientGlow: false,
@@ -404,7 +397,7 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                     ),
 
                     const SizedBox(height: 18),
-                    _buildWardrobe(pet: currentPet, isDark: isDark),
+        
                   ],
                 ),
               ),
@@ -448,233 +441,6 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  static String _accessoryLabel(String id) {
-    return switch (id) {
-      'moss_hat' => 'Moss Hat',
-      'starry_scarf' => 'Starry Scarf',
-      'flower_crown' => 'Flower Crown',
-      'feather_badge' => 'Feather Badge',
-      _ => id
-          .split('_')
-          .map(
-            (w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}',
-          )
-          .join(' '),
-    };
-  }
-
-  /// Owned accessories from adventures/onboarding, plus the accent tint.
-  /// Previews use a static [PetPainter] (no tickers) at hatchling stage
-  /// so the worn look is clear whatever stage the pet is actually at.
-  Widget _buildWardrobe({required Pet pet, required bool isDark}) {
-    final textPrimary = GameTheme.textPrimaryOf(isDark);
-    final textSecondary = GameTheme.textSecondaryOf(isDark);
-    final borderSubtle = GameTheme.borderOf(isDark);
-    final primaryCol = GameTheme.primaryOf(isDark);
-    final owned = pet.ownedCosmetics;
-
-    const accentOptions = <(String, int?)>[
-      ('Natural', null),
-      ('Sage', 0xFF5D926C),
-      ('Berry', 0xFFC95B8F),
-      ('Amber', 0xFFD97706),
-      ('Sky', 0xFF3B8EA5),
-      ('Terracotta', 0xFFC45D3E),
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Wardrobe',
-          style: TextStyle(
-            fontFamily: GameTextStyles.displayFamily,
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: textPrimary,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          owned.isEmpty
-              ? 'Accessories your pet finds on adventures will appear here.'
-              : pet.equippedAccessoryId == null
-              ? 'Tap an accessory to wear it.'
-              : 'Tap the worn accessory again to take it off.',
-          style: TextStyle(fontSize: 12.5, color: textSecondary),
-        ),
-        if (owned.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (final id in owned)
-                Semantics(
-                  button: true,
-                  selected: pet.equippedAccessoryId == id,
-                  label: _accessoryLabel(id),
-                  child: GestureDetector(
-                    onTap: () {
-                      FeedbackService.lightTap();
-                      ref
-                          .read(petProvider.notifier)
-                          .equipAccessory(
-                            pet.equippedAccessoryId == id ? null : id,
-                          );
-                    },
-                    child: Container(
-                      width: 84,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: pet.equippedAccessoryId == id
-                            ? GameTheme.selectedCardFill(isDark)
-                            : GameTheme.surfaceOf(isDark),
-                        borderRadius: BorderRadius.circular(GameRadius.lg),
-                        border: Border.all(
-                          color: pet.equippedAccessoryId == id
-                              ? primaryCol
-                              : borderSubtle,
-                          width: pet.equippedAccessoryId == id ? 1.5 : 0.9,
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            width: 56,
-                            height: 56,
-                            child: CustomPaint(
-                              painter: PetPainter(
-                                species: pet.species,
-                                stage: PetStage.hatchling,
-                                xpProgress: pet.progressToNextLevel,
-                                breathOffset: 0,
-                                animValue: 0.5,
-                                isBlinking: false,
-                                isFeeding: false,
-                                isEvolving: false,
-                                accessoryId: id,
-                                accentColorValue: pet.accentColorValue,
-                              ),
-                              size: const Size(56, 56),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            _accessoryLabel(id),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontFamily: GameTextStyles.bodyFamily,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: pet.equippedAccessoryId == id
-                                  ? primaryCol
-                                  : textPrimary,
-                            ),
-                          ),
-                          Text(
-                            pet.equippedAccessoryId == id ? 'Worn' : ' ',
-                            style: TextStyle(
-                              fontFamily: GameTextStyles.bodyFamily,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: primaryCol,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Accessory Color',
-            style: TextStyle(
-              fontFamily: GameTextStyles.bodyFamily,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: textPrimary,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (final (label, value) in accentOptions)
-                GestureDetector(
-                  onTap: () {
-                    FeedbackService.lightTap();
-                    ref
-                        .read(petProvider.notifier)
-                        .setAccentColor(value);
-                  },
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AnimatedScale(
-                        scale: pet.accentColorValue == value ? 1.08 : 1.0,
-                        duration: const Duration(milliseconds: 180),
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: value != null
-                                ? Color(value)
-                                : GameTheme.surfaceElevatedOf(isDark),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: pet.accentColorValue == value
-                                  ? primaryCol
-                                  : borderSubtle,
-                              width: pet.accentColorValue == value
-                                  ? 2.5
-                                  : 1.0,
-                            ),
-                          ),
-                          child: pet.accentColorValue == value
-                              ? Icon(
-                                  Icons.check_rounded,
-                                  size: 18,
-                                  color: value == null
-                                      ? primaryCol
-                                      : Colors.white,
-                                )
-                              : null,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        label,
-                        style: TextStyle(
-                          fontFamily: GameTextStyles.bodyFamily,
-                          fontSize: 10.5,
-                          fontWeight: pet.accentColorValue == value
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          color: pet.accentColorValue == value
-                              ? textPrimary
-                              : textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ],
     );
   }
 

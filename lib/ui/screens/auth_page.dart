@@ -569,7 +569,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
     final authState = ref.watch(authProvider);
     final size = MediaQuery.of(context).size;
     final screenHeight = size.height;
-    final headerHeight = (screenHeight * 0.34).clamp(210.0, 280.0);
+    final headerHeight = (screenHeight * 0.28).clamp(180.0, 230.0);
 
     return PopScope(
       canPop: !_awaitingOtp && Navigator.of(context).canPop(),

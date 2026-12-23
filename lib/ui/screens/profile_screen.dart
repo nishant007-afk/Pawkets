@@ -287,8 +287,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             PetFaceAvatar(
                               species: pet.species,
                               size: 48,
-                              accessoryId: pet.equippedAccessoryId,
-                              accentColorValue: pet.accentColorValue,
+                              accessoryId: null,
+                              accentColorValue: null,
                             ),
                             const SizedBox(width: 14),
                             Expanded(

@@ -116,14 +116,6 @@ void main() {
     expectNoErrors('pet garden open');
     expect(find.byType(PetGardenScreen, skipOffstage: false), findsOneWidget);
 
-    // Wardrobe section is present. A fresh companion owns no cosmetics
-    // now that accessories are adventure loot rather than an onboarding
-    // choice, so there is nothing to wear yet.
-    await tester.ensureVisible(find.text('Wardrobe', skipOffstage: false));
-    await tester.pump(const Duration(milliseconds: 300));
-    expectNoErrors('wardrobe visible');
-    expect(find.text('Starry Scarf'), findsNothing);
-
     // Back to the shell, then visit the other tabs.
     await tester.tap(find.byTooltip('Back'));
     for (var i = 0; i < 5; i++) {
