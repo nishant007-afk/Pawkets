@@ -557,7 +557,12 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 4),
-        const SizedBox(height: 14),
+        const MascotGuideBanner(
+          mascotSize: 46,
+          mood: MascotMood.curious,
+          message: 'Choose a companion - each one has its own personality.',
+        ),
+        const SizedBox(height: 12),
         Text(
           'Choose your companion',
           style: TextStyle(
@@ -691,7 +696,12 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 4),
-          const SizedBox(height: 14),
+          const MascotGuideBanner(
+            mascotSize: 46,
+            mood: MascotMood.happy,
+            message: 'Last step! Give them a name and a little style.',
+          ),
+          const SizedBox(height: 12),
           Text(
             'Name Your Companion',
             style: TextStyle(
@@ -927,7 +937,14 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 4),
-        const SizedBox(height: 14),
+        MascotGuideBanner(
+          mascotSize: 46,
+          mood: _selectedHabits.isNotEmpty ? MascotMood.happy : MascotMood.calm,
+          message: _selectedHabits.isEmpty
+              ? 'Pick a few starter rituals - you can change them later.'
+              : 'Nice picks! Tap one again to drop it.',
+        ),
+        const SizedBox(height: 12),
         Text(
           'Starter Habits',
           style: TextStyle(

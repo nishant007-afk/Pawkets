@@ -421,18 +421,24 @@ void main() {
     await pumpScreen(tester, storage, const OnboardingFlow());
     await captureFrame(tester, 'onboarding_step0');
     await tester.tap(find.text('Get Started'));
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(const Duration(milliseconds: 200));
+    // Let Pip's typewriter finish in real-sized frames so the
+    // AnimatedSwitcher also drops the outgoing step.
+    for (var i = 0; i < 9; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
     }
     await captureFrame(tester, 'onboarding_step1');
     await tester.tap(find.text('Continue'));
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(const Duration(milliseconds: 200));
+    // Let Pip's typewriter finish in real-sized frames so the
+    // AnimatedSwitcher also drops the outgoing step.
+    for (var i = 0; i < 9; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
     }
     await captureFrame(tester, 'onboarding_step2');
     await tester.tap(find.text('Continue'));
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(const Duration(milliseconds: 200));
+    // Let Pip's typewriter finish in real-sized frames so the
+    // AnimatedSwitcher also drops the outgoing step.
+    for (var i = 0; i < 9; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
     }
     await captureFrame(tester, 'onboarding_step3');
     await tester.pumpWidget(const SizedBox.shrink());
