@@ -1279,6 +1279,28 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
                   Builder(
                     builder: (context) {
+                      final current = PetStage.fromLevel(pet.level);
+                      final next = current.index + 1 < PetStage.values.length
+                          ? PetStage.values[current.index + 1]
+                          : null;
+                      if (next == null) return const SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          'Next form: ${next.title} at Lv. ${next.minLevel}',
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.bodyFamily,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: textSecondary,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+
+                  Builder(
+                    builder: (context) {
                       final habits = ref
                           .watch(habitsProvider)
                           .where((h) => !h.isArchived)
