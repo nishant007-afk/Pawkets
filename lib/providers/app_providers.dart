@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/leaderboard_entry.dart';
+import '../services/daily_quest_service.dart';
 import '../services/storage_service.dart';
 import '../services/streak_experiment_service.dart';
 import '../services/sync_service.dart';
@@ -38,6 +39,33 @@ final sanctuaryStreakProvider = Provider<int>((ref) {
   return StreakExperimentService.computeSanctuaryStreak(
     ref.watch(habitsProvider),
     DateTime.now(),
+  );
+});
+
+/// Ids of today's quests already rewarded, mirrored in memory so the card
+/// rebuilds immediately after a claim.
+final questClaimsProvider = StateProvider<Set<String>>((ref) {
+  return DailyQuestService.claimed(ref.watch(storageServiceProvider).prefs);
+});
+
+/// Whether the companion has been fed today (prefs are not reactive).
+final fedTodayProvider = StateProvider<bool>((ref) {
+  return DailyQuestService.wasFedToday(
+    ref.watch(storageServiceProvider).prefs,
+  );
+});
+
+/// Today's small objectives, derived from the user's own habits.
+final dailyQuestsProvider = Provider<List<DailyQuest>>((ref) {
+  final habits = ref.watch(habitsProvider);
+  final completedToday = habits
+      .where((h) => !h.isArchived && h.isCompletedToday)
+      .length;
+  return DailyQuestService.build(
+    habits: habits,
+    completedToday: completedToday,
+    fedToday: ref.watch(fedTodayProvider),
+    claimed: ref.watch(questClaimsProvider),
   );
 });
 

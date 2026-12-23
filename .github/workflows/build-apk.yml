@@ -44,11 +44,11 @@ jobs:
             echo "No upload keystore secret configured; falling back to debug signing."
           fi
 
-      - name: Build release APK
-        run: flutter build apk --release
+      - name: Build release APK (per ABI)
+        run: flutter build apk --release --split-per-abi
 
-      - name: Upload APK artifact
+      - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
           name: app-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/app-*-release.apk

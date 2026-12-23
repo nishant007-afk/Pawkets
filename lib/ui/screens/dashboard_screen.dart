@@ -24,6 +24,7 @@ import '../dialogs/resurrection_welcome_dialog.dart';
 import 'create_habit_page.dart';
 import 'pet_garden_screen.dart';
 import '../../services/adventure_service.dart';
+import '../../services/daily_quest_service.dart';
 import '../../services/feedback_service.dart';
 import '../dialogs/adventure_discovery_dialog.dart';
 import '../../services/streak_experiment_service.dart';
@@ -416,6 +417,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     Future.delayed(const Duration(milliseconds: 650), () {
       if (mounted) setState(() => _isFeeding = false);
     });
+    if (actualAmount > 0) {
+      DailyQuestService.markFed(
+        ref.read(storageServiceProvider).prefs,
+      );
+      ref.read(fedTodayProvider.notifier).state = true;
+    }
 
     final levelUpEvent = ref.read(petProvider.notifier).feedPet(amount);
 
@@ -1440,6 +1447,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
           const SizedBox(height: 12),
 
+          _buildDailyQuests(
+            isDark: isDark,
+            textPrimary: textPrimary,
+            textSecondary: textSecondary,
+          ),
+
           if (_recoveryMessage != null) ...[
             _buildRecoveryBanner(
               textPrimary: textPrimary,
@@ -1712,6 +1725,154 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       ),
                     ),
                   ],
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _claimQuest(DailyQuest quest) {
+    final storage = ref.read(storageServiceProvider);
+    DailyQuestService.markClaimed(storage.prefs, quest.id);
+    ref.read(profileProvider.notifier).addDewdrops(quest.reward);
+    ref
+        .read(questClaimsProvider.notifier)
+        .state = DailyQuestService.claimed(storage.prefs);
+    FeedbackService.habitCompleted();
+  }
+
+  /// Three compact daily objectives. Hidden once everything is claimed so
+  /// the home list stays calm.
+  Widget _buildDailyQuests({
+    required bool isDark,
+    required Color textPrimary,
+    required Color textSecondary,
+  }) {
+    final quests = ref.watch(dailyQuestsProvider);
+    if (quests.isEmpty || quests.every((q) => q.claimed)) {
+      return const SizedBox.shrink();
+    }
+    final primaryCol = GameTheme.primaryOf(isDark);
+    final claimedCount = quests.where((q) => q.claimed).length;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+      decoration: BoxDecoration(
+        color: GameTheme.surfaceElevatedOf(isDark),
+        borderRadius: BorderRadius.circular(GameRadius.lg),
+        border: Border.all(color: GameTheme.borderOf(isDark), width: 0.8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  "Today's quests",
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                    color: textSecondary,
+                  ),
+                ),
+              ),
+              Text(
+                '$claimedCount/${quests.length}',
+                style: TextStyle(
+                  fontFamily: GameTextStyles.monoFamily,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  color: textSecondary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          for (final quest in quests)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(
+                children: [
+                  Icon(
+                    quest.claimed
+                        ? Icons.check_circle_rounded
+                        : quest.icon,
+                    size: 15,
+                    color: quest.claimed || quest.isComplete
+                        ? primaryCol
+                        : textSecondary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      quest.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: GameTextStyles.bodyFamily,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: quest.claimed ? textSecondary : textPrimary,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${quest.progress}/${quest.target}',
+                    style: TextStyle(
+                      fontFamily: GameTextStyles.monoFamily,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: textSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (quest.canClaim)
+                    GestureDetector(
+                      onTap: () => _claimQuest(quest),
+                      child: Semantics(
+                        button: true,
+                        label: 'Claim ${quest.reward} dewdrops for ${quest.label}',
+                        child: Container(
+                          constraints: const BoxConstraints(minWidth: 40),
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: GameTheme.amberFill(isDark),
+                            borderRadius: BorderRadius.circular(
+                              GameRadius.pill,
+                            ),
+                            border: Border.all(
+                              color: GameTheme.amberBorder(
+                                isDark,
+                              ).withValues(alpha: 0.45),
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Text(
+                            '+${quest.reward}',
+                            style: TextStyle(
+                              fontFamily: GameTextStyles.monoFamily,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: GameTheme.amberText(isDark),
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    const SizedBox(width: 40),
                 ],
               ),
             ),
