@@ -124,8 +124,9 @@ void main() {
     Widget home, {
     bool dark = false,
     double scale = 1,
+    Size size = const Size(393, 852),
   }) async {
-    tester.view.physicalSize = const Size(393, 852);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -491,5 +492,28 @@ void main() {
     );
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(minutes: 2));
+  });
+
+  testWidgets('small phone tabs', (tester) async {
+    final storage = await seed();
+    for (final (name, screen) in <(String, Widget)>[
+      ('dashboard_small', DashboardScreen(onNavigateToHabits: () {})),
+      ('habits_small', const HabitsScreen()),
+      ('profile_small', const ProfileScreen()),
+      ('shop_small', const SanctuaryShopScreen(isTab: true)),
+    ]) {
+      await pumpScreen(
+        tester,
+        storage,
+        screen,
+        size: const Size(320, 640),
+      );
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/$name.png'),
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(minutes: 2));
+    }
   });
 }

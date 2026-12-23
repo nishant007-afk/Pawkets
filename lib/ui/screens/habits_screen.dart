@@ -135,7 +135,6 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     final surfaceRaised = GameTheme.surfaceElevatedOf(isDark);
     final borderSubtle = GameTheme.borderOf(isDark);
     final primaryCol = GameTheme.primaryOf(isDark);
-    final onPrimaryCol = GameTheme.onPrimaryOf(isDark);
 
     // Filter by frequency / schedule view
     final freqHabits = allHabits.where((h) {
@@ -360,6 +359,19 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                                       ),
                                     );
                                   },
+                                ),
+                              ),
+                              Semantics(
+                                label: 'Add new habit',
+                                button: true,
+                                child: IconButton(
+                                  icon: Icon(
+                                    Icons.add_circle_outline_rounded,
+                                    color: primaryCol,
+                                    size: 24,
+                                  ),
+                                  tooltip: 'New Habit',
+                                  onPressed: _navigateToCreateHabit,
                                 ),
                               ),
                             ],
@@ -724,23 +736,6 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               ],
             ),
           ),
-          if (activeHabits.isNotEmpty && !hideCalendar)
-            Positioned(
-              right: 20,
-              bottom: GameTheme.navBarClearance(context) + 8,
-              child: Semantics(
-                label: 'Add new habit',
-                button: true,
-                child: FloatingActionButton(
-                  onPressed: _navigateToCreateHabit,
-                  backgroundColor: primaryCol,
-                  foregroundColor: onPrimaryCol,
-                  elevation: 3,
-                  shape: const CircleBorder(),
-                  child: const Icon(Icons.add_rounded, size: 26),
-                ),
-              ),
-            ),
         ],
       ),
     );
