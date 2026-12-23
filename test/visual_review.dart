@@ -276,6 +276,14 @@ void main() {
     await golden(tester, storage, 'profile_light', const ProfileScreen());
   });
 
+  testWidgets('profile without a recap', (tester) async {
+    final storage = await seed();
+    // No completions this week -> the recap card must vanish without
+    // leaving a gap between the profile card and the guest banner.
+    await storage.saveHabits([habit('h1', 'Mindful Hydration', streak: 4)]);
+    await golden(tester, storage, 'profile_no_recap', const ProfileScreen());
+  });
+
   testWidgets('profile 2x', (tester) async {
     final storage = await seed();
     await golden(

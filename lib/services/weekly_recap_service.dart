@@ -73,12 +73,19 @@ class WeeklyRecapService {
     ];
     final today = DateTime(now.year, now.month, now.day);
 
+    // Calendar-day arithmetic, not `subtract(Duration(days:))`: across a
+    // DST change a 24h step can land on 23:00 of the wrong date, which
+    // would shift the whole window by one day. The constructor normalizes
+    // out-of-range days instead.
+    DateTime dayOffset(int days) =>
+        DateTime(today.year, today.month, today.day - days);
+
     var weekCompletions = 0;
     var todayCompletions = 0;
     var bestCount = 0;
     var bestDay = today;
     for (var i = 6; i >= 0; i--) {
-      final day = today.subtract(Duration(days: i));
+      final day = dayOffset(i);
       final count = _completionsOn(active, day);
       weekCompletions += count;
       if (i == 0) todayCompletions = count;
@@ -93,10 +100,7 @@ class WeeklyRecapService {
 
     var previousWeekCompletions = 0;
     for (var i = 13; i >= 7; i--) {
-      previousWeekCompletions += _completionsOn(
-        active,
-        today.subtract(Duration(days: i)),
-      );
+      previousWeekCompletions += _completionsOn(active, dayOffset(i));
     }
 
     final streak = StreakExperimentService.computeSanctuaryStreak(
@@ -105,7 +109,7 @@ class WeeklyRecapService {
     );
     final previousStreak = StreakExperimentService.computeSanctuaryStreak(
       active,
-      today.subtract(const Duration(days: 7)),
+      dayOffset(7),
     );
 
     return WeeklyRecap(

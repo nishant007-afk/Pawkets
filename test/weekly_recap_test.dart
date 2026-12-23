@@ -13,20 +13,17 @@ void main() {
   final today = DateTime(now.year, now.month, now.day);
   DateTime daysAgo(int days) => today.subtract(Duration(days: days));
 
-  Habit habit(
-    String id,
-    List<DateTime> completed, {
-    bool archived = false,
-  }) => Habit(
-    id: id,
-    title: 'Habit $id',
-    category: HabitCategory.health.toCategoryItem(),
-    frequency: HabitFrequency.daily,
-    xpReward: 15,
-    completedDates: completed.map(Habit.formatDate).toList(),
-    createdAt: DateTime(2026, 1, 1),
-    isArchived: archived,
-  );
+  Habit habit(String id, List<DateTime> completed, {bool archived = false}) =>
+      Habit(
+        id: id,
+        title: 'Habit $id',
+        category: HabitCategory.health.toCategoryItem(),
+        frequency: HabitFrequency.daily,
+        xpReward: 15,
+        completedDates: completed.map(Habit.formatDate).toList(),
+        createdAt: DateTime(2026, 1, 1),
+        isArchived: archived,
+      );
 
   group('WeeklyRecapService.compute', () {
     test('returns null when nothing was completed this week', () {
@@ -55,7 +52,10 @@ void main() {
 
       expect(recap.weekCompletions, 3);
       expect(recap.bestDay, daysAgo(1));
-      expect(recap.bestDayLabel, WeeklyRecap.weekdayNames[daysAgo(1).weekday - 1]);
+      expect(
+        recap.bestDayLabel,
+        WeeklyRecap.weekdayNames[daysAgo(1).weekday - 1],
+      );
       expect(recap.bestDayCount, 2);
       expect(recap.bestDayCountLabel, '2\u00A0habits');
       expect(recap.todayCompletions, 0);
@@ -83,10 +83,7 @@ void main() {
     test('streak delta compares with the streak a week ago', () {
       // A five-day run last week (days 8-12 ago), then a fresh one-day run.
       final recap = WeeklyRecapService.compute([
-        habit('h1', [
-          daysAgo(1),
-          for (var i = 8; i <= 12; i++) daysAgo(i),
-        ]),
+        habit('h1', [daysAgo(1), for (var i = 8; i <= 12; i++) daysAgo(i)]),
       ], now)!;
 
       expect(recap.streak, 1);
@@ -126,14 +123,24 @@ void main() {
       // Each scenario targets one branch: live streak, a dip, a strong best
       // day, growth, flat.
       final scenarios = [
-        [habit('h1', [daysAgo(1), daysAgo(2)])],
+        [
+          habit('h1', [daysAgo(1), daysAgo(2)]),
+        ],
         [
           habit('h1', [daysAgo(4)]),
           habit('h2', [daysAgo(8), daysAgo(9)]),
         ],
-        [habit('h1', [today]), habit('h2', [today]), habit('h3', [today])],
-        [habit('h1', [today])],
-        [habit('h1', [daysAgo(3)])],
+        [
+          habit('h1', [today]),
+          habit('h2', [today]),
+          habit('h3', [today]),
+        ],
+        [
+          habit('h1', [today]),
+        ],
+        [
+          habit('h1', [daysAgo(3)]),
+        ],
       ];
       for (final habits in scenarios) {
         final recap = WeeklyRecapService.compute(habits, now)!;
@@ -181,7 +188,9 @@ void main() {
     }
 
     testWidgets('hides itself when there is nothing to recap', (tester) async {
-      await pumpCard(tester, [habit('h1', [daysAgo(8)])]);
+      await pumpCard(tester, [
+        habit('h1', [daysAgo(8)]),
+      ]);
 
       expect(find.text('Weekly recap'), findsNothing);
       expect(find.byType(PawketsChip), findsNothing);
@@ -216,15 +225,11 @@ void main() {
     });
 
     testWidgets('does not overflow at 320dp with 2x text', (tester) async {
-      await pumpCard(
-        tester,
-        [
-          habit('h1', [today, daysAgo(1), daysAgo(2), daysAgo(3)]),
-          habit('h2', [today, daysAgo(1)]),
-          habit('h3', [today]),
-        ],
-        scale: 2,
-      );
+      await pumpCard(tester, [
+        habit('h1', [today, daysAgo(1), daysAgo(2), daysAgo(3)]),
+        habit('h2', [today, daysAgo(1)]),
+        habit('h3', [today]),
+      ], scale: 2);
 
       expect(find.text('Weekly recap'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -233,7 +238,9 @@ void main() {
     testWidgets('skips the entrance animation under reduced motion', (
       tester,
     ) async {
-      await pumpCard(tester, [habit('h1', [today])], reduceMotion: true);
+      await pumpCard(tester, [
+        habit('h1', [today]),
+      ], reduceMotion: true);
 
       expect(find.byType(TweenAnimationBuilder<double>), findsNothing);
       expect(find.text('Weekly recap'), findsOneWidget);
@@ -241,7 +248,9 @@ void main() {
     });
 
     testWidgets('fades the card in when motion is allowed', (tester) async {
-      await pumpCard(tester, [habit('h1', [today])]);
+      await pumpCard(tester, [
+        habit('h1', [today]),
+      ]);
 
       expect(find.byType(TweenAnimationBuilder<double>), findsOneWidget);
       final tween = tester.widget<TweenAnimationBuilder<double>>(
