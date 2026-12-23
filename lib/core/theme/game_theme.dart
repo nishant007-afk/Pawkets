@@ -12,12 +12,12 @@ class GameTheme {
   static const Color surface = Color(0xFFFFFFFF); // Crisp cloud card surface
   static const Color surfaceRaised = Color(0xFFECEFE8); // Soft sage-stone fill
   static const Color surfaceBorder = Color(
-    0xFFDCE2D7,
+    0xFFE6EAE2,
   ); // Subtle botanical border
   static const Color surfaceBorderBottom = Color(
     0xFFCBD4C4,
   ); // Tactile 3D bottom lip
-  static const Color surfaceBorderSubtle = Color(0xFFDCE2D7);
+  static const Color surfaceBorderSubtle = Color(0xFFE6EAE2);
 
   // Dark Surfaces ("Deep Forest Obsidian & Moss Slate")
   static const Color darkBackground = Color(
@@ -28,11 +28,11 @@ class GameTheme {
   static const Color darkSurfaceElevated = Color(
     0xFF202723,
   ); // Secondary surface / input fill
-  static const Color darkSurfaceBorder = Color(0xFF2C3530); // Card Border
+  static const Color darkSurfaceBorder = Color(0xFF232B26); // Card Border
   static const Color darkSurfaceBorderBottom = Color(
     0xFF0B0E0C,
   ); // Tactile bottom lip
-  static const Color darkSurfaceBorderSubtle = Color(0xFF2C3530);
+  static const Color darkSurfaceBorderSubtle = Color(0xFF232B26);
 
   // Primary: Calm Botanical Sage-Pine (Light) / Soft Misty Sage (Dark)
   static const Color primary = Color(0xFF4A7C59); // Calm botanical sage-pine
