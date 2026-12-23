@@ -11,6 +11,7 @@ import '../../providers/app_providers.dart';
 import '../../core/theme/game_theme.dart';
 import '../widgets/sanctuary_scenery_painter.dart';
 import '../widgets/pet_canvas.dart';
+import '../widgets/pawkets_chip.dart';
 import '../widgets/pawkets_icons.dart';
 import '../widgets/streak_badge.dart';
 import '../widgets/pet_evolution_dialog.dart';
@@ -1791,38 +1792,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     required Color textMuted,
   }) {
     final isSelected = _timeFilter == timeOfDay;
-    final primaryCol = GameTheme.primaryOf(isDark);
-    return GestureDetector(
+    return PawketsChip(
+      label: label,
+      fontSize: 11.5,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      tone: isSelected ? PawketsChipTone.soft : PawketsChipTone.neutral,
       onTap: () {
         FeedbackService.lightTap();
         setState(() => _timeFilter = timeOfDay);
       },
-      child: AnimatedContainer(
-        duration: GameMotion.base,
-        curve: GameMotion.standard,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? primaryCol.withValues(alpha: isDark ? 0.22 : 0.14)
-              : surfaceRaised,
-          borderRadius: BorderRadius.circular(GameRadius.pill),
-          border: Border.all(
-            color: isSelected
-                ? primaryCol.withValues(alpha: 0.45)
-                : Colors.transparent,
-            width: 1,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontFamily: GameTextStyles.bodyFamily,
-            fontSize: 11.5,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? primaryCol : textMuted,
-          ),
-        ),
-      ),
     );
   }
 

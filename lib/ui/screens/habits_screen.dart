@@ -9,6 +9,7 @@ import '../../core/theme/game_theme.dart';
 import '../../providers/app_providers.dart';
 import '../../services/feedback_service.dart';
 import '../widgets/habit_card.dart';
+import '../widgets/pawkets_chip.dart';
 import '../widgets/habit_quick_action_sheet.dart';
 import '../widgets/habit_toggle_toast.dart';
 import '../widgets/pawkets_mascot.dart';
@@ -1481,51 +1482,14 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     required bool isDark,
     required VoidCallback onTap,
   }) {
-    final primaryCol = GameTheme.primaryOf(isDark);
-    final onPrimaryCol = GameTheme.onPrimaryOf(isDark);
-
-    return GestureDetector(
+    return PawketsChip(
+      label: label,
+      dotColor: dotColor,
+      tone: isSelected ? PawketsChipTone.solid : PawketsChipTone.neutral,
       onTap: () {
         FeedbackService.lightTap();
         onTap();
       },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: isSelected ? primaryCol : GameTheme.surfaceOf(isDark),
-          borderRadius: BorderRadius.circular(GameRadius.md),
-          border: Border.all(
-            color: isSelected ? primaryCol : GameTheme.borderOf(isDark),
-          ),
-        ),
-        child: Row(
-          children: [
-            if (dotColor != null) ...[
-              Container(
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(
-                  color: isSelected ? onPrimaryCol : dotColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 6),
-            ],
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: GameTextStyles.bodyFamily,
-                fontSize: 12,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected
-                    ? onPrimaryCol
-                    : GameTheme.textPrimaryOf(isDark),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
