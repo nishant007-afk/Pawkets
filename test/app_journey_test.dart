@@ -58,32 +58,31 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expectNoErrors('intro step');
 
-    // Intro -> starter habits -> companion -> name & style.
+    // Intro -> companion -> name -> starter habits.
     await tester.tap(find.text('Get Started'));
-    await tester.pump(const Duration(milliseconds: 400));
-    expectNoErrors('habits step');
-    await tester.tap(find.text('Continue'));
     await tester.pump(const Duration(milliseconds: 400));
     expectNoErrors('companion step');
     await tester.tap(find.text('Continue'));
     await tester.pump(const Duration(milliseconds: 400));
     expectNoErrors('name step');
 
-    // Style the pet: Starry Scarf, name Pippa.
-    await tester.ensureVisible(find.text('Starry Scarf'));
-    await tester.tap(find.text('Starry Scarf'));
-    await tester.pump(const Duration(milliseconds: 300));
     await tester.enterText(find.byType(TextField), 'Pippa');
     await tester.pump(const Duration(milliseconds: 300));
 
     final preview = tester.widget<PetCanvas>(find.byType(PetCanvas));
-    expect(preview.pet.equippedAccessoryId, 'starry_scarf');
+    expect(preview.pet.name, 'Pippa');
+    expect(preview.pet.equippedAccessoryId, isNull);
     expect(preview.pet.accentColorValue, isNull);
 
     // Tapping the preview pet says hello (bounce + particles).
     await tester.tap(find.byType(PetCanvas));
     await tester.pump(const Duration(milliseconds: 500));
     expectNoErrors('preview pet tap');
+
+    // Habits are the last step now.
+    await tester.tap(find.text('Continue'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expectNoErrors('habits step');
 
     // Finish onboarding and land on the dashboard.
     await tester.ensureVisible(find.text('Enter Sanctuary'));
@@ -98,7 +97,7 @@ void main() {
     expect(find.text('Pippa'), findsWidgets);
     final saved = storage.loadPet();
     expect(saved.name, 'Pippa');
-    expect(saved.equippedAccessoryId, 'starry_scarf');
+    expect(saved.equippedAccessoryId, isNull);
     expect(saved.accentColorValue, isNull);
 
     // Small-phone-size dashboard pass: no overflow exceptions.
@@ -117,23 +116,13 @@ void main() {
     expectNoErrors('pet garden open');
     expect(find.byType(PetGardenScreen, skipOffstage: false), findsOneWidget);
 
-    // Wardrobe: unequip the worn scarf, then wear it again. It sits
-    // below the fold in the garden scroll view, so include offstage
-    // widgets in the finder and let ensureVisible scroll to it.
+    // Wardrobe section is present. A fresh companion owns no cosmetics
+    // now that accessories are adventure loot rather than an onboarding
+    // choice, so there is nothing to wear yet.
     await tester.ensureVisible(find.text('Wardrobe', skipOffstage: false));
     await tester.pump(const Duration(milliseconds: 300));
     expectNoErrors('wardrobe visible');
-
-    await tester.ensureVisible(find.text('Starry Scarf'));
-    await tester.tap(find.text('Starry Scarf'));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(storage.loadPet().equippedAccessoryId, isNull);
-    expectNoErrors('wardrobe unequip');
-
-    await tester.tap(find.text('Starry Scarf'));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(storage.loadPet().equippedAccessoryId, 'starry_scarf');
-    expectNoErrors('wardrobe re-equip');
+    expect(find.text('Starry Scarf'), findsNothing);
 
     // Back to the shell, then visit the other tabs.
     await tester.tap(find.byTooltip('Back'));

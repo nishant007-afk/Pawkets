@@ -31,19 +31,6 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   PetSpecies _selectedSpecies = PetSpecies.redPanda;
   late final TextEditingController _petNameCtl;
 
-  // Style choices made on the naming step. Null accessory = none worn;
-  // null accent = the accessory's natural color.
-  String? _selectedAccessoryId;
-  int? _selectedAccentValue;
-
-  static const List<(String?, String)> _accessoryOptions = [
-    (null, 'None'),
-    ('moss_hat', 'Moss Hat'),
-    ('starry_scarf', 'Starry Scarf'),
-    ('flower_crown', 'Flower Crown'),
-  ];
-
-
   final Set<String> _selectedHabits = {
     'Hydration',
     'Mindful Pause',
@@ -181,8 +168,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       species: _selectedSpecies,
       level: 2,
       stage: 2,
-      equippedAccessoryId: _selectedAccessoryId,
-      accentColorValue: _selectedAccentValue,
+      equippedAccessoryId: null,
+      accentColorValue: null,
     );
   }
 
@@ -194,8 +181,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         ? _petNameCtl.text.trim()
         : 'Luna';
 
-    // 1. Initialize newly created companion at Level 1 (Egg stage, 0 XP),
-    // wearing the style choices made during setup.
+    // 1. Initialize newly created companion at Level 1 (Egg stage, 0 XP).
+    // Accessories stay adventure loot - they are picked in the garden.
     final freshPet = Pet(
       id: 'pet_user',
       name: petDisplayName,
@@ -205,15 +192,9 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       availableFoodXp: 0,
       happiness: 1.0,
       stage: 1,
-      equippedAccessoryId: _selectedAccessoryId,
-      // A tint chosen without an accessory would be invisible and could
-      // not be cleared later, so never persist an orphan accent.
-      accentColorValue: _selectedAccessoryId == null
-          ? null
-          : _selectedAccentValue,
-      ownedCosmetics: _selectedAccessoryId == null
-          ? const []
-          : [_selectedAccessoryId!],
+      equippedAccessoryId: null,
+      accentColorValue: null,
+      ownedCosmetics: const [],
     );
     storage.savePet(freshPet);
     ref.read(petProvider.notifier).reload(freshPet);
@@ -409,9 +390,9 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                       key: ValueKey(_currentStep),
                       child: switch (_currentStep) {
                         0 => Center(child: _buildStep0PipIntro(textPrimary, textSecondary)),
-                        1 => _buildStep3Habits(textPrimary, textSecondary, borderSubtle),
-                        2 => _buildStep1Companion(textPrimary, textSecondary, borderSubtle),
-                        _ => _buildStep2Name(textPrimary, textSecondary, borderSubtle),
+                        1 => _buildStep1Companion(textPrimary, textSecondary, borderSubtle),
+                        2 => _buildStep2Name(textPrimary, textSecondary, borderSubtle),
+                        _ => _buildStep3Habits(textPrimary, textSecondary, borderSubtle),
                       },
                     ),
                     ),
@@ -526,7 +507,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18),
           child: Text(
-            "I'm your sanctuary guide. Let's set up a few daily habits and pick a companion to grow with you.",
+            "I'm your sanctuary guide. Let's pick a companion, name them, and set up your first rituals.",
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: GameTextStyles.bodyFamily,
@@ -640,8 +621,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                           child: PetFaceAvatar(
                             species: comp.species,
                             size: 44,
-                            accessoryId: _selectedAccessoryId,
-                            accentColorValue: _selectedAccentValue,
+                            accessoryId: null,
+                            accentColorValue: null,
                           ),
                         ),
                       ),
@@ -699,7 +680,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           const MascotGuideBanner(
             mascotSize: 46,
             mood: MascotMood.happy,
-            message: 'Last step! Give them a name and a little style.',
+            message: 'What should we call them? You can rename them anytime.',
           ),
           const SizedBox(height: 12),
           Text(
@@ -856,68 +837,6 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
 
           // Accessory: the free starter style piece (the rest of the
           // cosmetic catalog stays adventure loot, as before).
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              'Accessory',
-              style: TextStyle(
-                fontFamily: GameTextStyles.bodyFamily,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: textPrimary,
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final (accessoryId, label) in _accessoryOptions)
-                GestureDetector(
-                  onTap: () {
-                    FeedbackService.lightTap();
-                    setState(() => _selectedAccessoryId = accessoryId);
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    constraints: const BoxConstraints(minHeight: 48),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _selectedAccessoryId == accessoryId
-                          ? primaryCol
-                          : GameTheme.surfaceElevatedOf(_isDark),
-                      borderRadius: BorderRadius.circular(GameRadius.pill),
-                      border: Border.all(
-                        color: _selectedAccessoryId == accessoryId
-                            ? primaryCol
-                            : borderSubtle,
-                        width: 1.0,
-                      ),
-                    ),
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        fontFamily: GameTextStyles.bodyFamily,
-                        fontSize: 12.5,
-                        fontWeight: _selectedAccessoryId == accessoryId
-                            ? FontWeight.w700
-                            : FontWeight.w600,
-                        color: _selectedAccessoryId == accessoryId
-                            ? GameTheme.onPrimaryOf(_isDark)
-                            : textPrimary,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-
-          const SizedBox(height: 18),
-
         ],
       ),
     );
@@ -941,7 +860,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           mascotSize: 46,
           mood: _selectedHabits.isNotEmpty ? MascotMood.happy : MascotMood.calm,
           message: _selectedHabits.isEmpty
-              ? 'Pick a few starter rituals - you can change them later.'
+              ? 'Last step! Pick a few starter rituals - you can change them later.'
               : 'Nice picks! Tap one again to drop it.',
         ),
         const SizedBox(height: 12),

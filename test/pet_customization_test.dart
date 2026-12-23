@@ -306,32 +306,27 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expectNoErrors('intro step');
 
-      // Step 0 (intro) -> Step 1 (starter habits) -> Step 2 (companion).
+      // Step 0 (intro) -> Step 1 (companion) -> Step 2 (name).
       await tester.tap(find.text('Get Started'));
-      await tester.pump(const Duration(milliseconds: 400));
-      expectNoErrors('habits step');
-      await tester.tap(find.text('Continue'));
       await tester.pump(const Duration(milliseconds: 400));
       expectNoErrors('companion step');
       await tester.tap(find.text('Continue'));
       await tester.pump(const Duration(milliseconds: 400));
       expectNoErrors('name step');
 
-      // Step 3 (name & style): pick an accessory, rename the pet.
-      expect(find.text('Accessory'), findsOneWidget);
-
-      await tester.ensureVisible(find.text('Starry Scarf'));
-      await tester.tap(find.text('Starry Scarf'));
-      await tester.pump(const Duration(milliseconds: 300));
-
       await tester.enterText(find.byType(TextField), 'Pippa');
       await tester.pump(const Duration(milliseconds: 300));
 
-      // The live preview carries the choices before finishing.
+      // The live preview carries the name before finishing.
       final preview = tester.widget<PetCanvas>(find.byType(PetCanvas));
-      expect(preview.pet.equippedAccessoryId, 'starry_scarf');
+      expect(preview.pet.equippedAccessoryId, isNull);
       expect(preview.pet.accentColorValue, isNull);
       expect(preview.pet.name, 'Pippa');
+
+      // Habits are the last step now.
+      await tester.tap(find.text('Continue'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expectNoErrors('habits step');
 
       await tester.ensureVisible(find.text('Enter Sanctuary'));
       await tester.tap(find.text('Enter Sanctuary'));
@@ -342,9 +337,9 @@ void main() {
 
       final saved = storage.loadPet();
       expect(saved.name, 'Pippa');
-      expect(saved.equippedAccessoryId, 'starry_scarf');
+      expect(saved.equippedAccessoryId, isNull);
       expect(saved.accentColorValue, isNull);
-      expect(saved.ownedCosmetics, contains('starry_scarf'));
+      expect(saved.ownedCosmetics, isEmpty);
       expect(saved.level, 1);
 
       // Dispose the landed app shell so its timers/controllers cancel,
@@ -354,53 +349,5 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('accessory choice without a tint is persisted', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(400, 1100);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final storage = StorageService(prefs);
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [storageServiceProvider.overrideWithValue(storage)],
-          child: MaterialApp(
-            theme: GameTheme.lightTheme,
-            home: const OnboardingFlow(),
-          ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 400));
-
-      await tester.tap(find.text('Get Started'));
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.tap(find.text('Continue'));
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.tap(find.text('Continue'));
-      await tester.pump(const Duration(milliseconds: 400));
-
-      // Pick an accessory but leave the tint untouched.
-      await tester.ensureVisible(find.text('Moss Hat'));
-      await tester.tap(find.text('Moss Hat'));
-      await tester.pump(const Duration(milliseconds: 300));
-
-      await tester.ensureVisible(find.text('Enter Sanctuary'));
-      await tester.tap(find.text('Enter Sanctuary'));
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pump(const Duration(milliseconds: 500));
-
-      final saved = storage.loadPet();
-      expect(saved.equippedAccessoryId, 'moss_hat');
-      expect(saved.accentColorValue, isNull);
-      expect(saved.ownedCosmetics, contains('moss_hat'));
-
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump(const Duration(minutes: 2));
-      expect(tester.takeException(), isNull);
-    });
   });
 }
