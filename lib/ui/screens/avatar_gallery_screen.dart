@@ -11,10 +11,7 @@ import '../widgets/user_avatar_badge.dart';
 class AvatarGalleryScreen extends ConsumerWidget {
   final String selectedPresetId;
 
-  const AvatarGalleryScreen({
-    super.key,
-    required this.selectedPresetId,
-  });
+  const AvatarGalleryScreen({super.key, required this.selectedPresetId});
 
   void _showMsg(BuildContext context, String msg) {
     ScaffoldMessenger.of(context)
@@ -87,13 +84,13 @@ class AvatarGalleryScreen extends ConsumerWidget {
           crossAxisCount: 3,
           mainAxisSpacing: 14,
           crossAxisSpacing: 12,
-          childAspectRatio: 0.82,
+          childAspectRatio: 0.74,
         ),
         itemBuilder: (context, idx) {
           final preset = items[idx];
           final shopItem = SanctuaryShopCatalog.findByAvatarPreset(preset.id);
-          final isLocked = shopItem != null &&
-              !profile.isShopItemUnlocked(shopItem.id);
+          final isLocked =
+              shopItem != null && !profile.isShopItemUnlocked(shopItem.id);
           final isSelected = selectedPresetId == preset.id;
 
           return GestureDetector(
@@ -142,8 +139,9 @@ class AvatarGalleryScreen extends ConsumerWidget {
                               color: shopItem.adLocked
                                   ? GameTheme.amberText(isDark)
                                   : primaryCol,
-                              borderRadius:
-                                  BorderRadius.circular(GameRadius.pill),
+                              borderRadius: BorderRadius.circular(
+                                GameRadius.pill,
+                              ),
                             ),
                             child: Text(
                               shopItem.adLocked
@@ -167,8 +165,9 @@ class AvatarGalleryScreen extends ConsumerWidget {
                     style: TextStyle(
                       fontFamily: GameTextStyles.bodyFamily,
                       fontSize: 11.5,
-                      fontWeight:
-                          isSelected ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
                       color: isSelected ? primaryCol : tp,
                     ),
                   ),

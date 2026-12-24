@@ -83,7 +83,11 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: textPrimary),
+          icon: Icon(
+            Icons.arrow_back_ios_new_rounded,
+            size: 20,
+            color: textPrimary,
+          ),
           tooltip: 'Back',
           onPressed: () {
             FeedbackService.lightTap();
@@ -123,9 +127,9 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                         onTap: () {
                           FeedbackService.lightTap();
                           setState(() {
-                        _selectedSpeciesIndex = idx;
-                        _previewStage = null;
-                      });
+                            _selectedSpeciesIndex = idx;
+                            _previewStage = null;
+                          });
                           _speciesPageController.animateToPage(
                             idx,
                             duration: const Duration(milliseconds: 300),
@@ -142,8 +146,9 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                             color: isSel
                                 ? primaryCol
                                 : GameTheme.surfaceOf(isDark),
-                            borderRadius:
-                                BorderRadius.circular(GameRadius.pill),
+                            borderRadius: BorderRadius.circular(
+                              GameRadius.pill,
+                            ),
                             border: Border.all(
                               color: isSel
                                   ? primaryCol
@@ -165,8 +170,9 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                             style: TextStyle(
                               fontFamily: GameTextStyles.bodyFamily,
                               fontSize: 13,
-                              fontWeight:
-                                  isSel ? FontWeight.w700 : FontWeight.w600,
+                              fontWeight: isSel
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
                               color: isSel ? onPrimaryCol : textPrimary,
                             ),
                           ),
@@ -224,71 +230,76 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                           // fixed-height stage slot.
                           final textScaleFactor =
                               MediaQuery.textScalerOf(context).scale(16) / 16;
+                          final reserved =
+                              64.0 + (textScaleFactor - 1.0) * 16.0;
                           final petSize =
-                              ((constraints.maxHeight - 64) / textScaleFactor)
+                              ((constraints.maxHeight - reserved) /
+                                      textScaleFactor)
                                   .clamp(48.0, 205.0);
                           return Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 280),
-                            switchInCurve: Curves.easeOutBack,
-                            switchOutCurve: Curves.easeInCubic,
-                            transitionBuilder: (child, animation) =>
-                                FadeTransition(
-                              opacity: animation,
-                              child: ScaleTransition(
-                                scale: Tween<double>(begin: 0.88, end: 1.0)
-                                    .animate(animation),
-                                child: child,
-                              ),
-                            ),
-                            child: KeyedSubtree(
-                              key: ValueKey(
-                                '${species.name}_${displayStage.stageNumber}',
-                              ),
-                              child: PetCanvas(
-                                pet: Pet(
-                                  id: 'garden_${species.name}',
-                                  name: displayName,
-                                  species: species,
-                                  level: displayStage.minLevel,
-                                  stage: displayStage.stageNumber,
-                                  equippedAccessoryId: null,
-                                  accentColorValue: null,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 280),
+                                switchInCurve: Curves.easeOutBack,
+                                switchOutCurve: Curves.easeInCubic,
+                                transitionBuilder: (child, animation) =>
+                                    FadeTransition(
+                                      opacity: animation,
+                                      child: ScaleTransition(
+                                        scale: Tween<double>(
+                                          begin: 0.88,
+                                          end: 1.0,
+                                        ).animate(animation),
+                                        child: child,
+                                      ),
+                                    ),
+                                child: KeyedSubtree(
+                                  key: ValueKey(
+                                    '${species.name}_${displayStage.stageNumber}',
+                                  ),
+                                  child: PetCanvas(
+                                    pet: Pet(
+                                      id: 'garden_${species.name}',
+                                      name: displayName,
+                                      species: species,
+                                      level: displayStage.minLevel,
+                                      stage: displayStage.stageNumber,
+                                      equippedAccessoryId: null,
+                                      accentColorValue: null,
+                                    ),
+                                    size: petSize,
+                                    showAmbientGlow: false,
+                                  ),
                                 ),
-                                size: petSize,
-                                showAmbientGlow: false,
                               ),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            displayName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontFamily: GameTextStyles.displayFamily,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                              color: textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            '${species.temperament} · ${species.origin}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontFamily: GameTextStyles.bodyFamily,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                              color: textSecondary,
-                            ),
-                          ),
-                        ],
+                              const SizedBox(height: 10),
+                              Text(
+                                displayName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: GameTextStyles.displayFamily,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w700,
+                                  color: textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                '${species.temperament} · ${species.origin}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: GameTextStyles.bodyFamily,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: textSecondary,
+                                ),
+                              ),
+                            ],
                           );
                         },
                       );
@@ -303,7 +314,10 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
               flex: 4,
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 6,
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -321,8 +335,8 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                       isPreviewing
                           ? '${activeSpecies.name} · ${displayStage.title} Stage'
                           : isCurrentlyActive
-                              ? '${currentPet.name} · ${actualStage.title} Stage (Lv. ${currentPet.level})'
-                              : '${activeSpecies.name} · ${displayStage.title} Stage',
+                          ? '${currentPet.name} · ${actualStage.title} Stage (Lv. ${currentPet.level})'
+                          : '${activeSpecies.name} · ${displayStage.title} Stage',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: GameTextStyles.displayFamily,
@@ -365,19 +379,19 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                             const SizedBox(width: 5),
                             Flexible(
                               child: Text(
-                              isLocked
-                                  ? 'Previewing ${displayStage.title} Stage · Unlocks at Lv. ${displayStage.minLevel}'
-                                  : 'Previewing ${displayStage.title} Stage (Unlocked)',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: GameTextStyles.bodyFamily,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: isLocked
-                                    ? GameTheme.amberText(isDark)
-                                    : GameTheme.forestOf(isDark),
-                              ),
+                                isLocked
+                                    ? 'Previewing ${displayStage.title} Stage · Unlocks at Lv. ${displayStage.minLevel}'
+                                    : 'Previewing ${displayStage.title} Stage (Unlocked)',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: GameTextStyles.bodyFamily,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: isLocked
+                                      ? GameTheme.amberText(isDark)
+                                      : GameTheme.forestOf(isDark),
+                                ),
                               ),
                             ),
                           ],
@@ -397,7 +411,6 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                     ),
 
                     const SizedBox(height: 18),
-        
                   ],
                 ),
               ),
@@ -427,8 +440,8 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                     isCurrentlyActive
                         ? 'Current Companion'
                         : (widget.isStarterSelection
-                            ? 'Select ${activeSpecies.name}'
-                            : 'Switch to ${activeSpecies.name}'),
+                              ? 'Select ${activeSpecies.name}'
+                              : 'Switch to ${activeSpecies.name}'),
                     style: const TextStyle(
                       fontFamily: GameTextStyles.bodyFamily,
                       fontSize: 15.5,
@@ -461,8 +474,7 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
     // At large accessibility text scales the four stage labels alone
     // exceed the timeline width; hide them there (the preview pill
     // below still names the selected stage).
-    final showLabels =
-        MediaQuery.textScalerOf(context).scale(16) / 16 < 1.4;
+    final showLabels = MediaQuery.textScalerOf(context).scale(16) / 16 < 1.4;
 
     return Row(
       children: List.generate(stages.length * 2 - 1, (index) {
@@ -522,34 +534,36 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                 ),
                 const SizedBox(height: 6),
                 if (showLabels)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (!isUnlocked) ...[
-                      Icon(
-                        Icons.lock_rounded,
-                        size: 9,
-                        color: GameTheme.textMutedOf(isDark),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (!isUnlocked) ...[
+                        Icon(
+                          Icons.lock_rounded,
+                          size: 9,
+                          color: GameTheme.textMutedOf(isDark),
+                        ),
+                        const SizedBox(width: 2),
+                      ],
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.bodyFamily,
+                          fontSize: 11,
+                          fontWeight: isSelected
+                              ? FontWeight.w800
+                              : (isUnlocked
+                                    ? FontWeight.w600
+                                    : FontWeight.w500),
+                          color: isSelected
+                              ? primaryCol
+                              : (isUnlocked
+                                    ? GameTheme.textPrimaryOf(isDark)
+                                    : GameTheme.textMutedOf(isDark)),
+                        ),
                       ),
-                      const SizedBox(width: 2),
                     ],
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontFamily: GameTextStyles.bodyFamily,
-                        fontSize: 11,
-                        fontWeight: isSelected
-                            ? FontWeight.w800
-                            : (isUnlocked ? FontWeight.w600 : FontWeight.w500),
-                        color: isSelected
-                            ? primaryCol
-                            : (isUnlocked
-                                ? GameTheme.textPrimaryOf(isDark)
-                                : GameTheme.textMutedOf(isDark)),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
               ],
             ),
           ),

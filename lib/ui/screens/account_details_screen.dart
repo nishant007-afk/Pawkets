@@ -201,84 +201,84 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
               // non-scrollable Column overflowed and hid the buttons.
               child: SingleChildScrollView(
                 child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _handleBar(ctx),
-                  _title(ctx, 'Change Username'),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Choose a display name shown on the leaderboard.',
-                    style: TextStyle(fontSize: 12.5, color: _secondary(ctx)),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: ctrl,
-                    autofocus: true,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => submit(),
-                    onChanged: (v) {
-                      if (err != null && v.trim().isNotEmpty) {
-                        set(() => err = null);
-                      }
-                    },
-                    style: TextStyle(color: _primary(ctx)),
-                    decoration: _dec(
-                      ctx,
-                      hint: 'Enter new username',
-                      error: err,
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _handleBar(ctx),
+                    _title(ctx, 'Change Username'),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Choose a display name shown on the leaderboard.',
+                      style: TextStyle(fontSize: 12.5, color: _secondary(ctx)),
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            side: BorderSide(color: _border(ctx)),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                GameRadius.lg,
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: ctrl,
+                      autofocus: true,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => submit(),
+                      onChanged: (v) {
+                        if (err != null && v.trim().isNotEmpty) {
+                          set(() => err = null);
+                        }
+                      },
+                      style: TextStyle(color: _primary(ctx)),
+                      decoration: _dec(
+                        ctx,
+                        hint: 'Enter new username',
+                        error: err,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              side: BorderSide(color: _border(ctx)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  GameRadius.lg,
+                                ),
+                              ),
+                            ),
+                            onPressed: () => Navigator.pop(ctx),
+                            child: Text(
+                              'Cancel',
+                              style: TextStyle(
+                                color: _secondary(ctx),
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
-                          onPressed: () => Navigator.pop(ctx),
-                          child: Text(
-                            'Cancel',
-                            style: TextStyle(
-                              color: _secondary(ctx),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        flex: 2,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: GameTheme.primary,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                GameRadius.lg,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 2,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: GameTheme.primary,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  GameRadius.lg,
+                                ),
                               ),
+                              elevation: 0,
                             ),
-                            elevation: 0,
-                          ),
-                          onPressed: submit,
-                          child: const Text(
-                            'Save Username',
-                            style: TextStyle(fontWeight: FontWeight.w700),
+                            onPressed: submit,
+                            child: const Text(
+                              'Save Username',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           );
@@ -301,7 +301,9 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
               set(() => err = 'Display name cannot be empty');
               return;
             }
-            ref.read(profileProvider.notifier).updateProfileDetails(displayName: t);
+            ref
+                .read(profileProvider.notifier)
+                .updateProfileDetails(displayName: t);
             FeedbackService.lightTap();
             Navigator.pop(ctx);
             if (mounted) {
@@ -332,80 +334,80 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
               child: SingleChildScrollView(
                 child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _handleBar(ctx),
-                  _title(ctx, 'Edit Display Name'),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Your friendly companion name shown across your sanctuary.',
-                    style: TextStyle(fontSize: 13, color: _muted(ctx)),
-                  ),
-                  const SizedBox(height: 16),
-                  if (err != null) _err(err!),
-                  _label(ctx, 'DISPLAY NAME'),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: ctrl,
-                    autofocus: true,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: _primary(ctx),
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _handleBar(ctx),
+                    _title(ctx, 'Edit Display Name'),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Your friendly companion name shown across your sanctuary.',
+                      style: TextStyle(fontSize: 13, color: _muted(ctx)),
                     ),
-                    decoration: _dec(ctx, hint: 'e.g. Luna Explorer'),
-                    onSubmitted: (_) => submit(),
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            side: BorderSide(color: _border(ctx)),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                GameRadius.lg,
+                    const SizedBox(height: 16),
+                    if (err != null) _err(err!),
+                    _label(ctx, 'DISPLAY NAME'),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: ctrl,
+                      autofocus: true,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: _primary(ctx),
+                      ),
+                      decoration: _dec(ctx, hint: 'e.g. Luna Explorer'),
+                      onSubmitted: (_) => submit(),
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              side: BorderSide(color: _border(ctx)),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  GameRadius.lg,
+                                ),
+                              ),
+                            ),
+                            onPressed: () => Navigator.pop(ctx),
+                            child: Text(
+                              'Cancel',
+                              style: TextStyle(
+                                color: _secondary(ctx),
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
-                          onPressed: () => Navigator.pop(ctx),
-                          child: Text(
-                            'Cancel',
-                            style: TextStyle(
-                              color: _secondary(ctx),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        flex: 2,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: GameTheme.primary,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                GameRadius.lg,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 2,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: GameTheme.primary,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  GameRadius.lg,
+                                ),
                               ),
+                              elevation: 0,
                             ),
-                            elevation: 0,
-                          ),
-                          onPressed: submit,
-                          child: const Text(
-                            'Save Name',
-                            style: TextStyle(fontWeight: FontWeight.w700),
+                            onPressed: submit,
+                            child: const Text(
+                              'Save Name',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           );
@@ -1044,18 +1046,20 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
     final ts = _secondary(context);
     final tm = _muted(context);
 
-    final displayInitial = (isGuest
-            ? 'G'
-            : (auth.user?.displayName.isNotEmpty ?? false)
+    final displayInitial =
+        (isGuest
+                ? 'G'
+                : (auth.user?.displayName.isNotEmpty ?? false)
                 ? auth.user!.displayName[0]
                 : profile.effectiveDisplayName.isNotEmpty
-                    ? profile.effectiveDisplayName[0]
-                    : 'U')
-        .toUpperCase();
+                ? profile.effectiveDisplayName[0]
+                : 'U')
+            .toUpperCase();
 
     final userUid = auth.user?.id ?? profile.id;
-    final shortUid =
-        userUid.length > 12 ? '${userUid.substring(0, 12)}...' : userUid;
+    final shortUid = userUid.length > 12
+        ? '${userUid.substring(0, 12)}...'
+        : userUid;
 
     final mappedPreset = switch (profile.avatarPreset) {
       'panda' => 'leaf',
@@ -1123,8 +1127,8 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                             profile.effectiveDisplayName.isNotEmpty
                                 ? profile.effectiveDisplayName
                                 : (isGuest
-                                    ? 'Guest session'
-                                    : 'Pawkets adventurer'),
+                                      ? 'Guest session'
+                                      : 'Pawkets adventurer'),
                             style: TextStyle(
                               fontFamily: GameTextStyles.displayFamily,
                               fontSize: 16,
@@ -1138,8 +1142,8 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                             isGuest
                                 ? 'Offline session'
                                 : (auth.user?.email.isNotEmpty ?? false
-                                    ? auth.user!.email
-                                    : 'Secured account'),
+                                      ? auth.user!.email
+                                      : 'Secured account'),
                             style: TextStyle(
                               fontFamily: GameTextStyles.bodyFamily,
                               fontSize: 12.5,
@@ -1163,16 +1167,16 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                               const SizedBox(width: 6),
                               Flexible(
                                 child: Text(
-                                isGuest
-                                    ? 'Local storage only'
-                                    : 'Cloud sync active',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.bodyFamily,
-                                  fontSize: 11.5,
-                                  color: ts,
-                                ),
+                                  isGuest
+                                      ? 'Local storage only'
+                                      : 'Cloud sync active',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: GameTextStyles.bodyFamily,
+                                    fontSize: 11.5,
+                                    color: ts,
+                                  ),
                                 ),
                               ),
                             ],
@@ -1181,28 +1185,40 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                       ),
                     ),
                     if (isGuest)
-                      OutlinedButton(
-                        onPressed: _promptLinkAccount,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: GameTheme.primaryOf(isDark),
-                          side: BorderSide(
-                            color: GameTheme.primaryOf(isDark).withValues(alpha: 0.5),
-                            width: 0.8,
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 92),
+                        child: OutlinedButton(
+                          onPressed: _promptLinkAccount,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: GameTheme.primaryOf(isDark),
+                            side: BorderSide(
+                              color: GameTheme.primaryOf(isDark)
+                                  .withValues(alpha: 0.5),
+                              width: 0.8,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                GameRadius.md,
+                              ),
+                            ),
                           ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(GameRadius.md),
-                          ),
-                        ),
-                        child: const Text(
-                          'Sign in',
-                          style: TextStyle(
-                            fontFamily: GameTextStyles.bodyFamily,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
+                          child: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Sign in',
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -1265,8 +1281,8 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                     subtitle: isGuest
                         ? 'No email linked'
                         : (auth.user?.email.isNotEmpty ?? false
-                            ? auth.user!.email
-                            : 'Unspecified'),
+                              ? auth.user!.email
+                              : 'Unspecified'),
                     trailing: isGuest
                         ? Text(
                             'Unlinked',
@@ -1306,11 +1322,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
                     icon: PawketsIconType.fingerprint,
                     title: 'Account ID',
                     subtitle: shortUid,
-                    trailing: Icon(
-                      Icons.copy_rounded,
-                      size: 16,
-                      color: ts,
-                    ),
+                    trailing: Icon(Icons.copy_rounded, size: 16, color: ts),
                     tp: tp,
                     ts: ts,
                     tm: tm,
@@ -1496,10 +1508,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
           decoration: BoxDecoration(
             color: GameTheme.surfaceOf(isDark),
             borderRadius: BorderRadius.circular(GameRadius.lg),
-            border: Border.all(
-              color: GameTheme.borderOf(isDark),
-              width: 0.8,
-            ),
+            border: Border.all(color: GameTheme.borderOf(isDark), width: 0.8),
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(children: children),
@@ -1586,11 +1595,7 @@ class _AccountDetailsScreenState extends ConsumerState<AccountDetailsScreen> {
               else
                 trailing,
             ] else
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: tm,
-              ),
+              Icon(Icons.chevron_right_rounded, size: 20, color: tm),
           ],
         ),
       ),

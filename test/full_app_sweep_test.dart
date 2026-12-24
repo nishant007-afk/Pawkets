@@ -201,6 +201,31 @@ void main() {
     await tester.pump(const Duration(minutes: 2));
   });
 
+  testWidgets('every screen survives a 320px phone at 2x text', (tester) async {
+    final storage = await seed();
+    final failures = <String>[];
+
+    for (final entry in screens.entries) {
+      await pumpScreen(
+        tester,
+        storage,
+        entry.value,
+        scale: 2.0,
+        size: const Size(320, 560),
+      );
+      final e = tester.takeException();
+      if (e != null) {
+        final msg = e.toString().split('\n').first;
+        failures.add('${entry.key}: $msg');
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+    await tester.pump(const Duration(minutes: 2));
+    if (failures.isNotEmpty) {
+      fail('320x560@2x overflows:\n${failures.join('\n')}');
+    }
+  });
+
   testWidgets('core dashboard interactions work end to end', (tester) async {
     final storage = await seed();
     await pumpScreen(
