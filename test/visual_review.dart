@@ -206,6 +206,20 @@ void main() {
     );
   });
 
+  testWidgets('dashboard all done', (tester) async {
+    final storage = await seed();
+    await storage.saveHabits([
+      habit('h1', 'Mindful Hydration', doneToday: true, streak: 4),
+      habit('h2', 'Gentle Walk', doneToday: true, streak: 7),
+    ]);
+    await golden(
+      tester,
+      storage,
+      'dashboard_all_done',
+      DashboardScreen(onNavigateToHabits: () {}),
+    );
+  });
+
   testWidgets('dashboard scrolled', (tester) async {
     final storage = await seed();
     await storage.saveHabits([

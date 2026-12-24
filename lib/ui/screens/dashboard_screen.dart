@@ -1247,6 +1247,59 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     );
   }
 
+  Widget _buildAllDoneState({
+    required bool isDark,
+    required Color textPrimary,
+    required Color textSecondary,
+    required HabitTimeOfDay? filter,
+    required int completedCount,
+  }) {
+    final headline = filter == null
+        ? 'All done for today'
+        : 'All ${filter.label.toLowerCase()} rituals done';
+    final ritualLabel = completedCount == 1 ? 'ritual' : 'rituals';
+    final body = filter == null
+        ? '$completedCount $ritualLabel complete. Your sanctuary is resting easy.'
+        : '$completedCount $ritualLabel done. This part of your day is clear.';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      decoration: BoxDecoration(
+        color: GameTheme.surfaceOf(isDark).withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(GameRadius.xl),
+        border: Border.all(color: GameTheme.borderOf(isDark), width: 0.8),
+      ),
+      child: Column(
+        children: [
+          const PawketsMascot(size: 64, mood: MascotMood.sleepy),
+          const SizedBox(height: 12),
+          Text(
+            headline,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: GameTextStyles.displayFamily,
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: textPrimary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            body,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: GameTextStyles.bodyFamily,
+              fontSize: 13,
+              height: 1.4,
+              color: textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildOverlappingHabitsSheet({
     required BuildContext context,
     required List<Habit> pendingHabits,
@@ -1318,7 +1371,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       ],
                     ),
                     Text(
-                      '$completedCount of $totalCount completed',
+                      totalCount > 0 && completedCount == totalCount
+                          ? 'All done today'
+                          : (totalCount - completedCount) == 1 && totalCount > 1
+                              ? '1 left — almost there'
+                              : '$completedCount of $totalCount completed',
                       style: TextStyle(
                         fontFamily: GameTextStyles.bodyFamily,
                         fontSize: 12,
@@ -1454,23 +1511,27 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         vertical: 20,
                         horizontal: 8,
                       ),
-                      child: Center(
-                        child: Text(
-                          filteredCount == 0
-                              ? (_timeFilter == null
+                      child: filteredCount == 0
+                          ? Center(
+                              child: Text(
+                                _timeFilter == null
                                     ? 'No daily rituals set yet.'
-                                    : 'No ${_timeFilter!.label.toLowerCase()} rituals set yet.')
-                              : (_timeFilter == null
-                                    ? 'All daily rituals complete for today.'
-                                    : 'All ${_timeFilter!.label.toLowerCase()} rituals completed.'),
-                          style: TextStyle(
-                            fontFamily: GameTextStyles.bodyFamily,
-                            fontSize: 13,
-                            fontStyle: FontStyle.italic,
-                            color: textSecondary,
-                          ),
-                        ),
-                      ),
+                                    : 'No ${_timeFilter!.label.toLowerCase()} rituals set yet.',
+                                style: TextStyle(
+                                  fontFamily: GameTextStyles.bodyFamily,
+                                  fontSize: 13,
+                                  fontStyle: FontStyle.italic,
+                                  color: textSecondary,
+                                ),
+                              ),
+                            )
+                          : _buildAllDoneState(
+                              isDark: isDark,
+                              textPrimary: textPrimary,
+                              textSecondary: textSecondary,
+                              filter: _timeFilter,
+                              completedCount: completedCount,
+                            ),
                     ),
                   ] else if (totalCount == 0) ...[
                     Padding(
