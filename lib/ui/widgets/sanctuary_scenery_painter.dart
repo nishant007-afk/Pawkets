@@ -51,9 +51,11 @@ class SanctuarySceneryPainter {
     final farY = h * horizonBias + riseOffset;
 
     // 2. Actual Sun (Light) / Crescent Moon & Stars (Dark) in upper sky
+    final minCelestialY = math.min(58.0, h * 0.45);
+    final maxCelestialY = math.max(minCelestialY, farY - 34);
     final celestialCenter = Offset(
       w * 0.18,
-      (farY * 0.44).clamp(58.0, farY - 34),
+      (farY * 0.44).clamp(minCelestialY, maxCelestialY),
     );
     final haloRadius = w * 0.26;
     canvas.drawCircle(
@@ -129,8 +131,20 @@ class SanctuarySceneryPainter {
       }
 
       // Keep clouds clear of both the upper-left sun and center companion halo
-      drawFluffyCloud(w * 0.34 + drift * 0.4, (farY * 0.25).clamp(40.0, farY - 48), 0.72);
-      drawFluffyCloud(w * 0.84 - drift * 0.5, (farY * 0.44).clamp(56.0, farY - 32), 0.96);
+      final cloud1Min = math.min(40.0, h * 0.2);
+      final cloud1Max = math.max(cloud1Min, farY - 48);
+      final cloud2Min = math.min(56.0, h * 0.28);
+      final cloud2Max = math.max(cloud2Min, farY - 32);
+      drawFluffyCloud(
+        w * 0.34 + drift * 0.4,
+        (farY * 0.25).clamp(cloud1Min, cloud1Max),
+        0.72,
+      );
+      drawFluffyCloud(
+        w * 0.84 - drift * 0.5,
+        (farY * 0.44).clamp(cloud2Min, cloud2Max),
+        0.96,
+      );
     }
 
     // 4. Layered Botanical Pine / Cypress Trees along the ridge

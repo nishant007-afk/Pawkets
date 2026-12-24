@@ -207,59 +207,89 @@ class LeaderboardSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        children: [
-          const SizedBox(height: 80),
-          // Title placeholder
-          const ShimmerSkeleton(width: 200, height: 22, borderRadius: 11),
-          const SizedBox(height: 24),
-          // Podium placeholders
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              const ShimmerSkeleton(width: 80, height: 80, borderRadius: 12),
-              const SizedBox(width: 12),
-              const ShimmerSkeleton(width: 90, height: 100, borderRadius: 12),
-              const SizedBox(width: 12),
-              const ShimmerSkeleton(width: 80, height: 70, borderRadius: 12),
-            ],
-          ),
-          const SizedBox(height: 24),
-          // List placeholders
-          ...List.generate(
-            5,
-            (i) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+      // Scrollable so the fixed-height placeholders never overflow on
+      // short viewports (landscape, split-screen) — and so the
+      // RefreshIndicator wrapping this skeleton has a scrollable to
+      // drive during load.
+      child: SingleChildScrollView(
+        child: Column(
+          children: [
+            const SizedBox(height: 80),
+            // Title placeholder
+            const ShimmerSkeleton(width: 200, height: 22, borderRadius: 11),
+            const SizedBox(height: 24),
+            // Podium placeholders — scaled down on narrow phones so the
+            // fixed 274px row can't overflow a 320px screen.
+            FittedBox(
+              fit: BoxFit.scaleDown,
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  ShimmerSkeleton(width: 24, height: 14, borderRadius: 7),
-                  const SizedBox(width: 12),
                   const ShimmerSkeleton(
-                    width: 36,
-                    height: 36,
-                    borderRadius: 18,
+                    width: 80,
+                    height: 80,
+                    borderRadius: 12,
                   ),
                   const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ShimmerSkeleton(
-                          width: 120 + i * 10.0,
-                          height: 14,
-                          borderRadius: 7,
-                        ),
-                        const SizedBox(height: 6),
-                        ShimmerSkeleton(width: 60, height: 11, borderRadius: 5),
-                      ],
-                    ),
+                  const ShimmerSkeleton(
+                    width: 90,
+                    height: 100,
+                    borderRadius: 12,
+                  ),
+                  const SizedBox(width: 12),
+                  const ShimmerSkeleton(
+                    width: 80,
+                    height: 70,
+                    borderRadius: 12,
                   ),
                 ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(height: 24),
+            // List placeholders
+            ...List.generate(
+              5,
+              (i) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  children: [
+                    const ShimmerSkeleton(
+                      width: 24,
+                      height: 14,
+                      borderRadius: 7,
+                    ),
+                    const SizedBox(width: 12),
+                    const ShimmerSkeleton(
+                      width: 36,
+                      height: 36,
+                      borderRadius: 18,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ShimmerSkeleton(
+                            width: 120 + i * 10.0,
+                            height: 14,
+                            borderRadius: 7,
+                          ),
+                          const SizedBox(height: 6),
+                          const ShimmerSkeleton(
+                            width: 60,
+                            height: 11,
+                            borderRadius: 5,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

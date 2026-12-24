@@ -107,35 +107,43 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: GameTheme.surfaceElevatedOf(isDark),
-                          borderRadius: BorderRadius.circular(GameRadius.pill),
-                          border: Border.all(color: dividerColor, width: 0.8),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.schedule_rounded,
-                              size: 13,
-                              color: textSecondary,
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: GameTheme.surfaceElevatedOf(isDark),
+                            borderRadius: BorderRadius.circular(
+                              GameRadius.pill,
                             ),
-                            const SizedBox(width: 4),
-                            Text(
-                              _timeLeft,
-                              style: TextStyle(
-                                fontFamily: GameTextStyles.bodyFamily,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
+                            border: Border.all(color: dividerColor, width: 0.8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.schedule_rounded,
+                                size: 13,
                                 color: textSecondary,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  _timeLeft,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: GameTextStyles.bodyFamily,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -819,52 +827,52 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
 
           if (!largeText)
             Flexible(
-            fit: FlexFit.loose,
-            child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '${entry.weeklyXp} XP',
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: GameTextStyles.monoFamily,
-                  fontSize: 14,
-                  fontWeight: isUser || isTop3
-                      ? FontWeight.w700
-                      : FontWeight.w500,
-                  color: isUser
-                      ? GameTheme.selectedCardTitle(isDark)
-                      : textPrimary,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              fit: FlexFit.loose,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  BurningFlame(
-                    streakDays: entry.streakDays,
-                    size: 11,
-                    animate: false,
-                  ),
-                  const SizedBox(width: 3),
                   Text(
-                    '${entry.streakDays}d',
+                    '${entry.weeklyXp} XP',
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontFamily: GameTextStyles.monoFamily,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: isDark
-                          ? const Color(0xFFFFB74D)
-                          : const Color(0xFFC2410C),
+                      fontSize: 14,
+                      fontWeight: isUser || isTop3
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      color: isUser
+                          ? GameTheme.selectedCardTitle(isDark)
+                          : textPrimary,
                     ),
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      BurningFlame(
+                        streakDays: entry.streakDays,
+                        size: 11,
+                        animate: false,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        '${entry.streakDays}d',
+                        style: TextStyle(
+                          fontFamily: GameTextStyles.monoFamily,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: isDark
+                              ? const Color(0xFFFFB74D)
+                              : const Color(0xFFC2410C),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
-          ),
-          ),
+            ),
         ],
       ),
     );

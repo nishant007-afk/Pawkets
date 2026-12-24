@@ -104,16 +104,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                        'Profile',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: GameTextStyles.displayFamily,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.3,
-                          color: tp,
-                        ),
+                          'Profile',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: GameTextStyles.displayFamily,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.3,
+                            color: tp,
+                          ),
                         ),
                       ),
                       IconButton(
@@ -174,7 +174,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     const SizedBox(height: 14),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
+                        horizontal: 12,
                         vertical: 12,
                       ),
                       decoration: BoxDecoration(
@@ -188,8 +188,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       child: Row(
                         children: [
                           Container(
-                            width: 36,
-                            height: 36,
+                            width: 32,
+                            height: 32,
                             decoration: BoxDecoration(
                               color: primaryCol.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(
@@ -199,12 +199,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             child: Center(
                               child: Icon(
                                 Icons.cloud_outlined,
-                                size: 20,
+                                size: 18,
                                 color: primaryCol,
                               ),
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -230,38 +230,48 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ],
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          TextButton(
-                            onPressed: () {
-                              FeedbackService.lightTap();
-                              Navigator.push(
-                                context,
-                                GameTheme.smoothRoute(
-                                  const AuthPage(isInitialAuth: false),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            flex: 0,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: TextButton(
+                                onPressed: () {
+                                  FeedbackService.lightTap();
+                                  Navigator.push(
+                                    context,
+                                    GameTheme.smoothRoute(
+                                      const AuthPage(isInitialAuth: false),
+                                    ),
+                                  );
+                                },
+                                style: TextButton.styleFrom(
+                                  backgroundColor: primaryCol.withValues(
+                                    alpha: 0.12,
+                                  ),
+                                  foregroundColor: primaryCol,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      GameRadius.pill,
+                                    ),
+                                  ),
                                 ),
-                              );
-                            },
-                            style: TextButton.styleFrom(
-                              backgroundColor: primaryCol.withValues(
-                                alpha: 0.12,
-                              ),
-                              foregroundColor: primaryCol,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 8,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  GameRadius.pill,
+                                child: const Text(
+                                  'Sign in',
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    fontFamily: GameTextStyles.bodyFamily,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
-                              ),
-                            ),
-                            child: const Text(
-                              'Sign in',
-                              style: TextStyle(
-                                fontFamily: GameTextStyles.bodyFamily,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
@@ -592,30 +602,35 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                OutlinedButton(
-                  onPressed: () => _showEditProfileSheet(profile, pet),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: tp,
-                    side: BorderSide(
-                      color: GameTheme.borderOf(isDark),
-                      width: 0.8,
+                Flexible(
+                  flex: 0,
+                  child: OutlinedButton(
+                    onPressed: () => _showEditProfileSheet(profile, pet),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: tp,
+                      side: BorderSide(
+                        color: GameTheme.borderOf(isDark),
+                        width: 0.8,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(GameRadius.sm),
+                      ),
                     ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(GameRadius.sm),
-                    ),
-                  ),
-                  child: const Text(
-                    'Edit',
-                    style: TextStyle(
-                      fontFamily: GameTextStyles.bodyFamily,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                    child: const Text(
+                      'Edit',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: GameTextStyles.bodyFamily,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
@@ -702,10 +717,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     ];
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final days = List.generate(
-      7,
-      (i) => today.subtract(Duration(days: 6 - i)),
-    );
+    final days = List.generate(7, (i) => today.subtract(Duration(days: 6 - i)));
     final counts = days.map((d) {
       final key = Habit.formatDate(d);
       return habits.where((h) => h.completedDates.contains(key)).length;
@@ -750,20 +762,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const SizedBox(width: 8),
             Flexible(
               child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: deltaColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(GameRadius.pill),
-              ),
-              child: Text(
-                deltaLabel,
-                style: TextStyle(
-                  fontFamily: GameTextStyles.bodyFamily,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  color: deltaColor,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: deltaColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(GameRadius.pill),
                 ),
-              ),
+                child: Text(
+                  deltaLabel,
+                  style: TextStyle(
+                    fontFamily: GameTextStyles.bodyFamily,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: deltaColor,
+                  ),
+                ),
               ),
             ),
           ],
@@ -843,15 +855,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const SizedBox(width: 4),
             Flexible(
               child: Text(
-              value,
-              style: TextStyle(
-                fontFamily: GameTextStyles.monoFamily,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: tp,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+                value,
+                style: TextStyle(
+                  fontFamily: GameTextStyles.monoFamily,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: tp,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],

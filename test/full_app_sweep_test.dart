@@ -36,10 +36,10 @@ void main() {
   setUpAll(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('home_widget'), (
-      MethodCall methodCall,
-    ) async {
-      return true;
-    });
+          MethodCall methodCall,
+        ) async {
+          return true;
+        });
   });
 
   Habit habit(String id, String title, {bool doneToday = false}) => Habit(
@@ -101,9 +101,8 @@ void main() {
         child: MaterialApp(
           theme: dark ? GameTheme.darkTheme : GameTheme.lightTheme,
           builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.linear(scale)),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(scale)),
             child: child!,
           ),
           home: home,
@@ -123,31 +122,32 @@ void main() {
     }
   }
 
+  // Every screen the app can reach, for the render/overflow sweeps below.
+  final screens = <String, Widget>{
+    'dashboard': DashboardScreen(onNavigateToHabits: () {}),
+    'habits': const HabitsScreen(),
+    'shop': const SanctuaryShopScreen(isTab: true),
+    'leaderboard': const LeaderboardScreen(),
+    'profile': const ProfileScreen(),
+    'settings': const SettingsScreen(),
+    'account': const AccountDetailsScreen(),
+    'contact': const ContactPage(),
+    'privacy': const PrivacyPolicyPage(),
+    'terms': const TermsOfServicePage(),
+    'create-habit': const CreateHabitPage(),
+    'garden': const PetGardenScreen(),
+    'archived': const ArchivedHabitsScreen(),
+    'avatar-gallery': const AvatarGalleryScreen(selectedPresetId: 'leaf'),
+    'edit-profile': const EditProfileScreen(),
+    'auth-login': const AuthPage(),
+    'auth-signup': const AuthPage(initialSignUp: true),
+    'onboarding': const OnboardingFlow(),
+  };
+
   testWidgets('every screen renders at 1x and 2x in light and dark', (
     tester,
   ) async {
     final storage = await seed();
-
-    final screens = <String, Widget>{
-      'dashboard': DashboardScreen(onNavigateToHabits: () {}),
-      'habits': const HabitsScreen(),
-      'shop': const SanctuaryShopScreen(isTab: true),
-      'leaderboard': const LeaderboardScreen(),
-      'profile': const ProfileScreen(),
-      'settings': const SettingsScreen(),
-      'account': const AccountDetailsScreen(),
-      'contact': const ContactPage(),
-      'privacy': const PrivacyPolicyPage(),
-      'terms': const TermsOfServicePage(),
-      'create-habit': const CreateHabitPage(),
-      'garden': const PetGardenScreen(),
-      'archived': const ArchivedHabitsScreen(),
-      'avatar-gallery': const AvatarGalleryScreen(selectedPresetId: 'leaf'),
-      'edit-profile': const EditProfileScreen(),
-      'auth-login': const AuthPage(),
-      'auth-signup': const AuthPage(initialSignUp: true),
-      'onboarding': const OnboardingFlow(),
-    };
 
     for (final entry in screens.entries) {
       for (final dark in [false, true]) {
@@ -159,13 +159,44 @@ void main() {
             dark: dark,
             scale: scale,
           );
-          expectNoErrors(
-            tester,
-            '${entry.key} scale=$scale dark=$dark',
-          );
+          expectNoErrors(tester, '${entry.key} scale=$scale dark=$dark');
           await tester.pumpWidget(const SizedBox.shrink());
         }
       }
+    }
+    await tester.pump(const Duration(minutes: 2));
+  });
+
+  testWidgets('every screen survives landscape', (tester) async {
+    final storage = await seed();
+
+    for (final entry in screens.entries) {
+      await pumpScreen(
+        tester,
+        storage,
+        entry.value,
+        scale: 1.0,
+        size: const Size(844, 390), // common phone landscape
+      );
+      expectNoErrors(tester, '${entry.key} landscape');
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+    await tester.pump(const Duration(minutes: 2));
+  });
+
+  testWidgets('every screen survives a small phone at 2x text', (tester) async {
+    final storage = await seed();
+
+    for (final entry in screens.entries) {
+      await pumpScreen(
+        tester,
+        storage,
+        entry.value,
+        scale: 2.0,
+        size: const Size(360, 640), // common small-Android floor
+      );
+      expectNoErrors(tester, '${entry.key} 360x640 scale=2');
+      await tester.pumpWidget(const SizedBox.shrink());
     }
     await tester.pump(const Duration(minutes: 2));
   });
@@ -242,7 +273,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     }
     expectNoErrors(tester, 'archive');
-    expect(storage.loadHabits().firstWhere((h) => h.id == 'h1').isArchived, isTrue);
+    expect(
+      storage.loadHabits().firstWhere((h) => h.id == 'h1').isArchived,
+      isTrue,
+    );
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(minutes: 2));

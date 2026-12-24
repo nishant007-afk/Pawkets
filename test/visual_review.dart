@@ -9,10 +9,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:habit_pet/core/constants/game_constants.dart';
 import 'package:habit_pet/core/theme/game_theme.dart';
 import 'package:habit_pet/models/habit.dart';
+import 'package:habit_pet/models/leaderboard_entry.dart';
 import 'package:habit_pet/models/pet.dart';
 import 'package:habit_pet/models/user_profile.dart';
 import 'package:habit_pet/providers/app_providers.dart';
 import 'package:habit_pet/services/storage_service.dart';
+import 'package:habit_pet/services/sync_service.dart';
 import 'package:habit_pet/ui/screens/auth_page.dart';
 import 'package:habit_pet/ui/screens/account_details_screen.dart';
 import 'package:habit_pet/ui/screens/archived_habits_screen.dart';
@@ -52,10 +54,10 @@ void main() {
   setUpAll(() async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('home_widget'), (
-      MethodCall methodCall,
-    ) async {
-      return true;
-    });
+          MethodCall methodCall,
+        ) async {
+          return true;
+        });
     // The bundled variable fonts don't rasterize in the test engine, so
     // substitute real system fonts under the app's family names purely for
     // visual layout review.
@@ -63,8 +65,14 @@ void main() {
       ('Fraunces', r'C:\Windows\Fonts\segoeuib.ttf'),
       ('DMSans', r'C:\Windows\Fonts\segoeui.ttf'),
       ('JetBrains Mono', r'C:\Windows\Fonts\consola.ttf'),
-      ('MaterialIcons', r'C:\flutter\bin\cache\artifacts\material_fonts\materialicons-regular.otf'),
-      ('CupertinoIcons', r'C:\flutter\bin\cache\artifacts\material_fonts\materialicons-regular.otf'),
+      (
+        'MaterialIcons',
+        r'C:\flutter\bin\cache\artifacts\material_fonts\materialicons-regular.otf',
+      ),
+      (
+        'CupertinoIcons',
+        r'C:\flutter\bin\cache\artifacts\material_fonts\materialicons-regular.otf',
+      ),
     ]) {
       final bytes = File(path).readAsBytesSync();
       final loader = FontLoader(family)
@@ -73,19 +81,21 @@ void main() {
     }
   });
 
-  Habit habit(String id, String title, {bool doneToday = false, int streak = 0}) =>
-      Habit(
-        id: id,
-        title: title,
-        category: HabitCategory.health.toCategoryItem(),
-        frequency: HabitFrequency.daily,
-        xpReward: 15,
-        currentStreak: streak,
-        completedDates: doneToday
-            ? [Habit.formatDate(DateTime.now())]
-            : const [],
-        createdAt: DateTime.now().subtract(const Duration(days: 5)),
-      );
+  Habit habit(
+    String id,
+    String title, {
+    bool doneToday = false,
+    int streak = 0,
+  }) => Habit(
+    id: id,
+    title: title,
+    category: HabitCategory.health.toCategoryItem(),
+    frequency: HabitFrequency.daily,
+    xpReward: 15,
+    currentStreak: streak,
+    completedDates: doneToday ? [Habit.formatDate(DateTime.now())] : const [],
+    createdAt: DateTime.now().subtract(const Duration(days: 5)),
+  );
 
   Future<StorageService> seed() async {
     SharedPreferences.setMockInitialValues({
@@ -137,9 +147,8 @@ void main() {
           debugShowCheckedModeBanner: false,
           theme: dark ? GameTheme.darkTheme : GameTheme.lightTheme,
           builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.linear(scale)),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(scale)),
             child: child!,
           ),
           home: home,
@@ -160,7 +169,14 @@ void main() {
     double scale = 1,
     Size size = const Size(393, 852),
   }) async {
-    await pumpScreen(tester, storage, home, dark: dark, scale: scale, size: size);
+    await pumpScreen(
+      tester,
+      storage,
+      home,
+      dark: dark,
+      scale: scale,
+      size: size,
+    );
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/$name.png'),
@@ -233,7 +249,12 @@ void main() {
 
   testWidgets('create habit light', (tester) async {
     final storage = await seed();
-    await golden(tester, storage, 'create_habit_light', const CreateHabitPage());
+    await golden(
+      tester,
+      storage,
+      'create_habit_light',
+      const CreateHabitPage(),
+    );
   });
 
   testWidgets('garden light', (tester) async {
@@ -243,7 +264,12 @@ void main() {
 
   testWidgets('leaderboard light', (tester) async {
     final storage = await seed();
-    await golden(tester, storage, 'leaderboard_light', const LeaderboardScreen());
+    await golden(
+      tester,
+      storage,
+      'leaderboard_light',
+      const LeaderboardScreen(),
+    );
   });
 
   testWidgets('settings light', (tester) async {
@@ -349,9 +375,8 @@ void main() {
         debugShowCheckedModeBanner: false,
         theme: dark ? GameTheme.darkTheme : GameTheme.lightTheme,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(scale)),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(scale)),
           child: child!,
         ),
         home: Scaffold(
@@ -402,7 +427,9 @@ void main() {
           // Streak grew: soft sage chip.
           WeeklyRecapCard(
             now: recapNow,
-            habits: [recapHabit('up', [daysAgo(1)])],
+            habits: [
+              recapHabit('up', [daysAgo(1)]),
+            ],
           ),
           // Streak dipped: neutral, quiet chip.
           WeeklyRecapCard(
@@ -429,7 +456,9 @@ void main() {
           // No streak either week: neutral chip.
           WeeklyRecapCard(
             now: recapNow,
-            habits: [recapHabit('none', [daysAgo(4)])],
+            habits: [
+              recapHabit('none', [daysAgo(4)]),
+            ],
           ),
         ],
       ),
@@ -545,7 +574,9 @@ void main() {
       tester,
       WeeklyRecapCard(
         now: recapNow,
-        habits: [recapHabit('h1', [recapNow.subtract(const Duration(days: 1))])],
+        habits: [
+          recapHabit('h1', [recapNow.subtract(const Duration(days: 1))]),
+        ],
       ),
     );
     await captureTimeline(tester, 'recap_entrance', const [
@@ -562,7 +593,12 @@ void main() {
 
   testWidgets('account details light', (tester) async {
     final storage = await seed();
-    await golden(tester, storage, 'account_details_light', const AccountDetailsScreen());
+    await golden(
+      tester,
+      storage,
+      'account_details_light',
+      const AccountDetailsScreen(),
+    );
   });
 
   testWidgets('contact light', (tester) async {
@@ -582,7 +618,12 @@ void main() {
 
   testWidgets('archived light', (tester) async {
     final storage = await seed();
-    await golden(tester, storage, 'archived_light', const ArchivedHabitsScreen());
+    await golden(
+      tester,
+      storage,
+      'archived_light',
+      const ArchivedHabitsScreen(),
+    );
   });
 
   testWidgets('avatar gallery light', (tester) async {
@@ -597,12 +638,22 @@ void main() {
 
   testWidgets('edit profile light', (tester) async {
     final storage = await seed();
-    await golden(tester, storage, 'edit_profile_light', const EditProfileScreen());
+    await golden(
+      tester,
+      storage,
+      'edit_profile_light',
+      const EditProfileScreen(),
+    );
   });
 
   testWidgets('auth signup light', (tester) async {
     final storage = await seed();
-    await golden(tester, storage, 'auth_signup_light', const AuthPage(initialSignUp: true));
+    await golden(
+      tester,
+      storage,
+      'auth_signup_light',
+      const AuthPage(initialSignUp: true),
+    );
   });
 
   testWidgets('onboarding steps', (tester) async {
@@ -697,11 +748,130 @@ void main() {
       ('profile_small', const ProfileScreen()),
       ('shop_small', const SanctuaryShopScreen(isTab: true)),
     ]) {
+      await pumpScreen(tester, storage, screen, size: const Size(320, 640));
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/$name.png'),
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(minutes: 2));
+    }
+  });
+
+  testWidgets('small phone tabs 2x', (tester) async {
+    final storage = await seed();
+    for (final (name, screen) in <(String, Widget)>[
+      ('dashboard_small_2x', DashboardScreen(onNavigateToHabits: () {})),
+      ('habits_small_2x', const HabitsScreen()),
+      ('profile_small_2x', const ProfileScreen()),
+      ('shop_small_2x', const SanctuaryShopScreen(isTab: true)),
+      ('leaderboard_small_2x', const LeaderboardScreen()),
+      ('settings_small_2x', const SettingsScreen()),
+    ]) {
       await pumpScreen(
         tester,
         storage,
         screen,
+        scale: 2,
         size: const Size(320, 640),
+      );
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/$name.png'),
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(minutes: 2));
+    }
+  });
+
+  testWidgets('leaderboard states', (tester) async {
+    final storage = await seed();
+    LeaderboardEntry entry(
+      String id,
+      String name,
+      int xp,
+      RankTier tier, {
+      bool me = false,
+      int streak = 0,
+    }) => LeaderboardEntry(
+      id: id,
+      username: name,
+      country: 'US',
+      petName: 'Pet $name',
+      petSpecies: PetSpecies.redPanda,
+      petLevel: 3,
+      weeklyXp: xp,
+      rankTier: tier,
+      streakDays: streak,
+      isCurrentUser: me,
+    );
+    final entries = [
+      entry('u1', 'Ava', 500, RankTier.gold, streak: 9),
+      entry('u2', 'Ben', 400, RankTier.silver, streak: 4),
+      entry('u3', 'Cam', 300, RankTier.silver, streak: 2),
+      entry(
+        'user_local_1',
+        'Pathfinder',
+        120,
+        RankTier.bronze,
+        me: true,
+        streak: 1,
+      ),
+    ];
+
+    for (final (name, status) in [
+      ('leaderboard_populated', SyncStatus.onlineLive),
+      ('leaderboard_offline', SyncStatus.offlineCached),
+    ]) {
+      tester.view.physicalSize = const Size(393, 852);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storageServiceProvider.overrideWithValue(storage),
+            liveLeaderboardProvider.overrideWith((ref) async => entries),
+            syncStatusProvider.overrideWith((ref) => Stream.value(status)),
+          ],
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: GameTheme.lightTheme,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(1)),
+              child: child!,
+            ),
+            home: const LeaderboardScreen(),
+          ),
+        ),
+      );
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/$name.png'),
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(minutes: 2));
+    }
+  });
+
+  testWidgets('landscape tabs', (tester) async {
+    final storage = await seed();
+    for (final (name, screen) in <(String, Widget)>[
+      ('dashboard_landscape', DashboardScreen(onNavigateToHabits: () {})),
+      ('habits_landscape', const HabitsScreen()),
+      ('profile_landscape', const ProfileScreen()),
+      ('shop_landscape', const SanctuaryShopScreen(isTab: true)),
+      ('leaderboard_landscape', const LeaderboardScreen()),
+      ('settings_landscape', const SettingsScreen()),
+    ]) {
+      await pumpScreen(
+        tester,
+        storage,
+        screen,
+        size: const Size(844, 390), // common phone landscape
       );
       await expectLater(
         find.byType(MaterialApp),
@@ -750,11 +920,7 @@ void main() {
           backgroundColor: const Color(0xFFF6F3EC),
           body: Column(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              row(2),
-              const SizedBox(height: 20),
-              row(3),
-            ],
+            children: [row(2), const SizedBox(height: 20), row(3)],
           ),
         ),
       ),
