@@ -17,10 +17,16 @@ import '../widgets/pawkets_sheet.dart';
 
 class CreateHabitPage extends ConsumerStatefulWidget {
   final HabitFrequency initialFrequency;
+  final String? initialTitle;
+  final String? initialCategoryId;
+  final int? initialXpReward;
 
   const CreateHabitPage({
     super.key,
     this.initialFrequency = HabitFrequency.daily,
+    this.initialTitle,
+    this.initialCategoryId,
+    this.initialXpReward,
   });
 
   @override
@@ -440,16 +446,36 @@ class _CreateHabitPageState extends ConsumerState<CreateHabitPage> {
   @override
   void initState() {
     super.initState();
-    _titleController = TextEditingController();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _titleFocusNode.requestFocus();
-    });
+    _titleController = TextEditingController(text: widget.initialTitle);
     _notesController = TextEditingController();
     _chosenFrequency = widget.initialFrequency;
     // A non-default seed (e.g. Monthly from the Habits tab) counts as a
     // deliberate choice: the title parser must not override it.
     _manuallySelectedFrequency =
         widget.initialFrequency != HabitFrequency.daily;
+    if (widget.initialXpReward != null) {
+      _chosenXp = widget.initialXpReward!;
+      _manuallySelectedDifficulty = true;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _titleFocusNode.requestFocus();
+      if (widget.initialCategoryId != null) {
+        final categories = ref.read(categoriesProvider);
+        final found = categories
+            .where(
+              (c) =>
+                  c.id.toLowerCase() == widget.initialCategoryId!.toLowerCase(),
+            )
+            .firstOrNull;
+        if (found != null) {
+          setState(() {
+            _chosenCategory = found;
+            _manuallySelectedCategory = true;
+          });
+        }
+      }
+    });
   }
 
   @override

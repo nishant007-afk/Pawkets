@@ -220,6 +220,37 @@ void main() {
     );
   });
 
+  testWidgets('dashboard empty', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'hp_seen_tutorial_v1': true,
+      'hp_selected_starter_pet_guest_v5': true,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final storage = StorageService(prefs);
+    await storage.savePet(
+      const Pet(
+        id: 'pet_user',
+        name: 'Pippa',
+        species: PetSpecies.redPanda,
+        level: 3,
+        stage: 2,
+      ),
+    );
+    await storage.saveProfile(
+      const UserProfile(
+        id: 'user_local_1',
+        username: 'Pathfinder',
+        dewdrops: 200,
+      ),
+    );
+    await golden(
+      tester,
+      storage,
+      'dashboard_empty',
+      DashboardScreen(onNavigateToHabits: () {}),
+    );
+  });
+
   testWidgets('dashboard scrolled', (tester) async {
     final storage = await seed();
     await storage.saveHabits([

@@ -1557,7 +1557,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Create your first daily routine to begin growing together.',
+                            'Pick a gentle start, or make your own.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontFamily: GameTextStyles.bodyFamily,
@@ -1565,8 +1565,57 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                               color: textSecondary,
                             ),
                           ),
+                          const SizedBox(height: 14),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            alignment: WrapAlignment.center,
+                            children: [
+                              for (final starter in const [
+                                ('Drink water', 'health', 10),
+                                ('Read 10 min', 'focus', 15),
+                                ('Stretch', 'fitness', 10),
+                              ])
+                                ActionChip(
+                                  label: Text(starter.$1),
+                                  onPressed: () {
+                                    FeedbackService.lightTap();
+                                    Navigator.push(
+                                      context,
+                                      GameTheme.smoothRoute(
+                                        CreateHabitPage(
+                                          initialTitle: starter.$1,
+                                          initialCategoryId: starter.$2,
+                                          initialXpReward: starter.$3,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  backgroundColor: GameTheme.surfaceOf(isDark),
+                                  side: BorderSide(
+                                    color: GameTheme.borderOf(isDark),
+                                    width: 0.8,
+                                  ),
+                                  labelStyle: TextStyle(
+                                    fontFamily: GameTextStyles.bodyFamily,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: textPrimary,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      GameRadius.pill,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                           const SizedBox(height: 12),
-                          ElevatedButton(
+                          TextButton(
                             onPressed: () {
                               FeedbackService.lightTap();
                               Navigator.push(
@@ -1574,24 +1623,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                 GameTheme.smoothRoute(const CreateHabitPage()),
                               );
                             },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: GameTheme.primaryOf(isDark),
-                              foregroundColor: GameTheme.onPrimaryOf(isDark),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  GameRadius.pill,
-                                ),
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                                vertical: 10,
-                              ),
-                            ),
-                            child: const Text(
-                              'Add Habit',
+                            child: Text(
+                              'Create your own',
                               style: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
+                                color: GameTheme.primaryOf(isDark),
                               ),
                             ),
                           ),
