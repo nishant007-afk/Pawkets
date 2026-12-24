@@ -171,15 +171,17 @@ void main() {
     final storage = await seed();
 
     for (final entry in screens.entries) {
-      await pumpScreen(
-        tester,
-        storage,
-        entry.value,
-        scale: 1.0,
-        size: const Size(844, 390), // common phone landscape
-      );
-      expectNoErrors(tester, '${entry.key} landscape');
-      await tester.pumpWidget(const SizedBox.shrink());
+      for (final scale in [1.0, 2.0]) {
+        await pumpScreen(
+          tester,
+          storage,
+          entry.value,
+          scale: scale,
+          size: const Size(844, 390), // common phone landscape
+        );
+        expectNoErrors(tester, '${entry.key} landscape scale=$scale');
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
     }
     await tester.pump(const Duration(minutes: 2));
   });

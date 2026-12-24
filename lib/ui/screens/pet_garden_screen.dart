@@ -236,70 +236,74 @@ class _PetGardenScreenState extends ConsumerState<PetGardenScreen> {
                               ((constraints.maxHeight - reserved) /
                                       textScaleFactor)
                                   .clamp(48.0, 205.0);
-                          return Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 280),
-                                switchInCurve: Curves.easeOutBack,
-                                switchOutCurve: Curves.easeInCubic,
-                                transitionBuilder: (child, animation) =>
-                                    FadeTransition(
-                                      opacity: animation,
-                                      child: ScaleTransition(
-                                        scale: Tween<double>(
-                                          begin: 0.88,
-                                          end: 1.0,
-                                        ).animate(animation),
-                                        child: child,
+                          return FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 280),
+                                  switchInCurve: Curves.easeOutBack,
+                                  switchOutCurve: Curves.easeInCubic,
+                                  transitionBuilder: (child, animation) =>
+                                      FadeTransition(
+                                        opacity: animation,
+                                        child: ScaleTransition(
+                                          scale: Tween<double>(
+                                            begin: 0.88,
+                                            end: 1.0,
+                                          ).animate(animation),
+                                          child: child,
+                                        ),
                                       ),
+                                  child: KeyedSubtree(
+                                    key: ValueKey(
+                                      '${species.name}_${displayStage.stageNumber}',
                                     ),
-                                child: KeyedSubtree(
-                                  key: ValueKey(
-                                    '${species.name}_${displayStage.stageNumber}',
-                                  ),
-                                  child: PetCanvas(
-                                    pet: Pet(
-                                      id: 'garden_${species.name}',
-                                      name: displayName,
-                                      species: species,
-                                      level: displayStage.minLevel,
-                                      stage: displayStage.stageNumber,
-                                      equippedAccessoryId: null,
-                                      accentColorValue: null,
+                                    child: PetCanvas(
+                                      pet: Pet(
+                                        id: 'garden_${species.name}',
+                                        name: displayName,
+                                        species: species,
+                                        level: displayStage.minLevel,
+                                        stage: displayStage.stageNumber,
+                                        equippedAccessoryId: null,
+                                        accentColorValue: null,
+                                      ),
+                                      size: petSize,
+                                      showAmbientGlow: false,
                                     ),
-                                    size: petSize,
-                                    showAmbientGlow: false,
                                   ),
                                 ),
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                displayName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.displayFamily,
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w700,
-                                  color: textPrimary,
+                                const SizedBox(height: 10),
+                                Text(
+                                  displayName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: GameTextStyles.displayFamily,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w700,
+                                    color: textPrimary,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                '${species.temperament} · ${species.origin}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontFamily: GameTextStyles.bodyFamily,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
-                                  color: textSecondary,
+                                const SizedBox(height: 3),
+                                Text(
+                                  '${species.temperament} · ${species.origin}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: GameTextStyles.bodyFamily,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: textSecondary,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           );
                         },
                       );
