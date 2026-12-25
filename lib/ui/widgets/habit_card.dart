@@ -260,6 +260,20 @@ class _HabitCardState extends State<HabitCard>
                               ),
                             ],
                           ),
+                          if (!isEffectiveDone && habit.currentStreak >= 2) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              'Keep your ${habit.currentStreak}-day streak going',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: GameTextStyles.bodyFamily,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: GameTheme.amberText(isDark),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
